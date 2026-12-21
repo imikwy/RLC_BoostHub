@@ -32,12 +32,15 @@ Three layers, each in its own file:
    A new action is drawn only when the current one ends, becomes infeasible or `C` drops, from a softmax over the
    actions within 70 points of the best: `P(a) ∝ exp(U(a) / (50 · T))`. A low temperature `T` (SSL 0.1) nearly always
    picks the best play; a high one (Bronze 1.2) takes the second-best one often, the way people do. The bot's own
-   touch with the ball still its team's does not end a shot or dribble: it follows up. Between two positional plays
+   touch with the ball still its team's does not end a shot or dribble: it follows up (judged once it sees where the
+   ball went; pushing the ball is one touch). Between two positional plays
    it changes only when the other is clearly better, at every rank.
 
 2. **Execute** (`plays.py`, `control.py`, `kickoff.py`): turns the chosen action into controls 120 times a second:
    driving with powerslides, approach and shot with flips, clears, saves, aerials with a PD air controller, recoveries,
-   half-flips, wavedashes, dribbles and flicks, kickoffs. What a rank can do comes from `tiers.json`.
+   half-flips, wavedashes, dribbles and flicks, kickoffs. A ball rolling towards the own goal
+   with the car upfield of it is overtaken first and then met from the goal side (`do_chase`), not escorted in.
+   What a rank can do comes from `tiers.json`.
 
 3. **Handicaps** (`perceive.py`), all steady, never random freezes:
    - reaction delay: the bot decides on what it saw `reaction_delay_ms` ago (its own car and its own touches always
@@ -88,9 +91,9 @@ python -m unittest discover -s core/plugins/bot-tuning/brain -p "test_*.py"
 
 `test_toysim.py` is a tiny car and ball model used by the tests, not a test itself. Its `ToyMatch` plays a toy 2v2
 of four Pilots: a yardstick for how a team plays (time in the own half, touches, shots, a free ball left alone), not
-for mechanics. After the first playtest (Diamond 2v2: passive, no follow-up, odd misses, hesitant) it measured, for
-Diamond I over 3 x 60 s: own half 76% → 62%, touches 23 → 27 a minute, shots 3.0 → 4.0 a minute, a slow free ball in
-midfield left alone 5% → 0% of the time, switches between positional plays about 15 → 4 a minute per bot. One test needs the `rlbot` package (the
+for mechanics. One toy minute is noisy (0 to 9 shots), so compare the mean of many
+seeds. Diamond I, first version → now (10 and 16 x 60 s): own half 77% → 69%, touches 22 → 28 a minute, shots 2.1 → 4.4
+a minute, a slow free ball in midfield left alone 16% → 2% of the time. One test needs the `rlbot` package (the
 hub's Python has it) and is skipped without it.
 
 ## Known limits

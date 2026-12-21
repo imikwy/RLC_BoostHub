@@ -270,6 +270,35 @@ class Pressing(unittest.TestCase):
         lost.cars[2] = car(2, team=1, x=0.0, y=-450.0, yaw=DOWN, speed=800.0)
         self.assertNotEqual(b2.step(lost).reason, "follow-up")
 
+    def test_a_touch_is_judged_on_where_the_ball_went(self):
+        """My touch is felt at once, the ball is seen late: no follow-up on the ball as it was before the touch."""
+        w = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), me_at=(0.0, -1160.0), me_speed=1000.0)
+        b = Brain(0, profile(12), seed=2)
+        b.step(w)
+        b._choose(A.Situation(w, w.car(0), b.profile), {A.SHOOT: 100.0}, w.time, "test")
+        before = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), t=10.0, touch=(0, 10.15), me_at=(0.0, -1160.0))
+        c = b.step(before, now=10.15)
+        self.assertEqual((c.action, c.reason), (A.SHOOT, "test"), "not judged yet, the play goes on")
+        lost = self.two_v_two(ball=(0.0, -1300.0, BALL_RADIUS), vel=(0.0, -1500.0, 0.0), t=10.2, touch=(0, 10.15),
+                              me_at=(0.0, -1160.0))
+        lost.cars[2] = car(2, team=1, x=0.0, y=-1000.0, yaw=DOWN, speed=1800.0)
+        self.assertNotEqual(b.step(lost, now=10.35).reason, "follow-up", "the ball is theirs")
+
+    def test_a_long_contact_is_one_touch(self):
+        """Pushing the ball touches it on every tick: that is one touch, not the whole follow-up budget."""
+        b = Brain(0, profile(12), seed=2)
+        w = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), me_at=(0.0, -1160.0), me_speed=900.0)
+        b.step(w)
+        b._choose(A.Situation(w, w.car(0), b.profile), {A.SHOOT: 100.0}, w.time, "test")
+        first = b.current
+        for i in range(1, 21):
+            t = 10.0 + i * 0.05
+            y = -1000.0 + 900.0 * i * 0.05
+            c = b.step(self.two_v_two(ball=(0.0, y, BALL_RADIUS), vel=(0.0, 900.0, 0.0), t=t, touch=(0, t),
+                                      me_at=(0.0, y - 160.0), me_speed=900.0))
+            self.assertIs(c, first, f"still the same play at {t:.2f}")
+        self.assertEqual(c.memo["touches"], 1)
+
     def test_positional_play_does_not_dither(self):
         """The second man behind an opponent's dribble: touches come and go, his spot stays (no flicking between
         rotating and shadowing), at every rank."""

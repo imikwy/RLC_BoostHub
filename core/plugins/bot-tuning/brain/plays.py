@@ -25,7 +25,7 @@ from kickoff import Kickoff
 from perceive import turn
 from vec import (BALL_RADIUS, FIELD_X, FIELD_Y, GOAL_HALF_WIDTH, MAX_SPEED, Vec, ahead, clamp, own_goal, side,
                  their_goal)
-from world import JUMP_REACH_Z, clamp_field, goal_bound, intercept
+from world import JUMP_REACH_Z, clamp_field, eta, goal_bound, intercept
 
 CONTACT = BALL_RADIUS + 55.0      # the car's centre this far behind the ball's at a touch
 
@@ -51,6 +51,7 @@ class Executor:
         self.plan_ = None
         self.choice = None
         self.live = None
+        self.chasing = None            # a ball that rolls the wrong way: "past" it first, then "back" at it
         self.kick = Kickoff(profile, seed)
         self.airborne_since = None
         self.jump_t = None             # time since an aerial's takeoff began
@@ -66,6 +67,7 @@ class Executor:
         as it is now (`live`: the current World; without it the delayed one)."""
         self.choice = choice
         self.live = live
+        chase = None
         if choice is None:
             self.plan_ = None
             return None
@@ -91,7 +93,13 @@ class Executor:
                 d = (through * 2.0 + A.shot_direction(it.pos, team)).normal(through)
             d = turn(d, choice.aim)
             p = Plan("strike", t=it.t, ball=it.pos, dir=d, flip=a != A.PASS)
-            if a == A.SAVE and it.slack < -0.15 and shot is not None:
+            # only when defending or when the ball would roll into our goal: any other ball is better met directly
+            chase = live is not None and a != A.CHALLENGE and (shot is not None or a in (A.CLEAR, A.SAVE)) and \
+                self.chase(s.me, live.ball, d)
+            if chase:
+                p.kind = "chase"
+            if shot is not None and (too_late(s.me, shot, live.time) if chase else
+                                     a == A.SAVE and it.slack < -0.15):
                 # too late to reach it on its way: get on the line in front of the goal
                 goal = own_goal(team)
                 spot = Vec(clamp(shot.pos.x, -GOAL_HALF_WIDTH + 150, GOAL_HALF_WIDTH - 150), goal.y * 0.97, 0.0)
@@ -118,6 +126,8 @@ class Executor:
             p = Plan("spot", pos=support_spot(s), face=s.ball.pos, speed=1600.0 * self.share + 400.0, boost=False)
         elif a == A.KICKOFF:
             p = Plan("kickoff")
+        if not chase:
+            self.chasing = None
         self.plan_ = p
         return p
 
@@ -150,6 +160,8 @@ class Executor:
             c = self.in_air(me, now)
         elif p.kind == "strike":
             c = self.do_strike(me, p, now)
+        elif p.kind == "chase":
+            c = self.do_chase(me, p, now)
         elif p.kind == "dribble":
             c = self.do_dribble(me, seen, now)
         elif p.kind == "demo":
@@ -240,6 +252,41 @@ class Executor:
         if time_left <= 0.05 and lined_up:
             return drive(me, ball, MAX_SPEED, boost_ok=True, powerslide=self.skill("powerslide"))
         return arrive(me, aim, time_left, boost_ok=True, powerslide=self.skill("powerslide"), early=0.05)
+
+    def chase(self, me, ball, d):
+        """Does the ball roll against `d` (towards our goal) with the car not in its way? Then get "past" it first,
+        clearly goalside, and from there go "back" at it. None: a strike as any other."""
+        speed = ball.vel.flat().length()
+        if -ball.vel.flat().dot(d) <= CHASE_SPEED or ball.pos.z >= JUMP_REACH_Z:
+            self.chasing = None
+            return None
+        past = (me.pos - ball.pos).flat().dot(ball.vel.flat().normal())      # how far the car is ahead of the ball
+        if past < (chase_room(speed) if self.chasing == "past" else CONTACT * 0.5 if self.chasing else CONTACT):
+            self.chasing = "past"
+        elif self.chasing:
+            self.chasing = "back"
+        return self.chasing
+
+    def do_chase(self, me, p, now):
+        """Past a ball that rolls towards our goal, on the car's own side of it and faster than it: aiming at the
+        meeting point itself would keep the car beside the ball at the ball's own speed, all the way in."""
+        ball = self.live.ball_at(now)
+        vel = ball.vel.flat()
+        speed = vel.length()
+        way = vel.normal(Vec(0.0, -side(me.team), 0.0))
+        slide = self.skill("powerslide")
+        if self.chasing == "back":
+            # in the ball's way: brake to turn on the spot, then straight at it
+            dist = me.pos.dist2d(ball.pos)
+            to = ball.pos + vel * clamp(dist / (speed + 1000.0), 0.0, 0.8) - p.dir * (CONTACT * 0.5)
+            turning = abs(me.angle_to(to)) > 0.5
+            return drive(me, clamp_field(to, 0.0), 600.0 if turning else MAX_SPEED, boost_ok=not turning,
+                         powerslide=slide)
+        perp = Vec(-way.y, way.x, 0.0)
+        off = (me.pos - ball.pos).flat().dot(perp)
+        wide = math.copysign(clamp(abs(off), CHASE_WIDE, CHASE_WIDE + 150.0), off)
+        to = ball.pos + vel * 0.4 + perp * wide + way * (chase_room(speed) + 200.0)
+        return drive(me, clamp_field(to, 100.0), max(1400.0, speed + 900.0), boost_ok=True, powerslide=slide)
 
     def do_aerial(self, me, p, now):
         time_left = p.t - now
@@ -332,6 +379,20 @@ def around(car, ball, d, aim):
     side_ = 1.0 if rel.dot(perp) >= 0.0 else -1.0
     way = ball + perp * (side_ * (CLEARANCE + 120.0)) - d * 150.0
     return clamp_field(Vec(way.x, way.y, 0.0))
+
+
+CHASE_WIDE = 520.0        # it passes the ball this far to the side: the turn back then ends on the ball's line
+CHASE_SPEED = 250.0       # a ball rolling the wrong way at least this fast is chased, a slower one is gone round
+
+
+def chase_room(speed):
+    """How far past the ball the car turns back: room to turn before a ball rolling at `speed` is there."""
+    return clamp(100.0 + speed * 0.6, 400.0, 1300.0)
+
+
+def too_late(me, shot, now):
+    """No time left to get past the ball and turn: straight to the goal line, in the way of the shot."""
+    return eta(me, shot.pos) + 0.6 > shot.t - now
 
 
 ROTATE_DEPTH = 3800.0     # rotating back ends this far behind the ball (towards our goal), not always at our post

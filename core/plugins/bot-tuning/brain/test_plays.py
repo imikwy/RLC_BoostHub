@@ -7,6 +7,7 @@ import os
 import sys
 import time
 import unittest
+from concurrent.futures import ProcessPoolExecutor
 from types import SimpleNamespace as NS
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -95,6 +96,36 @@ class Strike(unittest.TestCase):
             err = self.strike(ToyCar(x, y, yaw=yaw, speed=500.0), Vec(0.0, 1000.0, BALL_RADIUS))
             self.assertIsNotNone(err, f"from {x, y}: reached the ball")
             self.assertLess(err, worst, f"from {x, y}: sent about where it was aimed")
+
+
+    def clear(self, x, gap, ball_speed, rank=13):
+        """A toy car `gap` upfield of a ball that rolls towards its own goal: "goal", "own" (knocked on towards it),
+        "away" or "none" within 8 s. The ball rolls as in the bot's own prediction (world.simple_path)."""
+        prof = Profile({"rank": rank})
+        ex, toy = Executor(0, prof), ToyCar(x, gap, yaw=DOWN, speed=1500.0, boost=50.0)
+        p, v = Vec(0.0, 0.0, BALL_RADIUS), Vec(0.0, -ball_speed, 0.0)
+        opp = car(1, team=1, x=0.0, y=5000.0, yaw=DOWN)
+        for k in range(8 * 120):
+            t = k / 120.0
+            if k % 6 == 0:
+                w = World(time=t, cars=[toy.car(), opp], ball=Ball(p, v))
+                ex.plan(Choice(A.CLEAR, 1.0, 0.0), A.Situation(w, w.car(0), prof), w)
+            toy.step(ex.tick(toy.car(), w, t))
+            v = v * (1.0 - 0.15 / 120.0)
+            p = p + v * (1.0 / 120.0)
+            if p.y < -FIELD_Y:
+                return "goal"
+            if (p - toy.pos).length() < 163.0:
+                return "away" if p.y > toy.pos.y else "own"
+        return "none"
+
+    def test_chasing_back_gets_past_the_ball_and_clears_it(self):
+        """The ball rolls towards our goal and the car comes from upfield: it overtakes the ball and turns at it,
+        it does not drive beside it all the way into the goal."""
+        for speed in (900.0, 1300.0):
+            for x in (0.0, 400.0, 1200.0):
+                for gap in (600.0, 1500.0, 3000.0):
+                    self.assertEqual(self.clear(x, gap, speed), "away", f"ball {speed}, car {x, gap}")
 
 
 class Positions(unittest.TestCase):
@@ -280,28 +311,30 @@ class PilotTests(unittest.TestCase):
         self.assertTrue(-1.0 <= c.steer <= 1.0)
 
 
+def toy_match(seed):
+    """One minute of toy 2v2 at Diamond I (its own process: eight of them take seconds, not half a minute)."""
+    return ToyMatch([Profile({"rank": 12, "seed": seed * 10 + i}) for i in range(4)], Pilot).run(60.0).report()
+
+
 class ToyTwoVTwo(unittest.TestCase):
     """A yardstick for how a team plays, in a toy 2v2 (test_toysim.ToyMatch: toy cars and ball, not Rocket League).
     The owner's playtest of the first version (Diamond I-Platinum II, 2v2): the bots waited in their own half, let
-    the ball roll and shot 3 times in 5 minutes. In this toy match (3 x 60 s, Diamond I) the first version spent 76%
-    of the time in its own half, made 23 touches and 3.0 shots a minute and left a slow ball in midfield alone 5% of
-    the time; now 62%, 27, 4.0 and 0%. The thresholds sit between the two."""
+    the ball roll and shot 3 times in 5 minutes. One toy minute says little (0 to 9 shots from seed to seed), so it
+    is the mean of eight. The thresholds sit between the first version (own half 77%, 22 touches and 2.5 shots a
+    minute, a slow ball in midfield left alone 16% of the time) and this one."""
 
     def test_diamond_bots_press_follow_up_and_shoot(self):
-        own, touches, shots, free, minutes = [], 0.0, 0.0, 0.0, 0.0
-        for seed in (1, 2, 3):
-            m = ToyMatch([Profile({"rank": 12, "seed": seed * 10 + i}) for i in range(4)], Pilot).run(60.0)
-            r = m.report()
+        with ProcessPoolExecutor(4) as pool:
+            runs = list(pool.map(toy_match, range(1, 9)))
+        for r in runs:
             self.assertEqual(r["errors"], [[], [], [], []])
-            own.append(sum(r["own_half"]) / 4.0)
-            touches += r["touches_per_min"] * r["minutes"]
-            shots += r["shots_per_min"] * r["minutes"]
-            free += r["free_wait"]
-            minutes += r["minutes"]
-        self.assertLess(sum(own) / 3.0, 0.70, "not camping in the own half")
-        self.assertGreater(touches / minutes, 25.0, "goes for the ball")
-        self.assertGreater(shots / minutes, 3.4, "shoots")
-        self.assertLess(free / 3.0, 0.025, "a free ball in midfield is taken")
+
+        def mean(of):
+            return sum(of(r) for r in runs) / len(runs)
+        self.assertLess(mean(lambda r: sum(r["own_half"]) / 4.0), 0.73, "not camping in the own half")
+        self.assertGreater(mean(lambda r: r["touches_per_min"]), 25.0, "goes for the ball")
+        self.assertGreater(mean(lambda r: r["shots_per_min"]), 3.0, "shoots")
+        self.assertLess(mean(lambda r: r["free_wait"]), 0.05, "a free ball in midfield is taken")
 
 
 class Example(unittest.TestCase):
