@@ -18,7 +18,7 @@ Priority between two claims on the ball (the one with priority plays it, the oth
 import math
 
 from actions import BALL
-from world import intercept
+from world import JUMP_REACH_Z, intercept
 
 TTL = 0.6               # seconds a posted claim lives without being renewed
 HOLD = 0.5              # a claim counts from this continuity up ("a team-mate already holds C > 0.5")
@@ -67,7 +67,7 @@ class Blackboard:
         for c in world.cars:
             if c.index in posting or c.demolished:
                 continue
-            it = intercept(c, world)
+            it = intercept(c, world, JUMP_REACH_Z)
             to = it.pos - c.pos
             dist = math.hypot(to.x, to.y)
             heading = math.cos(c.angle_to(it.pos)) if dist > 1.0 else 1.0

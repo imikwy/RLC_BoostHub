@@ -16,9 +16,9 @@ import comms  # noqa: E402
 import kickoff as KO  # noqa: E402
 from decide import Choice  # noqa: E402
 from pilot import Pilot  # noqa: E402
-from plays import Executor, back_post, shadow_spot  # noqa: E402
+from plays import ROTATE_DEPTH, Executor, back_post, shadow_spot  # noqa: E402
 from profile import Profile  # noqa: E402
-from test_toysim import ToyCar  # noqa: E402
+from test_toysim import ToyCar, ToyMatch, hit, packet, player, v3  # noqa: E402
 from vec import BALL_RADIUS, FIELD_Y, Vec  # noqa: E402
 from world import Ball, Car, World  # noqa: E402
 
@@ -54,13 +54,47 @@ class Strike(unittest.TestCase):
         self.assertLess(at.y, ball.pos.y + 60.0)
 
     def test_aim_noise_turns_the_shot(self):
+        """The aim error turns the direction the ball is sent, never where the car meets the ball."""
         prof = Profile({"rank": 13})
         me = car(0, x=0.0, y=1000.0, speed=800.0)
         w = World(time=0.0, cars=[me], ball=Ball(Vec(0.0, 2500.0, BALL_RADIUS)))
         s = A.Situation(w, me, prof)
-        straight = Executor(0, prof).plan(Choice(A.SHOOT, 1.0, 0.0, aim=0.0), s).dir
-        off = Executor(0, prof).plan(Choice(A.SHOOT, 1.0, 0.0, aim=0.1), s).dir
-        self.assertAlmostEqual(math.acos(max(-1.0, min(1.0, straight.dot(off)))), 0.1, places=3)
+        straight = Executor(0, prof).plan(Choice(A.SHOOT, 1.0, 0.0, aim=0.0), s)
+        off = Executor(0, prof).plan(Choice(A.SHOOT, 1.0, 0.0, aim=0.1), s)
+        self.assertAlmostEqual(math.acos(max(-1.0, min(1.0, straight.dir.dot(off.dir)))), 0.1, places=3)
+        self.assertEqual((off.ball.x, off.ball.y, off.ball.z), (straight.ball.x, straight.ball.y, straight.ball.z))
+        self.assertEqual(off.t, straight.t)
+
+    def strike(self, toy, ball, seconds=5.0, action=A.SHOOT, rank=13):
+        """Drive a toy car through a strike, re-planned 20 times a second on the ball as it is (as the pilot does);
+        the toy ball's direction after the touch against the planned one (degrees), or None without a touch."""
+        prof = Profile({"rank": rank})
+        ex = Executor(0, prof)
+        p, v = ball, Vec()
+        opp = car(1, team=1, x=0.0, y=5000.0, yaw=DOWN)
+        for k in range(int(seconds * 120)):
+            t = k / 120.0
+            if k % 6 == 0:
+                w = World(time=t, cars=[toy.car(), opp], ball=Ball(p, v))
+                ex.plan(Choice(action, 1.0, 0.0, aim=0.0), A.Situation(w, w.car(0), prof), w)
+            toy.step(ex.tick(toy.car(), w, t))
+            p = p + v * (1.0 / 120.0)
+            out = hit(toy, p, v)
+            if out is not None:
+                d = out[1].flat().normal()
+                return math.degrees(math.acos(max(-1.0, min(1.0, d.dot(ex.plan_.dir)))))
+        return None
+
+    def test_a_car_in_front_of_the_ball_goes_round_it(self):
+        """No touch from the wrong side on the way: from in front of the ball, or beside it, the car goes round it
+        on its own side and then sends it towards their goal."""
+        # (start, how far off the touch may send it): beside the ball it lines up; from right in front it at least
+        # never knocks the ball back towards its own goal
+        for x, y, yaw, worst in ((400.0, 1100.0, math.pi, 25.0), (800.0, 900.0, UP, 25.0), (0.0, 1800.0, DOWN, 60.0),
+                                 (-1200.0, 2200.0, DOWN, 60.0)):
+            err = self.strike(ToyCar(x, y, yaw=yaw, speed=500.0), Vec(0.0, 1000.0, BALL_RADIUS))
+            self.assertIsNotNone(err, f"from {x, y}: reached the ball")
+            self.assertLess(err, worst, f"from {x, y}: sent about where it was aimed")
 
 
 class Positions(unittest.TestCase):
@@ -74,8 +108,12 @@ class Positions(unittest.TestCase):
         behind = car(0, x=0.0, y=-2500.0)
         w2 = World(time=0.0, cars=[behind], ball=Ball(Vec(1500.0, 1000.0, BALL_RADIUS)))
         p2 = back_post(A.Situation(w2, behind, Profile({"rank": 13})))
-        self.assertLess(p2.x, 0.0, "the far post")
-        self.assertLess(p2.y, -FIELD_Y + 600.0)
+        self.assertLess(p2.x, 0.0, "the far side")
+        self.assertAlmostEqual(p2.y, 1000.0 - ROTATE_DEPTH, delta=1.0, msg="the ball up the pitch: only so far back")
+        w3 = World(time=0.0, cars=[behind], ball=Ball(Vec(1500.0, -2000.0, BALL_RADIUS)))
+        p3 = back_post(A.Situation(w3, behind, Profile({"rank": 13})))
+        self.assertLess(p3.x, 0.0, "the far post")
+        self.assertLess(p3.y, -FIELD_Y + 600.0, "the ball in our half: back to the post")
 
     def test_shadowing_stays_between_ball_and_goal(self):
         me = car(0, x=0.0, y=-1000.0)
@@ -136,25 +174,6 @@ class Kickoffs(unittest.TestCase):
 # ---------------------------------------------------------------- the pilot, from packets
 
 
-def v3(x=0.0, y=0.0, z=0.0):
-    return NS(x=x, y=y, z=z)
-
-
-def player(team, x, y, yaw, bot=True, name="p", boost=33.0):
-    return NS(team=team, is_bot=bot, name=name, boost=boost, demolished_timeout=-1.0, has_jumped=False,
-              has_dodged=False, has_double_jumped=False, air_state="AirState.OnGround", latest_touch=None,
-              player_id=0, physics=NS(location=v3(x, y, 17.0), velocity=v3(), angular_velocity=v3(),
-                                      rotation=NS(pitch=0.0, yaw=yaw, roll=0.0)))
-
-
-def packet(t, phase="Active", ball=(0.0, 0.0, BALL_RADIUS), players=None):
-    players = players if players is not None else [player(0, -2048, -2560, UP), player(1, 2048, 2560, DOWN)]
-    return NS(match_info=NS(seconds_elapsed=t, frame_num=int(t * 120), match_phase=f"MatchPhase.{phase}"),
-              balls=[NS(physics=NS(location=v3(*ball), velocity=v3(), angular_velocity=v3()))],
-              players=players, boost_pads=[NS(is_active=True, timer=0.0) for _ in range(34)],
-              teams=[NS(score=0), NS(score=0)])
-
-
 class PilotTests(unittest.TestCase):
     def pilot(self, rank=13, **raw):
         prof = Profile({"rank": rank, **raw})
@@ -196,6 +215,23 @@ class PilotTests(unittest.TestCase):
         p.message(2, 1, comms.encode(2, A.SHOOT, 1.0, 22.0, 21.0))
         p.message(3, 0, b"some other bot's bytes")
         self.assertEqual(sorted(p.board.claims), [1])
+
+    def test_the_choice_is_late_but_the_plan_follows_the_ball_as_it_is(self):
+        """The reaction delay is in the decisions only: the brain sees the ball 300 ms late, the strike goes for the
+        ball as it is now (a person reacts late but then watches the real ball)."""
+        p = self.pilot(reaction_delay_ms=300)
+        me = lambda: [player(0, 0.0, -2500.0, UP), player(1, 2500.0, 4800.0, DOWN)]  # noqa: E731
+        t = 60.0
+        for i in range(120):
+            p.step(packet(t + i / 120.0, ball=(0.0, -1200.0, BALL_RADIUS), players=me()))
+        self.assertIn(p.brain.current.action, A.BALL, "it went for the free ball")
+        # the ball is suddenly somewhere else (a touch by someone): 100 ms later the brain still sees the old place,
+        # the plan is already on the new one
+        for i in range(12):
+            p.step(packet(t + 1.0 + i / 120.0, ball=(1200.0, -1000.0, BALL_RADIUS), players=me()))
+        self.assertLess(p.seen.ball.pos.x, 1.0, "the brain sees the ball late")
+        self.assertEqual(p.exe.plan_.kind, "strike")
+        self.assertGreater(p.exe.plan_.ball.x, 1000.0, "the plan is on the ball as it is")
 
     def test_between_goals_the_car_does_nothing(self):
         p = self.pilot()
@@ -242,6 +278,30 @@ class PilotTests(unittest.TestCase):
         c, _ = p.step(pk)
         self.assertEqual(p.failed, set())
         self.assertTrue(-1.0 <= c.steer <= 1.0)
+
+
+class ToyTwoVTwo(unittest.TestCase):
+    """A yardstick for how a team plays, in a toy 2v2 (test_toysim.ToyMatch: toy cars and ball, not Rocket League).
+    The owner's playtest of the first version (Diamond I-Platinum II, 2v2): the bots waited in their own half, let
+    the ball roll and shot 3 times in 5 minutes. In this toy match (3 x 60 s, Diamond I) the first version spent 76%
+    of the time in its own half, made 23 touches and 3.0 shots a minute and left a slow ball in midfield alone 5% of
+    the time; now 62%, 27, 4.0 and 0%. The thresholds sit between the two."""
+
+    def test_diamond_bots_press_follow_up_and_shoot(self):
+        own, touches, shots, free, minutes = [], 0.0, 0.0, 0.0, 0.0
+        for seed in (1, 2, 3):
+            m = ToyMatch([Profile({"rank": 12, "seed": seed * 10 + i}) for i in range(4)], Pilot).run(60.0)
+            r = m.report()
+            self.assertEqual(r["errors"], [[], [], [], []])
+            own.append(sum(r["own_half"]) / 4.0)
+            touches += r["touches_per_min"] * r["minutes"]
+            shots += r["shots_per_min"] * r["minutes"]
+            free += r["free_wait"]
+            minutes += r["minutes"]
+        self.assertLess(sum(own) / 3.0, 0.70, "not camping in the own half")
+        self.assertGreater(touches / minutes, 25.0, "goes for the ball")
+        self.assertGreater(shots / minutes, 3.4, "shoots")
+        self.assertLess(free / 3.0, 0.025, "a free ball in midfield is taken")
 
 
 class Example(unittest.TestCase):
