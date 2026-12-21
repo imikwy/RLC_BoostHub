@@ -21,7 +21,12 @@ WINDOW utility of the best and not ruled out by a team-mate, so a high T never p
 
 The choice is only drawn again when it should be (no flicker): the action is done or became impossible, its C fell
 past one half, or the play changed (a touch, a turnover, a demo, a kickoff) while on a positional action, or a
-positional action is clearly worse than another one for a while.
+positional action is clearly worse than another one for a while. Two more rules keep it decisive:
+    - my own touch is judged when the brain sees where the ball went (it is felt at once, the ball is seen late;
+      until then the play goes on). With the ball still ours (and me still the first man) it does not end a shot, a dribble or a won
+      challenge: the play goes on to the next touch (up to MAX_FOLLOW), as a person follows up their own touch;
+    - from one positional action to another (rotate back, shadow, support) only when it is clearly better
+      (POS_SWITCH): the temperature makes a weaker player pick a worse play now and then, never wander between spots.
 """
 
 import math
@@ -42,6 +47,12 @@ MIN_DWELL = 0.3         # a positional action is kept at least this long (unless
 MAX_DWELL = 1.5         # and looked at again after this long
 HYSTERESIS = 25.0       # a better positional choice must be worth this much more
 MAX_COMMIT = 6.0        # no committed action lasts longer than this
+POS_SWITCH = 30.0       # going from one positional action to another must be worth this much more (no flicking
+                        # between two spots that are worth about the same); a ball action needs only HYSTERESIS
+FOLLOW = frozenset((A.SHOOT, A.DRIBBLE, A.CHALLENGE))   # my touch with the ball still ours: play on (no new draw)
+MAX_FOLLOW = 3          # touches in a row before the brain looks again from scratch
+SAME_TOUCH = 0.2        # contacts closer together than this are one touch (pushing or carrying the ball)
+SEEN_AFTER = 0.03       # a touch is judged once the brain sees the ball this long after it
 
 
 def softmax_pick(utilities, temperature, rng, window=WINDOW):
@@ -178,13 +189,15 @@ class Brain:
                 dwell = now - cur.since
                 if event:
                     reason = event
-                elif dwell >= MAX_DWELL:
-                    reason = "refresh"
                 elif dwell >= MIN_DWELL:
+                    # a better positional choice must be clearly better; after MAX_DWELL a little better is enough
                     u, _ = self.utilities(s, now)
-                    best = max(u.values(), default=-math.inf)
-                    if best - u.get(cur.action, -math.inf) > HYSTERESIS:
-                        reason = "better"
+                    held = u.get(cur.action, -math.inf)
+                    margin = HYSTERESIS if dwell < MAX_DWELL else HYSTERESIS * 0.4
+                    best = max((v - (POS_SWITCH if a in A.POSITIONAL else 0.0) for a, v in u.items()
+                                if a != cur.action), default=-math.inf)
+                    if best - held > margin:
+                        reason = "better" if dwell < MAX_DWELL else "refresh"
         utils, parts = self.utilities(s, now)
         self.last = parts
         if reason is not None:
@@ -200,7 +213,16 @@ class Brain:
         pool = {a: u for a, u in utils.items() if self.board.penalty(a, self.index, s.team, s.now + s.my_dt, None, now)
                 < P_BLOCK}
         pool = {a: u for a, u in pool.items() if u > 0.0} or {A.ROTATE_BACK: 1.0}
+        held = self.current.action if self.current is not None else None
         a, _ = softmax_pick(pool, self.profile.temperature, self.rng)
+        if held in A.POSITIONAL and a in A.POSITIONAL:
+            # from one spot to another only when it is clearly better: the temperature makes a person choose a worse
+            # play now and then, not wander between two spots
+            if a != held and utils.get(a, 0.0) - utils.get(held, -math.inf) <= POS_SWITCH:
+                a = held
+            if a == held:
+                self.current.reason = reason
+                return
         committed = a not in A.POSITIONAL
         memo = {}
         if a == A.GET_BOOST and s.pad is not None:
@@ -253,6 +275,22 @@ class Brain:
                 return 0.0
         return 1.0
 
+    def _follow(self, cur, s):
+        """After my own touch, while the ball is still ours and I am still the one on it, the play goes on: follow the
+        ball for the next touch or the shot (a person does not stop after a touch to think again). A won challenge
+        becomes a shot."""
+        n = cur.memo.get("touches", 0)
+        if cur.action not in FOLLOW or n + 1 >= MAX_FOLLOW:
+            return False
+        if s.possession <= 0.0 or not s.first_man or s.mine.pos.z > A.JUMP_REACH_Z:
+            return False
+        cur.memo["touches"] = n + 1
+        if cur.action == A.CHALLENGE:
+            cur.action = A.SHOOT
+        cur.c = 1.0
+        cur.reason = "follow-up"
+        return True
+
     def _done(self, cur, world, s, now):
         if now - cur.since > MAX_COMMIT and cur.action not in A.POSITIONAL:
             return "too long"
@@ -260,9 +298,18 @@ class Brain:
             t = world.touch
             if t is not None and t != cur.memo.get("touch"):
                 if t[0] == self.index:
-                    return "touched"
-                if cur.action not in (A.SAVE, A.CHALLENGE):
+                    last = cur.memo.get("contact")
+                    if last is None or t[1] - last > SAME_TOUCH:
+                        cur.memo.setdefault("judge", t[1])
+                    cur.memo["contact"] = t[1]
+                    cur.memo["touch"] = t
+                elif cur.action not in (A.SAVE, A.CHALLENGE):
                     return "touched by another"
+            judge = cur.memo.get("judge")
+            if judge is not None and world.time >= judge + SEEN_AFTER:
+                del cur.memo["judge"]
+                if not self._follow(cur, s):
+                    return "touched"
         if cur.action == A.GET_BOOST:
             if s.me.boost > cur.memo.get("boost", 100.0) + 5.0:
                 return "picked up"

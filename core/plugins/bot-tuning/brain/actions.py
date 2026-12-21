@@ -76,13 +76,22 @@ class Situation:
         self.human_margin = human_margin
         ball = world.ball
         self.ball = ball
-        self.mine = intercept(me, world, self.aerial_height)
+        # where I meet the ball on the ground (or with a plain jump): a bouncing ball is played where it comes down,
+        # not ignored while it is up; and where I could meet it in the air (AERIAL)
+        self.mine = intercept(me, world, JUMP_REACH_Z)
+        self.air = intercept(me, world, self.aerial_height) if self.aerial_height > JUMP_REACH_Z else self.mine
         self.my_dt = self.mine.dt if self.mine.slack >= 0.0 else self.mine.dt + 0.3
-        self.mate_dt = {c.index: intercept(c, world).dt for c in self.mates}
-        self.opp_int = {c.index: intercept(c, world) for c in self.opps}
+        self.mate_dt = {c.index: intercept(c, world, JUMP_REACH_Z).dt for c in self.mates}
+        self.opp_int = {c.index: intercept(c, world, JUMP_REACH_Z) for c in self.opps}
         self.first_mate = min(self.mate_dt.values(), default=math.inf)
         self.first_opp = min((i.dt for i in self.opp_int.values()), default=math.inf)
         self.first_opp_car = min(self.opps, key=lambda c: self.opp_int[c.index].dt, default=None)
+        # an aerial is in play: when could the opponents get there in the air
+        self.first_opp_air = self.first_opp
+        if self.air.pos.z > JUMP_REACH_Z:
+            self.first_opp_air = min([self.first_opp] + [intercept(c, world).dt for c in self.opps])
+        # the first man: the one of the team who gets to the ball first (about: a tie counts for both)
+        self.first_man = self.my_dt <= self.first_mate + 0.15
         self.shot = goal_bound(world.path, self.team)
         self.their_shot = goal_bound(world.path, 1 - self.team)
         self.ball_up = ahead(self.team, ball.pos.y)
@@ -90,7 +99,9 @@ class Situation:
         self.me_up = ahead(self.team, me.pos.y)
         team = [me] + self.mates
         self.last_man = all(ahead(self.team, c.pos.y) >= self.me_up - 1.0 for c in team)
-        self.goalside = self.me_up < self.ball_up - 200.0
+        # how far I am past the ball (towards their goal): level with it still counts as goalside
+        self.past_ball = self.me_up - self.ball_up
+        self.goalside = self.past_ball < 150.0
         # alignment of a shot from where I come: car -> ball -> their goal (1 = straight on)
         to_ball = (self.mine.pos - me.pos).flat().normal()
         self.shot_dir = shot_direction(self.mine.pos, self.team)
@@ -112,6 +123,10 @@ class Situation:
     def first(self):
         """1 when I am clearly first to the ball, 0 when an opponent clearly is."""
         return ramp(self.my_dt - self.first_opp, 0.5, -0.35)
+
+    def win(self):
+        """How surely I win the ball: 1 when I am there well before any opponent (a free ball), 0 when they are."""
+        return ramp(self.my_dt - self.first_opp, 0.45, -0.6)
 
 
 def shot_direction(ball_pos, team):
@@ -162,21 +177,29 @@ def _ground_reach(s):
 
 
 def _challenge(s):
+    """A contested ball: an opponent gets there about when I do. Go and meet it (a person of Platinum and up does not
+    wait for it to come to them)."""
     if s.first_opp == math.inf or s.mine.pos.z > JUMP_REACH_Z:
         return 0.0
-    opp_close = ramp(s.first_opp, 1.6, 0.25)
-    even = ramp(s.my_dt - s.first_opp, 0.7, -0.15)
-    risk = 0.45 if (s.last_man and not s.goalside) else 1.0
-    return 95.0 * opp_close * even * risk
+    opp_close = ramp(s.first_opp, 2.5, 0.4)
+    # contested: about level (from 0.8 s before them to 1 s after); clearly first is a shot, not a 50/50
+    even = 1.0 - ramp(abs(s.my_dt - s.first_opp - 0.1), 0.3, 0.9)
+    if s.last_man and s.mates:
+        role = 0.5 if not s.goalside else 0.75      # the last man challenges only when he must
+    else:
+        role = 1.15 if s.first_man else 0.8         # the first man meets it, his mate covers
+    return 90.0 * opp_close * even * role
 
 
 def _shoot(s):
+    """Take the ball forward: a shot when it lines up, a push up the pitch when it does not. Worth the most where it
+    matters most, but a free ball in midfield is worth taking too (nobody near it: the first man goes)."""
     if not _ground_reach(s):
         return 0.0
-    attack = ramp(s.int_up, -3000.0, 2500.0)
-    align = ramp(s.align, -0.3, 0.85)
-    near = ramp(s.my_dt, 3.5, 0.4)
-    return 100.0 * s.first() ** 0.7 * (0.3 + 0.7 * align) * (0.35 + 0.65 * attack) * (0.5 + 0.5 * near)
+    attack = ramp(s.int_up, -4000.0, 1500.0)
+    align = ramp(s.align, -0.5, 0.75)
+    near = ramp(s.my_dt, 4.0, 0.6)
+    return 100.0 * s.win() ** 0.7 * (0.55 + 0.45 * align) * (0.55 + 0.45 * attack) * (0.65 + 0.35 * near)
 
 
 def _clear(s):
@@ -230,14 +253,17 @@ def _dribble(s):
 
 
 def _aerial(s):
-    z = s.mine.pos.z
-    if z <= JUMP_REACH_Z or z > s.aerial_height or s.mine.slack < 0.0:
+    it = s.air
+    z = it.pos.z
+    if z <= JUMP_REACH_Z or z > s.aerial_height or it.slack < 0.0:
         return 0.0
-    need = aerial_boost_need(s.me, s.mine)
+    need = aerial_boost_need(s.me, it)
     fuel = ramp(s.me.boost - need, -5.0, 15.0)
-    toward = 1.0 if ahead(s.team, s.mine.pos.y) > -2000.0 else 0.8
+    toward = 1.0 if ahead(s.team, it.pos.y) > -2000.0 else 0.8
     defend = 1.2 if (s.shot is not None or s.danger > 0.6) else 1.0
-    return 90.0 * s.first() * fuel * toward * defend
+    first = ramp(it.dt - s.first_opp_air, 0.5, -0.35)
+    sooner = ramp(it.dt - s.my_dt, 0.0, -0.6)       # worth more the longer the ground ball would take
+    return 90.0 * first * fuel * toward * defend * (0.6 + 0.4 * sooner)
 
 
 def _air_dribble(s):
@@ -277,25 +303,29 @@ def _boost(s):
 
 
 def _rotate(s):
-    v = 25.0
-    if not s.goalside:
-        v += 40.0                                   # ahead of the ball: out of the play
+    v = 22.0
+    v += 38.0 * ramp(s.past_ball, 0.0, 900.0)      # past the ball: out of the play
     if s.first_mate + 0.25 < s.my_dt:
         v += 20.0                                   # a team-mate plays it: back to cover
     if s.danger > 0.5 and s.my_dt > 1.2:
         v += 15.0
     if s.goalside and s.me_up < -3800.0:
         v -= 20.0                                   # already back
+    if s.first_man and s.goalside and s.win() > 0.5:
+        v -= 12.0                                   # my ball: no reason to leave it
     return v
 
 
 def _shadow(s):
-    if s.possession >= 0.0:
+    """An opponent has the ball and I cannot meet it in time: the first man faces him a little in front of the ball
+    (pressure in their half, shadowing in ours), the last man falls back in front of him."""
+    if s.first_opp == math.inf:
         return 0.0
-    theirs = ramp(-s.possession, 0.0, 0.7)
-    our_half = 0.5 + 0.5 * ramp(s.ball_up, 2500.0, -2500.0)
+    theirs = ramp(s.my_dt - s.first_opp, 0.3, 0.9)
+    near_them = ramp(s.first_opp, 1.8, 0.3)
     goalside = 1.0 if s.goalside else 0.55
-    return 80.0 * theirs * our_half * goalside
+    role = 1.0 if (s.last_man or not s.mates) else 0.6 if s.first_man else 0.45
+    return 80.0 * theirs * near_them * goalside * role
 
 
 def _support(s):
@@ -331,11 +361,11 @@ def feasible(action, s, memo):
     """How possible the committed action still is, 0..1 (1 = as planned). `memo`: what the action remembered when it
     started (the pad, the demo's target ...)."""
     if action == AERIAL or action == AIR_DRIBBLE:
-        if s.mine.pos.z <= JUMP_REACH_Z * 0.7 and s.me.on_ground:
+        if s.air.pos.z <= JUMP_REACH_Z * 0.7 and s.me.on_ground:
             return 0.0                              # the ball came down: a ground touch, choose again
-        fuel = ramp(s.me.boost - aerial_boost_need(s.me, s.mine), -8.0, 4.0)
-        lead = ramp(s.my_dt - s.first_opp, 0.35, -0.05)   # an opponent reaches the intercept first
-        late = ramp(s.mine.slack, -0.35, 0.0)
+        fuel = ramp(s.me.boost - aerial_boost_need(s.me, s.air), -8.0, 4.0)
+        lead = ramp(s.air.dt - s.first_opp_air, 0.35, -0.05)  # an opponent reaches the intercept first
+        late = ramp(s.air.slack, -0.35, 0.0)
         return min(fuel, lead, late)
     if action in (SHOOT, DRIBBLE, PASS):
         lead = ramp(s.my_dt - s.first_opp, 0.45, -0.05)

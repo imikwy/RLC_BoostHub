@@ -200,8 +200,7 @@ class Continuity(unittest.TestCase):
         self.assertEqual(c.c, 0.0, "never any continuity")
         # a touch (a turnover): chosen again on the very next step, before any dwell time
         nxt = b.step(world(w.cars, ball=(0.0, 1500.0, BALL_RADIUS), t=10.1, touch=(1, 10.09)))
-        self.assertEqual(nxt.reason, "touch")
-        self.assertAlmostEqual(nxt.since, 10.1)
+        self.assertEqual(nxt.reason, "touch", "looked at again at once")
 
     def test_a_committed_action_does_not_flicker(self):
         b = Brain(0, Profile({"rank": 0}), seed=11)      # Bronze: T = 1.2
@@ -215,6 +214,109 @@ class Continuity(unittest.TestCase):
                 changes += 1
             last = c.action
         self.assertLessEqual(changes, 2, "three seconds of a calm play: at most a change or two, not every step")
+
+
+class Pressing(unittest.TestCase):
+    """The owner's playtest: Diamond bots waited in their half for the ball, let it roll after a touch and dithered."""
+
+    def two_v_two(self, ball=(0.0, 300.0, BALL_RADIUS), vel=(0.0, 0.0, 0.0), t=10.0, touch=None, me_at=(500.0, -1500.0),
+                  me_speed=0.0, opp_y=4800.0):
+        cars = [car(0, x=me_at[0], y=me_at[1], speed=me_speed), car(1, x=0.0, y=-4500.0),
+                car(2, team=1, x=-2500.0, y=opp_y, yaw=DOWN), car(3, team=1, x=2500.0, y=opp_y, yaw=DOWN)]
+        return world(cars, ball=ball, vel=vel, t=t, touch=touch)
+
+    def test_the_first_man_takes_a_free_ball_in_midfield(self):
+        for rank in (9, 12, 13, 21):
+            ours, mate_on_ball = 0, 0
+            for seed in range(40):
+                board = B.Blackboard()
+                me = Brain(0, profile(rank), board, seed=seed)
+                mate = Brain(1, profile(rank), board, seed=seed + 1000)
+                w = self.two_v_two()
+                a = me.step(w).action
+                b = mate.step(w).action
+                ours += a in A.BALL
+                mate_on_ball += b in A.BALL
+            self.assertGreaterEqual(ours, 36, f"rank {rank}: the first man goes for the free ball")
+            self.assertEqual(mate_on_ball, 0, f"rank {rank}: his mate covers")
+
+    def test_a_bouncing_ball_is_played_where_it_comes_down(self):
+        w = self.two_v_two(ball=(0.0, 300.0, 700.0), vel=(0.0, 200.0, 300.0))
+        s = A.Situation(w, w.car(0), profile(12))
+        self.assertLessEqual(s.mine.pos.z, 300.0, "the ground intercept is where it comes down")
+        self.assertGreater(A.s_base(A.SHOOT, s), 40.0, "not ignored while it is up")
+        self.assertIn(Brain(0, profile(12), seed=3).step(w).action, A.BALL)
+
+    def test_after_my_touch_with_the_ball_still_ours_the_play_goes_on(self):
+        b = Brain(0, profile(12), seed=2)
+        w = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), me_at=(0.0, -1600.0), me_speed=1200.0)
+        b.step(w)
+        b._choose(A.Situation(w, w.car(0), b.profile), {A.SHOOT: 100.0}, w.time, "test")
+        first = b.current
+        # I touched it: it rolls on up the pitch, nobody near, I am behind it
+        after = self.two_v_two(ball=(0.0, -700.0, BALL_RADIUS), vel=(0.0, 900.0, 0.0), t=10.3, touch=(0, 10.25),
+                               me_at=(0.0, -1050.0), me_speed=1200.0)
+        c = b.step(after)
+        self.assertIs(c, first, "the same play, no new draw")
+        self.assertEqual(c.action, A.SHOOT)
+        self.assertEqual(c.c, 1.0)
+        self.assertEqual(c.reason, "follow-up")
+        # but a touch that gives the ball to an opponent right on it ends the play
+        b2 = Brain(0, profile(12), seed=2)
+        b2.step(w)
+        b2._choose(A.Situation(w, w.car(0), b2.profile), {A.SHOOT: 100.0}, w.time, "test")
+        lost = self.two_v_two(ball=(0.0, -700.0, BALL_RADIUS), vel=(0.0, -300.0, 0.0), t=10.3, touch=(0, 10.25),
+                              me_at=(0.0, -1050.0), opp_y=-500.0)
+        lost.cars[2] = car(2, team=1, x=0.0, y=-450.0, yaw=DOWN, speed=800.0)
+        self.assertNotEqual(b2.step(lost).reason, "follow-up")
+
+    def test_a_touch_is_judged_on_where_the_ball_went(self):
+        """My touch is felt at once, the ball is seen late: no follow-up on the ball as it was before the touch."""
+        w = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), me_at=(0.0, -1160.0), me_speed=1000.0)
+        b = Brain(0, profile(12), seed=2)
+        b.step(w)
+        b._choose(A.Situation(w, w.car(0), b.profile), {A.SHOOT: 100.0}, w.time, "test")
+        before = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), t=10.0, touch=(0, 10.15), me_at=(0.0, -1160.0))
+        c = b.step(before, now=10.15)
+        self.assertEqual((c.action, c.reason), (A.SHOOT, "test"), "not judged yet, the play goes on")
+        lost = self.two_v_two(ball=(0.0, -1300.0, BALL_RADIUS), vel=(0.0, -1500.0, 0.0), t=10.2, touch=(0, 10.15),
+                              me_at=(0.0, -1160.0))
+        lost.cars[2] = car(2, team=1, x=0.0, y=-1000.0, yaw=DOWN, speed=1800.0)
+        self.assertNotEqual(b.step(lost, now=10.35).reason, "follow-up", "the ball is theirs")
+
+    def test_a_long_contact_is_one_touch(self):
+        """Pushing the ball touches it on every tick: that is one touch, not the whole follow-up budget."""
+        b = Brain(0, profile(12), seed=2)
+        w = self.two_v_two(ball=(0.0, -1000.0, BALL_RADIUS), me_at=(0.0, -1160.0), me_speed=900.0)
+        b.step(w)
+        b._choose(A.Situation(w, w.car(0), b.profile), {A.SHOOT: 100.0}, w.time, "test")
+        first = b.current
+        for i in range(1, 21):
+            t = 10.0 + i * 0.05
+            y = -1000.0 + 900.0 * i * 0.05
+            c = b.step(self.two_v_two(ball=(0.0, y, BALL_RADIUS), vel=(0.0, 900.0, 0.0), t=t, touch=(0, t),
+                                      me_at=(0.0, y - 160.0), me_speed=900.0))
+            self.assertIs(c, first, f"still the same play at {t:.2f}")
+        self.assertEqual(c.memo["touches"], 1)
+
+    def test_positional_play_does_not_dither(self):
+        """The second man behind an opponent's dribble: touches come and go, his spot stays (no flicking between
+        rotating and shadowing), at every rank."""
+        for rank in (3, 12, 21):
+            b = Brain(1, profile(rank), seed=9)
+            changes, last = 0, None
+            for i in range(80):
+                t = 10.0 + i * 0.05
+                y = 2500.0 - i * 15.0
+                cars = [car(0, x=-1500.0, y=-500.0), car(1, x=0.0, y=-3500.0),
+                        car(2, team=1, x=0.0, y=y + 120.0, yaw=DOWN, speed=300.0),
+                        car(3, team=1, x=1500.0, y=4000.0, yaw=DOWN)]
+                touch = (2, 10.0 + (i // 10) * 0.5)
+                a = b.step(world(cars, ball=(0.0, y, 160.0), vel=(0.0, -300.0, 0.0), t=t, touch=touch)).action
+                if last is not None and a != last:
+                    changes += 1
+                last = a
+            self.assertLessEqual(changes, 1, f"rank {rank}")
 
 
 class Team(unittest.TestCase):
