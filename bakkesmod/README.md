@@ -380,8 +380,9 @@ While the user streams on Twitch in the hub's Social Hub (core plugin `creator-h
   chosen seconds; at most the chosen number of lines show at once. Emoji are left out by the core (the fonts
   have none).
 - **Where and when**: at one of the eight notice spots (default top left), small, medium or large; in the hub's
-  offline matches, freeplay and training, or only in matches. Never online, never in the menu.
-- **The score**: in the hub's offline match the plugin sends `stream-score` on every change (the user's team is
+  offline matches, a friend's side of a co-op match, freeplay and training, or only in matches. Never in any other
+  online match, never in the menu.
+- **The score**: in those matches the plugin sends `stream-score` on every change (the user's team is
   the local car's). The core's chat reacts at once (a goal, a big deficit, a comeback, overtime, the end) and
   does not go through that game again when the result comes in.
 - **Off**: `on: false` when the stream ends; without a command for 20 s (the hub was closed) it hides by itself.
@@ -452,6 +453,9 @@ score line (`rlcareer_scorebug`) off too, so only Rocket League's scorebug is le
   (`board::kNativeW` / `kNativeH`, shares of the screen height). A HUD scaled above 100 % can show at the edges.
 - **Live**: score, clock (`+m:ss` in overtime) and the game's team names and colours come from the server every
   200 ms (`boardTick`). The hub's names, colours and logos win; without them (ranked, Kick Off) the game's.
+- **The hub's score line stays off** while the board shows, also when another plugin turns `rlcareer_scorebug` on again
+  (RL Career+'s does when its own HUD goes off or it is unloaded). The core switches RL Career+'s own HUD off in its
+  `cp_broadcast\meta.json` before each board (`bm.js` `quietCareerPlus`).
 - **When**: only in the offline match the profile was sent for, from its start until the match ends (the
   podium shows no board), never online, in freeplay or training. A profile no match came for goes after 20
   minutes; leaving the match drops it after 8 s. Our window is opened for it like for the notices (no input taken).

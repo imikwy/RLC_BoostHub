@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Community bugs, December 22** *(not released yet; tests pass (1085), the relay's 81 and the plugin's self test (988); not yet played in Rocket League)*
+- **Fix: two scoreboards on top of each other** (Super Shad) with RL Career+'s BakkesMod plugin installed. It drew its own scoreboard under ours, and it turned RL Career Hub's score line on again whenever its own went away. BoostHub now switches RL Career+'s scoreboard off before its own matches, and the hub's score line stays off while ours shows.
+- **Fix: a 99-rated player lost simulated games to 85s** (Riesxz).
+  - Ranked 3v3: unknown players were measured on another scale than pros, so an 85 counted as better than a 99. In 2v2 it was the other way round.
+  - Ranked and scrims: a rating gap counts for more. One on one, a 99 beats an 85 about nine times in ten (before: three in four). Even games stay even.
+  - All other simulated games: the better side wins at least as often as the ratings say, and "goals like the RLCS" no longer adds luck.
+- **Fix: a co-op friend did not see their own stream's chat in Rocket League** (champ). The overlay only showed in offline matches, and for the friend the host's match counts as online.
+- **Fix: the one bot on a team with two people played far worse than the opponents** (champ). It left the ball to either person all the time and drove back without boost. With two people it now leaves the ball only to one who is clearly first, and defends when they are on the wrong side of the ball.
+- **Bots on unusual maps** (champ): not fixed. The career's own map list has only standard fields. The bots' log now says when a match runs on another one, so the next report shows where it came from.
+
 **After beta.73** *(not released yet; tests pass (1082) and the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; not yet played in Rocket League)*
 - **BoostHub Brain: our own bot** (pull request #13; idea and design: Mr Figg [DUCK]), opt-in under Settings → Bots (off by default, every other bot unchanged). A utility AI without machine learning: it plays Bronze to SSL like people of that rank (later reactions, a steady aim error and more human choices lower down; powerslides, half-flips, flicks, air roll and wavedashes as the rank grows), each career player in their own style the same way every match, never double-committing with team-mates, behind our relay so team rules and quick chat keep working.
 

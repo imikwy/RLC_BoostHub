@@ -144,6 +144,18 @@ test("ranked: the match form is mostly small, sometimes a bad or a great day, an
   assert.ok(W.spreadOf(0.3) > W.spreadOf(1));
 });
 
+test("ranked: the quick sim: a 99 beats an 85 about nine times in ten, in every mode and with the stretched top", () => {
+  const w = W.seedWorld({ seed: "sim99", size: "small", today: "2026-01-10", season: 1, pros: [], top: "real" });
+  for (const mode of [1, 2, 3]) {
+    const compact = (rating) => W.fromWorld(w, mode, W.toWorld(w, mode, R.skillOfRating(rating, mode)));
+    const c = W.simChance(compact(99), compact(85), mode);
+    assert.ok(c > 0.87 && c < 0.92, `${mode}: ${c}`);
+    assert.ok(Math.abs(W.simChance(compact(85), compact(85), mode) - 0.5) < 1e-9);
+  }
+  // 3v3's top is narrow: on the world's scale a 99 stands below an 85's compact skill, so the two never mix
+  assert.ok(W.toWorld(w, 3, R.skillOfRating(99, 3)) < R.skillOfRating(85, 3));
+});
+
 test("ranked: five games against an even opponent: about 50/50 with real variety, not 5-0 every time", () => {
   const rand = W.rng("five");
   const wins = [];

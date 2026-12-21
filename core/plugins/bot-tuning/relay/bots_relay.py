@@ -179,6 +179,11 @@ class Brain:
                 self.team = msg.team
             elif isinstance(msg, self.flat.FieldInfo):
                 self.pads = [(i, p.location.x, p.location.y) for i, p in enumerate(msg.boost_pads) if p.is_full_boost]
+                odd = R.odd_field([(p.location.x, p.location.y, p.is_full_boost) for p in msg.boost_pads],
+                                  [(g.location.x, g.location.y) for g in msg.goals])
+                if odd:
+                    note(f"{self.load.name}: not a standard field ({odd}): the bots learned the standard one and "
+                         "play badly or stand still here")
             elif isinstance(msg, self.flat.GamePacket):
                 return self.observe(msg)
         except Exception as exc:          # never stop a message over this

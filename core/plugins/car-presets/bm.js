@@ -600,6 +600,7 @@ module.exports = function bakkes(ctx, api) {
       } else if (src) ok = exportLogo(f, src.file, t.logo);
       if (!ok) delete t.logo;
     }
+    quietCareerPlus(f);
     fromHost = missing ? { shared: sharedIn, at: Date.now() } : null;
     if (missing) ctx.ui.push("bm", { kind: "logos" });
     link.send(f, "board", p);
@@ -702,9 +703,30 @@ module.exports = function bakkes(ctx, api) {
     else link.send(f, "game-menu", p);
   }
 
+  /**
+   * RL Career+ (another mod) leaves a BakkesMod plugin with a scoreboard of its own in Rocket League. Under ours it
+   * showed as a second one (Super Shad's report). Its plugin reads its on/off from cp_broadcast\\meta.json; Career+
+   * switches it off there itself when it closes and writes the file anew before each of its own matches, so off here
+   * takes nothing from it.
+   */
+  function quietCareerPlus(f) {
+    const file = path.join(f.dir, "..", "rlcareermode", "cp_broadcast", "meta.json");
+    try {
+      if (!fs.existsSync(file)) return;
+      const meta = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (!meta || typeof meta !== "object" || (meta.enabled === false && meta.postGameEnabled === false)) return;
+      const tmp = `${file}.boosthub`;
+      fs.writeFileSync(tmp, JSON.stringify({ ...meta, enabled: false, postGameEnabled: false, ver: Date.now() }, null, 2), "utf8");
+      fs.renameSync(tmp, file);
+      log.info("scoreboard: RL Career+'s own scoreboard in Rocket League is off for BoostHub's matches");
+    } catch (e) {
+      log.warn("RL Career+'s scoreboard could not be switched off:", e);
+    }
+  }
   function sendBoard(state, fixtureId) {
     const f = files();
     if (!f || !enabled() || !installed().dll) return;
+    quietCareerPlus(f);
     const st = state || ctx.game.state();
     const ranked = ctx.services?.has?.("ranked") && ctx.services.get("ranked");
     const clans = ranked?.clanBoard?.(st,fixtureId);
@@ -776,6 +798,7 @@ module.exports = function bakkes(ctx, api) {
   function sendRankedBoard(m) {
     const f = files();
     if (!f || !enabled() || !installed().dll || !m) return false;
+    quietCareerPlus(f);
     // a stand-in fixture for board.profile's ranked branch (no club, no event: only the rank parts and the size)
     const fx = { id: 0, teamSize: Number(m.mode) || 2, bestOf: 1, games: [], rlcRanked: { rank: m.rank || null, opp: m.opp || null } };
     const st = { ...(ctx.game.state() || {}), fixtures: [fx] };

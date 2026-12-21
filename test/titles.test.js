@@ -20,7 +20,10 @@ function saveCopy() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-titles-"));
   const file = path.join(dir, "save.json");
   fs.copyFileSync(SAVE, file);
-  return JSON.parse(fs.readFileSync(file, "utf8")).state;
+  const st = JSON.parse(fs.readFileSync(file, "utf8")).state;
+  // the titles and tracker colours won in the career so far: the tests award their own
+  if (st.rlcCore && st.rlcCore.plugins) delete st.rlcCore.plugins.titles;
+  return st;
 }
 
 /**
@@ -370,7 +373,7 @@ test("titles: the plugin wires picks, duel titles and the multiple title into th
   assert.equal(svc.award(st, mate.id, gc), true);
   assert.equal(svc.award(st, mate.id, gc), false, "once");
   const v2 = await kernel.invoke("titles", "view");
-  const earnedRow = v2.players.find((p) => p.id === mate.id).choices.find((c) => c.kind === "earned");
+  const earnedRow = v2.players.find((p) => p.id === mate.id).choices.find((c) => c.kind === "earned" && /^S2 /.test(c.display)); // (the save may hold others)
   assert.equal(earnedRow.display, "S2 GRAND CHAMPION");
   assert.equal(earnedRow.color, "FF2800", "Rocket League's Grand Champion red");
   assert.equal((await kernel.invoke("titles", "pick", { playerId: mate.id, key: earnedRow.key })).ok, true);

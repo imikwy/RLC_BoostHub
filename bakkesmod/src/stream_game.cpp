@@ -90,10 +90,13 @@ void RLCareerCore::streamTick() {
 		on = stream_.on;
 		wh = stream_.where;
 	}
-	if (on) show = wh == stream::Where::Matches ? where_ == Where::Offline : (where_ == Where::Offline || where_ == Where::Freeplay || where_ == Where::Training);
+	// the hub's match: offline here, or a friend's side of a co-op match (their game counts as online; menuServer knows
+	// it is the host's lobby). Never any other online match.
+	ServerWrapper sw = on ? menuServer() : ServerWrapper(0);
+	const bool inMatch = where_ == Where::Offline || !sw.IsNull();
+	if (on) show = wh == stream::Where::Matches ? inMatch : (inMatch || where_ == Where::Freeplay || where_ == Where::Training);
 
-	// the score of the hub's offline match, back to the core on every change (never online)
-	ServerWrapper sw = on && where_ == Where::Offline ? gameWrapper->GetGameEventAsServer() : ServerWrapper(0);
+	// the score of that match, back to the core on every change
 	if (sw.IsNull()) {
 		streamMatch_ = 0;
 	} else {
