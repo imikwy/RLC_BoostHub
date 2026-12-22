@@ -51,20 +51,35 @@ function union(a, b) {
 const PAD_BITS = [0x1000, 0x2000, 0x4000, 0x8000, 0x100, 0x200, 0, 0, 0x20, 0x10, 0x40, 0x80, 0x1, 0x2, 0x4, 0x8];
 /** @param {any} e */
 function padState(e) {
+  if (e.own === true) return { own: true };
   if (typeof e.b !== "number") return null;
   const buttons = PAD_BITS.map((bit, i) => (i === 6 ? e.lt : i === 7 ? e.rt : e.b & bit ? 1 : 0));
   return { buttons, axes: Array.isArray(e.a) ? e.a : [0, 0, 0, 0] };
 }
 
-/** runs in the page before anything of ours: the class for the styles, and the game's controller as a real one */
+/**
+ * Runs in the page before anything of ours: the class for the styles, and the controllers. An Xbox controller comes from
+ * the plugin (XInput). Every other one (PlayStation, Switch) the page reads itself, but only while the plugin says that
+ * the menu is in front ("own"); else it is there with nothing pressed. What is held down when the menu comes to the
+ * front does not count until everything is let go.
+ */
 const PAGE = `(() => {
   if (window.__rlcIngame) return;
   const pad = { id: "Xbox controller (Rocket League)", index: 0, connected: true, mapping: "standard", timestamp: 0, axes: [0,0,0,0], buttons: [] };
-  let on = false;
-  navigator.getGamepads = () => (on ? [pad, null, null, null] : [null, null, null, null]);
+  let on = false, own = false, wait = false;
+  const real = navigator.getGamepads.bind(navigator);
+  const quiet = (p) => ({ id: p.id, index: p.index, connected: true, mapping: p.mapping, timestamp: p.timestamp, axes: p.axes.map(() => 0), buttons: p.buttons.map(() => ({ value: 0, pressed: false, touched: false })) });
+  navigator.getGamepads = () => {
+    if (on) return [pad, null, null, null];
+    const list = [...real()].filter((p) => p && p.mapping === "standard");
+    if (own && wait) wait = list.some((p) => p.buttons.some((b) => b.pressed));
+    return own && !wait ? list : list.map(quiet);
+  };
   window.__rlcIngame = { pad(s) {
-    const was = on; on = !!s;
-    if (s) { pad.axes = s.axes; pad.buttons = s.buttons.map((v) => ({ value: v, pressed: v > 0.35, touched: v > 0 })); pad.timestamp = performance.now(); }
+    const was = on, mine = !!(s && s.own);
+    if (mine && !own) wait = true;
+    own = mine; on = !!s && !mine;
+    if (on) { pad.axes = s.axes; pad.buttons = s.buttons.map((v) => ({ value: v, pressed: v > 0.35, touched: v > 0 })); pad.timestamp = performance.now(); }
     if (on !== was) { const ev = new Event(on ? "gamepadconnected" : "gamepaddisconnected"); ev.gamepad = pad; window.dispatchEvent(ev); }
   } };
   document.documentElement.classList.add("rlc-ingame");
@@ -320,4 +335,4 @@ class Ingame {
   }
 }
 
-module.exports = { COMMAND, Ingame, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };
+module.exports = { PAGE, COMMAND, Ingame, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };

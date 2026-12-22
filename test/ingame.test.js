@@ -45,6 +45,7 @@ test("ingame: changed parts are joined, keys and controller translated", () => {
   assert.equal(p.buttons.length, 16);
   assert.deepEqual([p.buttons[0], p.buttons[1], p.buttons[6], p.buttons[13]], [1, 0, 0.5, 1], "A, B, LT, down");
   assert.equal(I.padState({}), null, "no controller any more");
+  assert.deepEqual(I.padState({ own: true }), { own: true }, "the page reads the controller itself");
 });
 
 test("ingame: the page has the screen's shape, 2560x1440 at most", () => {
@@ -149,4 +150,31 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
   } finally {
     delete globalThis.__rlcIngameHost;
   }
+});
+
+test("ingame: a PlayStation controller works in the menu, and only while the menu is in front", () => {
+  const button = (down) => ({ value: down ? 1 : 0, pressed: !!down, touched: !!down });
+  const ds = { id: "DualSense Edge (Vendor: 054c)", index: 1, mapping: "standard", timestamp: 1, axes: [0.9, 0], buttons: [button(1), button(0)] };
+  const headset = { id: "headset", index: 2, mapping: "", timestamp: 1, axes: [], buttons: [button(1)] };
+  const window = /** @type {any} */ ({ dispatchEvent() {} });
+  const navigator = { getGamepads: () => [null, ds, headset, null] };
+  const document = { documentElement: { classList: { add() {} } } };
+  new Function("window", "navigator", "document", "Event", "performance", I.PAGE)(window, navigator, document, class {}, { now: () => 5 });
+  const pads = () => navigator.getGamepads().filter(Boolean);
+  const down = () => pads().some((p) => p.buttons.some((b) => b.pressed) || p.axes.some((a) => a));
+  assert.equal(pads().length, 1, "the headset is no controller");
+  assert.equal(down(), false, "a match or another program is in front");
+  window.__rlcIngame.pad(I.padState({ own: true }));
+  assert.equal(down(), false, "still held from before");
+  ds.buttons[0] = button(0);
+  pads();
+  ds.buttons[0] = button(1);
+  assert.equal(down(), true);
+  assert.equal(pads()[0].id, ds.id, "the key hints show its buttons");
+  window.__rlcIngame.pad(I.padState({ own: true }));
+  assert.equal(down(), true, "said again, nothing changes");
+  window.__rlcIngame.pad(I.padState({ b: 0x1000, lt: 0, rt: 0, a: [0, 0, 0, 0] }));
+  assert.match(pads()[0].id, /^Xbox/, "one controller at a time");
+  window.__rlcIngame.pad(null);
+  assert.equal(down(), false);
 });

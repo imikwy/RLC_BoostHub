@@ -204,6 +204,7 @@ void RLCareerCore::onLoad() {
 	gameWrapper->HookEventWithCaller<ActorWrapper>("Function TAGame.GameViewportClient_TA.HandleKeyPress",
 	                                               [this](ActorWrapper, void* params, std::string) {
 		                                               chatKey(params);
+		                                               ingameTakeKey(params);
 	                                               });
 	// a controller the game reads itself (not XInput) releases the hold too: only read, nothing taken
 	gameWrapper->HookEventWithCallerPost<ActorWrapper>("Function TAGame.GameViewportClient_TA.HandleKeyPress",

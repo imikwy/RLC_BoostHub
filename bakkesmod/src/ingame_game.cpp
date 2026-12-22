@@ -96,6 +96,8 @@ void RLCareerCore::showIngame(bool on) {
 	if (!on) setShowroom(false);  // with the scene's own rules still on: it puts the ball back
 	igOn_ = on;
 	igScene_ = on;
+	if (on) igSettle_ = true;
+	else igView_.send("{\"t\":\"pad\"}");  // a match: the controller is the game's
 	rlInterface(!on);
 	if (!on) closeNoticeWindowIfDone();
 }
@@ -263,6 +265,16 @@ void RLCareerCore::ingameUnload() {
 	igView_.stop();
 }
 
+/** the menu is in front: the controller's buttons are its own, else Options opens the game's pause menu behind it */
+void RLCareerCore::ingameTakeKey(void* params) {
+	if (!igOn_ || !params) return;
+	// HandleKeyPress(int ControllerId, name Key, byte EventType, float AmountDepressed, bool bGamepad)
+	unsigned char* p = static_cast<unsigned char*>(params);
+	if (!(*reinterpret_cast<const uint32_t*>(p + 20) & 1)) return;
+	if (p[12] == 1) return;  // let go: the game must hear it when it was pressed before the menu came
+	std::memset(p + 4, 0, 8);  // the name "None": no key
+}
+
 void RLCareerCore::ingameInput() {
 	ImGuiIO& io = ImGui::GetIO();
 	const float W = std::max(1.f, io.DisplaySize.x), H = std::max(1.f, io.DisplaySize.y);
@@ -271,12 +283,14 @@ void RLCareerCore::ingameInput() {
 		for (int k = 0; k < 256; k++) igKeys_[k] = io.KeysDown[k];
 		for (int i = 0; i < 3; i++) igMouse_[i] = io.MouseDown[i];
 		igPadHeld_ = true;
+		igPadMode_ = -1;
 	}
 	const int size = static_cast<int>(W) * 10000 + static_cast<int>(H);
 	const int64_t now = nowMs();
 	if (size != igSize_ || now - igSizeAt_ > 3000) {  // again now and then: the hub may have come later
 		igSize_ = size;
 		igSizeAt_ = now;
+		if (igPadMode_ == 2) igPadMode_ = -1;
 		std::snprintf(b, sizeof b, "{\"t\":\"size\",\"w\":%d,\"h\":%d}", static_cast<int>(W), static_cast<int>(H));
 		igView_.send(b);
 	}
@@ -315,23 +329,26 @@ void RLCareerCore::ingameInput() {
 	// the controller as it is; the hub's own controller code does the rest
 	DWORD pid = 0;
 	if (HWND fg = GetForegroundWindow()) GetWindowThreadProcessId(fg, &pid);
+	const bool front = pid == GetCurrentProcessId();
 	XINPUT_STATE xs{};
 	bool found = false;
-	for (DWORD i = 0; i < 4 && !found && pid == GetCurrentProcessId(); i++) {
+	for (DWORD i = 0; i < 4 && !found && front; i++) {
 		xs = XINPUT_STATE{};
 		found = XInputGetState(i, &xs) == ERROR_SUCCESS;
 	}
 	if (igPadHeld_ && (!found || !xs.Gamepad.wButtons)) igPadHeld_ = false;
 	if (igPadHeld_) return;
-	if (found && (!igPadOn_ || xs.dwPacketNumber != igPadPacket_)) {
+	// 1: an Xbox controller, read here; 2: none, the hub reads the others (PlayStation, Switch) itself; 0: not in front
+	const int mode = found ? 1 : front ? 2 : 0;
+	if (found && (igPadMode_ != 1 || xs.dwPacketNumber != igPadPacket_)) {
 		const XINPUT_GAMEPAD& g = xs.Gamepad;
 		std::snprintf(b, sizeof b, "{\"t\":\"pad\",\"b\":%u,\"lt\":%.2f,\"rt\":%.2f,\"a\":[%.3f,%.3f,%.3f,%.3f]}", g.wButtons, g.bLeftTrigger / 255.f, g.bRightTrigger / 255.f,
 		              g.sThumbLX / 32768.f, -g.sThumbLY / 32768.f, g.sThumbRX / 32768.f, -g.sThumbRY / 32768.f);
 		igView_.send(b);
-	} else if (!found && igPadOn_) {
-		igView_.send("{\"t\":\"pad\"}");
+	} else if (!found && mode != igPadMode_) {
+		igView_.send(mode == 2 ? "{\"t\":\"pad\",\"own\":true}" : "{\"t\":\"pad\"}");
 	}
-	igPadOn_ = found;
+	igPadMode_ = mode;
 	igPadPacket_ = xs.dwPacketNumber;
 }
 

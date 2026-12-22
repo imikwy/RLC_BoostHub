@@ -433,6 +433,7 @@ private:
 	void ingameUnload();                      // game thread
 	void renderIngame();                      // render thread, under mx_
 	void ingameInput();                       // render thread
+	void ingameTakeKey(void* params);         // game thread, before the game sees a key
 	void rlInterface(bool shown);             // Rocket League's own menus and HUD
 	ingame::View igView_;
 	std::atomic<bool> igWant_{false};         // the core wants the hub in the game
@@ -466,7 +467,8 @@ private:
 	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
 	std::atomic<uint32_t> igDrawn_{0};
 	float igMx_ = -1.f, igMy_ = -1.f;
-	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadOn_ = false, igPadHeld_ = false;
+	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadHeld_ = false;
+	int igPadMode_ = -1;  // what the hub was told last (ingameInput), -1: nothing yet
 	unsigned long igPadPacket_ = 0;
 	int igSize_ = 0;
 	void handleCaster(const Json& c);         // the core's "caster" command (game thread)
