@@ -68,7 +68,8 @@ class Overlays {
     this.t = opts.t;
     /** @type {{ el: HTMLElement, close: (v?: any) => void, dismiss: boolean }[]} */
     this.stack = [];
-    this.noteSeq = 0;
+    /** the notifications up now, newest first @type {{ close: () => void, hint: any }[]} */
+    this.noteList = [];
     /** @type {HTMLElement|null} */
     this.notes = null;
     // above the game's dialogs (z-index 55-91) and the core frame
@@ -200,8 +201,8 @@ class Overlays {
   }
 
   /**
-   * A notification card at the top right; it does not take the focus. Its action runs with the "aux" button
-   * (Y on a pad, V on the keyboard) while it is up.
+   * A notification card at the top right; it does not take the focus. The newest one's action runs with the "aux"
+   * button (Y on a pad, V on the keyboard) while it is up. At most three are up: a fourth closes the oldest.
    * @param {{ kicker?: any, title: any, text?: any, kind?: "bad", icon?: Node, timeout?: number, action?: { label: any, run: () => void } }} def
    */
   notify(def) {
@@ -210,12 +211,12 @@ class Overlays {
       this.notes = h("div", { class: "rlc-notes" });
       this.root.appendChild(this.notes);
     }
-    const id = "rlc.note." + ++this.noteSeq;
     let timer = 0;
     const close = () => {
       clearTimeout(timer);
       el.remove();
-      this.shell.setContextHints(id, []);
+      this.noteList = this.noteList.filter((n) => n !== note);
+      this._noteHint();
     };
     const run = () => {
       close();
@@ -234,11 +235,19 @@ class Overlays {
         h("button", { onclick: close }, t({ de: "Schliessen", en: "Close", fr: "Fermer", es: "Cerrar", pt: "Fechar", it: "Chiudi", pl: "Zamknij" }))
       )
     );
+    const note = { close, hint: def.action ? { action: "aux", key: "V", label: def.action.label, run } : null };
     this.notes.prepend(el);
-    while (this.notes.children.length > 3) /** @type {Element} */ (this.notes.lastElementChild).remove();
-    if (def.action) this.shell.setContextHints(id, [{ action: "aux", key: "V", label: def.action.label, run }]);
+    this.noteList.unshift(note);
+    for (const old of this.noteList.slice(3)) old.close();
+    this._noteHint();
     timer = setTimeout(close, def.timeout || 9000);
     return { close };
+  }
+
+  /** the button bar shows one notification's action, the newest one's: the button can only run one */
+  _noteHint() {
+    const first = this.noteList.find((n) => n.hint);
+    this.shell.setContextHints("rlc.note", first && first.hint ? [first.hint] : []);
   }
 
   /**

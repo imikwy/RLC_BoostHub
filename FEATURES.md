@@ -43,7 +43,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Settings search.** Find any setting by name, description, plugin or choice, in German or English.
 - ✅ **A clear word when RL Career Hub is too old.** On a game older than BoostHub is made for (0.2.0-beta.38), a notice at every start says what is missing and what to do (update RL Career Hub, then "Repair or update RLC BoostHub"); features that need the newer game say so instead of failing quietly.
 - 📋 **Plugin browser.** Find, install and update plugins right in the game.
-- 📋 **Save backups** with restore in the menu.
+- 🛠️ **Save backups.** The game's own backups, one at every season start and your own, in one list; restoring makes a new save, also for a deleted career.
 
 ## 🎮 Menu & Controls
 - ✅ **New menu** in the graphite-and-gold look:

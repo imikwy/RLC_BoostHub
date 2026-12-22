@@ -67,6 +67,24 @@ test("hooks: a crashing handler is skipped", () => {
   assert.equal(obj.f(5), 11);
 });
 
+test("hooks: an error of the game's own function reaches the game, no plugin is blamed", () => {
+  const errors = [];
+  const obj = {
+    f: () => {
+      throw new Error("the game's own");
+    },
+  };
+  const hooks = new HookRegistry({ logger: { ...quiet, error: (...m) => errors.push(m) } });
+  hooks.define("f", objectTarget(obj, "f"));
+  hooks.around("f", "outer", (next) => next());
+  hooks.after("f", "inner", (r) => r);
+  assert.throws(() => obj.f(), /the game's own/, "not undefined, as if all was well");
+  assert.deepEqual(errors, []);
+  // a handler that fails on its own is still skipped, and one that handles the error may
+  hooks.around("f", "careful", (next) => { try { return next(); } catch (e) { return "handled"; } }, { priority: 10 });
+  assert.equal(obj.f(), "handled");
+});
+
 test("hooks: after works with promises", async () => {
   const obj = { f: async (x) => x };
   const hooks = new HookRegistry({ logger: quiet });

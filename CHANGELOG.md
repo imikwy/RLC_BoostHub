@@ -9,6 +9,14 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Save backups, December 22** *(not released yet; tests pass; checked in RL Career Hub on a copy of real saves)*
+- **Backups in the menu** (behind your avatar, and next to "Update logs" in the main menu): every backup of every career in one place, with its date in the career and its season.
+  - The game itself makes one every 30 minutes and keeps six, but only used them when a save was broken. Now you can pick one.
+  - BoostHub adds one at every season start (the last five stay; can be switched off) and "Back up now" for your own, which stay until you delete them.
+  - **Restoring always makes a new save.** Nothing is overwritten. A deleted career comes back too, as long as the game's backups of it are there.
+- **Fix: the button bar full of "Pick title".** Opening an old career after an update could put the same hint there 14 times, and the button took you to the oldest notice, not the newest. Many titles at once are now one notice.
+- **Fix: an error inside RL Career Hub was hidden by BoostHub** and showed up later as another one, with the wrong plugin blamed in the log. The hub now gets its own error as it would without BoostHub.
+
 **BoostHub Brain: plays its actions properly, December 22** *(not released yet; tests pass (1086), the bot's own 63 Python tests, 7 on the practice ground; measured on our own model of Rocket League's physics, not yet played in Rocket League; opt-in as before)*
 - **Practice ground for the bot** (Mr Figg's idea): `scripts/brain-drills` puts the bot into thousands of situations per action and counts how often it works, and lets two versions of it play whole matches. It showed that most actions hardly worked. At Champion I, before → now:
   - reaches the ball for a shot 57% → 98%, saves a shot 32% → 88%, first at a 50/50 0% → 100%, meets the ball in the air 9% → 88%, kickoff 2.7 → 2.2 seconds.
@@ -26,7 +34,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
   - All other simulated games: the better side wins at least as often as the ratings say, and "goals like the RLCS" no longer adds luck.
 - **Fix: a co-op friend did not see their own stream's chat in Rocket League** (champ). The overlay only showed in offline matches, and for the friend the host's match counts as online.
 - **Fix: the one bot on a team with two people played far worse than the opponents** (champ). It left the ball to either person all the time and drove back without boost. With two people it now leaves the ball only to one who is clearly first, and defends when they are on the wrong side of the ball.
-- **Bots on unusual maps** (champ): not fixed. The career's own map list has only standard fields. The bots' log now says when a match runs on another one, so the next report shows where it came from.
+- **Bots on unusual maps** (champ): not fixed. The career's own map list has only standard fields. Checked again: every way BoostHub picks a map (career, tournaments, ranked, showmatches, co-op) ends on one of the hub's ten standard ones. What is left is a map file replaced on that PC; the bots' log now says when a match runs on such a field, so the next report shows it.
 
 **After beta.73** *(not released yet; tests pass (1082) and the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; not yet played in Rocket League)*
 - **BoostHub Brain: our own bot** (pull request #13; idea and design: Mr Figg [DUCK]), opt-in under Settings → Bots (off by default, every other bot unchanged). A utility AI without machine learning: it plays Bronze to SSL like people of that rank (later reactions, a steady aim error and more human choices lower down; powerslides, half-flips, flicks, air roll and wavedashes as the rank grows), each career player in their own style the same way every match, never double-committing with team-mates, behind our relay so team rules and quick chat keep working.
@@ -874,7 +882,7 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Player cards & better ratings** in the squad and in the match preview.
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
-- **Plugin browser** in game, **save backups** with restore.
+- **Plugin browser** in game.
 
 ---
 

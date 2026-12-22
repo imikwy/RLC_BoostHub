@@ -379,6 +379,8 @@ function loadWindow(dir, opts = {}) {
   const backs = /** @type {Function[]} */ ([]);
   const logs = /** @type {{ level: string, msg: string }[]} */ ([]);
   const settingValues = { ...(opts.settings || {}) };
+  /** @type {{ name: string, fn: Function }[]} what ctx.on listens to */
+  const pushes = [];
   let page = /** @type {string|null} */ (null);
   let lastCleanup = /** @type {Function|null} */ (null);
   let snap = opts.snapshot === undefined ? null : opts.snapshot;
@@ -468,7 +470,11 @@ function loadWindow(dir, opts = {}) {
     input: {},
     focus: { pushModal: () => () => {}, onMark: () => () => {} },
     events: { on: () => () => {}, emit() {} },
-    on: () => () => {},
+    on: (/** @type {string} */ name, /** @type {Function} */ fn) => {
+      const x = { name, fn };
+      pushes.push(x);
+      return () => void pushes.splice(pushes.indexOf(x), 1);
+    },
     invoke: async (/** @type {string} */ action, /** @type {any} */ payload) => {
       if (!opts.invoke) throw new Error(`no invoke handler for "${action}" (pass opts.invoke)`);
       return opts.invoke(action, payload);
@@ -520,6 +526,10 @@ function loadWindow(dir, opts = {}) {
     logs,
     get page() {
       return page;
+    },
+    /** send the window what the main part pushes with ctx.ui.push(name, data) */
+    push(/** @type {string} */ name, /** @type {any} */ data) {
+      pushes.filter((x) => x.name === name).forEach((x) => x.fn(data));
     },
     /** change what ctx.snapshot() gives */
     setSnapshot(/** @type {any} */ v) {

@@ -19,17 +19,37 @@ module.exports = function activate(ctx) {
     return !!(c && Array.isArray(c.teams));
   };
 
-  // a title earned (a ranked season, an event): a notice that leads to the title page
+  // titles earned (a ranked season, an event): a notice that leads to the title page. A few come one by one; more at
+  // once (an old career opened after an update) are one notice instead of a pile that pushes itself out.
+  const pick = { label: L("Titel wählen", "Pick title"), run: () => ctx.ui.select("titles.pick") };
+  const waiting = [];
   ctx.on("earned", (m) => {
     if (!m || (!m.text && !m.color)) return;
-    ctx.ui.notify({
-      kicker: m.text ? L("Neuer Titel", "New title") : L("Neue Farbe", "New colour"),
-      title: m.text || t(L("Deine Zähler-Titel leuchten jetzt in einer neuen Farbe", "Your tracker titles now shine in a new colour")),
-      text: m.src ? t(m.src) : "",
-      action: { label: L("Titel wählen", "Pick title"), run: () => ctx.ui.select("titles.pick") },
-      timeout: 12000,
-    });
+    waiting.push(m);
+    if (waiting.length === 1) setTimeout(showEarned, 300);
   });
+  function showEarned() {
+    const list = waiting.splice(0);
+    if (list.length > 3) {
+      const names = list.map((m) => m.text).filter(Boolean);
+      ctx.ui.notify({
+        kicker: L("Neue Titel", "New titles"),
+        title: t(L("{n} neue Titel und Farben", "{n} new titles and colours"), { n: list.length }),
+        text: names.slice(0, 5).join(" · ") + (names.length > 5 ? " · …" : ""),
+        action: pick,
+        timeout: 12000,
+      });
+      return;
+    }
+    for (const m of list)
+      ctx.ui.notify({
+        kicker: m.text ? L("Neuer Titel", "New title") : L("Neue Farbe", "New colour"),
+        title: m.text || t(L("Deine Zähler-Titel leuchten jetzt in einer neuen Farbe", "Your tracker titles now shine in a new colour")),
+        text: m.src ? t(m.src) : "",
+        action: pick,
+        timeout: 12000,
+      });
+  }
 
   ctx.ui.addTab({
     id: "titles.pick",
