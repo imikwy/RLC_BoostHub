@@ -407,5 +407,16 @@ class Perception(unittest.TestCase):
         self.assertEqual(aims.pop(), first.aim)
 
 
+
+class Asleep(unittest.TestCase):
+    def test_an_opponent_who_stands_still_is_no_hurry(self):
+        o = Car(1, 1)
+        self.assertEqual(A.asleep(o), 0.0)
+        o.still = 0.5
+        self.assertEqual(A.asleep(o), 0.0, "a moment is nothing")
+        o.still = 30.0
+        self.assertEqual(A.asleep(o), 3.0, "it may still wake up")
+
+
 if __name__ == "__main__":
     unittest.main()

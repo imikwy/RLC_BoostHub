@@ -89,12 +89,12 @@ class Situation:
         self.mate_dt = {c.index: intercept(c, world, JUMP_REACH_Z).dt for c in self.mates}
         self.opp_int = {c.index: intercept(c, world, JUMP_REACH_Z) for c in self.opps}
         self.first_mate = min(self.mate_dt.values(), default=math.inf)
-        self.first_opp = min((i.dt for i in self.opp_int.values()), default=math.inf)
-        self.first_opp_car = min(self.opps, key=lambda c: self.opp_int[c.index].dt, default=None)
+        self.first_opp = min((self.opp_int[c.index].dt + asleep(c) for c in self.opps), default=math.inf)
+        self.first_opp_car = min(self.opps, key=lambda c: self.opp_int[c.index].dt + asleep(c), default=None)
         # an aerial is in play: when could the opponents get there in the air
         self.first_opp_air = self.first_opp
         if self.air.pos.z > JUMP_REACH_Z:
-            self.first_opp_air = min([self.first_opp] + [intercept(c, world).dt for c in self.opps])
+            self.first_opp_air = min([self.first_opp] + [intercept(c, world).dt + asleep(c) for c in self.opps])
         # the first man: the one of the team who gets to the ball first (about: a tie counts for both)
         self.first_man = self.my_dt <= self.first_mate + 0.15
         self.shot = goal_bound(world.path, self.team)
@@ -148,6 +148,11 @@ class Situation:
     def win(self):
         """How surely I win the ball: 1 when I am there well before any opponent (a free ball), 0 when they are."""
         return ramp(self.my_dt - self.first_opp, 0.45, -0.6)
+
+
+def asleep(car):
+    """What an opponent who stands still needs longer (seconds): after a second nobody expects a flying start."""
+    return clamp(1.5 * (car.still - 0.6), 0.0, 3.0)
 
 
 def shot_direction(ball_pos, team):

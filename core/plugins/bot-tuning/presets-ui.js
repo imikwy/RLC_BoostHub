@@ -781,8 +781,8 @@ module.exports = function activate(ctx) {
           p.bot === BRAIN.id
             ? brainOn()
               ? L(
-                  "BoostHub Brain spielt den Rang des Presets wie ein Mensch dieses Rangs: später, langsamer und ungenauer statt mit Aussetzern, in der Spielweise des Spielers. Teamspiel und Quick-Chat gelten wie bei jedem Bot.",
-                  "BoostHub Brain plays the preset's rank like a person of that rank: later, slower and less precise instead of with freezes, in the player's style. Team play and quick chat apply as for any bot."
+                  "BoostHub Brain spielt schwächere Ränge wie ein Mensch: später, langsamer und ungenauer statt mit Aussetzern, in der Spielweise des Spielers. Bisher kommt er höchstens etwa auf Gold-Niveau. Teamspiel und Quick-Chat gelten wie bei jedem Bot.",
+                  "BoostHub Brain plays weaker ranks like a person: later, slower and less precise instead of with freezes, in the player's style. So far it reaches about Gold level at most. Team play and quick chat apply as for any bot."
                 )
               : L("BoostHub Brain ist aus: erst unter Einstellungen → Bots → «BoostHub Brain» einschalten, bis dahin spielt der automatisch gewählte Bot.", "BoostHub Brain is off: switch it on under Settings → Bots → \"BoostHub Brain\" first; until then the automatic pick plays.")
             : chosen && chosen.installed === false

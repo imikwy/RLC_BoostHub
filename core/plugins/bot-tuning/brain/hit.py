@@ -25,6 +25,7 @@ LATE = 6.0                    # what a second after the opponent costs
 EXACT = 0.12                  # how exact a touch sends the ball (radians)
 MISS, MISS_ANGLE = 3.5, 3.0     # a shot that does not go in: seconds, and more the further off it is
 ASTRAY = 3.0                  # a clear or challenge that goes the wrong way: seconds per radian
+BEYOND = 2.5                  # seconds a wide way may take longer than the ball's path is known
 IMPATIENT = 3.0               # seconds on one play without a touch: no more wide ways
 
 
@@ -288,10 +289,10 @@ def best_hit(me, world, kind, team, want, until=math.inf, rival=math.inf, flip=T
     function (point) -> the direction the ball should go; `rival`: seconds until an opponent has it."""
     now = world.time
     best, late = None, None
-    last = -1.0
+    last, end = -1.0, world.path[-1] if world.path else None
     for s in world.path:
         dt = s.t - now
-        if dt < 0.0 or s.t - last < STEP:
+        if dt < 0.0 or (s.t - last < STEP and s is not end):
             continue
         if s.t > until or (best is not None and dt > best.cost):
             break
@@ -313,7 +314,9 @@ def best_hit(me, world, kind, team, want, until=math.inf, rival=math.inf, flip=T
             if not inside(p.x - math.cos(a) * REACH, p.y - math.sin(a) * REACH):
                 t += 1.0                                      # no room behind the ball
             slack = dt - t - (0.1 if high else 0.0)
-            if slack < 0.0:
+            # the path ends before the car is round the ball: still better than sending it the wrong way now
+            beyond = wide and s is end and -BEYOND < slack < 0.0 and s.vel.flat().length() < 1000.0
+            if slack < 0.0 and not beyond:
                 if best is None and (late is None or slack > late.slack):
                     late = Hit(s.t, p, a, 0.0, wide, None, slack, 99.0)
                 continue
@@ -324,7 +327,8 @@ def best_hit(me, world, kind, team, want, until=math.inf, rival=math.inf, flip=T
                 out = after(s.vel, a, v, e)
                 if out is None:
                     continue
-                c = dt + cost_of(kind, p, out, team, d) + LATE * max(0.0, dt - rival) + abs(e) * 0.004
+                there = max(dt, t)
+                c = there + cost_of(kind, p, out, team, d) + LATE * max(0.0, there - rival) + abs(e) * 0.004
                 if best is None or c < best.cost:
                     best = Hit(s.t, p, a, e, wide, out, slack, c)
     m = best or late

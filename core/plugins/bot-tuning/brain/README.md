@@ -46,7 +46,8 @@ Three layers, each in its own file:
    turn, straight, a turn), with which part of the nose, and where the ball goes then. The cheapest touch in seconds
    wins, so the car drives at the ball and hits the right side of it, and takes a wide way only when there is time. A
    touch is **kept** while the ball goes where it went and the car can still make it; a wide way is dropped when an
-   opponent is there first by now. Bouncing balls are met with a jump and a flip (`JumpHit` in `plays.py`).
+   opponent is there first by now. An opponent who stands still counts as further away the longer they do (`asleep` in
+   `actions.py`), so the bot goes for the ball instead of falling back. Bouncing balls are met with a jump and a flip (`JumpHit` in `plays.py`).
    `motion.py` says the same for the air: how long this car needs up to the ball with the boost it has. A shot
    that cannot be met properly any more is blocked (`do_block`): into its way, wherever the car is soonest.
 
@@ -119,9 +120,10 @@ hub's Python has it) and is skipped without it.
   | Bronze II | Psyonix Rookie | 1:1, 0:1 | 16:10, 19:11 |
   | Silver II | Psyonix Rookie | 0:0 | 13:6 |
   | Gold I | Psyonix Pro | 0:0 | 8:10 |
-  | Gold I | Psyonix All-Star | 0:0, 1:0 | 16:7, 11:11 |
+  | Gold I | Psyonix All-Star | 0:0, 1:0, 0:3 | 16:7, 11:11, 11:9 |
   | Gold II | Nexto at Gold II strength | 0:1 | 10:16 |
   | SSL | Nexto at Gold II strength | 0:4 | 9:14 |
+  | Gold II | a car that stands still | 2:0 | 13:1 |
 
 - So it is meant for the lower ranks for now. From Platinum up it is too weak, and neighbouring ranks hardly differ:
   what changes is mostly how well a rank hits, hardly how well it decides.

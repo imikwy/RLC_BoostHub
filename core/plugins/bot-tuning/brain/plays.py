@@ -182,7 +182,7 @@ class Executor:
             return A.shot_direction(point.pos, team) if kind == "SHOOT" else A.clear_direction(point.pos, team)
 
         until = shot.t - 0.05 if shot is not None else math.inf
-        rival = min((intercept(o, world, JUMP_REACH_Z).dt for o in s.opps), default=math.inf)
+        rival = min((intercept(o, world, JUMP_REACH_Z).dt + A.asleep(o) for o in s.opps), default=math.inf)
         if a == A.CHALLENGE and rival > s.mine.dt + FREE and s.mine.pos.y * side(team) > 0.0:
             kind = "SHOOT"             # nobody near in time: no 50/50, a shot
         rival = min(rival - 0.1, until - world.time - 0.15)

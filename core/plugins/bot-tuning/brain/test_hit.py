@@ -117,6 +117,14 @@ class Best(unittest.TestCase):
         w = world(me, 0.0, 1000.0)
         self.assertFalse(shoot(me, w, waited=H.IMPATIENT + 0.1).wide)
 
+    def test_with_time_it_goes_round_instead_of_pushing_the_ball_back(self):
+        """Behind a ball that rolls away towards our half, the known path too short to get round it in time."""
+        me = car(-3765.0, 2222.0, yaw=-1.0, speed=600.0, boost=0.0)
+        w = world(me, -3665.0, 2090.0, Vec(197.0, -415.0, 0.0))
+        h = shoot(me, w, rival=6.5)
+        self.assertTrue(h.wide)
+        self.assertGreater(h.out.y, 0.0)
+
     def test_where_the_car_is_at_the_touch(self):
         me = car(0.0, 1000.0)
         h = shoot(me, world(me, 0.0, 3000.0))
