@@ -22,17 +22,17 @@ python scripts/brain-drills/match.py --old <folder of an older brain> --n 24 --m
 
 | | before | now |
 | --- | --- | --- |
-| shoot: touch / goal (no goalkeeper) | 57% / 38% | 98% / 40% |
-| clear: touch | 80% | 94% |
-| save | 32% | 88% |
-| challenge: there first / won | 0% / 10% | 100% / 78% |
+| shoot: touch / goal (no goalkeeper) | 57% / 38% | 100% / 62% |
+| clear: touch | 80% | 96% |
+| save | 32% | 86% |
+| challenge: there first / won | 0% / 10% | 100% / 90% |
 | aerial: hit in the air / goal | 9% / 0% | 88% / 24% |
 | flick: ball faster by | 88 | 216 |
 | kickoff, diagonal | 2.68 s | 2.23 s |
 | dribble: ball kept close / on the roof | 81% / 0% | 81% / 0% |
 
-The bot plays with its rank's handicaps (aim error, misjudging the ball); an SSL scores from 57% of the shots, a
-Silver I from under 30%. 200 situations are good to about 4 points either way. Matches are noisier: a goal difference below twice its standard
+The bot plays with its rank's handicaps (aim error, misjudging the ball); an SSL scores from 62% of the shots, a
+Silver I from 38%. 200 situations are good to about 4 points either way. Matches are noisier: a goal difference below twice its standard
 error (`tune.py` prints it) says nothing.
 
 ## What it is not

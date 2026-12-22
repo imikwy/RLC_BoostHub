@@ -78,6 +78,7 @@ class Situation:
         self.mates = world.mates(me)
         self.opps = world.opponents(me)
         self.human_margin = human_margin
+        self.eager = float(profile.skill("eager", 0.0))      # 1: goes for every ball (Bronze), 0: waits for its turn
         ball = world.ball
         self.ball = ball
         # where I meet the ball on the ground (or with a plain jump): a bouncing ball is played where it comes down,
@@ -221,7 +222,8 @@ def _challenge(s):
         return 0.0
     opp_close = ramp(s.first_opp, 2.5, 0.4)
     # contested: about level (from 0.8 s before them to 1 s after); clearly first is a shot, not a 50/50
-    even = 1.0 - ramp(abs(s.my_dt - s.first_opp - 0.1), 0.3, 0.9)
+    behind = s.my_dt - s.first_opp - 0.1
+    even = 1.0 - ramp(abs(behind), 0.3, 0.9 + (1.2 * s.eager if behind > 0.0 else 0.0))
     if s.last_man and s.mates:
         role = 0.5 if not s.goalside else 0.75      # the last man challenges only when he must
     else:
@@ -342,7 +344,7 @@ def _boost(s):
 
 def _rotate(s):
     v = 22.0
-    v += 38.0 * ramp(s.past_ball, 0.0, 900.0)      # past the ball: out of the play
+    v += 38.0 * (1.0 - 0.6 * s.eager) * ramp(s.past_ball, 0.0, 900.0)      # past the ball: out of the play
     if s.first_mate + 0.25 < s.my_dt:
         v += 20.0                                   # a team-mate plays it: back to cover
     if s.danger > 0.5 and s.my_dt > 1.2:
@@ -425,7 +427,7 @@ def feasible(action, s, memo):
         high = 1.0 if s.mine.pos.z <= JUMP_REACH_Z + 80.0 else 0.0
         return min(lead, late, high)
     if action == CHALLENGE:
-        late = ramp(s.my_dt - s.first_opp, 1.0, 0.4)     # beaten by far: no point
+        late = ramp(s.my_dt - s.first_opp, 1.0 + 1.2 * s.eager, 0.4 + 1.2 * s.eager)     # beaten by far: no point
         high = 1.0 if s.mine.pos.z <= JUMP_REACH_Z + 80.0 else 0.0
         return min(late, high)
     if action == CLEAR:

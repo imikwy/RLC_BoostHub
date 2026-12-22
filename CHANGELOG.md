@@ -9,6 +9,12 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Choose your bots: BH_BrainV1 and the original bots, December 22** *(not released yet; tests pass; checked in RL Career Hub on a copy of real saves)*
+- **BH_BrainV1 is a fourth bot system next to V1, V2 and V3.** It is offered wherever the other three are: new career, save editing, Kick Off and Settings → Career settings → Bot system. Every player is then BoostHub Brain, our own bot. It is experimental and suits the lower ranks: in Rocket League it reaches about Gold level at most so far, also when a player's rank is higher. V3 stays the default and you can go back at any time. A later version gets a name of its own, so BH_BrainV1 stays available.
+- **New switch "V1 to V3 as in the original"** (Settings → Bots, off by default): the bots play exactly as RL Career Hub makes them, without any of BoostHub's changes (presets, strength, team play rules, quick chat, form, chemistry, community bots, light bots). In ranked your MMR still decides how strong they are.
+- The bot presets page says when a preset has no effect because of that switch, and which bot system the career plays on.
+- **BoostHub Brain drives and hits much better.** It picks the touch before it goes: which side of the ball, along which way the car can really drive, and where the ball goes then. It no longer circles around slow balls and boost pads, flips into the ball from Bronze III, jumps into bouncing balls, reverses off walls, and lower ranks go for the ball more. In our drills 62% of the shots go in (40% before, no goalkeeper) and 90% of the challenges are won (78% before).
+
 **Save backups, December 22** *(not released yet; tests pass; checked in RL Career Hub on a copy of real saves)*
 - **Backups in the menu** (behind your avatar, and next to "Update logs" in the main menu): every backup of every career in one place, with its date in the career and its season.
   - The game itself makes one every 30 minutes and keeps six, but only used them when a save was broken. Now you can pick one.

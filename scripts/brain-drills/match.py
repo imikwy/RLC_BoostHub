@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from physics import BRAIN, DT, SimBall, SimCar, collide, path_of  # noqa: E402
 
-MODULES = ("vec", "world", "motion", "perceive", "profile", "control", "blackboard", "comms", "actions", "decide",
+MODULES = ("vec", "world", "motion", "hit", "perceive", "profile", "control", "blackboard", "comms", "actions", "decide",
            "kickoff", "plays", "pilot")
 SMALL = [(0, -4240), (-1792, -4184), (1792, -4184), (-940, -3308), (940, -3308), (0, -2816), (-3584, -2484),
          (3584, -2484), (-1788, -2300), (1788, -2300), (-2048, -1036), (0, -1024), (2048, -1036), (-1024, 0), (1024, 0)]

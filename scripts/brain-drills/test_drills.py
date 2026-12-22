@@ -89,8 +89,9 @@ class Actions(unittest.TestCase):
 class TeamPlay(unittest.TestCase):
     """A yardstick for how a team plays: 2v2 of Diamond I bots, the mean of eight times 40 seconds (one alone says
     little). The owner's playtest of the first version: the bots waited in their own half and let the ball roll. The
-    limits sit between the version before December 22 (16 to 20 touches a minute, the ball slow in midfield 16 to 20%
-    of the time) and this one (21 to 23 touches, 7 to 13%)."""
+    limits sit between the version before December 22 (the ball slow in midfield 16 to 20% of the time) and this one
+    (8 to 15%). Touches a minute say less: 16 to 20 before, 21 to 23 while many of them went anywhere, 18.5 to 19.5
+    since the bots choose which way the ball goes (hit.py) and hit it harder."""
 
     def test_the_bots_go_for_the_ball(self):
         jobs = [((BRAIN, BRAIN), ("Diamond_1", "Diamond_1"), 2, 40.0, seed) for seed in range(8)]
@@ -98,7 +99,7 @@ class TeamPlay(unittest.TestCase):
             runs = list(pool.map(match.play, jobs))
         self.assertEqual([r["errors"] for r in runs], [[]] * 8)
         live = sum(r["live"] for r in runs)
-        self.assertGreater(sum(sum(r["touches"]) for r in runs) / live * 7200.0, 20.0, "touches a minute")
+        self.assertGreater(sum(sum(r["touches"]) for r in runs) / live * 7200.0, 17.5, "touches a minute")
         self.assertLess(sum(r["own_half"] for r in runs) / live, 0.73, "not camping in the own half")
         self.assertLess(sum(r["slow"] for r in runs) / live, 0.15, "the ball does not lie around")
         self.assertLess(sum(r["alone"] for r in runs) / live, 0.04, "somebody goes for a free ball")

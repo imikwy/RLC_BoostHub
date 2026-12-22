@@ -42,10 +42,12 @@ Three layers, each in its own file:
    with the car upfield of it is overtaken first and then met from the goal side (`do_chase`), not escorted in.
    What a rank can do comes from `tiers.json`.
 
-   `motion.py` says how long this car really needs: round onto the shot's line and along it, or up into the air with
-   the boost it has. A meeting point is worked out with that and then **kept** while the ball goes where it went and
-   the car can still make it. Worked out afresh at every look it moved away as fast as the car came. Near the ball the
-   car never drives faster than the curve to its target allows, and when no curve fits it takes a new run-up. A shot
+   `hit.py` picks the touch on the ground: which point of the ball's path, along which way the car can really drive (a
+   turn, straight, a turn), with which part of the nose, and where the ball goes then. The cheapest touch in seconds
+   wins, so the car drives at the ball and hits the right side of it, and takes a wide way only when there is time. A
+   touch is **kept** while the ball goes where it went and the car can still make it; a wide way is dropped when an
+   opponent is there first by now. Bouncing balls are met with a jump and a flip (`JumpHit` in `plays.py`).
+   `motion.py` says the same for the air: how long this car needs up to the ball with the boost it has. A shot
    that cannot be met properly any more is blocked (`do_block`): into its way, wherever the car is soonest.
 
 3. **Handicaps** (`perceive.py`), all steady, never random freezes:
@@ -81,8 +83,9 @@ Each bot gets a profile JSON (see `profile.example.json`), written by `../brain.
 | aim noise (rad) | 0.22 | 0.13 | 0.06 | 0.048 | 0.03 | 0.015 |
 | misjudging (uu/s) | 615 | 360 | 140 | 90 | 40 | 10 |
 
-Mechanics unlock by rank: powerslide and flips for speed from Gold I, half-flip from Platinum I, dribbles from Platinum II, flicks from
-Diamond II, air roll from Champion I, wavedash from Champion II, air dribbles from Grand Champion I. Replay calibration (phase 4) is not done yet.
+Mechanics unlock by rank: flips into the ball from Bronze III, powerslide and flips for speed from Gold I, half-flip from Platinum I, dribbles from Platinum II, flicks from
+Diamond II, air roll from Champion I, wavedash from Champion II, air dribbles from Grand Champion I. Low ranks go for balls a better player would leave (`eager`, 1 in Bronze I, gone from Diamond II). Replay calibration
+(phase 4) is not done yet.
 
 ## CPU
 
@@ -108,11 +111,20 @@ hub's Python has it) and is skipped without it.
 
 ## Known limits
 
-- Tried once in Rocket League (2v2, Diamond I-Platinum II): it ran without errors but played far below its rank. The
-  work since then is measured on our own physics only; the next playtest decides.
-- Ranks far apart are clearly different (SSL against Silver I 40:19 in 40 matches), neighbours hardly: Champion I
-  against Platinum I is even in goals, SSL is not better than Champion I. What differs is mostly how well a rank hits,
-  hardly how well it decides.
+- **About Gold at most, whatever its rank says.** Measured in Rocket League, 1v1 of 1 to 1.5 minutes, December 22 (short
+  matches: a rough picture, not a rating):
+
+  | Brain | against | goals | touches |
+  | --- | --- | --- | --- |
+  | Bronze II | Psyonix Rookie | 1:1, 0:1 | 16:10, 19:11 |
+  | Silver II | Psyonix Rookie | 0:0 | 13:6 |
+  | Gold I | Psyonix Pro | 0:0 | 8:10 |
+  | Gold I | Psyonix All-Star | 0:0, 1:0 | 16:7, 11:11 |
+  | Gold II | Nexto at Gold II strength | 0:1 | 10:16 |
+  | SSL | Nexto at Gold II strength | 0:4 | 9:14 |
+
+- So it is meant for the lower ranks for now. From Platinum up it is too weak, and neighbouring ranks hardly differ:
+  what changes is mostly how well a rank hits, hardly how well it decides.
 - Aerials work in the drills, but in a match the bot rarely goes up (about one touch in twenty): two times out of three
   it has too little boost for it.
 - Dribbles push the ball along the ground, it does not carry it on the roof. No flip resets, no wall play.

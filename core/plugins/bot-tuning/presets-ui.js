@@ -519,8 +519,8 @@ module.exports = function activate(ctx) {
             title: BRAIN.name,
             text: t(
               L(
-                "Unser eigener Bot ohne maschinelles Lernen: spielt jeden Rang von Bronze bis SSL wie ein Mensch dieses Rangs, jeder Spieler in seiner eigenen Spielweise (aggressiv, mechanisch, positionell, boosthungrig, Spielmacher). Schwächer heisst später, langsamer und ungenauer, nie zufällige Aussetzer.",
-                "Our own bot without machine learning: plays every rank from Bronze to SSL like a person of that rank, each player in his own style (aggressive, mechanical, positional, boost-greedy, playmaker). Weaker means later, slower and less precise, never random freezes."
+                "Unser eigener Bot ohne maschinelles Lernen, jeder Spieler in seiner eigenen Spielweise (aggressiv, mechanisch, positionell, boosthungrig, Spielmacher). Experimentell: er ist für jeden Rang eingestellt, kommt bisher aber höchstens etwa auf Gold-Niveau und passt darum zu den tieferen Rängen. Schwächer heisst später, langsamer und ungenauer, nie zufällige Aussetzer.",
+                "Our own bot without machine learning, each player in his own style (aggressive, mechanical, positional, boost-greedy, playmaker). Experimental: it is set for every rank, but so far it reaches about Gold level at most, so it suits the lower ranks. Weaker means later, slower and less precise, never random freezes."
               )
             ),
             key: "bp/brain",
@@ -771,7 +771,7 @@ module.exports = function activate(ctx) {
           const r = rankById(b.rank);
           return { value: b.id, label: `${b.name} · ${fmt1(b.native)} · ~${r ? t(r.name) : ""}${b.installed === false ? ` · ${t(L("nicht installiert", "not installed"))}` : ""}` };
         }),
-        { value: BRAIN.id, label: `${BRAIN.name} · ${t(L("unser eigener Bot, Bronze bis SSL", "our own bot, Bronze to SSL"))}${brainOn() ? "" : ` · ${t(L("aus", "off"))}`}` },
+        { value: BRAIN.id, label: `${BRAIN.name} · ${t(L("unser eigener Bot, bisher für tiefere Ränge", "our own bot, for the lower ranks so far"))}${brainOn() ? "" : ` · ${t(L("aus", "off"))}`}` },
       ];
       const chosen = p.bot !== "auto" ? botById(p.bot) : null;
       presetRows.push(

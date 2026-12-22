@@ -20,19 +20,20 @@ import math
 import random
 
 import actions as A
-from control import AirControl, Controls, aerial, air_dodge, dodge, drive, flick, half_flip, jump, recover
+import hit as H
+from control import (TICK, AirControl, Controls, aerial, air_dodge, dodge, drive, flick, half_flip, jump, recover,
+                     speed_controls, steer_to)
 from kickoff import Kickoff
-from motion import (CONTACT, air_slack, approach, bend, first_aerial, first_strike, ground_aerial, jumps_for, run_up,
-                    strike_time)
+from motion import CONTACT, air_slack, first_aerial, ground_aerial, jumps_for, run_up
 from perceive import misread, turn
 from vec import (BALL_RADIUS, FIELD_X, FIELD_Y, GOAL_HALF_WIDTH, MAX_SPEED, Vec, ahead, clamp, own_goal, side,
-                 speed_for, their_goal)
-from world import JUMP_REACH_Z, clamp_field, eta, goal_bound, intercept
+                 their_goal, turn_radius, wrap)
+from world import GROUND_REACH_Z, JUMP_REACH_Z, clamp_field, eta, goal_bound, intercept
 
 
 class Plan:
     __slots__ = ("kind", "t", "ball", "dir", "flip", "pos", "face", "speed", "boost", "target", "soft", "slack",
-                 "go", "since")
+                 "go", "since", "hit", "made")
 
     def __init__(self, kind, t=0.0, ball=None, dir=None, flip=False, pos=None, face=None, speed=MAX_SPEED,
                  boost=True, target=None, soft=False):
@@ -40,6 +41,8 @@ class Plan:
         self.pos, self.face, self.speed, self.boost, self.target, self.soft = pos, face, speed, boost, target, soft
         self.slack = 0.0          # a strike: seconds to spare (< 0: late)
         self.go = False           # an aerial: up now
+        self.made = 0.0           # when it was worked out
+        self.hit = None           # a strike: the touch (hit.Hit)
         self.since = None         # the choice it belongs to (its start)
 
     def __repr__(self):
@@ -58,6 +61,7 @@ class Executor:
         self.chasing = None            # a ball that rolls the wrong way: "past" it first, then "back" at it
         self.kick = Kickoff(profile, seed)
         self.airborne_since = None
+        self.reversing = None          # seconds left of backing away from a wall
         self.jump_t = None             # time since an aerial's takeoff began
         self.jumps = 1                 # and how many jumps it takes
         self.rng = random.Random(seed * 7919 + index)
@@ -117,12 +121,13 @@ class Executor:
             p = self.strike(s, now_, choice, shot, old) or Plan("strike", t=it.t, ball=it.pos, dir=d)
             p.flip = a != A.PASS
             late = p.slack < -0.15
-            d = p.dir
-            # only when defending or when the ball would roll into our goal: any other ball is better met directly
+            # only when defending or when the ball would roll into our goal, and only without a touch that sends it
+            # away from there: any other ball is better met directly
+            good = p.hit is not None and p.hit.out is not None and p.hit.out.y * side(team) > 0.0
             chase = live is not None and a != A.CHALLENGE and (shot is not None or a in (A.CLEAR, A.SAVE)) and \
-                self.chase(s.me, live.ball, d)
+                (not good or self.chasing is not None) and self.chase(s.me, live.ball, d)
             if chase:
-                p.kind = "chase"
+                p.kind, p.dir = "chase", d
             if shot is not None and (too_late(s.me, shot, live.time) if chase else
                                      a == A.SAVE and late):
                 # no time to hit it well: into its way, wherever on the way in the car is soonest
@@ -142,7 +147,10 @@ class Executor:
             p = Plan("spot", pos=back_post(s), face=s.ball.pos, speed=MAX_SPEED * self.share,
                      boost=s.danger > 0.5 or s.me.boost > 60.0)
         elif a == A.SHADOW_DEFEND:
-            p = Plan("spot", pos=shadow_spot(s), face=s.ball.pos, speed=shadow_speed(s), boost=s.danger > 0.6)
+            spot = shadow_spot(s)
+            far = s.me.pos.dist2d(spot) > 700.0
+            p = Plan("spot", pos=spot, face=s.ball.pos, speed=MAX_SPEED * self.share if far else shadow_speed(s),
+                     boost=far or s.danger > 0.6)
         elif a == A.POSITION_PASS:
             p = Plan("spot", pos=support_spot(s), face=s.ball.pos, speed=1600.0 * self.share + 400.0, boost=False)
         elif a == A.KICKOFF:
@@ -155,61 +163,47 @@ class Executor:
         return p
 
     def strike(self, s, world, choice, shot, old):
-        """Where, when and along which line to strike the ball. The line the play wants when there is time for it;
-        with an opponent (or our goal) closer than that, a more direct one. A plan is kept while the ball goes where
-        it went and the car can still be there: worked out afresh every time it would slip away with every look."""
+        """The touch to go for (hit.py): where, when and with which side of the nose. A plan is kept while the ball
+        goes where it went and the car can still be there: worked out afresh every time, it would slip away with
+        every look."""
         me, a, team = s.me, choice.action, s.team
-        lined = {A.SHOOT: A.shot_direction, A.PASS: A.shot_direction}.get(a, A.clear_direction)
+        kind = {A.SHOOT: "SHOOT", A.PASS: "PASS", A.CHALLENGE: "CHALLENGE"}.get(a, "CLEAR")
         passing = pass_direction(s.mine.pos, s) if a == A.PASS else None
+        if a == A.PASS and passing is None:
+            kind = "SHOOT"
 
-        def line(point, w):
-            """The wanted direction (w = 1) leaning towards straight through the ball (w = 0)."""
-            pos = point.pos
-            if a == A.CHALLENGE:
-                w, want = min(w, 0.3), A.shot_direction(pos, team)
-            else:
-                want = passing or lined(pos, team)
-            through = (pos - me.pos).flat().normal(want)
-            if w < 1.0:
-                # straight through, but never towards our own goal
-                if through.dot(want) < -0.2:
-                    w = max(w, 0.6)
-                want = (want * w + through * (1.0 - w)).normal(want)
-            return turn(A.push(want, point.vel.flat() * (0.4 * w), A.GROUND_HIT), choice.aim)
+        def want(point):
+            if passing is not None:
+                return passing
+            if kind == "CHALLENGE":
+                # a 50/50: through the ball, leaning towards their half
+                through = (point.pos - me.pos).flat().normal(Vec(0.0, side(team), 0.0))
+                return (through + A.shot_direction(point.pos, team)).normal(through)
+            return A.shot_direction(point.pos, team) if kind == "SHOOT" else A.clear_direction(point.pos, team)
 
-        if old is not None and old.kind == "strike" and old.since == choice.since and me.on_ground:
+        until = shot.t - 0.05 if shot is not None else math.inf
+        rival = min((intercept(o, world, JUMP_REACH_Z).dt for o in s.opps), default=math.inf)
+        if a == A.CHALLENGE and rival > s.mine.dt + FREE and s.mine.pos.y * side(team) > 0.0:
+            kind = "SHOOT"             # nobody near in time: no 50/50, a shot
+        rival = min(rival - 0.1, until - world.time - 0.15)
+        if old is not None and old.kind == "strike" and old.hit is not None and old.since == choice.since and me.on_ground:
             left = old.t - world.time
             at = world.ball_at(old.t)
             if left > 0.0 and at.pos.dist(old.ball) < 60.0:
-                slack = left - strike_time(me, old.ball, old.dir)
-                if slack > -0.12 or left < 0.35:
-                    if slack < 0.35:
-                        old.slack = slack
-                        return old
-        until = shot.t - 0.05 if shot is not None else math.inf
-        rival = min((intercept(o, world, JUMP_REACH_Z).dt for o in s.opps), default=math.inf)
-        rival = min(rival - 0.1, until - world.time - 0.15)
-        # what a worse line costs, in seconds: nothing to lose, the good line is worth waiting for; somebody else close
-        # to the ball, or already long at it: go
-        waited = world.time - choice.since
-        patience = clamp(1.0 - waited / 5.0, 0.3, 1.0)
-        pick, cost = None, math.inf
-        for w in (1.0, 0.65, 0.3, 0.0):
-            m = first_strike(me, world, lambda point, w=w: line(point, w), until)
-            if m is None:
-                continue
-            t = m.t - world.time - min(0.0, m.slack)
-            # how far off the wanted line it is, beyond what still goes in
-            off = math.acos(clamp(m.d.dot(line(world.ball_at(m.t), 1.0)), -1.0, 1.0))
-            wide = 0.2 if a != A.SHOOT else \
-                math.atan(500.0 / max(500.0, (their_goal(team) - m.pos).flat().length()))
-            c = t + max(0.0, off - wide) * 3.5 * patience + 3.0 * max(0.0, t - rival)
-            if c < cost:
-                pick, cost = m, c
-        if pick is None:
+                old.hit.ball = old.ball = at.pos
+                slack = left - H.time_to(me, old.hit)
+                # somebody else is there first by now: no more time for the wide way
+                beaten = old.hit.wide and rival < left - 0.3 and world.time - old.made > 0.25
+                if (slack > -0.15 or left < 0.3) and not beaten:
+                    old.slack = slack
+                    return old
+        m = H.best_hit(me, world, kind, team, want, until, rival, flip=self.skill("flip_hit"),
+                       waited=world.time - max(choice.since, me.touch))
+        if m is None:
             return None
-        p = Plan("strike", t=pick.t, ball=pick.pos, dir=pick.d)
-        p.slack = pick.slack
+        d = turn(m.out.flat().normal(m.heading) if m.out is not None else m.heading, choice.aim)
+        p = Plan("strike", t=m.t, ball=m.ball, dir=d)
+        p.hit, p.slack, p.made = m, m.slack, world.time
         return p
 
     def up(self, s, world, choice, it, old):
@@ -346,51 +340,136 @@ class Executor:
             if abs(me.angle_to(p.face)) < 0.4:
                 c.throttle = 0.0 if me.forward_speed > 100.0 else 0.15
             return c
-        want = p.speed if dist > 1200.0 else max(500.0, p.speed * dist / 1200.0)
-        boost_ok = p.boost and me.boost > 12.0 and dist > 1500.0
         if p.kind == "boost":
-            boost_ok = me.boost > 30.0 and dist > 1800.0
-        return drive(me, target, want, boost_ok, powerslide=self.skill("powerslide"))
+            want, boost_ok = p.speed, me.boost > 30.0 and dist > 1800.0          # through the pad, not up to it
+        else:
+            want = p.speed if dist > 900.0 else max(700.0, p.speed * dist / 900.0)
+            boost_ok = p.boost and me.boost > 12.0 and dist > 1500.0
+        steer, ang = steer_to(me, target)
+        back = self.off_the_wall(me, ang)
+        if back is not None:
+            return back
+        throttle, boost = speed_controls(me, min(want, H.turn_speed(me, target.x, target.y)), boost_ok, ang)
+        c = Controls(throttle=throttle, steer=steer, boost=boost)
+        if self.skill("powerslide") and abs(ang) > 1.9 and me.forward_speed > 700.0:
+            c.handbrake, c.boost = True, False
+        return c
 
     def do_strike(self, me, p, now):
-        ball = p.ball
-        time_left = p.t - now
-        ang = abs(me.angle_to(ball))
-        # the touch itself: a flip into a low ball for power, a jump for a bouncing one
-        near = me.pos.dist2d(ball)
-        lined_up = (ball - me.pos).flat().normal().dot(p.dir) > 0.75      # coming in along the shot's line
-        if p.flip and lined_up and ball.z < 200.0 and near < 330.0 and time_left < 0.18 and ang < 0.5:
-            loc = me.local(ball)
-            self.seq = dodge((loc.x, loc.y), jump_time=0.04)
+        hit = p.hit
+        if hit is None:
+            return drive(me, p.ball, MAX_SPEED, boost_ok=True, powerslide=self.skill("powerslide"))
+        left = p.t - now
+        seen = (self.live.ball_at(now) if self.live is not None else None)
+        ball = seen.pos if seen is not None else p.ball
+        off = ball - me.pos
+        near = off.flat().length()
+        u = off.flat().normal(me.ori.forward)
+        closing = (me.vel - (seen.vel if seen is not None else Vec())).flat().dot(u)
+        gap = (near - H.REACH) / max(200.0, closing)          # seconds until the nose is at the ball
+        loc = me.local(ball)
+        now_it = left < max(0.4, gap + 0.3)                    # this is the touch, not the ball on the way there
+        ahead_ = now_it and loc.x > 0.0 and abs(loc.y) < 60.0 + 0.35 * loc.x
+        # a ball that is too high for the nose: up to it, and into it with the flip
+        if p.ball.z > GROUND_REACH_Z and ahead_ and near < 1100.0:
+            rise = jump_time(p.ball.z)
+            if left <= rise and (near - H.REACH) < max(300.0, closing) * (rise + 0.12):
+                self.seq = JumpHit(self, p, self.skill("flip_hit"))
+                return self.seq.tick(me)
+        # the touch itself: a flip into the ball
+        elif p.flip and self.skill("flip_hit") and ahead_ and ball.z < 190.0 and gap < 0.17 and closing > 300.0:
+            self.seq = dodge((loc.x, loc.y if abs(loc.y) > 90.0 else 0.0), jump_time=0.04)
             return self.seq.tick(me)
-        if 200.0 <= ball.z <= JUMP_REACH_Z + 40.0 and near < 450.0 and time_left < 0.25 + (ball.z - 200.0) / 900.0:
-            self.seq = jump(hold=0.2)
-            return self.seq.tick(me)
-        # come in along the shot's line: a point behind the ball, closer as the car gets near, further back the more
-        # the car is off the line (a car beside the ball first backs up to line up, it does not hit it from the side)
-        aim, length = approach(me, ball, p.dir)
-        aim = clamp_field(aim)
-        c = self.turn_round(me, aim) or self.flip_on(me, aim, me.pos.dist2d(aim), time_left)
+        if hit.wide and not (now_it and near < 420.0):
+            return self.swing(me, hit, p, left, ball)
+        aim = clamp_field(hit.spot, 60.0)
+        if now_it and near < LAST_METRES and loc.x > 0.0:
+            aim = self.last_metres(me, hit, p, seen, near, closing)         # at the ball itself
+        elif not now_it and seen is not None:
+            aim = keep_clear(me, aim, seen)
+        dist = me.pos.dist2d(aim)
+        c = self.turn_round(me, aim) or self.flip_on(me, aim, dist, left)
         if c is not None:
             return c
-        way = around(me.pos, ball, p.dir, aim)
-        if way is not aim:
-            # still on the way round: no hurry, no touch yet
-            # at a speed that still turns tightly round the ball
-            slow = 400.0 if near < 450.0 and ang < 1.0 else 700.0       # heading into it: brake first
-            return drive(me, way, clamp(slow + me.pos.dist2d(way) * 0.6, slow, 1500.0 if slow > 500.0 else slow),
-                         boost_ok=False, powerslide=self.skill("powerslide"))
-        radius = bend(me, ball, p.dir)
-        if near < 700.0 and radius < 300.0 and ang < 0.8 and (ball - me.pos).flat().normal().dot(p.dir) > 0.15:
-            # too close to come round onto the line: better touch it than drive past it
-            return drive(me, ball, max(1000.0, near / max(0.1, time_left)), boost_ok=False,
-                         powerslide=self.skill("powerslide"))
-        if time_left <= 0.05 and lined_up:
-            return drive(me, ball, MAX_SPEED, boost_ok=True, powerslide=self.skill("powerslide"))
-        # the speed the whole way needs; late or just in time: flat out
-        want = MAX_SPEED if p.slack < 0.05 else clamp(length / max(0.05, time_left - 0.04) * 1.05, 0.0, MAX_SPEED)
-        want = min(want, max(700.0, speed_for(radius * 0.9)))      # but no faster than the curve allows
-        return drive(me, aim, want, boost_ok=True, powerslide=self.skill("powerslide"))
+        # late or just in time: flat out; time to spare: roll up to it so that it arrives with the ball, with speed
+        steer, ang = steer_to(me, aim)
+        back = self.off_the_wall(me, ang)
+        if back is not None:
+            return back
+        if p.slack < 0.2 or (now_it and near < 420.0):
+            want = MAX_SPEED
+        else:
+            want = clamp(me.pos.dist2d(hit.spot) / max(0.05, left - 0.05) * 1.1, 700.0, MAX_SPEED)
+        want = min(want, H.turn_speed(me, aim.x, aim.y))
+        throttle, boost = speed_controls(me, want, True, ang)
+        c = Controls(throttle=throttle, steer=steer, boost=boost)
+        if self.skill("powerslide") and abs(ang) > 1.9 and me.forward_speed > 700.0:
+            c.handbrake, c.boost = True, False
+        return c
+
+    def swing(self, me, hit, p, left, ball):
+        """Round onto the line of the shot: the turns and the straight of the way as it was planned (hit.route)."""
+        at = hit.spot
+        t, v, curve, line, _, th, last = H.route(me, at.x, at.y, math.atan2(hit.heading.y, hit.heading.x), hit.speed,
+                                                 ball if left > 0.8 else None)
+        hit.speed = v
+        yaw = math.atan2(me.ori.forward.y, me.ori.forward.x)
+        v0 = max(100.0, me.forward_speed)
+        if curve:
+            steer, want = clamp(curve * turn_radius(v0), -1.0, 1.0), v
+            c = self.off_the_wall(me, math.copysign(1.0, curve))
+            if c is not None:
+                return c
+        else:
+            ang = wrap(th - yaw)
+            aim = me.pos + Vec(math.cos(th), math.sin(th), 0.0) * max(600.0, line)
+            c = self.turn_round(me, aim) or (self.flip_on(me, aim, line, left) if abs(ang) < 0.1 else None)
+            if c is not None:
+                return c
+            steer = clamp(3.2 * ang, -1.0, 1.0)
+            want = MAX_SPEED if last < 0.1 else min(MAX_SPEED, math.sqrt(v * v + 3000.0 * line))
+        if left - t > 0.25:
+            want = min(want, max(600.0, v0 * 0.9))           # time to spare: no need to hurry
+        throttle, boost = speed_controls(me, want, not curve, 0.0)
+        return Controls(throttle=throttle, steer=steer, boost=boost)
+
+    def off_the_wall(self, me, ang):
+        """Nose against the wall and the way is behind: reverse out of it, turning, the way a person does."""
+        f = me.ori.forward
+        x, y = me.pos.x + f.x * 160.0, me.pos.y + f.y * 160.0
+        blocked = not H.inside(x, y) and me.speed < 450.0 and abs(ang) > 0.6
+        if self.reversing is None and not blocked:
+            return None
+        if self.reversing is None or self.reversing <= 0.0:
+            if not blocked:
+                self.reversing = None
+                return None
+            self.reversing = 0.6
+        self.reversing -= TICK
+        return Controls(throttle=-1.0, steer=-math.copysign(1.0, ang))
+
+    def last_metres(self, me, hit, p, ball, near, closing):
+        """The point to steer at just before the touch: where on the nose the ball must be to leave the way it was
+        planned, from the way the car is really coming in now."""
+        at = self.live.ball_at(self.live.time + max(0.0, near - H.REACH) / max(300.0, closing)) if self.live else ball
+        at = at.pos if at is not None else p.ball
+        v = me.vel.flat()
+        ang = math.atan2(v.y, v.x) if v.length() > 300.0 else math.atan2(me.ori.forward.y, me.ori.forward.x)
+        e = hit.e
+        if hit.out is not None:
+            goal = math.atan2(hit.out.y, hit.out.x) + self.choice.aim
+            speed = min(MAX_SPEED, v.length() + (H.FLIP_SPEED if p.flip and self.skill("flip_hit") else 0.0))
+            vel = ball.vel if ball is not None else Vec()
+            best = math.inf
+            for k in range(-8, 9):
+                out = H.after(vel, ang, speed, k * 10.0)
+                if out is None:
+                    continue
+                off = abs(wrap(math.atan2(out.y, out.x) - goal)) + abs(k) * 0.002
+                if off < best:
+                    best, e = off, k * 10.0
+        h = Vec(math.cos(ang), math.sin(ang), 0.0)
+        return clamp_field(H.spot(at, h, e) + h * 60.0, 0.0)
 
     def do_block(self, me, p, now):
         """In the way of a shot that cannot be met properly: flat out to that spot, a jump or a flip into the ball
@@ -522,36 +601,80 @@ class Executor:
         return drive(me, aim, MAX_SPEED, boost_ok=True, brake=False)
 
 
+class JumpHit:
+    """Up to a ball that bounces too high for the nose, and a flip into it when it is there."""
+
+    def __init__(self, exe, plan, flip):
+        self.exe, self.plan, self.flip = exe, plan, flip
+        self.t = 0.0
+        self.pressed = None
+        self.done = False
+
+    def tick(self, me):
+        t, self.t = self.t, self.t + TICK
+        c = Controls(throttle=1.0)
+        if self.pressed is not None:
+            c.pitch, c.yaw = self.dir
+            c.jump = t - self.pressed < 0.05
+            self.done = t - self.pressed > 0.6 or (me.on_ground and t - self.pressed > 0.2)
+            return c
+        if t < 0.2:
+            c.jump = me.pos.z < self.plan.ball.z - 70.0
+            self.up = c.jump
+            return c
+        world = self.exe.live
+        ball = world.ball_at(world.time + 0.0) if world is not None else None
+        if t > 0.24 and self.flip and ball is not None:
+            off = ball.pos - me.pos
+            closing = (me.vel - ball.vel).dot(off.normal())
+            if off.length() < 175.0 + max(0.0, closing) * 0.07:
+                loc = me.local(ball.pos)
+                n = math.hypot(loc.x, loc.y) or 1.0
+                self.dir = (-loc.x / n, loc.y / n)
+                self.pressed = t
+                c.pitch, c.yaw = self.dir
+                c.jump = True
+                return c
+        self.done = t > 1.0 or (me.on_ground and t > 0.3)
+        return c
+
+
+def jump_time(z):
+    """Seconds from the jump until the car's nose is level with a ball at height `z`."""
+    rise = max(0.0, z - 110.0)
+    if rise <= 74.0:
+        return 0.05 + rise / 370.0
+    return 0.2 + (rise - 74.0) / 380.0 if rise < 160.0 else 0.45 + (rise - 160.0) / 200.0
+
+
 # ---------------------------------------------------------------- where to stand
 
 
+LAST_METRES = 600.0               # this close to the ball the steering is for the touch itself
 AIR_CONTACT = BALL_RADIUS + 25.0  # an aerial aims the car's centre this far behind the ball's
 FLIP_LASTS = 1.35                 # seconds from the jump of a front flip until the car drives again
-CLEARANCE = BALL_RADIUS + 140.0   # a car going round the ball keeps its centre this far from the ball's
 
 
-def around(car, ball, d, aim):
-    """The point to drive at for `aim` (behind the ball on the line `d`) without running into the ball on the way: a
-    car in front of or beside the ball goes round it on its own side first, the way a person does."""
-    rel = (car - ball).flat()
-    behind = -rel.dot(d)                      # > 0: the car is behind the ball (on the right side)
-    seg = (aim - car).flat()
-    n = seg.length()
-    if n < 1.0 or behind > CONTACT:
+def keep_clear(me, aim, ball):
+    """The same way without running into the ball: past it on the side the car is on already."""
+    way = (aim - me.pos).flat()
+    n = way.length()
+    if n < 1.0 or ball.pos.z > 330.0:
         return aim
-    # the closest the straight way comes to the ball: from in front keep well clear, from beside or behind only
-    # do not touch it on the way
-    u = seg * (1.0 / n)
-    k = clamp((ball - car).flat().dot(u), 0.0, n)
-    closest = (car + u * k - ball).flat().length()
-    if closest > (CLEARANCE if behind < 0.0 else BALL_RADIUS + 60.0):
+    u = way * (1.0 / n)
+    speed = max(500.0, me.vel.flat().length())
+    rel, vel = (ball.pos - me.pos).flat(), ball.vel.flat() - u * speed
+    t = clamp(-rel.dot(vel) / max(1.0, vel.dot(vel)), 0.0, min(1.0, n / speed))       # when they are closest
+    at = rel + vel * t
+    if at.length() > CLEAR_OF or rel.dot(u) < -50.0:
         return aim
-    perp = Vec(-d.y, d.x, 0.0)
-    side_ = 1.0 if rel.dot(perp) >= 0.0 else -1.0
-    way = ball + perp * (side_ * (CLEARANCE + 120.0)) - d * 150.0
-    return clamp_field(Vec(way.x, way.y, 0.0))
+    side_ = Vec(-u.y, u.x, 0.0)
+    past = 1.0 if at.dot(side_) < 0.0 else -1.0
+    return clamp_field(me.pos.flat() + rel + ball.vel.flat() * t + side_ * (past * (CLEAR_OF + 60.0)), 60.0)
 
 
+CLEAR_OF = 230.0          # a car that only passes the ball keeps its centre this far from it
+FREE = 0.7                    # seconds ahead of every opponent: the ball is free
 CHASE_WIDE = 520.0        # it passes the ball this far to the side: the turn back then ends on the ball's line
 CHASE_SPEED = 250.0       # a ball rolling the wrong way at least this fast is chased, a slower one is gone round
 
