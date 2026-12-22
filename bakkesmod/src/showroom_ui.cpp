@@ -69,6 +69,55 @@ struct Mesh {
 	void tri(CV a, CV b, CV c) { poly(Poly{a, b, c}); }
 };
 
+/**
+ * The foot of every wheel goes dark, down to the platform: on grass the blades of the pitch stand in front of it,
+ * inside the wheel's outline where the platform is not drawn. A wheel behind the car stays behind it.
+ */
+void wheelShadows(Mesh& m, const std::vector<std::vector<V2>>& parts, const std::vector<int>& pieces) {
+	struct Foot {
+		size_t part;
+		float top, bottom;
+	};
+	std::vector<Foot> feet;
+	for (size_t i = 0; i < parts.size() && i < pieces.size(); i++) {
+		if (pieces[i] != 12 || parts[i].size() < 3) continue;  // a wheel (stage::carShape)
+		Foot f{i, 1e9f, -1e9f};
+		for (const V2& p : parts[i]) f.top = std::min(f.top, p.y), f.bottom = std::max(f.bottom, p.y);
+		if (f.bottom - f.top > 4.f) feet.push_back(f);
+	}
+	std::sort(feet.begin(), feet.end(), [](const Foot& a, const Foot& b) { return a.bottom > b.bottom; });
+	const auto* before = m.hulls;
+	std::vector<std::vector<V2>> front;
+	for (size_t i = 0; i < parts.size() && i < pieces.size(); i++)
+		if (pieces[i] != 12) front.push_back(parts[i]);
+	for (size_t n = 0; n < feet.size(); n++) {
+		const std::vector<V2>& hull = parts[feet[n].part];
+		auto across = [&hull](float y, float* l, float* r) {
+			*l = 1e9f, *r = -1e9f;
+			for (size_t k = 0; k < hull.size(); k++) {
+				const V2 a = hull[k], b = hull[(k + 1) % hull.size()];
+				if ((a.y < y && b.y < y) || (a.y > y && b.y > y)) continue;
+				const float t = std::fabs(b.y - a.y) < 1e-3f ? 0.f : (y - a.y) / (b.y - a.y);
+				for (float x : {a.x + (b.x - a.x) * t, std::fabs(b.y - a.y) < 1e-3f ? b.x : a.x + (b.x - a.x) * t}) *l = std::min(*l, x), *r = std::max(*r, x);
+			}
+			return *r > *l;
+		};
+		m.hulls = n < 2 ? nullptr : &front;
+		const float h = feet[n].bottom - feet[n].top, from = feet[n].bottom - h * 0.46f;
+		constexpr int kSteps = 9;
+		auto dark = [](float t) { return 0.97f * stage::smoothstep(0.f, 0.5f, t); };
+		for (int k = 0; k < kSteps; k++) {
+			const float t0 = static_cast<float>(k) / kSteps, t1 = static_cast<float>(k + 1) / kSteps;
+			const float y0 = from + (feet[n].bottom - from) * t0, y1 = from + (feet[n].bottom - from) * t1 - (k + 1 == kSteps ? 0.05f : 0.f);
+			float l0, r0, l1, r1;
+			if (!across(y0, &l0, &r0) || !across(y1, &l1, &r1)) continue;
+			m.quad(cv({l0, y0}, 0x090b0f, dark(t0)), cv({r0, y0}, 0x090b0f, dark(t0)), cv({r1, y1}, 0x090b0f, dark(t1)), cv({l1, y1}, 0x090b0f, dark(t1)));
+		}
+		if (n < 2) front.push_back(hull);
+	}
+	m.hulls = before;
+}
+
 void addTo(std::atomic<float>& a, float d) {
 	float o = a.load();
 	while (!a.compare_exchange_weak(o, o + d)) {
@@ -124,7 +173,14 @@ void RLCareerCore::renderStage() {
 	// 1) the arena dims away from the car: an ellipse around the car and its platform stays clear, the dark
 	// grows from there to its full strength three quarters of the way to the farthest corner of the screen
 	const bool scene = igScene_;  // the hub's background: cool light instead of gold, the arena stays bright
-	const uint32_t kGold = scene ? 0x59c8ff : ui::kGold, kGold2 = scene ? 0xe4f7ff : ui::kGold2;
+	const uint32_t kGold = scene ? igGlow_.load() : ui::kGold;
+	// the rim's bright middle: the light's colour, nearly white
+	const auto pale = [](uint32_t c) {
+		uint32_t out = 0;
+		for (int sh : {16, 8, 0}) out |= (255u - (255u - (c >> sh & 255u)) / 6u) << sh;
+		return out;
+	};
+	const uint32_t kGold2 = scene ? pale(kGold) : ui::kGold2;
 	const float dimNow = scene ? igTint_.load() : dim_;
 	if (dimNow > 0.01f) {
 		V2 c = s.target;
@@ -144,7 +200,7 @@ void RLCareerCore::renderStage() {
 			float a = i * 2.f * stage::kPi / n;
 			return V2{c.x + std::cos(a) * ry * wide, c.y + std::sin(a) * ry};
 		};
-		const uint32_t ink = scene ? 0x0a1236 : 0x05070a;  // the scene: evening blue
+		const uint32_t ink = scene ? igInk_.load() : 0x05070a;  // the scene: evening blue
 		float strength = std::min(0.92f, dimNow);
 		for (size_t r = 0; r + 1 < sizeof ts / sizeof ts[0]; r++) {
 			float r0 = ry0 + spread * ts[r], r1 = ry0 + spread * ts[r + 1];
@@ -206,6 +262,7 @@ void RLCareerCore::renderStage() {
 		for (int k = 0; k < segs; k++)
 			m.quad(disc(P(r, k), radii[static_cast<size_t>(r)]), disc(P(r + 1, k), radii[static_cast<size_t>(r + 1)]),
 			       disc(P(r + 1, k + 1), radii[static_cast<size_t>(r + 1)]), disc(P(r, k + 1), radii[static_cast<size_t>(r)]));
+	if (scene) wheelShadows(m, parts, s.pieces);
 	// a fine inner ring, the light along the rim, the turntable marks, the rim, its glow on the floor
 	for (int k = 0; k < segs; k++)
 		m.quad(cv(P(iBand0, k), kGold, 0.3f), cv(P(iBand1, k), kGold, 0.3f), cv(P(iBand1, k + 1), kGold, 0.3f), cv(P(iBand0, k + 1), kGold, 0.3f));

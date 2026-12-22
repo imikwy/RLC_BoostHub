@@ -34,7 +34,7 @@ add_library(rlcc_core STATIC
   src/util.cpp
   src/protocol.cpp
   src/catalog.cpp
-  src/stage.cpp
+  src/stage.cpp src/scene.cpp
   src/forfeit.cpp
   src/kickoff.cpp
   src/binds.cpp

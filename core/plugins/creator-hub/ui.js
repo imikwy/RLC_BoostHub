@@ -1772,4 +1772,15 @@ module.exports = function activate(ctx) {
 
     @media (max-width: 1100px) { .shb-root { grid-template-columns: 1fr; } .shb-col { max-height: none; } }
   `);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.creatorHub = {
+    view: async (/** @type {any} */ params) => {
+      const v = await load(params);
+      if (v) setCache(v);
+      return v;
+    },
+    invoke: (/** @type {string} */ name, /** @type {any} */ data) => ctx.invoke(name, data),
+    openY, reloadGame, toStaff, staffOff, thumb, face, meFace, newsCount, markSeen, compact, dollars, ago, clock, percent, nameColor, KIND_NAME, CHANCE, TIER_NAMES, shown: inCareer,
+  };
 };

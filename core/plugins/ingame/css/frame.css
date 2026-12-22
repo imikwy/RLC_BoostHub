@@ -1,0 +1,29 @@
+/* the panel of L2 (the same menu, from the left, over the scene), the light on the edge, and pages of the hub that
+   have no build of their own yet */
+#ig-scrim { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .3s; background: linear-gradient(180deg, rgba(9, 14, 26, .66), rgba(9, 14, 26, .74)); }
+html:is(.ig-page, .ig-window) #ig-scrim { opacity: 1; }
+html.ig-window :is(.ig-top, .ig-hints, .ig-frame-head) { display: none !important; }
+.ig-frame-head .g-chip { margin-top: 16px; } .ig-frame-head h1 { font-size: 50px; } .ig-frame-head { top: 30px; } .ig-frame-head p { margin-top: 6px; font-size: 18px; }
+
+.ig-edge { position: absolute; left: 0; top: 50%; margin-top: -58px; width: 52px; height: 116px; display: none !important; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border-radius: 0 10px 10px 0; border-left: 0 !important; overflow: hidden; transition: width .26s var(--out); }
+html:is(.ig-page, .ig-bare).ig-career:not(.ig-window) .ig-edge { display: flex !important; }
+.ig-edge > * { position: relative; } .ig-edge .ig-key { zoom: .86; }
+.ig-edge i { width: 13px; height: 13px; border: solid var(--coral); border-width: 3px 3px 0 0; transform: rotate(45deg); animation: ig-nudge 2.4s ease-in-out infinite; } @keyframes ig-nudge { 0%, 60%, 100% { translate: -3px 0; } 80% { translate: 5px 0; } }
+.ig-edge:hover, .ig-edge.holding { width: 64px; }
+
+.ig-veil { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: linear-gradient(90deg, rgba(7, 11, 22, .86), rgba(7, 11, 22, .6) 40%, rgba(7, 11, 22, .12) 75%); }
+.ig-drawer { position: absolute; left: 0; top: 0; bottom: 0; width: 980px; display: grid; grid-template-columns: 420px 1fr; align-content: center; gap: 26px; padding: 0 0 0 73px; transform: translateX(-104%); visibility: hidden; transition: transform .36s var(--out), visibility 0s .36s; }
+html.ig-drawer-on #ig-over { pointer-events: auto; } html.ig-drawer-on .ig-veil { opacity: 1; } html.ig-drawer-on .ig-drawer { transform: none; visibility: visible; transition: transform .36s var(--out); }
+#app, #rlc-core-root, #ig { transition: translate .36s cubic-bezier(.16, .9, .24, 1), opacity .3s; } html.ig-drawer-on :is(#rlc-core-root, #ig, #app) { translate: 190px 0; opacity: .25; }
+.ig-dr-rail { display: grid; align-content: center; gap: 9px; }
+.ig-dr-group { position: relative; display: flex !important; align-items: center; gap: 14px; height: 57px; padding: 0 20px !important; border-radius: 8px; background: var(--glass) !important; border: 1.5px solid var(--edge) !important; font-size: 23.5px !important; font-weight: 550 !important; text-transform: uppercase; transition: transform .22s var(--out), background .15s, border-color .15s; }
+.ig-dr-group > svg { color: var(--dim); } .ig-dr-group > span { flex: 1; }
+.ig-dr-group.on { transform: translateX(14px); border-color: #ff9d86 !important; background: linear-gradient(180deg, rgba(222, 90, 72, .95), rgba(150, 48, 45, .95)) !important; box-shadow: 0 0 26px rgba(255, 98, 76, .45); } .ig-dr-group.on > svg { color: #fff; }
+.ig-dr-group em, .ig-dr-page em { min-width: 24px; height: 24px; padding: 0 7px; display: grid; place-items: center; border-radius: 12px; background: #f0634f; color: #fff; font: 600 14px/1 Bahnschrift, sans-serif; } :is(.ig-dr-group, .ig-dr-page) em:empty { min-width: 10px; width: 10px; height: 10px; padding: 0; }
+.ig-dr-pages { width: 470px; max-height: 900px; align-self: center; display: grid; gap: 3px; padding: 16px; overflow: auto; } .ig-dr-pages:empty { display: none; } .ig-dr-pages h2 { padding: 4px 14px 10px; font-size: 27px; font-weight: 500; text-transform: uppercase; }
+.ig-dr-page { display: grid !important; grid-template-columns: 1fr auto; align-items: center; min-height: 58px; padding: 7px 14px !important; border-radius: 7px; border: 1.5px solid transparent !important; animation: ig-in .3s var(--out) both; animation-delay: calc(var(--i) * 18ms); --from: -30px; }
+.ig-dr-page b { font-size: 21px; font-weight: 550; line-height: 1.2; } .ig-dr-page small { grid-column: 1; font-size: 16px; color: var(--dim); } .ig-dr-page em { grid-area: 1 / 2 / span 2; } .ig-dr-page.now b { color: var(--coral); }
+.ig-dr-page:hover, #ig-over .ig-dr-page.rlc-gp-focus { border-color: var(--coral) !important; background: rgba(255, 112, 84, .2) !important; box-shadow: 0 0 22px rgba(255, 112, 84, .3); }
+.ig-dr-foot { grid-column: 1; }
+html.rlc-ingame .rlc-gp-focus { outline: none; } html.rlc-ingame :is(#app, #modal-root, #office-root) .rlc-gp-focus { box-shadow: 0 0 0 2px var(--coral), 0 0 26px rgba(255, 98, 76, .5) !important; }
+html.rlc-lite :is(.ig-dr-page, .ig-edge i) { animation: none !important; }

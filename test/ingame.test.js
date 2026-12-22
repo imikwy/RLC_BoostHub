@@ -74,14 +74,48 @@ test("ingame: our arena loads only when nothing is played", () => {
   assert.equal(n({ where: "offline", asked: true }), "scene", "until the hub comes back");
   assert.equal(n({ where: "online", asked: true }), "", "never out of an online game");
   assert.equal(n({ where: "freeplay", fresh: true }), "", "ours, or the player's own training");
-  assert.equal(S.sceneOf("NeoTokyo_Standard_P").tint, 0.15);
+  assert.ok(S.sceneOf("NeoTokyo_Standard_P").tint < S.sceneOf("Paname_Dusk_P").tint, "a dark arena gets less evening");
   assert.equal(S.sceneOf("Paname_Dusk_P").map, "Paname_Dusk_P");
 });
 
 test("ingame: every arena of the setting is a plain map name", () => {
   const def = require("../core/plugins/ingame/plugin.json").settings.find((s) => s.key === "arena");
-  for (const o of def.options) assert.match(o.value, /^\w+_P$/);
+  const maps = def.options.map((o) => o.value).filter((v) => v !== "auto");
+  for (const v of maps) assert.match(v, /^\w+_P$/);
   assert.ok(def.options.some((o) => o.value === def.default));
+  assert.deepEqual([...maps].sort(), [...S.ARENAS].sort(), "the automatic change knows the same arenas");
+  assert.equal(S.arenaAfter("FF_Dusk_P", "UF_Night_P"), "FF_Dusk_P", "a chosen arena stays");
+  let at = S.ARENAS[0];
+  const seen = new Set();
+  for (let i = 0; i < S.ARENAS.length; i++) seen.add((at = S.arenaAfter("auto", at)));
+  assert.equal(seen.size, S.ARENAS.length, "every arena comes round");
+});
+
+test("ingame: every place of the menu is inside the arena and every page asks for one that exists", () => {
+  for (const [id, s] of Object.entries(S.SHOTS)) {
+    assert.ok(Math.abs(s.x) < 3600 && Math.abs(s.y) < 4600, id);
+    assert.ok(s.fov >= 45 && s.fov <= 95 && s.zoom >= 0.55 && s.zoom <= 1.9 && s.elevation > 0, id);
+  }
+  assert.equal(S.shotOf({ name: "nowhere" }, ""), null);
+  assert.equal(S.shotOf({ name: "toString" }, ""), null);
+  assert.equal(S.shotOf({ name: "home", glow: "red" }, "").glow, S.SHOTS.home.glow, "only a real colour");
+  assert.equal(S.shotOf({ name: "home", glow: "#112233" }, "").glow, "#112233");
+  assert.equal(S.shotOf({ name: "home", mid: 0.9 }, "").carX, 0.4, "the car stays in the picture");
+  const dir = path.join(__dirname, "../core/plugins/ingame");
+  for (const f of fs.readdirSync(path.join(dir, "ui"))) {
+    const src = fs.readFileSync(path.join(dir, "ui", f), "utf8");
+    for (const m of src.matchAll(/\b(?:shot|place): "(\w+)"|ig\.shot\("(\w+)"/g)) assert.ok(S.SHOTS[m[1] || m[2]], `${f}: ${m[0]}`);
+  }
+});
+
+test("ingame: every file of the menu is there, listed and free of syntax errors", () => {
+  const dir = path.join(__dirname, "../core/plugins/ingame");
+  const json = JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf8")));
+  for (const d of ["ui", "css"])
+    for (const f of fs.readdirSync(path.join(dir, d))) {
+      assert.ok(json.includes(`"${d}/${f}"`), `${d}/${f} is not in plugin.json`);
+      if (d === "ui") new (require("node:vm").Script)(`(function (module, require) {${fs.readFileSync(path.join(dir, d, f), "utf8")}\n})`, { filename: f });
+    }
 });
 
 test("ingame: without the in-game window the plugin does nothing; with it the scene is sent once and taken back", (t) => {

@@ -234,4 +234,7 @@ module.exports = function activate(ctx) {
   ctx.ui.addStyle(`
     .rtp-text { margin: 0; color: var(--rlc-text-dim); line-height: 1.45; }
   `);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.roadToPro = { view: () => ctx.invoke("view"), act, KIND, ROLE, busy: () => busy, shown: isPlayer };
 };

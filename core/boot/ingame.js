@@ -18,6 +18,7 @@ const net = require("net");
 const VIEW = "\\\\.\\pipe\\boosthub-ingame-view";
 const INPUT = "\\\\.\\pipe\\boosthub-ingame-input";
 const MAGIC = 0x47494842; // "BHIG"
+const COMMAND = 0x43494842; // "BHIC": the same head, then a JSON line of `x` bytes (camera, car)
 const HEAD = 40;
 
 /** Windows' key numbers -> Electron's key names (what the hub listens to, and the text fields) */
@@ -223,14 +224,22 @@ class Ingame {
       .listen(INPUT);
   }
 
+  /** every screen shows the same layout: the page always counts 1080 points high */
+  zoom() {
+    const h = this.win.getContentSize()[1];
+    this.win.webContents.setZoomFactor(Math.max(0.5, Math.min(3, h / 1080)));
+  }
+
   /** @param {any} win */
   take(win) {
     this.win = win;
     if (!this.panel && process.env.BOOSTHUB_INGAME !== "1") setImmediate(() => this.openPanel());
     const wc = win.webContents;
     wc.setFrameRate(60);
+    this.zoom();
     wc.on("dom-ready", () => {
       wc.executeJavaScript(PAGE).catch(() => {});
+      this.zoom();
       // an off-screen page never has the keyboard by itself: it is told it does (text fields, the controller)
       try {
         if (!wc.debugger.isAttached()) wc.debugger.attach("1.3");
@@ -245,6 +254,17 @@ class Ingame {
       this.last = image;
       this.push(dirty);
     });
+  }
+
+  /** the camera or the car: straight to the plugin, between two pictures @param {any} o */
+  send(o) {
+    if (!this.view) return false;
+    const body = Buffer.from(JSON.stringify(o), "utf8");
+    const head = Buffer.alloc(HEAD);
+    head.writeUInt32LE(COMMAND, 0);
+    head.writeUInt32LE(body.length, 4);
+    this.view.write(Buffer.concat([head, body]));
+    return true;
   }
 
   /** what changed goes to the plugin; while the last part is still on its way the next ones are joined @param {any} rect */
@@ -286,7 +306,10 @@ class Ingame {
     else if (e.t === "button") wc.sendInputEvent({ type: e.down ? "mouseDown" : "mouseUp", button, clickCount: e.n || 1, ...at });
     else if (e.t === "size") {
       const to = process.env.BOOSTHUB_INGAME_SIZE ? null : pageSize(e.w, e.h);
-      if (to && (to[0] !== w || to[1] !== h)) this.win.setContentSize(to[0], to[1]);
+      if (to && (to[0] !== w || to[1] !== h)) {
+        this.win.setContentSize(to[0], to[1]);
+        this.zoom();
+      }
     } else if (e.t === "wheel") wc.sendInputEvent({ type: "mouseWheel", deltaX: 0, deltaY: e.d * 120, canScroll: true, ...at });
     else if (e.t === "key") {
       const keyCode = keyName(e.k);
@@ -297,4 +320,4 @@ class Ingame {
   }
 }
 
-module.exports = { Ingame, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };
+module.exports = { COMMAND, Ingame, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };

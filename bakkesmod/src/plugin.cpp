@@ -35,8 +35,8 @@ void RLCareerCore::onLoad() {
 	cvarManager->registerCvar("rlcc_botchat_method", "chatbox",
 	                          "BoostHub: how bots' quick chat reaches the chat feed: chatbox (BakkesMod's chat line) or game (the game's own chat call)", true);
 	cvarManager->registerCvar("rlcc_live", "1", "BoostHub: show presets live on your car in freeplay", true, true, 0, true, 1);
-	cvarManager->registerCvar("rlcc_live_method", "itemmod",
-	                          "BoostHub: how the live look is put on the car: itemmod, itemmod_respawn, bot or force");
+	cvarManager->registerCvar("rlcc_live_method", "direct",
+	                          "BoostHub: how the live look is put on the car: direct, itemmod_respawn, bot or force");
 	cvarManager->registerCvar("rlcc_showroom_auto", "1", "BoostHub: the editor puts the car on the showroom stage in freeplay", true, true, 0, true, 1);
 	cvarManager->registerCvar("rlcc_showroom_speed", "7", "BoostHub: turntable speed in degrees per second", true, true, 0, true, 45);
 	cvarManager->registerCvar("rlcc_showroom_rotate", "1", "BoostHub: the showroom's turntable turns by itself", true, true, 0, true, 1);
@@ -329,7 +329,7 @@ void RLCareerCore::tick() {
 		CVarWrapper dim = get("rlcc_showroom_dim"), block = get("rlcc_block_input"), aut = get("rlcc_showroom_auto");
 		Lock lk(mx_);
 		drivenBody_ = body;
-		if (!m.IsNull()) liveMethodSetting_ = m.getStringValue();
+		if (!m.IsNull()) liveMethodSetting_ = m.getStringValue() == "itemmod" ? "direct" : m.getStringValue();
 		if (!sc.IsNull()) uiScaleSetting_ = sc.getFloatValue();
 		if (!rot.IsNull()) autoRotate_ = rot.getBoolValue();
 		if (!plat.IsNull()) platformOn_ = plat.getBoolValue();

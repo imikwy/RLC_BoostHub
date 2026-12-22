@@ -723,6 +723,9 @@ module.exports = function activate(ctx) {
     extrasCache.clear();
   });
 
+  // for the menu inside Rocket League (ingame/ui/p-stats.js)
+  if (typeof RLC !== "undefined") RLC.regionStats = { lib, data, board: boardOf, extras: (id) => ctx.invoke("extras", { id }), fmtValue, titleLabel, STAT_LABEL, GOLD_TITLES };
+
   ctx.ui.addStyle(CSS);
 };
 

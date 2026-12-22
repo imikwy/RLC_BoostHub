@@ -385,4 +385,15 @@ module.exports = function activate(ctx) {
       };
     },
   });
+  // for another menu (the "ingame" plugin draws its own page): the data, and the texts for a refusal
+  if (typeof RLC !== "undefined") RLC.clanTag = {
+    view: (/** @type {string} */ search) => ctx.invoke("view", { search: search || "" }),
+    change: (/** @type {any} */ args) => ctx.invoke("change", args),
+    changed: () => {
+      ctx.events.emit("clan-tag:changed");
+      ctx.game.refresh();
+    },
+    text: t,
+  };
+
 };

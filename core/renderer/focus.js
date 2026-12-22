@@ -43,7 +43,7 @@ class FocusNav {
    */
   ensure() {
     // a game window closed: go back to what opened it (the tile, the player), not to the first thing
-    const modal = this.findModal ? this.findModal() : null;
+    const modal = this.modalNow();
     const closed = !!this.modalWas && !modal;
     this.modalWas = modal;
     if (this.pointer) return;
@@ -57,7 +57,8 @@ class FocusNav {
         return;
       }
     }
-    if (this.current && this.current.isConnected && visible(this.current) && this.areas().some((a) => a.contains(this.current))) return;
+    // (a screen that slides in is not "visible" for the first moments: .ig-screen.in)
+    if (this.current && this.current.isConnected && (visible(this.current) || this.current.closest(".ig-screen.in")) && this.areas().some((a) => a.contains(this.current))) return;
     const all = this.candidates();
     if (!all.length) return;
     if (this.resolveCurrent(all)) return;
@@ -98,8 +99,20 @@ class FocusNav {
     this.findModal = fn;
   }
 
+  /** the game's window that takes the selection; none while a screen of ours stands in for it ("win/...") */
+  modalNow() {
+    const front = this.findFront ? this.findFront() : null;
+    if (front && front.dataset && String(front.dataset.screen).startsWith("win/")) return null;
+    return this.findModal ? this.findModal() : null;
+  }
+
   setGameRoot(fn) {
     this.findGameRoot = fn;
+  }
+
+  /** fn() gives the element that takes the whole screen now (its things are the only ones to select), or null */
+  setFront(fn) {
+    this.findFront = fn;
   }
 
   /**
@@ -124,8 +137,11 @@ class FocusNav {
     const mine = (this.modals || []).filter((x) => x.isConnected);
     if (mine.length) return [mine[mine.length - 1]];
     if (s.menuOpen) return [s.menuEl || s.dropdown];
-    const modal = this.findModal ? this.findModal() : null;
+    const modal = this.modalNow();
     if (modal) return [modal];
+    // a screen of a plugin in front of everything else (the menu inside Rocket League)
+    const front = this.findFront ? this.findFront() : null;
+    if (front) return [front];
     const list = [];
     if (!s.chromeEl.classList.contains("hidden")) list.push(s.chromeEl);
     if (s.page) list.push(s.pageEl);
@@ -252,7 +268,7 @@ class FocusNav {
     this.current = el;
     this.signature = sigOf(el, this.candidatesQuiet());
     // remember the last thing outside the game's windows, to come back to it when the window closes
-    const modal = this.findModal ? this.findModal() : null;
+    const modal = this.modalNow();
     if (!inShadow(el) && (!modal || !modal.contains(el))) this.outside = this.signature;
     el.classList.add(inShadow(el) ? "gp-focus" : "rlc-gp-focus");
     if (focus && this.markers) for (const fn of this.markers) safeRun(fn, el);

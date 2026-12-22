@@ -16,10 +16,47 @@
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
   "renderer": [
-    "ui.js"
+    "ui/base.js",
+    "ui/page.js",
+    "ui/frame.js",
+    "ui/home.js",
+    "ui/start.js",
+    "ui/ranked.js",
+    "ui/versus.js",
+    "ui/result.js",
+    "ui/own.js",
+    "ui/match.js",
+    "ui/pre.js",
+    "ui/p-team.js",
+    "ui/p-career.js",
+    "ui/p-life.js",
+    "ui/p-comp.js",
+    "ui/p-stats.js",
+    "ui/p-tools.js",
+    "ui/p-garage.js",
+    "ui/p-settings.js",
+    "ui/p-system.js"
   ],
   "styles": [
-    "ingame.css"
+    "css/look.css",
+    "css/frame.css",
+    "css/home.css",
+    "css/versus.css",
+    "css/result.css",
+    "css/own.css",
+    "css/match.css",
+    "css/pre.css",
+    "css/p-team.css",
+    "css/p-career.css",
+    "css/p-life.css",
+    "css/p-comp.css",
+    "css/p-stats.css",
+    "css/p-tools.css",
+    "css/p-garage.css",
+    "css/p-settings.css",
+    "css/dialogs.css",
+    "css/start.css",
+    "css/pages.css"
   ],
   "defaultEnabled": true,
   "settings": [
@@ -38,14 +75,34 @@
       "requiresRestart": true
     },
     {
+      "key": "titleScreen",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Startbildschirm zeigen",
+        "en": "Show the title screen"
+      },
+      "description": {
+        "de": "«Drücken zum Starten», wenn der Hub aufgeht. Aus: direkt ins Hauptmenü.",
+        "en": "\"Press to start\" when the hub opens. Off: straight to the main menu."
+      }
+    },
+    {
       "key": "arena",
       "type": "select",
-      "default": "Paname_Dusk_P",
+      "default": "auto",
       "label": {
         "de": "Arena im Hintergrund",
         "en": "Arena in the background"
       },
       "options": [
+        {
+          "value": "auto",
+          "label": {
+            "de": "Wechselnd (jedes Mal eine andere)",
+            "en": "Changing (another one every time)"
+          }
+        },
         {
           "value": "Paname_Dusk_P",
           "label": {

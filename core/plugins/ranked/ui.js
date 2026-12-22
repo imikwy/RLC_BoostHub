@@ -1589,6 +1589,7 @@ module.exports = function activate(ctx) {
     }
     const stage = ms.stage;
     const how = howOf(p);
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.match && !ms.guest && RLC.ingame.match(body, { stage, v, p, how, t0: ms.t0, cdUntil: ms.cdUntil, cdTotal: ms.cdTotal, busy: !!ms.busy, load: hubLoad, err: ms.err, go: () => startNow(), stuck: () => crashed(), again: (/** @type {string} */ x) => ms && Date.now() - (ms.errAt || 0) >= ARM_MS && recover(x) })) return;
     const titles = {
       search: L("Suche Gegner", "Searching for opponents"),
       found: L("Match gefunden", "Match found"),
@@ -2196,7 +2197,7 @@ module.exports = function activate(ctx) {
       className: "rk-rs-ov",
       dismiss: true,
       render: (body, o) => {
-        const el = resultPage(r, () => o.close(null));
+        const el = (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.result && RLC.ingame.result(r, () => o.close(null), body)) || resultPage(r, () => o.close(null));
         openResult = { r, el };
         body.append(el);
       },
@@ -3081,6 +3082,23 @@ module.exports = function activate(ctx) {
     .catch(() => {});
 
   ctx.ui.addStyle(CSS);
+  // the menu inside Rocket League draws Ranked its own way: the numbers and the steps come from here
+  if (typeof RLC !== "undefined") RLC.ranked = {
+    view: () => ctx.invoke("view"),
+    start: async (/** @type {any} */ tier) => (await call("start", { tier })) && refresh(),
+    queue, leaveQueue, startNow, openRewards, showHistory, openInvite, errText, emblem, rankLabel, levelName, rankOfMmr, seasonEnds, coopReady,
+    bounds: (/** @type {number} */ mode) => (mode === 1 ? BOUNDS_SOLO : BOUNDS_TEAM),
+    bits: { mileLabel, partyLine, forfeitText },
+    // the leaderboards and a player's profile
+    boards: {
+      load: (/** @type {any} */ x) => ctx.invoke("leaderboard", Object.assign({ limit: 100 }, x)),
+      profile: (/** @type {string} */ key) => call("profile", { key }),
+      actions: profileActions,
+      real: (/** @type {number} */ mode, /** @type {string} */ text) => call("realList", { mode, text }),
+      filters: LB_FILTERS,
+      REGION, crewBadge, peakText, dayOf,
+    },
+  };
 };
 
 const CSS = `

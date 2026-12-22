@@ -91,7 +91,7 @@ Cvars:
 | cvar | default | meaning |
 |---|---|---|
 | `rlcc_live` | 1 | live look allowed |
-| `rlcc_live_method` | `itemmod` | `itemmod`, `itemmod_respawn`, `bot` (SetBotLoadout) or `force` (ForceSetLoadout) |
+| `rlcc_live_method` | `direct` | `direct` (the game's own functions), `itemmod_respawn`, `bot` (SetBotLoadout) or `force` (ForceSetLoadout). An old `itemmod` counts as `direct` |
 | `rlcc_showroom_auto` | 1 | the editor opens with the showroom stage in freeplay (also after "Start freeplay") |
 | `rlcc_showroom_rotate` | 1 | the turntable turns by itself |
 | `rlcc_showroom_speed` | 7 | turntable degrees per second (0–45) |
@@ -497,6 +497,11 @@ bound again meanwhile. `binds-active.json` keeps the record while a match runs; 
 after the next start. Log lines start with `binds:`.
 
 ### The live look and the user's own item mod
+
+The default way (`direct`) does not touch the item mod: the look goes to the game's own `PRI_TA.SetTestLoadout` and
+`Car_TA.SetLoadout`, and the player's loadout from before is put back the same way. In freeplay the car changes at
+once, without a respawn. Paints of single parts are inventory objects and are not shown. The rest of this section is
+about `itemmod_respawn` (Rocket League of December 2026 did not take the item mod in our tests, with or without it).
 
 1. Before the first change, the plugin keeps `cl_itemmod_enabled` and `cl_itemmod_code`, in memory and in
    `restore.json`.

@@ -574,4 +574,18 @@ module.exports = function activate(ctx) {
     refresh();
     if (m) ctx.ui.notify({ kicker: t(L("Training", "Training")), title: t(L("Wochenziel geschafft", "Weekly goal done")), text: `+${m.xp} XP` });
   });
+
+  // the menu inside Rocket League draws the training its own way: the numbers and the steps come from here
+  if (typeof RLC !== "undefined") RLC.training = {
+    view: snap,
+    recommendation,
+    areas: AREAS,
+    areaOf: AREA_OF,
+    levels: LEVELS,
+    levelName: LEVEL,
+    why: WHY,
+    run,
+    maps: () => ctx.invoke("maps"),
+    setMap: (map) => ctx.invoke("freeplay-map", { map }),
+  };
 };

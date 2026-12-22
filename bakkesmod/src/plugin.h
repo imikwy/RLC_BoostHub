@@ -49,6 +49,7 @@
 #include "stream.h"
 #include "caster.h"
 #include "ingame.h"
+#include "scene.h"
 #include "coop.h"
 
 class ImageWrapper;
@@ -182,6 +183,15 @@ private:
 	// live preview (game thread, read by the editor under mx_)
 	bool liveOn_ = false;
 	std::string liveMethod_;
+	/** the loadouts the game had for the player before the look went on (direct) */
+	struct OwnLoadout {
+		uintptr_t pri = 0;                    // of this player object: the next arena has another one
+		std::vector<int32_t> products[2];
+		uint8_t rest[2][48] = {};             // the team paint behind the product list
+	} liveOwn_;
+	bool directReady();                       // the game's own functions for it are there
+	bool keepOwnLoadout();
+	bool putDirect(const CodeTeam* look, bool orange, std::string* why);  // nullptr: the own one back
 	std::string savedEnabled_, savedCode_, setCode_;  // item mod values before the preview, and ours
 	std::optional<LiveRequest> pending_;           // from the editor or a command, applied by tick()
 	std::string liveWhy_;                          // why the car does not show the look now ("" = it does)
@@ -432,11 +442,23 @@ private:
 	uintptr_t igEvent_ = 0;                   // its game event
 	float igArrowMax_ = 0.f;                  // the ball arrow's own distance, put back at the end
 	void showIngame(bool on);
+	void ingameAside(bool aside);             // Rocket League's own menu over the scene, the hub waits (game thread)
+	int64_t igAsideAt_ = 0;                   // since when (0: the hub is in front)
+	int64_t igAsideShutAt_ = 0;               // Rocket League's menu is closed since
+	bool igAsideSeen_ = false;                // its menu came up
+	std::atomic<bool> igSettle_{false};       // back in front: what is still held down belongs to the menu just closed
 	void hideBallArrow(CarWrapper& car, bool hidden);
 	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
-	std::atomic<float> igCarX_{0.2f}, igCarY_{0.1f};  // where the car stands on the screen (-1..1 from the middle)
-	float igAngle_ = 45.f;
-	std::atomic<float> igYaw_{0.f}, igFov_{55.f}, igX_{0.f}, igY_{-2300.f}, igTint_{0.5f};  // the scene: view, place, evening light
+	scene::Pose igPose_;                      // game thread: the scene as it is now (scene.h)
+	scene::Flight igFlight_;
+	float igOrbit_ = 0.f, igLift_ = 0.f;      // game thread: the camera's own turn and lift (the car stands still)
+	int64_t igBoostTill_ = 0;
+	float igWide_ = 1.f;                      // the screen really shows this much of the angle asked for (measured)
+	std::atomic<uint32_t> igGlow_{0x59c8ff}, igInk_{0x0a1236};  // the render thread's colours
+	std::atomic<float> igTint_{0.3f};
+	void ingameCommands(int64_t now);         // game thread: what the menu asked of the scene
+	void sceneTick(int64_t now, float dt);    // game thread, every frame: flies
+	float camYawNow() const;
 	std::atomic<float> igCarZ_{0.f};
 	std::atomic<bool> igGround_{false};
 	int64_t igSceneAt_ = 0;
@@ -444,7 +466,7 @@ private:
 	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
 	std::atomic<uint32_t> igDrawn_{0};
 	float igMx_ = -1.f, igMy_ = -1.f;
-	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadOn_ = false;
+	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadOn_ = false, igPadHeld_ = false;
 	unsigned long igPadPacket_ = 0;
 	int igSize_ = 0;
 	void handleCaster(const Json& c);         // the core's "caster" command (game thread)

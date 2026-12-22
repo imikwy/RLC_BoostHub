@@ -22,6 +22,7 @@ const { bannerKey } = require("./banners");
 const { createKit } = require("./kit");
 const { setupUpdatePill } = require("./update-pill");
 const semver = require("../kernel/semver");
+const skin = require("./ingame-skin");
 
 /** the oldest RL Career Hub BoostHub is made for: older ones lack game parts (Y answers, 1v1/2v2 in Rocket League ...) */
 const MIN_GAME = "0.2.0-beta.38";
@@ -40,7 +41,13 @@ function start(boot, globals, plugins) {
   const log = makeLogger(bridge, "core");
   const events = new EventBus({ logger: log });
   const hooks = new HookRegistry({ logger: log });
-  const shell = new Shell({ i18n, logger: log });
+  // inside Rocket League every style sheet goes through the in-game look (ingame-skin.js)
+  const ingame = skin.active();
+  /** @type {(css: string) => string} */
+  const dress = ingame ? skin.recolour : (css) => css;
+  if (ingame) skin.repaint(document);
+  if (ingame) theme.css = skin.recolour(theme.css) + skin.CSS;
+  const shell = new Shell({ i18n, logger: log, ingame });
   const input = new Input({ logger: log });
 
   // ---- the game window's globals ------------------------------------------------------------
@@ -101,7 +108,7 @@ function start(boot, globals, plugins) {
   shell.mount();
   shell.watchBadges();
   const focus = new FocusNav({ shell });
-  const overlays = new Overlays({ theme: theme.css, focus, shell, t: i18n.t });
+  const overlays = new Overlays({ theme: theme.css, focus, shell, t: i18n.t, dress, extra: ingame ? skin.CSS : "" });
   focus.overlays = overlays;
   shell.overlays = overlays;
 
@@ -458,7 +465,8 @@ function uiApi(shell, overlays, game, i18n, boot) {
     update: () => shell.update(),
     refresh: () => shell.refresh(),
     toast: (msg, kind) => shell.toast(msg, kind),
-    addStyle: (css) => {
+    addStyle: (raw) => {
+      const css = overlays.dress(raw);
       const a = shell.addStyle(css);
       const b = overlays.addStyle(css);
       return () => {
@@ -787,8 +795,11 @@ function runPlugin(RLC, p, inner) {
   for (const css of p.styles || []) {
     const el = document.createElement("style");
     el.dataset.rlcPlugin = p.id;
-    el.textContent = css;
+    el.dataset.rlcStyle = p.id;
+    el.textContent = p.id === "ingame" ? css : RLC.shell.overlays.dress(css);
     document.head.appendChild(el);
+    // overlays live in a shadow root of their own: the in-game menu draws whole screens there (a found match)
+    if (p.id === "ingame") RLC.shell.overlays.addStyle(css);
   }
   for (const f of p.files) {
     try {

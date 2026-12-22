@@ -344,4 +344,19 @@ module.exports = function activate(ctx) {
     }
     ctx.ui.update();
   });
+
+  // the menu inside Rocket League draws the staff its own way: the data and the texts come from here
+  if (typeof RLC !== "undefined") RLC.playerStaff = {
+    view: () => ctx.invoke("view"),
+    invoke: (name, payload) => ctx.invoke(name, payload),
+    roles: ROLES,
+    role: ROLE,
+    roleText: ROLE_TEXT,
+    icon: ICON,
+    manner: MANNER,
+    opinion: opinionWord,
+    effect: effectText,
+    error: (r) => (r && ERR[r.error] ? t(ERR[r.error], { cost: money(r.cost || 0), n: r.left || 0 }) : ""),
+    chat: openChat,
+  };
 };

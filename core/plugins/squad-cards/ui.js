@@ -707,4 +707,7 @@ module.exports = function activate(ctx) {
   ctx.events.on("settings:changed", (/** @type {any} */ d) => {
     if (d && d.owner === ctx.id) redraw();
   });
+
+  // the menu inside Rocket League draws the squad its own way: what a card knows comes from here
+  if (typeof RLC !== "undefined") /** @type {any} */ (RLC).squadCards = { data: cardData, view };
 };

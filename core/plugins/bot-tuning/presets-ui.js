@@ -1226,4 +1226,16 @@ module.exports = function activate(ctx) {
   ctx.events.on("settings:changed", (e) => {
     if (e && e.owner === ctx.id && st && ctx.ui.page === TAB) reload();
   });
+
+  // for the menu inside Rocket League (ingame/ui/p-tools.js)
+  if (typeof RLC !== "undefined")
+    RLC.botTuning = {
+      invoke: (action, q) => ctx.invoke(action, q),
+      state: () => st,
+      draft: () => draft,
+      setDraft: (d) => ((draft = d), keepDraft()),
+      load, fail, startDraft, change, save, copy, assign, paste, openFolder, communityDo, quickTest, test, sentences,
+      nameOf, allPresets, presetById, rankById, botById, brainOn, usedFor, strengthWord, botWord, stepsText, fmt1, signed, styleOf, feelOf,
+      BRAIN, TARGET, TARGET_TEXT, STYLES, FEELS, CHATS,
+    };
 };

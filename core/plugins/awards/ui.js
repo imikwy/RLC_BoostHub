@@ -972,6 +972,9 @@ module.exports = function activate(ctx) {
     return n <= 3 ? h("span", { class: ["aw-place", "p" + n] }, String(n)) : h("span", { class: "num" }, String(n));
   }
 
+  // for the menu inside Rocket League (ingame/ui/p-stats.js)
+  if (typeof RLC !== "undefined") RLC.awards = { view: () => ctx.invoke("overview"), start: () => ctx.invoke("start"), openCeremony, regionName, ceremonyOn: () => ctx.settings.get("ceremony") !== false };
+
   ctx.ui.addStyle(PAGE_CSS);
 };
 

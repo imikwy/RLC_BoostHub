@@ -391,6 +391,8 @@ module.exports = function activate(ctx) {
   }
 
   ctx.ui.addStyle(CSS);
+  // the menu inside Rocket League draws the staff its own way
+  if (typeof RLC !== "undefined") RLC.staff = { view: () => ctx.invoke("view"), invoke: (name, payload) => ctx.invoke(name, payload), busy: busyText };
 };
 
 // the role cards are built like the player's own staff page (.ps-role in plugin player-staff)

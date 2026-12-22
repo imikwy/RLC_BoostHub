@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 #include <windows.h>
 #include <Xinput.h>
@@ -19,6 +20,23 @@ namespace rlcc {
 using Lock = std::lock_guard<std::recursive_mutex>;
 
 namespace {
+/** a pose from the menu; what is missing stays as in `p` */
+scene::Pose readPose(const Json& c, scene::Pose p) {
+	const auto num = [&](const char* key, float& to) {
+		if (c.has(key)) to = static_cast<float>(c[key].asNumber(to));
+	};
+	const auto rgb = [&](const char* key, float (&to)[3]) {
+		const std::string s = c[key].str("");
+		if (s.size() != 7 || s[0] != '#') return;
+		const unsigned long v = std::strtoul(s.c_str() + 1, nullptr, 16);
+		to[0] = static_cast<float>(v >> 16 & 255), to[1] = static_cast<float>(v >> 8 & 255), to[2] = static_cast<float>(v & 255);
+	};
+	num("x", p.x), num("y", p.y), num("yaw", p.yaw), num("elevation", p.elevation), num("fov", p.fov), num("zoom", p.zoom), num("far", p.away);
+	num("carX", p.carX), num("carY", p.carY), num("front", p.front), num("tint", p.tint), num("orbit", p.orbit), num("sway", p.sway);
+	num("ball", p.ball), num("ballX", p.ballX), num("ballB", p.ballB);
+	rgb("glow", p.glow), rgb("ink", p.ink);
+	return p;
+}
 constexpr float kNoArrow = 0.01f;  // the ball arrow is shown up to this distance of the ball
 }
 
@@ -46,18 +64,10 @@ void RLCareerCore::handleIngame(const Json& c) {
 		logLine(b);
 		return;
 	}
-	if (c.has("frontAngle")) igAngle_ = static_cast<float>(c["frontAngle"].asNumber(45));
-	if (c.has("elevation")) elev_ = stage::clampElevation(static_cast<float>(c["elevation"].asNumber(11)));
-	if (c.has("zoom")) zoom_ = stage::clampZoom(static_cast<float>(c["zoom"].asNumber(1)));
-	if (c.has("carX")) igCarX_ = static_cast<float>(c["carX"].asNumber(0.2));
-	if (c.has("carY")) igCarY_ = static_cast<float>(c["carY"].asNumber(0.1));
-	if (c.has("yaw")) igYaw_ = static_cast<float>(c["yaw"].asNumber());
-	if (c.has("tint")) igTint_ = static_cast<float>(c["tint"].asNumber());
-	if (c.has("x")) igX_ = static_cast<float>(c["x"].asNumber());
-	if (c.has("y")) igY_ = static_cast<float>(c["y"].asNumber());
-	if (c.has("fov")) {
-		igFov_ = std::max(30.f, std::min(100.f, static_cast<float>(c["fov"].asNumber(55))));
-		tanHalf_ = 0.f;  // measured again
+	if (c.has("yaw")) {
+		// where the scene starts, without a flight
+		igPose_ = scene::safe(readPose(c, igPose_));
+		igFlight_.go(igPose_, igPose_, nowMs(), 0);
 	}
 	if (c.has("map")) igMap_ = c["map"].str();
 	if (c.has("on")) {
@@ -81,12 +91,46 @@ void RLCareerCore::handleIngame(const Json& c) {
 
 /** the hub over the game, Rocket League's own interface away; or everything as the game has it */
 void RLCareerCore::showIngame(bool on) {
-	if (on == igOn_) return;
+	igAsideAt_ = 0;
+	if (on == igOn_ && on == igScene_) return;
 	if (!on) setShowroom(false);  // with the scene's own rules still on: it puts the ball back
 	igOn_ = on;
 	igScene_ = on;
 	rlInterface(!on);
 	if (!on) closeNoticeWindowIfDone();
+}
+
+/**
+ * Rocket League's own menu (its settings among them), asked for from the hub: the scene stays, the hub's page and its
+ * hold on mouse and keys go, the pause menu of free play opens. Closed again, the hub is back.
+ */
+void RLCareerCore::ingameAside(bool aside) {
+	if (aside == (igAsideAt_ != 0)) return;
+	igAsideShutAt_ = 0;
+	igAsideSeen_ = false;
+	if (!aside) {
+		igAsideAt_ = 0;
+		igSettle_ = true;
+		igOn_ = true;
+		rlInterface(false);
+		showNoticeWindow();
+		logLine("ingame: the hub is back in front");
+		return;
+	}
+	if (!igOn_ || !igMine_ || where_ != Where::Freeplay) return logLine("ingame: Rocket League's menu opens only from our arena");
+	void* hud = hudNow();
+	if (!hud) return logLine("ingame: Rocket League's menu: no HUD yet");
+	igAsideAt_ = nowMs();
+	igOn_ = false;
+	rlInterface(true);
+	closeNoticeWindowIfDone();
+	igView_.send("{\"t\":\"pad\"}");
+	gameWrapper->SetTimeout([this](GameWrapper*) {
+		uint8_t none[64] = {};
+		void* h = hudNow();
+		const bool ok = h && reflect_->call(h, "OpenMidgameMenu", none, sizeof none);
+		logLine(std::string("ingame: Rocket League's menu ") + (ok ? "opened" : "did not open"));
+	}, 0.15f);
 }
 
 void RLCareerCore::ingameTick(int64_t now, bool ready) {
@@ -112,10 +156,18 @@ void RLCareerCore::ingameTick(int64_t now, bool ready) {
 	}
 	// a match, a replay, the player's own training: the game is theirs, without anything of the hub
 	const bool ours = where_ == Where::Menu || (where_ == Where::Freeplay && (igMine_ || igLoadAt_));
+	if (igAsideAt_ && ours && where_ == Where::Freeplay && igMine_) {
+		ingameCommands(now);  // the scene, which reads them otherwise, is off
+		if (!igAsideAt_) return;
+		// from its pause menu into its settings the game has no menu for a moment: closed is closed for a while
+		if (!gmTop_.empty()) igAsideSeen_ = true, igAsideShutAt_ = 0;
+		else if (!igAsideShutAt_) igAsideShutAt_ = now;
+		if (igAsideShutAt_ && now - igAsideShutAt_ > (igAsideSeen_ ? 350 : 3500)) ingameAside(false);
+		return;
+	}
 	showIngame(ours);
 	if (!ours) return;
 	if (ready && igMine_ && !showroom_) {
-		spin_ = stage::kFrontAngle + igAngle_;  // the nose to the left, towards the camera
 		igSceneAt_ = now;
 		setShowroom(true);
 	}
@@ -129,6 +181,61 @@ void RLCareerCore::ingameTick(int64_t now, bool ready) {
 		igOpenAt_ = now;
 		showNoticeWindow();
 	}
+}
+
+void RLCareerCore::ingameCommands(int64_t now) {
+	for (const std::string& line : igView_.takeCommands()) {
+		std::string err;
+		const Json c = Json::parse(line, &err);
+		const std::string t = c["t"].str("");
+		if (t == "shot") {
+			// every shot says all it needs: what it leaves out is the scene's normal
+			igFlight_.go(igPose_, readPose(c, scene::Pose{}), now, static_cast<int>(c["ms"].asNumber(1200)));
+		} else if (t == "car" && c["what"].str("") == "boost") {
+			igBoostTill_ = now + 700;
+		} else if (t == "rlmenu") {
+			// closed from the hub: the tick sees it gone, as when the player closes it
+			if (!c["on"].asBool(true)) {
+				uint32_t paused = 0;
+				gameMenuPop(gmTop_);
+				if (!(gmShell_ && reflect_->call(gmShell_, "SetGamePaused", &paused, sizeof paused))) setGamePaused(false, false);
+			} else {
+				ingameAside(true);
+			}
+		}
+	}
+}
+
+/** every frame: the scene on its way to the next place, and its breath */
+void RLCareerCore::sceneTick(int64_t now, float dt) {
+	ingameCommands(now);
+	igPose_ = igFlight_.at(now);
+	// the game's rule for the screen's width is measured where the car is off the middle and the camera rests; it is
+	// the same share for every angle
+	const float plain = std::tan(igPose_.fov * .5f * stage::kPi / 180.f);
+	if (tanHalf_ > 0.f && igFlight_.done(now - 400) && std::fabs(igPose_.carX) > .1f) igWide_ = std::max(.4f, std::min(2.5f, tanHalf_ / plain));
+	tanHalf_ = plain * igWide_;
+	spin_ = stage::kFrontAngle + igPose_.front;
+	const float s = static_cast<float>(now % 1000000) / 1000.f;
+	if (std::fabs(igPose_.orbit) > .01f) igOrbit_ = stage::wrapDeg(igOrbit_ + igPose_.orbit * dt);
+	else igOrbit_ = stage::wrapDeg(scene::turnTo(igOrbit_, 0.f, std::min(1.f, dt * 2.5f)));
+	igLift_ = std::sin(s * .53f) * .55f * igPose_.sway;
+	elev_ = stage::clampElevation(igPose_.elevation + igLift_);
+	zoom_ = igPose_.zoom;
+	igTint_ = igPose_.tint;
+	const auto pack = [](const float (&c)[3]) { return static_cast<uint32_t>(c[0]) << 16 | static_cast<uint32_t>(c[1]) << 8 | static_cast<uint32_t>(c[2]); };
+	igGlow_ = pack(igPose_.glow), igInk_ = pack(igPose_.ink);
+	const bool boost = now < igBoostTill_;
+	if (boost != showroomBoost_) {
+		showroomBoost_ = boost;
+		CarWrapper car = gameWrapper->GetLocalCar();
+		if (!boost && !car.IsNull()) car.ForceBoost(false);
+	}
+}
+
+float RLCareerCore::camYawNow() const {
+	const float s = static_cast<float>(nowMs() % 1000000) / 1000.f;
+	return igPose_.yaw + igOrbit_ + std::sin(s * .37f) * 1.1f * igPose_.sway;
 }
 
 void RLCareerCore::hideBallArrow(CarWrapper& car, bool hidden) {
@@ -160,6 +267,11 @@ void RLCareerCore::ingameInput() {
 	ImGuiIO& io = ImGui::GetIO();
 	const float W = std::max(1.f, io.DisplaySize.x), H = std::max(1.f, io.DisplaySize.y);
 	char b[160];
+	if (igSettle_.exchange(false)) {
+		for (int k = 0; k < 256; k++) igKeys_[k] = io.KeysDown[k];
+		for (int i = 0; i < 3; i++) igMouse_[i] = io.MouseDown[i];
+		igPadHeld_ = true;
+	}
 	const int size = static_cast<int>(W) * 10000 + static_cast<int>(H);
 	const int64_t now = nowMs();
 	if (size != igSize_ || now - igSizeAt_ > 3000) {  // again now and then: the hub may have come later
@@ -209,6 +321,8 @@ void RLCareerCore::ingameInput() {
 		xs = XINPUT_STATE{};
 		found = XInputGetState(i, &xs) == ERROR_SUCCESS;
 	}
+	if (igPadHeld_ && (!found || !xs.Gamepad.wButtons)) igPadHeld_ = false;
+	if (igPadHeld_) return;
 	if (found && (!igPadOn_ || xs.dwPacketNumber != igPadPacket_)) {
 		const XINPUT_GAMEPAD& g = xs.Gamepad;
 		std::snprintf(b, sizeof b, "{\"t\":\"pad\",\"b\":%u,\"lt\":%.2f,\"rt\":%.2f,\"a\":[%.3f,%.3f,%.3f,%.3f]}", g.wButtons, g.bLeftTrigger / 255.f, g.bRightTrigger / 255.f,

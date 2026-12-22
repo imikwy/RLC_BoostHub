@@ -868,7 +868,7 @@ void RLCareerCore::RenderSettings() {
 	if (!liveWhy_.empty()) ImGui::TextDisabled("%s", liveWhy_.c_str());
 	ImGui::Separator();
 	ImGui::TextUnformatted(tr("Wie der Look ans Auto kommt", "How the look gets on the car"));
-	static const char* methods[] = {"itemmod", "itemmod_respawn", "bot", "force"};
+	static const char* methods[] = {"direct", "itemmod_respawn", "bot", "force"};
 	for (const char* m : methods) {
 		bool on = liveMethodSetting_ == m;
 		if (ImGui::RadioButton(m, on)) {
@@ -878,8 +878,8 @@ void RLCareerCore::RenderSettings() {
 		ImGui::SameLine();
 	}
 	ImGui::NewLine();
-	ImGui::TextDisabled("%s", tr("itemmod: BakkesMods Item-Mod (Standard). itemmod_respawn: danach neu spawnen. bot / force: direkt am Spieler.",
-	                             "itemmod: BakkesMod's item mod (default). itemmod_respawn: respawn afterwards. bot / force: on the player directly."));
+	ImGui::TextDisabled("%s", tr("direct: über das Spiel selbst (Standard). itemmod_respawn: BakkesMods Item-Mod, danach neu spawnen. bot / force: über das SDK.",
+	                             "direct: through the game itself (default). itemmod_respawn: BakkesMod's item mod, then a respawn. bot / force: through the SDK."));
 	ImGui::Separator();
 	ImGui::TextUnformatted(tr("Showroom", "Showroom"));
 	auto cvarBox = [this](const char* name, const char* label, auto& value) {

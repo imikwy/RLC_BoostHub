@@ -63,7 +63,16 @@ void View::readLoop() {
 		}
 		connected_ = true;
 		FrameHead f;
-		while (run_ && readAll(h, &f, sizeof f) && validHead(f)) {
+		while (run_ && readAll(h, &f, sizeof f)) {
+			if (f.magic == kCommand) {
+				if (!f.x || f.x > kMaxCommand) break;
+				std::string line(f.x, '\0');
+				if (!readAll(h, &line[0], line.size())) break;
+				std::lock_guard<std::mutex> lk(mx_);
+				if (commands_.size() < 64) commands_.push_back(std::move(line));
+				continue;
+			}
+			if (!validHead(f)) break;
 			const size_t bytes = static_cast<size_t>(f.w) * f.h * 4;
 			if (buf.size() < bytes) buf.resize(bytes);
 			if (!readAll(h, buf.data(), bytes)) break;
@@ -91,6 +100,13 @@ void View::readLoop() {
 		CloseHandle(h);
 		std::this_thread::sleep_for(std::chrono::milliseconds(300));
 	}
+}
+
+std::vector<std::string> View::takeCommands() {
+	std::lock_guard<std::mutex> lk(mx_);
+	std::vector<std::string> out;
+	out.swap(commands_);
+	return out;
 }
 
 void View::send(std::string line) {

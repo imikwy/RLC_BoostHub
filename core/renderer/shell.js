@@ -34,8 +34,10 @@ const theme = require("./theme");
  * The frame lives in shadow roots, so the game's CSS and ours never mix.
  */
 class Shell {
-  constructor({ i18n, logger }) {
+  constructor({ i18n, logger, ingame }) {
     this.i18n = i18n;
+    /** drawn inside Rocket League: no header, no tabs, no button bar (the "ingame" plugin has its own frame) */
+    this.ingame = !!ingame;
     this.log = logger;
     this.sections = new Map();
     this.tabs = new Map();
@@ -692,6 +694,8 @@ class Shell {
         );
         this.pageEl.firstChild.append(body);
       }
+      // another page stands in for this one (the menu inside Rocket League): the hub's own is not drawn under it
+      if (this.standIn && this.standIn(id)) return;
       try {
         const out = tab.render(body, this.pageApi(id));
         if (typeof out === "function") this.cleanup = out;
@@ -781,9 +785,9 @@ class Shell {
     const pageTop = frame ? (allTabs.length < 2 ? 84 : 84 + 66) : 0;
     const winTop = showChrome ? (tabs.length < 2 ? 84 : 84 + 66) : 0;
     const de = document.documentElement;
-    de.style.setProperty("--rlc-ui-top", pageTop + "px");
-    de.style.setProperty("--rlc-win-top", winTop + "px");
-    de.style.setProperty("--rlc-ui-bottom", "50px");
+    de.style.setProperty("--rlc-ui-top", (this.ingame ? INGAME_TOP : pageTop) + "px");
+    de.style.setProperty("--rlc-win-top", (this.ingame ? INGAME_TOP : winTop) + "px");
+    de.style.setProperty("--rlc-ui-bottom", this.ingame ? "72px" : "50px");
     de.classList.add("rlc-hints-on");
     de.classList.toggle("rlc-chrome-on", frame);
     de.classList.toggle("rlc-frame-shown", showChrome);
@@ -1286,6 +1290,9 @@ const GLYPHS = {
     move: [["←"], ["↑"], ["↓"], ["→"]],
   },
 };
+
+/** where the pages begin inside Rocket League: below the title and the way back */
+const INGAME_TOP = 146;
 
 /** the gold badge on a section, a tab or a quick-list entry */
 function badgeEl(/** @type {any} */ b) {

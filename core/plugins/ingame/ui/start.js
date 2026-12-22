@@ -1,0 +1,499 @@
+"use strict";
+
+/**
+ * Before a career: the title ("press to start"), the main menu, the saves, and making a new career (kind, club,
+ * details). The game's own screens do the work underneath; these are only drawn anew and press the same buttons.
+ */
+module.exports = function activate(ctx) {
+  const ig = ctx.ig;
+  if (!ig) return;
+  const { h, L, t, $, $$, safe, g, menuList, crest, act } = ig;
+  const set = (name, v) => ctx.game.has(name) && ctx.game.set(name, v);
+  const step = () => g("preStep") || "door";
+  /** a button of the game's own screen, looked up when it is pressed: the game draws its screens anew at any time */
+  const again = (sel, i) => {
+    const b = $$(sel)[i];
+    if (b) b.click();
+    setTimeout(ig.sync, 40);
+  };
+
+  // ------------------------------------------------------------------ the title
+
+  let title = ctx.settings.get("titleScreen") !== false && !sessionStorage.getItem("ig.started") && !ig.career();
+  ig.start = (source) => {
+    if (!title) return false;
+    title = false;
+    sessionStorage.setItem("ig.started", "1");
+    if (source !== "auto") ig.car("boost");
+    const el = ig.state.el;
+    if (el) el.classList.add("go");
+    setTimeout(() => ig.sync(), ig.lite ? 0 : 380);
+    return true;
+  };
+  ig.screens.set("title", {
+    shot: "title",
+    cls: "title",
+    draw(el) {
+      const key = h("span", null);
+      const drawKey = () => key.replaceChildren(...ig.keys("confirm"));
+      drawKey();
+      el.append(
+        h("div", { class: "ig-logo" }, h("small", null, "BoostHub"), h("b", null, "RL Career")),
+        h("button", { class: "ig-press", onclick: () => ig.start("mouse") }, ...(RLC.shell.mode === "keyboard" ? [t(L("Klicken oder ", "Click or press ")), key, t(L(" zum Starten", " to start"))] : [t(L("Drücke ", "Press ")), key, t(L(" zum Starten", " to start"))]))
+      );
+      el.addEventListener("click", () => ig.start("mouse"));
+    },
+    sig: () => RLC.shell.mode,
+    hints: () => [],
+  });
+  window.addEventListener("keydown", (e) => {
+    if (title && ig.state.front === "title" && !e.repeat && e.key !== "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      ig.start("keyboard");
+    }
+  }, true);
+
+  // ------------------------------------------------------------------ the main menu
+
+  const saves = () => g("preSaves") || null;
+  const newest = () => (saves() || []).slice().sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1))[0] || null;
+  const src = (l) => (l ? safe(() => g("logoSrc")(l), "") : "");
+  const goto = (s) => {
+    if (s === "career") act({ action: "pre-career" });
+    else if (s === "load") act({ action: "pre-load" });
+    else act({ action: s });
+    ig.sync();
+  };
+  let extras = false;
+  const back = (id, fn) => {
+    ig.back = id;
+    fn();
+    ig.sync();
+  };
+
+  // the list of saves is read by the game when its load screen opens: asked for once, quietly
+  let askedSaves = false;
+  function askSaves() {
+    if (askedSaves || saves()) return;
+    askedSaves = true;
+    const was = step();
+    act({ action: "pre-load" });
+    setTimeout(() => {
+      if (step() === "load" && was === "door") act({ action: "pre-door" });
+      ig.sync();
+    }, 350);
+  }
+
+  function open(save) {
+    if (!save) return;
+    act({ action: "pre-load" });
+    act({ action: "pre-pick-save", id: save.id });
+    ig.car("boost");
+    loading(save);
+    act({ action: "pre-open", id: save.id });
+    if (typeof ctx.ui.holdInput === "function") ctx.ui.holdInput();
+  }
+  /** while a career opens: its crest, until the menu shows */
+  function loading(save) {
+    const el = h("div", { class: "ig-loading" }, crest(src(save.logo), save.club), h("b", null, save.club || save.name), h("i", null));
+    ig.root.append(el);
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      if (!ig.career() && Date.now() - t0 < 30000) return;
+      clearInterval(id);
+      el.classList.add("out");
+      setTimeout(() => el.remove(), 420);
+    }, 120);
+  }
+  const saveLine = (s) => [t(s.mode === "player" ? L("Spielerkarriere", "Player career") : L("Managerkarriere", "Manager career")), t(L("Saison {n}", "Season {n}"), { n: s.season || 1 })].join(" · ");
+  const nextLine = (s) => (s.next && s.next.opponent ? "vs " + s.next.opponent + (s.next.event ? " · " + s.next.event : "") : "");
+
+  ig.screens.set("door", {
+    shot: "menu",
+    sig: () => JSON.stringify([saves(), extras]),
+    draw(el) {
+      askSaves();
+      const s = newest();
+      const items = [];
+      if (extras) {
+        el.append(ig.head(L("Mehr", "More"), "BoostHub " + RLC.version, () => ((extras = false), (ig.back = "door"), ig.sync()), L("Zurück", "Back")));
+        items.push(
+          { id: "world", icon: "globe", title: L("Welt bearbeiten", "World editor"), sub: L("Eigene Vereine und Spieler", "Your own clubs and players"), run: () => press("#app .pm-door-world") },
+          { id: "setup", icon: "pulse", title: L("Einrichtung & Community-Bots", "Setup & community bots"), sub: L("Rocket League, BakkesMod, Bots", "Rocket League, BakkesMod, bots"), run: () => act({ action: "tab", tab: "setup" }) },
+          { id: "log", icon: "news", title: L("Neuigkeiten", "Update logs"), run: () => press("#app [data-rlc-changelog]") },
+          { id: "lang", icon: "chat", title: L("Sprache", "Language"), run: () => language() }
+        );
+      } else {
+        el.append(h("div", { class: "ig-logo small" }, h("small", null, "BoostHub"), h("b", null, "RL Career")));
+        if (s) items.push({ id: "continue", hero: true, icon: "play", title: L("Fortsetzen", "Continue"), sub: [s.club, s.next && s.next.opponent && "vs " + s.next.opponent].filter(Boolean).join(" · "), run: () => open(s) });
+        items.push(
+          { id: "new", hero: !s, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
+          ...(s ? [{ id: "load", icon: "save", title: L("Karriere laden", "Load career"), badge: (saves() || []).length > 1 ? (saves() || []).length : 0, run: () => goto("load") }] : []),
+          { id: "kick", icon: "target", title: L("Kick Off", "Kick Off"), sub: L("Jeder Verein gegen jeden", "Any club against any other"), run: () => press("#app .pm-door-kick") },
+          { id: "coop", icon: "users", title: L("Co-op", "Co-op"), sub: L("Mit Freunden in eine Karriere", "One career with friends"), run: () => press("#app [data-rlc-coop-menu]") },
+          { id: "more", icon: "menu", title: L("Mehr", "More"), run: () => ((extras = true), ig.sync(), ig.front("door", "on")) },
+          { id: "quit", icon: "exit", quiet: true, title: L("Beenden", "Quit"), run: () => press("#hub-quit") }
+        );
+      }
+      el.append(menuList(items, { id: extras ? "more" : "door" }));
+      if (!extras && s)
+        el.append(
+          h("button", { class: "ig-next g-glass rlc-no-focus", tabindex: "-1", onclick: () => open(s) }, h("small", null, [t(L("Letzter Spielstand", "Last save")), saveLine(s)].join(" • ")), h("div", null, crest(src(s.logo), s.club), h("b", null, s.club), h("span", { class: "d" }, nextLine(s) || safe(() => g("fmtDate")(s.date), s.date))))
+        );
+    },
+    back() {
+      if (!extras) return;
+      extras = false;
+      ig.front("door", "back");
+    },
+    hints: () => [["confirm", L("Auswählen", "Select")], ...(extras ? [["back", L("Zurück", "Back")]] : []), ["options", L("Einstellungen", "Settings"), () => ig.settings()]],
+  });
+  const press = (sel) => {
+    const b = $(sel);
+    if (b) b.click();
+    else {
+      // the button lives on the game's first screen: go there first
+      act({ action: "pre-door" });
+      setTimeout(() => ig.press(sel), 60);
+    }
+    setTimeout(ig.sync, 30);
+  };
+  /** the game's language, from its own menu */
+  async function language() {
+    const b = $("#app .lang-btn");
+    if (b) b.click();
+    await new Promise((r) => setTimeout(r, 120));
+    const opts = $$("[data-action='set-lang'], [data-action='lang-set'], .lang-menu [data-lang], .lang-menu button").filter((x) => x.getClientRects().length || x.textContent.trim());
+    if (!opts.length) return;
+    const pick = await ctx.ui.choice({ title: L("Sprache", "Language"), options: opts.map((x, i) => ({ label: x.textContent.trim(), value: i + 1 })) });
+    if (pick) opts[pick - 1].click();
+    else if ($("#app .lang-btn[aria-expanded='true']")) $("#app .lang-btn").click();
+  }
+
+  // ------------------------------------------------------------------ the saves
+
+  let at = "";
+  ig.screens.set("load", {
+    shot: "career",
+    mid: 0.05,
+    cls: "g-two saves",
+    sig: () => JSON.stringify([saves(), g("preDeleteArmed")]),
+    draw(el) {
+      const all = (saves() || []).slice().sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
+      if (!all.some((s) => s.id === at)) at = all[0] ? all[0].id : "";
+      el.append(ig.head(L("Karriere laden", "Load career"), all.length === 1 ? t(L("1 Spielstand", "1 save")) : t(L("{n} Spielstände", "{n} saves"), { n: all.length }), () => back("door", () => act({ action: "pre-door" })), L("Zurück", "Back")));
+      if (!all.length) return void el.append(h("div", { class: "g-left" }, ig.sec(L("Noch keine Spielstände", "Nothing saved yet"))));
+      const info = h("div", { class: "g-panel g-glass s-save mv" });
+      const day = (d) => safe(() => g("fmtDate")(d), d);
+      const cards = new Map();
+      const show = (s) => {
+        at = s.id;
+        cards.forEach((c, id) => c.classList.toggle("on", id === at));
+        info.replaceChildren(
+          h("div", { class: "s-club" }, crest(src(s.logo), s.club), h("div", null, h("b", null, s.club), h("span", null, saveLine(s)), h("span", null, [s.manager, day(s.date)].filter(Boolean).join(" • ")))),
+          s.next && s.next.opponent ? h("div", { class: "g-inset" }, h("span", { class: "g-k" }, t(L("Nächstes Match", "Next match"))), h("b", null, "vs " + s.next.opponent), h("span", null, [s.next.event, day(s.next.date)].filter(Boolean).join(" • ")), h("span", { class: "g-thumb" }, crest(src(s.next.opponentLogo), s.next.opponent))) : "",
+          h("div", { class: "g-btns" }, ig.btn2("ig/save/edit", "edit", L("Bearbeiten", "Edit"), () => (act({ action: "pre-edit", id: at }), ig.sync())), ig.btn2("ig/save/delete", "trash", L("Löschen", "Delete"), () => ask(at)))
+        );
+      };
+      all.forEach((s, i) => {
+        const when = safe(() => new Date(s.savedAt).toLocaleString(ctx.i18n.locale(), { day: "numeric", month: "short" }), "");
+        const c = ig.card({ key: "ig/save/" + s.id, i: Math.min(i, 8), first: s.id === at, art: crest(src(s.logo), s.club), title: s.name, plain: true, lines: [s.club, saveLine(s)], side: when, run: () => open(s) });
+        c.addEventListener("focus", () => show(s));
+        c.addEventListener("mouseenter", () => ctx.input.pointer && show(s));
+        cards.set(s.id, c);
+      });
+      el.append(h("div", { class: "g-left" }, ig.sec(L("Deine Karrieren", "Your careers")), h("div", { class: "g-cards g-tight g-scroll" }, [...cards.values()])));
+      el.append(h("div", { class: "g-right s-r" }, ig.sec(L("Spielstand", "Save")), info));
+      show(all.find((s) => s.id === at) || all[0]);
+    },
+    holdAux: () => true,
+    action(a) {
+      if (a === "aux") return true;
+      if (a === "aux2") {
+        act({ action: "pre-edit", id: at });
+        ig.sync();
+        return true;
+      }
+      if (a !== "auxHold") return false;
+      remove(at);
+      return true;
+    },
+    back: () => back("door", () => act({ action: "pre-door" })),
+    hints: () => [["confirm", L("Laden", "Load")], ["aux2", L("Bearbeiten", "Edit"), () => (act({ action: "pre-edit", id: at }), ig.sync())], ["aux", RLC.shell.mode === "keyboard" ? L("Löschen", "Delete") : L("Halten: löschen", "Hold: delete"), () => ask(at)], ["back", L("Zurück", "Back")]],
+  });
+  /** the game's own delete asks twice: both answers at once, after a hold or a question of ours */
+  function remove(id) {
+    act({ action: "pre-delete", id });
+    act({ action: "pre-delete", id });
+    at = "";
+    setTimeout(ig.sync, 200);
+  }
+  async function ask(id) {
+    const s = (saves() || []).find((x) => x.id === id);
+    if (!s) return;
+    const ok = await ctx.ui.choice({ title: L("Spielstand löschen?", "Delete this save?"), text: s.name + " · " + s.club + "\n" + t(L("Das lässt sich nicht rückgängig machen.", "This cannot be undone.")), options: [{ label: L("Behalten", "Keep it"), value: 0 }, { label: L("Löschen", "Delete"), value: 1, kind: "danger" }] });
+    if (ok) remove(id);
+  }
+
+  // ------------------------------------------------------------------ a new career: which kind
+
+  /** clubs for the manager, faces for the player, the ranks for the way up */
+  function art(i) {
+    if (i === 0) return h("span", { class: "ig-fan" }, ["NRG.png", "GentleMates.svg", "TeamVitality.png", "TeamFalcons.png", "FURIA.png"].map((n) => h("span", { class: "ig-crest" }, h("img", { src: `logos/${n}`, alt: "", onerror: (e) => e.target.parentElement.remove() }))));
+    if (i === 1) return h("span", { class: "ig-faces" }, [["Atow", "68% 41%"], ["Vatira", "52% 41%"], ["zen", "55% 31%"]].map(([n, at]) => h("span", { style: { backgroundImage: `url("players/${n}.jpg")`, backgroundPosition: at } })));
+    if (i === 2) return h("span", { class: "ig-climb" }, ["bronze-1", "gold-1", "diamond-1", "champion-1", "supersonic-legend"].map((r) => h("img", { src: ig.rank(r), alt: "" })));
+    return null;
+  }
+  ig.screens.set("mode", {
+    cls: "g-two modes",
+    sig: () => $$("#app .pm-tile").map((x) => x.className.replace(/rlc-gp-focus/g, "") + x.textContent).join("|"),
+    draw(el) {
+      const tiles = $$("#app .pm-tile");
+      const ICONS = ["briefcase", "user", "star"];
+      const LINES = [L("Du führst den Verein", "You run the club"), L("Du spielst selbst", "You play the matches"), L("Von ganz unten nach oben", "From the bottom to the top")];
+      const name = (b) => (b.querySelector(".pm-title") || b).textContent.trim();
+      const panel = h("div", { class: "g-panel g-glass s-mode mv" });
+      const cards = [];
+      const show = (i) => {
+        cards.forEach((c, k) => c.classList.toggle("on", k === i));
+        panel.replaceChildren(h("span", { class: ["s-art", "a" + i] }, art(i) || ctx.icon(ICONS[i] || "trophy", 120)), h("b", null, name(tiles[i])), h("p", null, (tiles[i].querySelector(".pm-desc") || { textContent: "" }).textContent.trim()));
+        ig.shot(["team", "cups", "career"][i] || "cups", { mid: 0.05 });
+      };
+      tiles.forEach((b, i) => {
+        const c = ig.card({ key: "ig/mode/" + i, i, first: !i, art: ctx.icon(ICONS[i] || "trophy", 78), title: name(b), lines: [LINES[i]], side: t(L("Wählen", "Select")), run: () => again("#app .pm-tile", i) });
+        c.addEventListener("focus", () => show(i));
+        c.addEventListener("mouseenter", () => ctx.input.pointer && show(i));
+        cards.push(c);
+      });
+      el.append(ig.head(L("Neue Karriere", "New career"), L("Wie willst du anfangen?", "How do you want to start?"), () => back("door", () => act({ action: "pre-door" })), L("Zurück", "Back")));
+      el.append(h("div", { class: "g-left" }, ig.sec(L("Karriere wählen", "Choose your career")), h("div", { class: "g-cards" }, cards)));
+      el.append(h("div", { class: "g-right s-r" }, ig.sec(L("Darum geht es", "What it is about")), panel));
+      if (tiles.length) show(0);
+    },
+    back: () => back("door", () => act({ action: "pre-door" })),
+    hints: () => [["confirm", L("Auswählen", "Select")], ["back", L("Zurück", "Back")]],
+  });
+
+  // ------------------------------------------------------------------ the club
+
+  const regions = () => g("preRegions") || [];
+  const STARS = (n) => h("span", { class: "ig-stars" }, [1, 2, 3, 4, 5].map((i) => h("i", { class: i <= n ? "on" : "" }, "★")));
+  const LEVELS = [null, L("Sehr tief", "Very low"), L("Tief", "Low"), L("Mittel", "Medium"), L("Ziemlich hoch", "Quite high"), L("Hoch", "High")];
+  function region(i) {
+    const n = regions().length;
+    if (!n) return;
+    set("preRegion", (i + n) % n);
+    set("preClub", 0);
+    safe(() => ctx.game.render(), null);
+    ig.sync();
+  }
+  ig.screens.set("club", {
+    cls: "g-two clubs",
+    sig: () => JSON.stringify([g("preRegion"), g("preRosterYear"), regions().length, g("preMode"), ((regions()[g("preRegion")] || {}).clubs || []).length]),
+    draw(el) {
+      const rs = regions();
+      const ri = Number(g("preRegion")) || 0;
+      const reg = rs[ri] || { clubs: [], name: "" };
+      const years = $$("#app .pick-league-chip");
+      const own = $("#app .rlc-setup-own");
+      let was = false; // the mouse: the first click shows a club, the second one takes it
+      const info = h("aside", { class: "ig-club g-glass mv" });
+      const show = (/** @type {any} */ c, /** @type {number} */ i) => {
+        set("preClub", i);
+        info.style.setProperty("--c1", (c.colors && c.colors[0]) || "#33507e");
+        const player = g("preMode") === "player";
+        info.replaceChildren(
+          h("div", { class: "ig-club-head" }, crest(src(c.logo), c.name), h("div", null, h("h2", null, c.name), STARS(c.stars || 0))),
+          h("small", { class: "ig-k" }, t(player ? L("An diesen dreien musst du vorbei", "The three you have to get past") : L("Dein Kader", "Your squad"))),
+          h("div", { class: "ig-trio" }, (c.players || []).slice(0, 3).map((p) => h("div", null, h("span", { class: "ig-photo", style: p.photo ? { backgroundImage: `url("players/${encodeURIComponent(p.photo)}")`, backgroundPosition: `${p.x == null ? 50 : p.x}% ${p.y == null ? 30 : p.y}%` } : null }, p.photo ? null : ctx.icon("user", 34)), h("b", null, p.name), h("small", null, [p.nation, p.age].filter(Boolean).join(" · "))))),
+          h("small", { class: "ig-k" }, t(L("Was der Verein will", "What the club is after"))),
+          h("div", { class: "ig-exp" }, (c.expectations || []).map((e) => h("div", null, h("span", null, safe(() => g("tl")(e.label), e.label)), h("i", { style: { "--n": e.n } }), h("b", null, t(LEVELS[e.n] || ""))))),
+          h("button", { class: "g-cta", "data-focus-key": "ig/club/go", onclick: () => pick() }, h("b", null, t(player ? L("Hier anfangen", "Start here") : L("Diesen Verein führen", "Run this club"))))
+        );
+        ig.shot("club", { glow: (c.colors && c.colors[0]) || "", mid: 0.13 });
+      };
+      const grid = h(
+        "div",
+        { class: "ig-club-grid" },
+        own ? h("button", { class: "ig-tile g-glass own", style: { "--i": 0 }, "data-focus-key": "ig/club/own", onclick: () => again("#app .rlc-setup-own", 0) }, ctx.icon("star", 40), h("b", null, t(L("Eigenes Team", "Your own team")))) : null,
+        reg.clubs.map((/** @type {any} */ c, /** @type {number} */ i) =>
+          h("button", { class: "ig-tile g-glass", style: { "--i": Math.min(i + 1, 24) }, "data-focus-key": "ig/club/" + reg.id + i, "data-focus-default": i === (Number(g("preClub")) || 0) ? "1" : null, onpointerdown: () => (was = Number(g("preClub")) === i), onclick: () => (was || !ctx.input.pointer) && pick(), onfocus: () => (mark(i), show(c, i)) }, crest(src(c.logo), c.name), h("b", null, c.name), STARS(c.stars || 0))
+        )
+      );
+      const tiles = [...grid.querySelectorAll(".ig-tile:not(.own)")];
+      const mark = (i) => tiles.forEach((x, k) => x.classList.toggle("on", k === i));
+      el.append(
+        ig.head(L("Verein wählen", "Choose a club"), reg.name, () => cancel(), L("Zurück", "Back")),
+        h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, rs.map((r, i) => h("button", { class: i === ri ? "on" : "", tabindex: "-1", onclick: () => region(i) }, r.name))), ...ig.keys("pages").slice(1), years.length ? h("div", { class: "ig-seg small rlc-no-focus" }, years.map((b, i) => h("button", { class: b.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => again("#app .pick-league-chip", i) }, b.textContent.trim()))) : null),
+        h("div", { class: "ig-club-scroll" }, grid),
+        info
+      );
+      const i = Math.min(Number(g("preClub")) || 0, reg.clubs.length - 1);
+      if (reg.clubs[i]) {
+        show(reg.clubs[i], i);
+        mark(i);
+      }
+    },
+    action(a) {
+      if (a === "pagePrev") region((Number(g("preRegion")) || 0) - 1);
+      else if (a === "pageNext") region((Number(g("preRegion")) || 0) + 1);
+      else if (a === "aux") {
+        const years = $$("#app .pick-league-chip");
+        const next = years.find((b) => !b.classList.contains("on"));
+        if (next) next.click();
+        setTimeout(ig.sync, 30);
+      } else return false;
+      return true;
+    },
+    back: () => cancel(),
+    hints: () => [["confirm", L("Auswählen", "Choose")], ["pages", L("Region", "Region"), () => region((Number(g("preRegion")) || 0) + 1)], ...($$("#app .pick-league-chip").length > 1 ? [["aux", L("Kader-Jahr", "Roster year"), () => ig.screens.get("club").action("aux")]] : []), ["back", L("Zurück", "Back")]],
+  });
+  const cancel = () => back("mode", () => act({ action: "pre-new" }));
+  function pick() {
+    // the game's own screen draws the club that is selected here, then its button is pressed
+    safe(() => ctx.game.render(), null);
+    if (!ig.press("#app [data-action='pre-pick']")) act({ action: "pre-pick" });
+    setTimeout(ig.sync, 30);
+    return true;
+  }
+
+  // ------------------------------------------------------------------ the details: every field of the game's form, sorted
+
+  /** the fields that matter now; everything else waits under "More" */
+  const FIRST = /pre-(player|manager|name|nation|pronoun|age|rating|diff|savename)|pap/;
+  let more = false;
+  ig.screens.set("start", {
+    shot: "settings",
+    mid: 0.12,
+    cls: "g-two form",
+    sig: () => $$("#app .pre-form input, #app .pre-form select, #app .pap-card").map((x) => x.id + (x.dataset.rlcSetup || "") + (x.dataset.papPick || "") + (x.classList.contains("on") ? 1 : 0) + (x.disabled ? "d" : "") + (x.options ? x.options.length : "")).join("|") + $$("#app .pre-note, #app .rlc-setup-hint").map((x) => x.textContent).join("") + more,
+    draw(el) {
+      const club = (regions()[Number(g("preRegion")) || 0] || { clubs: [] }).clubs[Number(g("preClub")) || 0] || {};
+      const titleEl = $("#app .pre-title");
+      const name = (titleEl && titleEl.textContent.trim()) || club.name || "";
+      const fields = $$("#app .pre-form .pre-field").filter((f) => !f.classList.contains("pap-field"));
+      const main = h("div", { class: "ig-form-col g-panel g-glass" });
+      const side = h("div", { class: "ig-form-col g-panel g-glass" });
+      const rest = h("div", { class: "ig-form-more g-panel g-glass" });
+      const cards = $$("#app .pap-card");
+      if (cards.length)
+        main.append(
+          h("div", { class: "ig-field wide" }, h("span", null, t(L("Spielen als", "Play as"))), h("div", { class: "ig-paps" }, cards.map((c, i) => {
+            const img = c.querySelector("img");
+            return h("button", { class: ["ig-pap", c.classList.contains("on") && "on"], "data-focus-key": "ig/pap/" + (c.dataset.papPick || "new"), onclick: () => again("#app .pap-card", i) }, h("span", { class: "ig-photo", style: img ? { backgroundImage: `url("${img.getAttribute("src")}")`, backgroundPosition: img.style.objectPosition } : null }, img ? null : ctx.icon("user", 30)), h("b", null, (c.querySelector("b") || c).textContent), h("small", null, (c.querySelector("small") || { textContent: "" }).textContent));
+          })))
+        );
+      let n = 0;
+      for (const f of fields) {
+        const real = /** @type {any} */ (f.querySelector("input, select"));
+        if (!real) continue;
+        const node = field(f, real);
+        if (!FIRST.test(real.id)) rest.append(node);
+        else (n++ % 2 && !/pre-(player|manager|name|nation|pronoun|age|savename)/.test(real.id) ? side : /pre-(rating|diff)/.test(real.id) ? side : main).append(node);
+      }
+      const hintText = $("#app .rlc-setup-hint");
+      if (hintText) side.append(h("p", { class: "ig-note" }, ctx.icon("info", 20), hintText.textContent));
+      const coop = $("#app [data-rlc-coop-code]");
+      if (coop) side.append(h("div", { class: "ig-coop" }, h("div", null, h("b", null, t(L("Mit Freunden", "With friends"))), h("small", null, ($("#app .rlc-coop-head span") || { textContent: "" }).textContent)), h("button", { class: "g-btn2", "data-focus-key": "ig/form/coop", onclick: () => again("#app [data-rlc-coop-code]", 0) }, coop.textContent.trim())));
+      const part = (on, label) => h("button", { class: more === on ? "on" : "", tabindex: "-1", onclick: () => flip(on) }, t(label));
+      const bar = h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, part(false, L("Grunddaten", "Basics")), part(true, L("Match, Bots und Geld", "Match, bots and money"))), ...ig.keys("pages").slice(1));
+      const go = $("#app [data-action='pre-start']");
+      el.append(
+        ig.head(name, L("Letzter Schritt", "Last step"), () => leave(), L("Zurück", "Back")),
+        bar,
+        h("div", { class: "ig-form" }, more ? rest : h("div", { class: "ig-form-cols" }, main, side)),
+        ig.bar(
+          [[t(L("Verein: ", "Club: ")), h("strong", null, club.name || name)], [t(L("Region: ", "Region: ")), h("strong", null, (regions()[Number(g("preRegion")) || 0] || {}).name || "")]],
+          { key: "ig/form/go", icon: "play", title: go ? go.textContent.trim() : L("Karriere starten", "Start the career"), run: () => begin({ club: name, logo: club.logo }) }
+        )
+      );
+    },
+    back: () => leave(),
+    action(a) {
+      if (a !== "pagePrev" && a !== "pageNext") return false;
+      flip(!more);
+      return true;
+    },
+    hints: () => [["confirm", L("Auswählen", "Select")], ["pages", more ? L("Grunddaten", "Basics") : L("Match, Bots und Geld", "Match, bots and money"), () => flip(!more)], ["back", L("Zurück", "Back")]],
+  });
+  const flip = (on) => {
+    if (on === more) return;
+    more = on;
+    ig.redraw();
+  };
+  const leave = () => {
+    more = false;
+    back("club", () => act({ action: "pre-club-back" }));
+  };
+  function begin(save) {
+    if (!ig.press("#app [data-action='pre-start']")) return;
+    ig.car("boost");
+    // a field the game wants filled first: its own message shows, nothing to wait for
+    setTimeout(() => {
+      if (step() !== "start") loading(save);
+    }, 60);
+  }
+  /** one field of the game's form in our dress: it writes into the real one, which does the work */
+  function field(f, real) {
+    const text = ([...f.childNodes].find((x) => x.nodeName === "SPAN") || { textContent: "" }).textContent.trim();
+    const note = f.querySelector(".pre-note");
+    const key = "ig/form/" + (real.id || real.dataset.rlcSetup || text);
+    const sel = real.id ? "#" + CSS.escape(real.id) : `#app [data-rlc-setup="${real.dataset.rlcSetup}"]`;
+    const send = (v) => {
+      const now = /** @type {any} */ ($(sel)) || real;
+      now.value = v;
+      now.dispatchEvent(new Event("input", { bubbles: true }));
+      now.dispatchEvent(new Event("change", { bubbles: true }));
+      setTimeout(ig.sync, 40);
+    };
+    let control;
+    if (real.tagName === "SELECT") {
+      control = h("select", { class: "ig-in", "data-focus-key": key, disabled: real.disabled || null, onchange: (e) => send(e.target.value) }, [...real.options].map((o) => h("option", { value: o.value, disabled: o.disabled || null }, o.textContent.trim() || t(L("Bitte wählen …", "Please choose …")))));
+      control.value = real.value;
+    } else if (real.type === "range") {
+      const out = h("output", null, real.value);
+      control = h("div", { class: "ig-range" }, h("input", { type: "range", min: real.min, max: real.max, step: real.step, value: real.value, "data-focus-key": key, oninput: (e) => ((out.textContent = e.target.value), send(e.target.value)) }), out);
+    } else {
+      control = h("input", { class: "ig-in", type: real.type, maxlength: real.maxLength > 0 ? String(real.maxLength) : null, min: real.min || null, max: real.max || null, placeholder: real.placeholder, value: real.value, "data-focus-key": key, oninput: (e) => send(e.target.value) });
+    }
+    return h("label", { class: "ig-field" }, h("span", null, text), control, note && note.textContent.trim() ? h("small", null, note.textContent.trim()) : null);
+  }
+
+  // ------------------------------------------------------------------ the game's own screens before a career, on glass
+
+  const setup = () => !!$("#app .doc-page");
+  ig.prePage = () => {
+    if (setup()) return { id: "setup", title: t(L("Einrichtung", "Setup")), kicker: t(L("Mehr", "More")) };
+    const s = step();
+    const names = { kickoff: L("Kick Off", "Kick Off"), worlds: L("Eigene Welten", "Your worlds"), world: L("Welt wählen", "Choose a world"), worlded: L("Welt bearbeiten", "World editor"), edit: L("Spielstand bearbeiten", "Edit save") };
+    const name = $("#app .wed") ? names.worlded : names[/** @type {keyof typeof names} */ (s)];
+    return { id: s, title: name ? t(name) : "", kicker: "" };
+  };
+  ig.preBack = () => {
+    ig.back = "door";
+    const b = $("#app .cu-pre-back") || $("#app .pre-back");
+    if (b) b.click();
+    return !!b;
+  };
+
+  // ------------------------------------------------------------------ which screen shows
+
+  ig.wantFront = (/** @type {any} */ s) => {
+    if (title) return "title";
+    if (s.career) return ig.homeFront(s);
+    if (s.page || s.win) return "";
+    const own = ig.preFront ? ig.preFront() : "";
+    if (own) return own;
+    // a screen of the game itself (setup, the world editor, Kick Off, editing a save): on glass, with the way back
+    if (setup()) return "";
+    const at2 = step();
+    if (at2 === "door" || at2 === "career") return "door";
+    if (at2 === "load") return "load";
+    if (at2 === "mode") return $("#app .pm-tile") ? "mode" : "";
+    if (at2 === "club") return $("#app .pick") ? "club" : "";
+    if (at2 === "start") return $("#app .pre-start-screen") ? "start" : "";
+    return "";
+  };
+  ig.sync();
+};

@@ -19,6 +19,8 @@ namespace rlcc {
 namespace ingame {
 
 constexpr uint32_t kMagic = 0x47494842;  // "BHIG"
+constexpr uint32_t kCommand = 0x43494842;  // "BHIC": the same head, then `x` bytes of JSON (camera, car)
+constexpr uint32_t kMaxCommand = 16384;
 constexpr uint32_t kMaxSide = 4096;
 
 #pragma pack(push, 1)
@@ -56,6 +58,8 @@ public:
 	/** a line for the hub (queued, never waits) */
 	void send(std::string line);
 	Stats takeStats();
+	/** what the menu asked of the scene since the last call (JSON) */
+	std::vector<std::string> takeCommands();
 
 private:
 	void readLoop();
@@ -71,6 +75,7 @@ private:
 	uint32_t w_ = 0, h_ = 0;
 	uint32_t dx0_ = 0, dy0_ = 0, dx1_ = 0, dy1_ = 0;  // changed since the last upload (empty: dx1_ == 0)
 	Stats stats_;
+	std::vector<std::string> commands_;
 
 	std::mutex outMx_;
 	std::condition_variable outCv_;
