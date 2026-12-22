@@ -1355,6 +1355,22 @@ function partyAnswer(o, rand) {
   return { yes: false, why, chance };
 }
 
+/** 1v1 duels against the same pro before one of you wants to settle it in a showmatch, and between two such wishes */
+const REMATCH_AFTER = 3;
+/**
+ * The chance that a pro asks for a showmatch after a ranked 1v1 against the user. h: the user's [wins, losses]
+ * against the pro, this game counted; won: the user won it; rel: what the pro thinks of the user.
+ * Who lost and is behind wants it most, a level score calls for a decider, who is ahead rarely bothers.
+ */
+function rematchChance(h, won, rel) {
+  const [w, l] = h;
+  if (w + l < REMATCH_AFTER) return 0;
+  if (won && rel <= -20) return 1; // bad blood: always
+  if (w === l) return 0.35;
+  if (won) return w > l ? 0.35 : 0.05;
+  return l > w && rel <= -20 ? 0.12 : 0.03; // rubbing it in
+}
+
 /**
  * A game with the party mate: the relation steps of mateRelation, a little more for the first games of a day,
  * less once the night gets long; a loss weighs less between friends (chem >= 30). n: games together today.
@@ -1701,6 +1717,8 @@ module.exports = {
   mateRelation,
   PARTY,
   partyAnswer,
+  REMATCH_AFTER,
+  rematchChance,
   partyRelation,
   partyLeaves,
   chemForm,

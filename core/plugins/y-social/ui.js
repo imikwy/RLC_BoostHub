@@ -250,7 +250,8 @@ module.exports = function activate(ctx) {
     if (!m || m.id == null) return;
     // the Social Hub marks Y until you open it (creator-hub listens), with or without the pop-up card
     ctx.events.emit("y-social:news", { count: 1 });
-    if (ctx.settings.get("prompts") === false) return;
+    // a 1v1 challenge (its id comes from the rivals plugin) has that plugin's own notice with the answer: not two
+    if (m.challengeId != null || ctx.settings.get("prompts") === false) return;
     queue(m);
   });
   // a notable new follower (the game's own "followed you"), in the same queue: in the order it happened
@@ -264,8 +265,7 @@ module.exports = function activate(ctx) {
     const list = waiting;
     waiting = [];
     if (!list.length) return;
-    // a 1v1 challenge comes first: it needs an answer
-    const m = list.slice().reverse().find((x) => x.challengeId != null) || list[list.length - 1];
+    const m = list[list.length - 1];
     const more = list.length - 1;
     if (m.follow) {
       ctx.ui.notify({
@@ -277,16 +277,6 @@ module.exports = function activate(ctx) {
       });
       return;
     }
-    if (m.challengeId != null) {
-      ctx.ui.notify({
-        kicker: t("Y · 1v1-Herausforderung", "Y · 1v1 challenge"),
-        title: `@${m.handle}`,
-        text: m.text,
-        timeout: 15000,
-        action: { label: t("Antworten", "Answer"), run: () => challengeChoice(m) },
-      });
-      return;
-    }
     const follows = list.filter((x) => x.follow).length;
     ctx.ui.notify({
       kicker: more > 0 ? (follows ? t("Y · {n} Neuigkeiten", "Y · {n} new", { n: list.length }) : t("Y · {n} neue Erwähnungen", "Y · {n} new mentions", { n: list.length })) : t("Y · Erwähnung", "Y · Mention"),
@@ -295,24 +285,6 @@ module.exports = function activate(ctx) {
       timeout: 12000,
       action: { label: t("Antworten", "Reply"), run: () => answer(m.id, m.where) },
     });
-  }
-
-  /** Annehmen / Ablehnen / on Y: the answer to a challenge from the notification */
-  async function challengeChoice(m) {
-    const pick = await ctx.ui.choice({
-      kicker: t("Y · 1v1-Herausforderung", "Y · 1v1 challenge"),
-      title: t("@{h} fordert dich zum 1v1", "@{h} challenges you to a 1v1", { h: m.handle }),
-      text: m.text,
-      options: [
-        { label: t("Annehmen", "Accept"), hint: t("Das 1v1 wird angesetzt", "The 1v1 gets set up"), value: "accept", kind: "primary" },
-        { label: t("Ablehnen", "Decline"), hint: t("Höflich absagen", "Say no politely"), value: "decline" },
-        { label: t("Auf Y ansehen", "Show on Y"), hint: t("Mit allen Antwort-Tönen", "With every answer tone"), value: "y" },
-      ],
-    });
-    if (!pick) return;
-    if (pick === "y") return answer(m.id, m.where);
-    const ys = ctx.ysocial;
-    if (ys && typeof ys.duel === "function") await ys.duel(m.challengeId, m.id, pick);
   }
 
   // the AI writer changed a text: draw the game's Y again if it is on screen

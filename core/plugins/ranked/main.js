@@ -58,7 +58,8 @@ module.exports = function activate(ctx) {
       trials: [], // manager career: unknown players invited to a trial { rid, until, tag }
       notes: [],
       noteSeq: 0,
-      rivalQueue: [], // pros who may challenge the user to a 1v1 after ranked duels: { pid, date }
+      rivalQueue: [], // pros who will challenge the user to a 1v1 after ranked duels: { pid, date, duels: [w, l] }
+      asked: {}, // pid -> ranked duels against the pro when he last wanted a showmatch
       yDay: null, // the day of the last Y reaction of a pro to the user
       postDay: null, // the day of the last post after a ranked game (posts.js)
       last: null, // the last result of a ranked game in Rocket League, until the window has shown it
@@ -229,7 +230,7 @@ module.exports = function activate(ctx) {
     if (!d.me || typeof d.me !== "object") d.me = W.newUser();
     const fresh = W.newUser();
     for (const k of Object.keys(fresh)) if (d.me[k] == null || typeof d.me[k] !== typeof fresh[k] || Array.isArray(fresh[k]) !== Array.isArray(d.me[k])) d.me[k] = fresh[k];
-    for (const k of ["no1", "orgs"]) if (!d[k] || typeof d[k] !== "object") d[k] = k === "orgs" ? { last: null, season: null, count: 0, log: [] } : {};
+    for (const k of ["no1", "orgs", "asked"]) if (!d[k] || typeof d[k] !== "object") d[k] = k === "orgs" ? { last: null, season: null, count: 0, log: [] } : {};
     for (const k of ["notes", "trials", "rivalQueue"]) if (!Array.isArray(d[k])) d[k] = [];
     if (!Array.isArray(d.orgs.log)) d.orgs.log = [];
     if (!Array.isArray(d.me.asked.who)) d.me.asked.who = [];
@@ -765,12 +766,12 @@ module.exports = function activate(ctx) {
         }
       }
     }
-    // a pro who lost ranked duels with bad blood may challenge the user (rivals plugin)
+    // a pro after a few ranked duels: a showmatch settles it (rivals plugin); never on a match day
     const rivals = ctx.services.get("rivals");
-    if (rivals && typeof rivals.challenge === "function" && d.rivalQueue.length) {
+    if (rivals && typeof rivals.challenge === "function" && d.rivalQueue.length && !officialToday(state)) {
       const q = d.rivalQueue.shift();
       if (q && W.daysBetween(q.date, today) <= 5) {
-        const r = safe("rivals challenge", () => rivals.challenge({ from: q.pid, to: u.id, format: "1v1", why: "ranked" }), null);
+        const r = safe("rivals challenge", () => rivals.challenge({ from: q.pid, to: u.id, format: "1v1", why: "ranked", duels: q.duels }), null);
         if (r && r.ok) ctx.log.info(`ranked duels: pro ${q.pid} challenged the user (rivals)`);
       }
     }
@@ -1568,7 +1569,11 @@ module.exports = function activate(ctx) {
       ctx.career.relate(e.id, u.id, res.won ? -1.2 : 0.3, res.won ? "ranked: lost a 1v1 duel" : "ranked: won a 1v1 duel");
       ctx.career.relate(u.id, e.id, res.won ? 0.3 : -1, res.won ? "ranked: won a 1v1 duel" : "ranked: lost a 1v1 duel");
       const h = d.me.h2h[e.key] || [0, 0];
-      if (res.won && h[0] + h[1] >= 3 && score(e.id, u.id) <= -20 && !d.rivalQueue.some((q) => q.pid === e.id)) d.rivalQueue.push({ pid: e.id, date: state.currentDate });
+      // a few duels in: a showmatch settles it (rivals plugin; the next one after three more duels)
+      if (h[0] + h[1] - (Number(d.asked[e.id]) || 0) < W.REMATCH_AFTER || d.rivalQueue.some((q) => q.pid === e.id)) continue;
+      if (ctx.career.rand(`ranked:rematch:${p.id}:${e.id}`)() >= W.rematchChance(h, !!res.won, score(e.id, u.id))) continue;
+      d.asked[e.id] = h[0] + h[1];
+      d.rivalQueue.push({ pid: e.id, date: state.currentDate, duels: [h[0], h[1]] });
     }
     if (d.rivalQueue.length > 3) d.rivalQueue.splice(0, d.rivalQueue.length - 3);
   }

@@ -519,7 +519,8 @@ module.exports = function activate(ctx) {
   }
 
   /**
-   * A challenge. o: { from, to, format: "1v1", via: "y"|"dm"|"auto", postId?, text?, why? }.
+   * A challenge. o: { from, to, format: "1v1", via: "y"|"dm"|"auto", postId?, text?, why?, duels? }.
+   * duels: the user's [wins, losses] in ranked 1v1 against the pro (why "ranked": that is what it is about).
    * One side is always the user. The rules (one open challenge per pair, cooldowns, no challenge during a match ...)
    * are checked here.
    */
@@ -534,6 +535,7 @@ module.exports = function activate(ctx) {
     const other = player(state, from === u.id ? to : from);
     if (!other || other.retired || other.isUser) return ERR("player");
     if (ctx.game.matchRunning()) return ERR("match");
+    if (o.why === "ranked" && from !== u.id && setting("npcChallenges", state) === false) return ERR("off");
     const d = data(state);
     if (o.postId != null) {
       // the same Y post again (y-social and the timeline both tell us): the challenge we already have
@@ -562,6 +564,7 @@ module.exports = function activate(ctx) {
       why: o.why || (from === u.id ? "user" : "y"),
       bestOf: L.RULES.bestOf,
     };
+    if (Array.isArray(o.duels) && o.duels.length === 2) c.duels = o.duels.map((n) => Math.max(0, Number(n) || 0));
     d.ch.unshift(c);
     if (c.postId == null && c.via !== "dm") {
       const rel = score(other.id, u.id);
@@ -579,7 +582,7 @@ module.exports = function activate(ctx) {
     changed(c);
     if (to === u.id) {
       d.npcLast = state.currentDate;
-      if (!o.quiet) note(state, d, "challenged", { cid: c.id, pid: other.id, name: other.name });
+      if (!o.quiet) note(state, d, "challenged", { cid: c.id, pid: other.id, name: other.name, ...(c.duels ? { duels: c.duels } : {}) });
     }
     trimCh(d);
     return { ok: true, id: c.id };
@@ -1380,6 +1383,7 @@ module.exports = function activate(ctx) {
         canPlay: c.status === "scheduled" && !!c.when && c.when <= today && liveStatus(state).ok,
         live: !!(c.live && state.pendingMatch === c.live.fixtureId),
         why: c.why,
+        duels: c.duels || null,
       };
     });
     const played = d.ch
