@@ -174,8 +174,8 @@ module.exports = function activate(ctx) {
       ig.goBack();
     };
     ig.screens.set("tab/" + id, {
-      shot: () => val(def.place, page.v, page.part) || "page",
-      mid: def.mid === true ? 0.05 : def.mid,
+      shot: () => ig.placeOf(id) || val(def.place, page.v, page.part) || "page",
+      mid: () => (ig.placeOf(id) ? ig.midOf(ig.placeOf(id)) : def.mid === true ? 0.05 : def.mid),
       // the hub's page is not drawn under this one; keep: this page needs something of it
       alone: !!def.alone,
       when: def.when || (() => !!ig.career()),

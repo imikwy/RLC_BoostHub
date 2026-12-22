@@ -214,6 +214,7 @@ void RLCareerCore::onVehicleInput(CarWrapper car, void* params) {
 		in->ActivateBoost = 1;
 		in->HoldingBoost = 1;
 	}
+	if (showroom_ && igScene_) in->Throttle = igMove_.throttle;
 	if (showroom_) holdCar(car);
 }
 
@@ -224,7 +225,10 @@ void RLCareerCore::holdCar(CarWrapper& car) {
 	Vector loc = car.GetLocation();
 	igCarZ_ = loc.Z;
 	float z = (loc.Z < 4.f || loc.Z > 80.f) ? kRestZ : loc.Z;
-	car.SetLocation(Vector(spot().x - off.x, spot().y - off.y, z));
+	// on its way in or out: that far along its nose, as fast as it is there, so the wheels turn
+	const stage::V2 nose = stage::turn({1.f, 0.f}, yaw);
+	const float along = igScene_ ? igMove_.along : 0.f, speed = igScene_ ? igMove_.speed : 0.f;
+	car.SetLocation(Vector(spot().x - off.x + nose.x * along, spot().y - off.y + nose.y * along, z));
 	car.SetRotation(Rotator(0, stage::toUnrealAngle(yaw), 0));
 	Vector v = car.GetVelocity();
 	float down = std::max(-500.f, std::min(60.f, v.Z));
@@ -232,7 +236,7 @@ void RLCareerCore::holdCar(CarWrapper& car) {
 	igGround_ = car.GetbOnGround() != 0;
 	if (igScene_ && (nowMs() - igSceneAt_ < 2500 || !igGround_)) down = std::min(down, -120.f);
 	if (igScene_) hideBallArrow(car, true);
-	car.SetVelocity(Vector(0.f, 0.f, down));
+	car.SetVelocity(Vector(nose.x * speed, nose.y * speed, down));
 	car.SetAngularVelocity(Vector(0.f, 0.f, 0.f), false);
 	if (showroomBoost_) car.ForceBoost(true);
 
@@ -333,6 +337,11 @@ void RLCareerCore::writeCameraCache() {
 	stage::lookAt(eye, target, &pitch, &yaw);
 	yaw += shift_ * 180.f / stage::kPi;  // turned right: the car moves left
 	if (igScene_) pitch += std::atan(igPose_.carY * tanHalf_ * aspect_) * 180.f / stage::kPi;  // up: the car stands lower
+	{
+		const float a = pitch * stage::kPi / 180.f, b = yaw * stage::kPi / 180.f;
+		igEye_ = eye;
+		igFwd_ = {std::cos(a) * std::cos(b), std::cos(a) * std::sin(b), std::sin(a)};
+	}
 	POV pov;
 	pov.location = vec(eye);
 	pov.rotation = Rotator(stage::toUnrealAngle(pitch), stage::toUnrealAngle(yaw), 0);
@@ -369,7 +378,26 @@ void RLCareerCore::drawStageCanvas(CanvasWrapper canvas) {
 
 	float yaw = carYaw();
 	Vector cl = car.GetLocation();
-	for (auto& c : stage::carShape({cl.X, cl.Y, cl.Z}, yaw, offset_, half_, wheels_, spot().z, &shot.pieces)) shot.box.push_back(P(c));
+	if (!igScene_ || igMove_.along == 0.f) {
+		for (auto& c : stage::carShape({cl.X, cl.Y, cl.Z}, yaw, offset_, half_, wheels_, spot().z, &shot.pieces)) shot.box.push_back(P(c));
+		shot.rest = shot.box;
+	} else {
+		// on its way: it comes past the camera, and a point behind the camera has no place on the screen
+		std::vector<int> pieces;
+		const std::vector<stage::V3> body = stage::carShape({cl.X, cl.Y, cl.Z}, yaw, offset_, half_, wheels_, spot().z, &pieces);
+		size_t at = 0;
+		for (int n : pieces) {
+			if (n <= 0 || at + static_cast<size_t>(n) > body.size()) break;
+			const auto part = stage::inFront(std::vector<stage::V3>(body.begin() + at, body.begin() + at + n), igEye_, igFwd_, 12.f);
+			at += static_cast<size_t>(n);
+			if (part.size() < 3) continue;
+			for (auto& c : part) shot.box.push_back(P(c));
+			shot.pieces.push_back(static_cast<int>(part.size()));
+		}
+		const stage::V2 off = stage::turn({offset_.x, offset_.y}, yaw);
+		std::vector<int> none;
+		for (auto& c : stage::carShape({spot().x - off.x, spot().y - off.y, cl.Z}, yaw, offset_, half_, wheels_, spot().z, &none)) shot.rest.push_back(P(c));
+	}
 
 	const float R = radius_;
 	const int segs = 72;

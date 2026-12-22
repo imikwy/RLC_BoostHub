@@ -24,7 +24,7 @@ module.exports = function activate(ctx) {
     if (!title) return false;
     title = false;
     sessionStorage.setItem("ig.started", "1");
-    if (source !== "auto") ig.car("boost");
+    if (source !== "auto") ig.car("go");
     const el = ig.state.el;
     if (el) el.classList.add("go");
     setTimeout(() => ig.sync(), ig.lite ? 0 : 380);
@@ -89,7 +89,7 @@ module.exports = function activate(ctx) {
     if (!save) return;
     act({ action: "pre-load" });
     act({ action: "pre-pick-save", id: save.id });
-    ig.car("boost");
+    ig.car("go");
     loading(save);
     act({ action: "pre-open", id: save.id });
     if (typeof ctx.ui.holdInput === "function") ctx.ui.holdInput();
@@ -258,7 +258,6 @@ module.exports = function activate(ctx) {
       const show = (i) => {
         cards.forEach((c, k) => c.classList.toggle("on", k === i));
         panel.replaceChildren(h("span", { class: ["s-art", "a" + i] }, art(i) || ctx.icon(ICONS[i] || "trophy", 120)), h("b", null, name(tiles[i])), h("p", null, (tiles[i].querySelector(".pm-desc") || { textContent: "" }).textContent.trim()));
-        ig.shot(["team", "cups", "career"][i] || "cups", { mid: 0.05 });
       };
       tiles.forEach((b, i) => {
         const c = ig.card({ key: "ig/mode/" + i, i, first: !i, art: ctx.icon(ICONS[i] || "trophy", 78), title: name(b), lines: [LINES[i]], side: t(L("Wählen", "Select")), run: () => again("#app .pm-tile", i) });
@@ -428,7 +427,7 @@ module.exports = function activate(ctx) {
   };
   function begin(save) {
     if (!ig.press("#app [data-action='pre-start']")) return;
-    ig.car("boost");
+    ig.car("go");
     // a field the game wants filled first: its own message shows, nothing to wait for
     setTimeout(() => {
       if (step() !== "start") loading(save);

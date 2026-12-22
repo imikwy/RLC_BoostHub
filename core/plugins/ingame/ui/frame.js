@@ -193,7 +193,10 @@ module.exports = function activate(ctx) {
     state.sig = s.sig ? String(safe(() => s.sig(), "")) : "";
     stage.append(el);
     s.draw(el);
-    if (s.shot) ig.shot(typeof s.shot === "function" ? s.shot() : s.shot, s.mid ? { mid: s.mid } : null);
+    if (s.shot) {
+      const mid = typeof s.mid === "function" ? s.mid() : s.mid;
+      ig.shot(typeof s.shot === "function" ? s.shot() : s.shot, mid ? { mid } : null);
+    }
     setTimeout(() => el.classList.remove("in"), 900);
     if (ctx.input.pointer) return;
     // what slides in is still invisible: the screen's own start is taken by name, not searched

@@ -9,7 +9,7 @@ const ARENAS = ["Paname_Dusk_P", "UtopiaStadium_Dusk_P", "Beach_Night_P", "EuroS
 const CORAL = "#ff6a52";
 /**
  * The places of the menu. Every part of it has its own spot in the arena, its own view and its own light; the stage
- * (car, platform, camera) glides from one to the next. at: the spot, to: what the camera looks at behind it (the
+ * (car, platform, camera) is there after a short blink. The car itself only moves when it drives ("go", "in"). at: the spot, to: what the camera looks at behind it (the
  * goals stand at y -5120, blue, and 5120, orange; the walls at x -4096 and 4096: always look across the arena, a wall
  * close behind the car is a grey picture; no spot on a boost pad); elevation, fov, zoom (.55-1.9), far (times the
  * distance, for a view over the whole arena); carX, carY: where the car stands in the picture (-1..1 from the
@@ -36,10 +36,10 @@ const PLACES = {
   career: { at: [2500, -2700], to: [-1700, 5120], elevation: 6, fov: 76, zoom: 0.96, carX: 0.34, carY: 0.26, front: 44, tint: 0.34, ink: "#2a1606", glow: "#f0b653", ms: 1700, sway: 0.9 },
   team: { at: [2500, 1500], to: [-4096, -900], elevation: 11, fov: 84, zoom: 1.15, far: 1.3, carX: 0.32, carY: 0.3, front: 50, tint: 0.3, ink: "#07203a", glow: "#5f9bff", ms: 1800, sway: 1 },
   garage: { at: [1300, 3300], to: [-2300, -5120], elevation: 6, fov: 52, zoom: 0.72, carX: 0.06, carY: 0.14, front: 52, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1900, sway: 0.4, orbit: 0 },
-  garageSide: { at: [1300, 3300], to: [-2300, -5120], elevation: 4, fov: 50, zoom: 0.66, carX: 0.06, carY: 0.12, front: 90, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1100, sway: 0.3 },
-  garageRear: { at: [1300, 3300], to: [-2300, -5120], elevation: 8, fov: 54, zoom: 0.78, carX: 0.06, carY: 0.14, front: 148, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1200, sway: 0.4 },
-  garageTop: { at: [1300, 3300], to: [-2300, -5120], elevation: 21, fov: 50, zoom: 0.68, carX: 0.06, carY: 0.1, front: 46, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1100, sway: 0.3 },
-  garagePeek: { at: [1300, 3300], to: [-2300, -5120], elevation: 6, fov: 62, zoom: 0.85, carX: 0.3, carY: 0.2, front: 44, tint: 0.74, ink: "#05070d", glow: "#f4f7ff", ms: 1700, sway: 0.7 },
+  // the camera goes around the standing car: turn
+  garageSide: { at: [1300, 3300], to: [-2300, -5120], turn: -38, elevation: 4, fov: 50, zoom: 0.66, carX: 0.06, carY: 0.12, front: 90, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1100, sway: 0.3 },
+  garageRear: { at: [1300, 3300], to: [-2300, -5120], turn: -96, elevation: 8, fov: 54, zoom: 0.78, carX: 0.06, carY: 0.14, front: 148, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1200, sway: 0.4 },
+  garageTop: { at: [1300, 3300], to: [-2300, -5120], turn: 6, elevation: 21, fov: 50, zoom: 0.68, carX: 0.06, carY: 0.1, front: 46, tint: 0.9, ink: "#05070d", glow: "#f4f7ff", ms: 1100, sway: 0.3 },
   cups: { at: [-900, -2700], to: [700, -5120], elevation: 7, fov: 78, zoom: 1, carX: 0.28, carY: 0.28, front: 30, tint: 0.32, ink: "#2a1c04", glow: "#ffc94f", ms: 1800, sway: 0.9, ball: 1, ballX: -300, ballB: 640 },
   money: { at: [-2600, -2900], to: [2100, 5120], elevation: 5, fov: 72, zoom: 0.9, carX: 0.32, carY: 0.26, front: 60, tint: 0.38, ink: "#04251a", glow: "#5fd38d", ms: 1800, sway: 0.8 },
   social: { at: [-1500, 1500], to: [4096, 300], elevation: 4, fov: 74, zoom: 0.92, carX: 0.3, carY: 0.3, front: 26, tint: 0.34, ink: "#2a0a33", glow: "#e36bff", ms: 1800, sway: 1.2 },
@@ -48,7 +48,7 @@ const PLACES = {
   page: { at: [-900, -1500], to: [4096, 1300], elevation: 9, fov: 80, zoom: 1.2, carX: 0.46, carY: 0.34, front: 46, tint: 0.4, ink: "#0a1236", glow: "#59c8ff", ms: 1600, sway: 0.9 },
 };
 /** the spot and the camera's side in the plugin's numbers @type {Record<string, any>} */
-const SHOTS = Object.fromEntries(Object.entries(PLACES).map(([id, { at, to, ...s }]) => [id, { x: at[0], y: at[1], yaw: Math.round((Math.atan2(to[0] - at[0], at[1] - to[1]) * 1800) / Math.PI) / 10, ...s }]));
+const SHOTS = Object.fromEntries(Object.entries(PLACES).map(([id, { at, to, turn, ...s }]) => [id, { x: at[0], y: at[1], yaw: Math.round((Math.atan2(to[0] - at[0], at[1] - to[1]) * 1800) / Math.PI) / 10 + (turn || 0), ...s }]));
 const VIEW = SHOTS.menu;
 
 /** @param {any} s @param {string} arena */
@@ -60,7 +60,7 @@ function shotOf(p, arena) {
   const glow = /^#[0-9a-f]{6}$/i.test(String(p.glow || "")) ? String(p.glow) : s.glow;
   // mid: a panel stands on both sides, the car keeps to the gap between them (a little smaller)
   const mid = p.mid ? { carX: typeof p.mid === "number" ? Math.max(-0.4, Math.min(0.4, p.mid)) : 0.04, zoom: Math.min(1.9, Math.max(s.zoom, 0.9) * 1.42), ball: 0 } : {};
-  return { t: "shot", ...lit(s, arena), ...mid, glow };
+  return { t: "shot", ...lit(s, arena), ...mid, glow, in: p.in ? 1 : 0 };
 }
 
 /** the arena after the last one @param {string} set the setting @param {string} last */

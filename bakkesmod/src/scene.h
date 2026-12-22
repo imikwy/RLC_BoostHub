@@ -1,5 +1,7 @@
 // The camera of the hub's scene inside Rocket League: every part of the menu has its own place in the arena, its own
-// view and light, and the stage (car, platform, camera) glides from one to the next. Pure math, for the self test.
+// view and light. The car never slides: at the same place only the camera moves, another place comes after a short
+// blink, and when the menu starts something the car drives off with its boost and drives in at the next place. Pure
+// math, for the self test.
 #pragma once
 
 #include <cstdint>
@@ -35,6 +37,52 @@ struct Flight {
 	void go(const Pose& now, const Pose& next, int64_t at, int took);
 	Pose at(int64_t now) const;
 	bool done(int64_t now) const { return now - start >= ms; }
+};
+
+/** the same place with the car turned the same way: only the camera has to move */
+bool sameSpot(const Pose& a, const Pose& b);
+
+/** where the car is on its way: units from its place along its nose (behind: negative), and what its pedals do */
+struct Move {
+	float along = 0, speed = 0, throttle = 0;
+	bool boost = false;
+};
+constexpr int kLeaveMs = 950, kArriveMs = 1150, kBlinkOutMs = 170, kBlinkInMs = 320, kGoneMs = 3500;
+/** full throttle and boost from standing */
+Move leave(int ms);
+/** in from `far` units behind the place, braking until it stands there */
+Move arrive(int ms, float far);
+/** how far behind its place the car can start: never in a wall */
+float runUp(const Pose& p);
+
+/** what the menu asked for, one thing after the other */
+class Director {
+public:
+	struct Frame {
+		Pose pose;
+		Move move;
+		float dip = 0;     // how black the picture is (0..1)
+		bool cut = false;  // another place since the last frame
+	};
+	void start(const Pose& p);
+	/** the next place; in: the car drives in there */
+	void shot(const Pose& next, int64_t now, int ms, bool in);
+	/** the car drives off; it comes back at the next place, or here when none is asked for */
+	void go(int64_t now);
+	Frame at(int64_t now);
+	/** nothing moves since `ms` */
+	bool still(int64_t now, int ms) const { return phase_ == Idle && flight_.done(now - ms); }
+
+private:
+	enum Phase { Idle, Leave, Gone, Out, In, Arrive };
+	void land(int64_t now, bool drive);
+	Flight flight_;
+	Pose next_;
+	Move last_;
+	Phase phase_ = Idle;
+	int64_t since_ = 0;
+	float far_ = 0;
+	bool has_ = false, drive_ = false;
 };
 
 /** the pose with anything a view cannot have cut off (the arena's walls, a camera under the floor) */

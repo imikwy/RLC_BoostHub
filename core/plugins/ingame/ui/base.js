@@ -131,7 +131,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the camera and the car (scene.js names the shots)
 
   let shotNow = "";
-  /** fly to a shot of the arena; the same one again does nothing */
+  /** another place of the arena (a short blink, the car stands there; in: it drives in); the same one again does nothing */
   function shot(name, extra) {
     const key = name + JSON.stringify(extra || 0);
     if (key === shotNow) return;
@@ -140,7 +140,7 @@ module.exports = function activate(ctx) {
     if (!name) return;
     ctx.invoke("shot", { name, ...(extra || {}) }).catch(() => {});
   }
-  /** a small move of the car: "boost" (its boost burns for a moment), "hop" */
+  /** "go": the car drives off with its boost and drives in at the next shot; "boost": its boost burns while it stands (the garage) */
   const car = (what) => ctx.invoke("car", { what }).catch(() => {});
 
   // ------------------------------------------------------------------ the list every menu is made of

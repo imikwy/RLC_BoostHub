@@ -159,14 +159,14 @@ void RLCareerCore::renderStage() {
 		if (!stageShot_.valid) return;
 		s = stageShot_;
 	}
-	if (nowMs() - s.at > 400 || s.cw <= 0 || s.ch <= 0 || s.segs < 3 || s.box.size() < 8) return;
+	if (nowMs() - s.at > 400 || s.cw <= 0 || s.ch <= 0 || s.segs < 3 || s.rest.size() < 8) return;
 	ImGuiIO& io = ImGui::GetIO();
 	const float sx = io.DisplaySize.x / s.cw, sy = io.DisplaySize.y / s.ch;
 	auto S = [&](V2& p) { p.x *= sx, p.y *= sy; };
 	S(s.target), S(s.center);
-	for (auto* list : {&s.box, &s.rings, &s.lip, &s.ticks})
+	for (auto* list : {&s.box, &s.rest, &s.rings, &s.lip, &s.ticks})
 		for (auto& p : *list) S(p);
-	const std::vector<V2> hull = stage::convexHull(s.box);
+	const std::vector<V2> hull = stage::convexHull(s.box), rest = stage::convexHull(s.rest);
 	const float u = uiScale_;
 	Mesh m{ImGui::GetBackgroundDrawList(), ImGui::GetFontTexUvWhitePixel()};
 
@@ -187,7 +187,7 @@ void RLCareerCore::renderStage() {
 		const float wide = 1.35f;
 		auto metric = [&](V2 p) { return std::hypot((p.x - c.x) / wide, p.y - c.y); };
 		float k = 0;
-		for (auto& p : hull) k = std::max(k, metric(p));
+		for (auto& p : rest) k = std::max(k, metric(p));
 		if (platformOn_)
 			for (size_t i = s.rings.size() - static_cast<size_t>(s.segs); i < s.rings.size(); i++) k = std::max(k, metric(s.rings[i]));
 		float ry0 = k * 1.04f + 10.f * u;
@@ -245,7 +245,7 @@ void RLCareerCore::renderStage() {
 		CV v = cv(p, mid, 0.96f);
 		CV e = cv(p, edge, 0.96f);
 		for (int i = 0; i < 3; i++) v.c[i] += (e.c[i] - v.c[i]) * t;
-		float d = stage::hullDistance(hull, p);
+		float d = hull.size() < 3 ? 1e6f : stage::hullDistance(hull, p);
 		return shade(v, 0.55f + 0.45f * stage::smoothstep(0.f, 34.f * u, d));
 	};
 

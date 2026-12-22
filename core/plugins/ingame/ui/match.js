@@ -113,7 +113,7 @@ module.exports = function activate(ctx) {
           kick.length ? ig.btn2("match/kick", "flag", L("Anstoss", "Kickoff"), () => kickoffs()) : null,
           q('[data-action="preview-side"]') ? ig.btn2("match/lineup", "users", label("preview-side"), () => press("preview-side")) : null,
           (q('[data-action="preview-kit"]') || {}).disabled === false ? ig.btn2("match/kit", "shirt", label("preview-kit"), () => press("preview-kit")) : null,
-          h("button", { class: "g-cta", "data-focus-key": "match/go", "data-focus-default": "1", onclick: () => press("launch-match") }, h("b", null, ctx.icon("play", 26), h("span", null, label("launch-match") || t(L("Match spielen", "Play match")))))
+          h("button", { class: "g-cta", "data-focus-key": "match/go", "data-focus-default": "1", onclick: () => (ig.car("go"), press("launch-match")) }, h("b", null, ctx.icon("play", 26), h("span", null, label("launch-match") || t(L("Match spielen", "Play match")))))
         )
       );
     },
@@ -192,7 +192,6 @@ module.exports = function activate(ctx) {
         el.classList.remove("goal");
         void el.offsetWidth;
         el.classList.add("goal");
-        if (mine) ig.car("boost");
       }
       live.was = now;
     }

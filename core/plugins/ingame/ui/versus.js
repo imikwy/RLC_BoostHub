@@ -105,11 +105,10 @@ module.exports = function activate(ctx) {
       return true;
     }
     if (p.coop) return false;
-    ig.shot("versus");
-    if (stage === "found" && shotOf !== p.id) {
-      shotOf = p.id;
-      setTimeout(() => ig.car("boost"), 900);
-    }
+    // found: the car drives onto its side
+    const fresh = stage === "found" && shotOf !== p.id;
+    if (fresh) shotOf = p.id;
+    ig.shot("versus", fresh ? { in: true } : null);
     const left = h("strong", null, "");
     let act = null;
     let text = null;

@@ -35,6 +35,7 @@
 #include "ingame.h"
 #include "preset.h"
 #include "protocol.h"
+#include "scene.h"
 #include "stage.h"
 #include "util.h"
 
@@ -1395,6 +1396,66 @@ int main(int argc, char** argv) {
 	testUObj();
 	testGameMenu();
 	testTitleFx();
+	{  // the scene behind the menu: the car stands, drives off or drives in, and never slides
+		using namespace scene;
+		Pose a, side = a, b;
+		side.yaw -= 40, side.front += 40;  // the camera goes around the same car
+		b.x = 0, b.y = 1500;
+		CHECK(sameSpot(a, side) && !sameSpot(a, b));
+		Director d;
+		d.start(a);
+		CHECK(d.at(1000).move.along == 0 && d.at(1000).dip == 0);
+		d.shot(side, 1000, 1000, false);
+		auto f = d.at(1500);
+		CHECK(!f.cut && f.dip == 0 && f.move.along == 0 && f.pose.yaw < a.yaw && f.pose.yaw > side.yaw);
+		// another place: not one step of the way between them, and only seen in the dark
+		d.shot(b, 3000, 1000, false);
+		bool cut = false, between = false;
+		for (int t = 3000; t < 3700; t += 7) {
+			f = d.at(t);
+			if (f.cut) {
+				cut = true;
+				CHECK(f.dip > .9f);
+			}
+			between = between || !(f.pose.y == a.y || f.pose.y == b.y) || f.move.along != 0;
+		}
+		CHECK(cut && !between && f.dip == 0 && f.pose.y == b.y);
+		// Play: off with the boost, in at the next place, there without a jump
+		d.go(5000);
+		d.shot(a, 5010, 1000, false);
+		float along = 0;
+		bool jump = false, boost = false;
+		cut = false;
+		for (int t = 5000; t < 7300; t += 8) {
+			f = d.at(t);
+			if (f.cut) {
+				cut = true, along = f.move.along;
+				CHECK(along < -400 && f.dip > .9f);
+			}
+			jump = jump || f.move.along < along - .01f || f.move.along - along > 30;
+			boost = boost || f.move.boost;
+			along = f.move.along;
+		}
+		CHECK(cut && boost && !jump && f.move.along == 0 && f.move.speed == 0 && !f.move.boost && f.dip == 0 && f.pose.y == a.y);
+		// off and nothing follows: it comes back on its own
+		d.go(9000);
+		CHECK(d.at(9500).move.along > 100 && d.at(10500).move.along > 900 && d.at(10500).dip == 0);
+		for (int t = 10500; t < 16000; t += 50) f = d.at(t);
+		CHECK(f.move.along == 0 && f.dip == 0 && f.pose.y == a.y);
+		// a second wish in the dark counts, the first is forgotten
+		d.shot(b, 20000, 1000, true);
+		d.shot(side, 20050, 1000, false);
+		for (int t = 20050; t < 21000; t += 10) f = d.at(t);
+		CHECK(f.pose.y == side.y && f.move.along == 0);
+		Pose wall;
+		wall.x = 0, wall.y = -4200, wall.yaw = 0, wall.front = 0;  // nose to the middle, its back to the goal
+		const std::vector<stage::V3> bar{{-50, -10, 0}, {-50, 10, 0}, {150, -10, 0}, {150, 10, 0}};
+		const auto seen = stage::inFront(bar, {0, 0, 0}, {1, 0, 0}, 10);
+		bool front = seen.size() > 3;
+		for (auto& p : seen) front = front && p.x > 9.99f && p.x < 150.01f;
+		CHECK(front && stage::inFront(bar, {200, 0, 0}, {1, 0, 0}, 10).empty() && stage::inFront(bar, {-99, 0, 0}, {1, 0, 0}, 10).size() == 4);
+		CHECK(runUp(wall) > 300 && runUp(wall) < 500 && runUp(a) <= 1000);
+	}
 	{  // the hub inside Rocket League: a picture part that does not fit its page is never taken
 		ingame::FrameHead f{ingame::kMagic, 0, 0, 1920, 1080, 1920, 1080, 1, 0.0};
 		CHECK(sizeof f == 40 && ingame::validHead(f));

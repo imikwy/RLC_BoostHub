@@ -38,13 +38,25 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ the first list
 
-  /** where the scene stands while an entry of the first list is selected */
-  const PLACE = { play: "home", career: "career", team: "team", garage: "garagePeek", competitions: "cups", wealth: "money", social: "social", stats: "stats" };
-  const placeOf = (id) => PLACE[/** @type {keyof typeof PLACE} */ (id)] || "home";
-  let flight = 0;
+  /** one place for each menu: its list and all its pages stand there (Play has its own for ranked and training) */
+  const PLACE = { career: "career", team: "team", garage: "garage", competitions: "cups", wealth: "money", social: "social", stats: "stats" };
+  /** the car keeps its spot in the picture from the list to every page of a menu; the garage has its own cameras */
+  ig.midOf = (place) => (place && place !== "garage" ? 0.05 : null);
+  /** the place of the menu a page belongs to, "" when the page decides @param {string} tab */
+  ig.placeOf = (tab) => {
+    const g = ig.groups().find((x) => x.tabs.some((y) => y.id === tab));
+    return (g && PLACE[/** @type {keyof typeof PLACE} */ (g.id)]) || "";
+  };
+
+  /** Play: the car drives off and in again at the kickoff spot */
+  function toPlay() {
+    if (level !== "play") ig.car("go");
+    go("play");
+  }
 
   ig.screens.set("home/root", {
-    shot: () => placeOf(ig.lastGroup || "play"),
+    // the scene stays as it is while the light goes down the list, whatever is selected
+    shot: "home",
     sig: () => JSON.stringify([ig.facts(), ig.groups().map((g) => ig.badgeOf(g.tabs)), day().choices.length, day().busy, day().over]),
     draw(el) {
       const f = ig.facts();
@@ -62,7 +74,8 @@ module.exports = function activate(ctx) {
         run: () => {
           ig.lastGroup = g.id;
           if (g.id !== "play" && g.tabs.length === 1) return ig.openPage(g.tabs[0].id);
-          go(g.id);
+          if (g.id === "play") toPlay();
+          else go(g.id);
         },
       }));
       el.append(
@@ -70,12 +83,7 @@ module.exports = function activate(ctx) {
         h("div", { class: "g-hello", style: { "--i": 1 } }, h("i", null, t(L("Willkommen zurück,", "Welcome back,"))), h("b", null, f.name), h("span", null, t(L("Kämpfe um Titel, klettere im Ranking", "Fight for titles, climb the rankings")))),
         menuList(items, {
           id: "root",
-          onPick: (it) => {
-            ig.lastGroup = it.id;
-            // a light on the way down the list does not send the camera to every place
-            clearTimeout(flight);
-            flight = setTimeout(() => ig.state.front === "home/root" && ig.shot(placeOf(it.id)), 260);
-          },
+          onPick: (it) => (ig.lastGroup = it.id),
         }),
         nextCard(f, d) || "",
         h("button", { class: "g-quick rlc-no-focus", style: { "--i": 9 }, tabindex: "-1", onclick: quick }, ...ig.keys("aux"), t(L("Schnelles Match", "Quick match")))
@@ -91,12 +99,11 @@ module.exports = function activate(ctx) {
     const d = day();
     if (d.over) return go("play");
     if (d.choices.length) return kick(d.choices[0]);
-    go("play");
+    toPlay();
     career().next();
   }
   function kick(x) {
-    ig.car("boost");
-    ig.shot("versus");
+    ig.car("go");
     setTimeout(() => career().play(x.index), 420);
   }
 
@@ -104,7 +111,7 @@ module.exports = function activate(ctx) {
   function nextCard(f, d) {
     const n = f.next;
     if (!n || d.over) return null;
-    return h("button", { class: "ig-next g-glass rlc-no-focus", tabindex: "-1", onclick: () => go("play") }, h("small", null, t(L("Nächstes Match", "Next match")) + (n.event ? " • " + n.event : "")), h("div", null, crest(f.crest, f.club), f.tag, h("i", null, "vs"), crest(n.logo, n.name), n.tag, h("span", { class: "d" }, d.choices.length ? t(L("Heute", "Today")) : n.date)));
+    return h("button", { class: "ig-next g-glass rlc-no-focus", tabindex: "-1", onclick: () => toPlay() }, h("small", null, t(L("Nächstes Match", "Next match")) + (n.event ? " • " + n.event : "")), h("div", null, crest(f.crest, f.club), f.tag, h("i", null, "vs"), crest(n.logo, n.name), n.tag, h("span", { class: "d" }, d.choices.length ? t(L("Heute", "Today")) : n.date)));
   }
 
   // ------------------------------------------------------------------ Play: the ways to a match, today's one selected
@@ -165,7 +172,8 @@ module.exports = function activate(ctx) {
     if (ig.screens.has(key)) return;
     const group = () => ig.groups().find((g) => g.id === id);
     ig.screens.set(key, {
-      shot: id === "garage" ? "garage" : placeOf(id),
+      shot: PLACE[/** @type {keyof typeof PLACE} */ (id)] || "home",
+      mid: ig.midOf(PLACE[/** @type {keyof typeof PLACE} */ (id)]),
       sig: () => JSON.stringify([(group() || { tabs: [] }).tabs.map((x) => [x.id, t(x.title), RLC.shell.tabBadge(x)])]),
       draw(el) {
         const g = group();

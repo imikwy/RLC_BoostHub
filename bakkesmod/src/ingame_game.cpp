@@ -67,7 +67,7 @@ void RLCareerCore::handleIngame(const Json& c) {
 	if (c.has("yaw")) {
 		// where the scene starts, without a flight
 		igPose_ = scene::safe(readPose(c, igPose_));
-		igFlight_.go(igPose_, igPose_, nowMs(), 0);
+		igDirector_.start(igPose_);
 	}
 	if (c.has("map")) igMap_ = c["map"].str();
 	if (c.has("on")) {
@@ -192,7 +192,9 @@ void RLCareerCore::ingameCommands(int64_t now) {
 		const std::string t = c["t"].str("");
 		if (t == "shot") {
 			// every shot says all it needs: what it leaves out is the scene's normal
-			igFlight_.go(igPose_, readPose(c, scene::Pose{}), now, static_cast<int>(c["ms"].asNumber(1200)));
+			igDirector_.shot(readPose(c, scene::Pose{}), now, static_cast<int>(c["ms"].asNumber(1200)), c["in"].asNumber(0) > 0);
+		} else if (t == "car" && c["what"].str("") == "go") {
+			igDirector_.go(now);
 		} else if (t == "car" && c["what"].str("") == "boost") {
 			igBoostTill_ = now + 700;
 		} else if (t == "rlmenu") {
@@ -211,11 +213,15 @@ void RLCareerCore::ingameCommands(int64_t now) {
 /** every frame: the scene on its way to the next place, and its breath */
 void RLCareerCore::sceneTick(int64_t now, float dt) {
 	ingameCommands(now);
-	igPose_ = igFlight_.at(now);
+	const scene::Director::Frame f = igDirector_.at(now);
+	igPose_ = f.pose;
+	igMove_ = f.move;
+	igDip_ = f.dip;
+	if (f.cut) igOrbit_ = 0.f;
 	// the game's rule for the screen's width is measured where the car is off the middle and the camera rests; it is
 	// the same share for every angle
 	const float plain = std::tan(igPose_.fov * .5f * stage::kPi / 180.f);
-	if (tanHalf_ > 0.f && igFlight_.done(now - 400) && std::fabs(igPose_.carX) > .1f) igWide_ = std::max(.4f, std::min(2.5f, tanHalf_ / plain));
+	if (tanHalf_ > 0.f && igDirector_.still(now, 400) && std::fabs(igPose_.carX) > .1f) igWide_ = std::max(.4f, std::min(2.5f, tanHalf_ / plain));
 	tanHalf_ = plain * igWide_;
 	spin_ = stage::kFrontAngle + igPose_.front;
 	const float s = static_cast<float>(now % 1000000) / 1000.f;
@@ -227,7 +233,7 @@ void RLCareerCore::sceneTick(int64_t now, float dt) {
 	igTint_ = igPose_.tint;
 	const auto pack = [](const float (&c)[3]) { return static_cast<uint32_t>(c[0]) << 16 | static_cast<uint32_t>(c[1]) << 8 | static_cast<uint32_t>(c[2]); };
 	igGlow_ = pack(igPose_.glow), igInk_ = pack(igPose_.ink);
-	const bool boost = now < igBoostTill_;
+	const bool boost = now < igBoostTill_ || f.move.boost;
 	if (boost != showroomBoost_) {
 		showroomBoost_ = boost;
 		CarWrapper car = gameWrapper->GetLocalCar();
@@ -362,6 +368,7 @@ void RLCareerCore::renderIngame() {
 		// an arena is loading (or the main menu is behind us): our own ground instead
 		dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, 255));
 	}
+	if (showroom_ && igDip_ > .004f) dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, static_cast<int>(igDip_ * 255.f)));
 	if (void* t = igView_.texture(io.Fonts->TexID)) dl->AddImage(t, ImVec2(0, 0), io.DisplaySize);
 	ingameInput();
 }

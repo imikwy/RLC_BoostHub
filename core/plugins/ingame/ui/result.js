@@ -53,7 +53,6 @@ module.exports = function activate(ctx) {
           pic.textContent = "";
           pic.append(R().emblem(a.i, 190));
           pic.classList.add(up || r.placedNow ? "up" : "down");
-          if (up || r.placedNow) ig.car("boost");
         }, 1250);
     }, 550);
     return el;
@@ -99,8 +98,7 @@ module.exports = function activate(ctx) {
 
   function result(r, close, body) {
     ig.clear(body);
-    ig.shot(r.won ? "won" : "lost");
-    if (r.won) setTimeout(() => ig.car("boost"), 500);
+    ig.shot(r.won ? "won" : "lost", r.won ? { in: true } : null);
     const score = Array.isArray(r.score) ? r.score : [0, 0];
     const names = (list) => (list || []).map((x) => x.name).filter(Boolean).join(", ");
     const mine = [r.playerName || t(L("Du", "You")), names(r.mates)].filter(Boolean).join(", ");

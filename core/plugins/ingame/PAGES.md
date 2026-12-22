@@ -65,6 +65,12 @@ press shot car career`. Read those three files first, they are short.
 - `ig.act({ action, ...data })` presses one of the game's own buttons without it being on screen.
 - `ctx.ui.choice({ title, text, options })` asks; `ctx.ui.toast(text, kind)` says.
 
+## The scene
+
+A menu has one place in the arena for its list and all its pages (`PLACE` in ui/home.js); `place:` counts only for pages
+outside of those menus and in Play. Selecting something never moves the scene. The car never slides: another place comes
+after a blink, `ig.car("go")` lets it drive off and in at the next shot, `{ in: true }` lets it drive in.
+
 ## Data of another plugin
 
 A plugin's `ctx.invoke` only reaches its own main side. A page here gets another plugin's data through a small object

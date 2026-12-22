@@ -451,7 +451,10 @@ private:
 	void hideBallArrow(CarWrapper& car, bool hidden);
 	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
 	scene::Pose igPose_;                      // game thread: the scene as it is now (scene.h)
-	scene::Flight igFlight_;
+	scene::Director igDirector_;
+	stage::V3 igEye_{}, igFwd_{};              // game thread: the view that was written last
+	scene::Move igMove_;                      // game thread: the car on its way (standing: all zero)
+	std::atomic<float> igDip_{0.f};           // the blink between two places (render thread draws it)
 	float igOrbit_ = 0.f, igLift_ = 0.f;      // game thread: the camera's own turn and lift (the car stands still)
 	int64_t igBoostTill_ = 0;
 	float igWide_ = 1.f;                      // the screen really shows this much of the angle asked for (measured)
