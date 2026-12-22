@@ -2,7 +2,7 @@
   "id": "bot-tuning",
   "name": "Bots",
   "title": { "de": "Bots", "en": "Bots" },
-  "version": "0.4.5",
+  "version": "0.5.0",
   "description": {
     "de": "Bots, die wie echte Mitspieler spielen: gleichmässig statt zufällig, ein Bot pro Spieler das ganze Match, Mitspieler, die dir den Ball lassen, dich nicht rempeln und dir den Boost lassen, Quick-Chat wie im echten Spiel, leichte Bots für schwache PCs und Bot-Presets für alle Bots, dein Team oder die Gegner, mit Schnelltest. Alles einzeln abschaltbar.",
     "en": "Bots that play like real team-mates: steady instead of random, one bot per player all match, team-mates who leave you the ball, don't bump you and leave you the boost, quick chat like a real game, light bots for slow PCs, and bot presets for every bot, your team or the opponents, with a quick test. Each part can be switched off."
@@ -112,6 +112,23 @@
       "label": {
         "de": "Bot-Preset für die Gegner",
         "en": "Bot preset for the opponents"
+      }
+    },
+    {
+      "key": "originalBots",
+      "type": "boolean",
+      "default": false,
+      "section": {
+        "de": "Original-Bots",
+        "en": "Original bots"
+      },
+      "label": {
+        "de": "V1 bis V3 wie im Original",
+        "en": "V1 to V3 as in the original"
+      },
+      "description": {
+        "de": "Die Bots spielen genau so, wie RL Career Hub sie macht. Alles, was BoostHub an ihnen ändert, ist dann aus, egal was unten eingestellt ist: Bot-Presets, Stärke, Teamspiel-Regeln, Quick-Chat, Form, Team-Chemie, Community-Bots, leichte Bots und das Warten am ersten Anstoss. In Ranked bestimmt weiterhin dein MMR, wie stark sie sind. BH_BrainV1 ist nicht betroffen (Karriere-Einstellungen → Bot-System). Gilt ab dem nächsten Match.",
+        "en": "The bots play exactly as RL Career Hub makes them. Everything BoostHub changes about them is then off, whatever is set below: bot presets, strength, team play rules, quick chat, form, team chemistry, community bots, light bots and the wait at the first kickoff. In ranked your MMR still decides how strong they are. BH_BrainV1 is not affected (Career settings → Bot system). From the next match."
       }
     },
     {
@@ -255,8 +272,8 @@
         "en": "BoostHub Brain plays"
       },
       "description": {
-        "de": "Unser eigener Bot (Idee und Design: Mr Figg [DUCK]), ohne maschinelles Lernen: er wägt in jedem Moment ab, was ein Spieler seines Rangs tun würde (schiessen, klären, rotieren, Boost holen, Pass, Aerial ...), und spielt jeden Rang von Bronze bis SSL. Schwächer heisst später reagieren, menschlichere Entscheidungen und ungenauer zielen, nie zufällige Aussetzer. Jeder Spieler hat seine eigene, feste Spielweise. Mitspieler-Regeln und Quick-Chat gelten wie bei jedem Bot. Läuft auf dem Python des Spiels, ohne Download. Aus: die Bots bleiben wie sie sind. Nur in Presets: wo ein Bot-Preset ihn wählt. Gilt ab dem nächsten Match.",
-        "en": "Our own bot (idea and design: Mr Figg [DUCK]), without machine learning: at every moment it weighs what a player of its rank would do (shoot, clear, rotate, get boost, pass, aerial ...), and it plays every rank from Bronze to SSL. Weaker means reacting later, more human decisions and less precise aim, never random freezes. Each player has his own fixed style. The team-mate rules and quick chat apply as for any bot. Runs on the game's Python, nothing to download. Off: the bots stay as they are. Only in presets: where a bot preset picks it. From the next match."
+        "de": "Unser eigener Bot (Idee und Design: Mr Figg [DUCK]), ohne maschinelles Lernen: er wägt in jedem Moment ab, was ein Spieler seines Rangs tun würde (schiessen, klären, rotieren, Boost holen, Pass, Aerial ...), und spielt jeden Rang von Bronze bis SSL. Schwächer heisst später reagieren, menschlichere Entscheidungen und ungenauer zielen, nie zufällige Aussetzer. Jeder Spieler hat seine eigene, feste Spielweise. Mitspieler-Regeln und Quick-Chat gelten wie bei jedem Bot. Läuft auf dem Python des Spiels, ohne Download. Aus: die Bots bleiben wie sie sind. Nur in Presets: wo ein Bot-Preset ihn wählt. Für eine ganze Karriere gibt es ihn auch als Bot-System BH_BrainV1 neben V1 bis V3; dann spielt er überall, egal was hier steht. Gilt ab dem nächsten Match.",
+        "en": "Our own bot (idea and design: Mr Figg [DUCK]), without machine learning: at every moment it weighs what a player of its rank would do (shoot, clear, rotate, get boost, pass, aerial ...), and it plays every rank from Bronze to SSL. Weaker means reacting later, more human decisions and less precise aim, never random freezes. Each player has his own fixed style. The team-mate rules and quick chat apply as for any bot. Runs on the game's Python, nothing to download. Off: the bots stay as they are. Only in presets: where a bot preset picks it. For a whole career it is also there as the bot system BH_BrainV1 next to V1 to V3; it then plays everywhere, whatever is set here. From the next match."
       },
       "options": [
         {

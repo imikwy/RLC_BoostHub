@@ -110,7 +110,8 @@ module.exports = function activate(ctx) {
   const rankById = (id) => (st ? st.ranks.find((r) => r.id === id) : null) || null;
   /** our own bot (BoostHub Brain): not one of the game's eleven, it plays any rank by its own profile */
   const BRAIN = { id: "brain", name: "BoostHub Brain", brain: true };
-  const brainOn = () => !!(st && st.brain && st.brain.mode && st.brain.mode !== "off");
+  /** on by its setting, or the career plays on it (bot system BH_BrainV1) */
+  const brainOn = () => !!(st && st.brain && (st.brain.system || (st.brain.mode && st.brain.mode !== "off" && !st.original)));
   const botById = (id) => (id === BRAIN.id ? BRAIN : (st ? st.bots.list.find((b) => b.id === id) : null) || null);
   const fmt1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
   const signed = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "±0");
@@ -213,6 +214,17 @@ module.exports = function activate(ctx) {
           icon: "info",
           actions: [kit.button(L("Weiter bearbeiten", "Keep editing"), { small: true, kind: "secondary", key: "bp/draft", onClick: () => nav.open("edit", { id: draft.id || "" }) })],
         })
+      );
+    }
+
+    // the original bots, or the Brain for the whole career: say so, or the presets below look broken
+    if (st.original) {
+      body.append(
+        kit.banner(t(L("Original-Bots sind an: Presets und alle anderen Bot-Einstellungen wirken nicht, nur der Schnelltest. Ausschalten: Einstellungen → Bots → «V1 bis V3 wie im Original».", "Original bots are on: presets and every other bot setting have no effect, only the quick test. Switch it off: Settings → Bots → \"V1 to V3 as in the original\".")), { icon: "info" })
+      );
+    } else if (st.brain && st.brain.system) {
+      body.append(
+        kit.banner(t(L("Diese Karriere spielt mit {name}: Presets bestimmen Stärke, Teamspiel und Quick-Chat; wählt eins einen bestimmten Bot, spielt der.", "This career plays on {name}: presets set the strength, team play and quick chat; where one picks a certain bot, that bot plays."), { name: st.brain.system }), { icon: "info" })
       );
     }
 
@@ -519,8 +531,8 @@ module.exports = function activate(ctx) {
             { class: "bp-note" },
             t(
               L(
-                "Wo er spielt: Einstellungen → Bots → «BoostHub Brain» (aus, nur in Presets, Mitspieler, Gegner, alle). Idee und Design: Mr Figg [DUCK].",
-                "Where it plays: Settings → Bots → \"BoostHub Brain\" (off, only in presets, team-mates, opponents, everybody). Idea and design: Mr Figg [DUCK]."
+                "Wo er spielt: Einstellungen → Bots → «BoostHub Brain» (aus, nur in Presets, Mitspieler, Gegner, alle), oder in der ganzen Karriere mit dem Bot-System BH_BrainV1 (Karriere-Einstellungen). Idee und Design: Mr Figg [DUCK].",
+                "Where it plays: Settings → Bots → \"BoostHub Brain\" (off, only in presets, team-mates, opponents, everybody), or in the whole career with the bot system BH_BrainV1 (Career settings). Idea and design: Mr Figg [DUCK]."
               )
             )
           ),
@@ -1224,6 +1236,6 @@ module.exports = function activate(ctx) {
 
   // the page is drawn from the main part's state: read it again when the menu opens on it
   ctx.events.on("settings:changed", (e) => {
-    if (e && e.owner === ctx.id && st && ctx.ui.page === TAB) reload();
+    if (e && (e.owner === ctx.id || e.key === "botSystem") && st && ctx.ui.page === TAB) reload();
   });
 };

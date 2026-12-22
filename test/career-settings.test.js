@@ -165,12 +165,33 @@ test("career settings: the manifest's choices are the hub's", () => {
   const opts = (k) => manifest.settings.find((s) => s.key === k).options.map((o) => o.value);
   assert.deepEqual(opts("difficulty"), ["beginner", "amateur", "semipro", "professional", "worldclass", "legendary", "ultimate"]);
   assert.deepEqual(opts("seriesLength"), ["quick", "shortened", "authentic"]);
-  assert.deepEqual(opts("botSystem"), ["classic", "players", "switching"]);
+  // the hub's three, then ours (bot-tuning adds them to the hub's list)
+  const ours = require("../core/plugins/bot-tuning/brain").SYSTEMS.map((s) => s.id);
+  assert.deepEqual(ours, ["bh-brain-v1"], "ids are in careers: never rename one");
+  assert.deepEqual(opts("botSystem"), ["classic", "players", "switching", ...ours]);
+  assert.equal(manifest.settings.find((s) => s.key === "botSystem").default, "switching", "V3 stays the default");
   assert.deepEqual(opts("matchLength"), plugin.MINUTES);
   assert.deepEqual(opts("matchLengthRanked"), [0, ...plugin.MINUTES]);
   assert.deepEqual(opts("matchLengthTournaments"), [0, ...plugin.MINUTES]);
   assert.deepEqual(opts("simGoals"), ["real", "game"]);
   for (const s of manifest.settings) assert.equal(s.scope, "save", `${s.key} belongs to the career`);
+});
+
+test("settings: V3 is locked by \"One bot per player\", not while the original bots are on", () => {
+  const { SettingsRegistry } = require("../core/kernel/settings");
+  const bots = require("../core/plugins/bot-tuning/plugin.json");
+  const state = {};
+  /** @type {any} */
+  const store = {};
+  const reg = new SettingsRegistry({ file: { load: () => store, save: () => {}, saveSoon: () => {} }, getState: () => state });
+  reg.define("career-settings", manifest.settings);
+  reg.define("bot-tuning", bots.settings);
+  const locked = () => !!reg._lock("career-settings", reg.def("career-settings", "botSystem"), state).locked;
+  assert.equal(locked(), true, "one bot per player is on by default");
+  store.values = { "bot-tuning": { originalBots: true } };
+  assert.equal(locked(), false);
+  store.values = { "bot-tuning": { oneBot: false } };
+  assert.equal(locked(), false);
 });
 
 test("settings search: every word, any language, umlauts and case ignored", () => {

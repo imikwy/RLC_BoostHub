@@ -16,6 +16,9 @@
  *                            id (stable: the same every match)
  *   profileFor(o)            the profile JSON for one player
  *   tomlFor(o)               the bot.toml RLBotServer starts the bot from (our relay goes in front like for any bot)
+ *   SYSTEMS                  the Brain as a bot system of a career, next to the hub's V1 to V3 (BH_BrainV1); a later
+ *                            version gets an entry of its own with its own script, so a career can keep the old one
+ *   systemOf(id)             that entry, or null for the hub's own systems
  */
 
 const path = require("path");
@@ -24,6 +27,19 @@ const ID = "brain";
 const NAME = "BoostHub Brain";
 const DIR = path.join(__dirname, "brain");
 const SCRIPT = path.join(DIR, "bot.py");
+/** the Brain in the hub's list of bot systems (league.js BOT_SYSTEMS). Never change an id: careers keep it */
+const SYSTEMS = [
+  {
+    id: "bh-brain-v1",
+    name: "BH_BrainV1",
+    script: SCRIPT,
+    blurb: {
+      de: "Experimentell. Jeder Spieler ist BoostHub Brain, unser eigener Bot: er wägt in jedem Moment ab, was ein Mensch seines Rangs tun würde, in der Spielweise des Spielers. V1 bis V3 bleiben, wie sie sind; du kannst jederzeit zurück.",
+      en: "Experimental. Every player is BoostHub Brain, our own bot: at every moment it weighs what a person of its rank would do, in the player's style. V1 to V3 stay as they are; you can go back at any time.",
+    },
+  },
+];
+const systemOf = (id) => SYSTEMS.find((s) => s.id === id) || null;
 const TIERS = require("./brain/tiers.json").tiers;
 const TRAITS = ["aggression", "ground_mechanics", "air_mechanics", "boost_greed", "defensive_discipline", "teamplay"];
 
@@ -156,4 +172,4 @@ function decideHzFor(light) {
   return light === "lightest" ? 12 : light === "light" ? 15 : 20;
 }
 
-module.exports = { ID, NAME, DIR, SCRIPT, TIERS, TRAITS, STYLES, FROM_PLAYSTYLE, hash, tierOf, styleOf, traitsFor, profileFor, tomlFor, decideHzFor };
+module.exports = { ID, NAME, DIR, SCRIPT, SYSTEMS, systemOf, TIERS, TRAITS, STYLES, FROM_PLAYSTYLE, hash, tierOf, styleOf, traitsFor, profileFor, tomlFor, decideHzFor };
