@@ -49,6 +49,7 @@ add_library(rlcc_core STATIC
   src/next_match.cpp
   src/keys.cpp
   src/uobj.cpp
+  src/ingame_page.cpp
   src/gamemenu.cpp
   src/titlefx.cpp)
 target_include_directories(rlcc_core PUBLIC src)

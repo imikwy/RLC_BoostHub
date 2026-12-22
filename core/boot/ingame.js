@@ -6,8 +6,12 @@
  * change of the page goes to our BakkesMod plugin, which draws it over the game (bakkesmod/src/ingame.h), and the
  * plugin sends the mouse, the keys and the controller back.
  *
- * A trial for now: only with the environment variable BOOSTHUB_INGAME=1. Without it nothing here runs.
+ * Only when the player turned it on (Settings -> Rocket League & bots -> In the game). A small window of its own
+ * (the panel) stays on the desktop: it says where the hub is and brings the normal window back.
  */
+
+const fs = require("fs");
+const path = require("path");
 
 const net = require("net");
 
@@ -65,12 +69,52 @@ const PAGE = `(() => {
   document.documentElement.classList.add("rlc-ingame");
 })()`;
 
+/** did the player turn it on? (read before the kernel is up; BOOSTHUB_INGAME=1/0 decides for a test) @param {string} dataDir */
+function wanted(dataDir) {
+  if (process.env.BOOSTHUB_INGAME === "1") return true;
+  if (process.env.BOOSTHUB_INGAME === "0") return false;
+  const read = (/** @type {string} */ f) => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(dataDir, f), "utf8")) || {};
+    } catch (e) {
+      return {};
+    }
+  };
+  const off = (read("plugins.json").enabled || {}).ingame === false;
+  return !off && !!((read("settings.json").values || {}).ingame || {}).on;
+}
+
+/** a page size for the game's screen: its shape, never above 2560 wide (more pixels cost time, not looks) @param {number} w @param {number} h */
+function pageSize(w, h) {
+  if (!(w >= 640 && h >= 360 && w <= 16384 && h <= 16384)) return null;
+  const f = Math.min(1, 2560 / w, 1440 / h);
+  return [Math.round(w * f), Math.round(h * f)];
+}
+
+/** the panel's page: no scripts, its two buttons are links the panel catches @param {string} lang */
+function panelPage(lang) {
+  const de = lang === "de";
+  const T = de
+    ? { h: "BoostHub läuft in Rocket League", p: "Der Hub zeigt sich direkt im Spiel, sobald Rocket League offen ist. Dieses Fenster kannst du minimieren.", a: "Rocket League öffnen", b: "Wieder als normales Fenster", c: "Dieses Fenster zu schliessen beendet den Hub." }
+    : { h: "BoostHub runs in Rocket League", p: "The hub shows right in the game as soon as Rocket League is open. You can minimise this window.", a: "Open Rocket League", b: "Back to the normal window", c: "Closing this window quits the hub." };
+  return `<!doctype html><meta charset="utf-8"><title>BoostHub</title><style>
+body{margin:0;padding:26px 28px;background:#101722;color:#eef3f9;font:14px/1.5 "Segoe UI",sans-serif;user-select:none}
+h1{margin:0 0 8px;font-size:20px;font-weight:650}p{margin:0 0 18px;color:#b9c6d5}small{color:#8fa0b3}
+a{display:block;margin:0 0 10px;padding:11px 14px;border-radius:7px;background:#223145;color:#fff;text-decoration:none;text-align:center;font-weight:600}
+a:first-of-type{background:#c6453a}a:hover{filter:brightness(1.12)}a:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>
+<h1>${T.h}</h1><p>${T.p}</p><a href="boosthub:open">${T.a}</a><a href="boosthub:window">${T.b}</a><small>${T.c}</small>`;
+}
+
 class Ingame {
-  /** @param {{ electron: any, scope: (code: string, value?: any) => any, logger: any }} o */
+  /** @param {{ electron: any, scope: (code: string, value?: any) => any, logger: any, dataDir?: string, language?: () => string }} o */
   constructor(o) {
     this.electron = o.electron;
     this.scope = o.scope;
     this.log = o.logger;
+    this.language = o.language || (() => "en");
+    /** @type {any} */ this.panel = null;
+    /** the "ingame" plugin listens: the hub wants to be seen (the game's own show / focus), a button of the panel */
+    /** @type {{ show: Function | null, open: Function | null, window: Function | null }} */ this.on = { show: null, open: null, window: null };
     /** @type {any} */ this.win = null;
     /** @type {any} */ this.view = null; // the plugin's connection for the pictures
     this.busy = false;
@@ -95,9 +139,11 @@ class Ingame {
         this.setContentSize(w, h);
         self.take(this);
       }
-      show() {}
+      show() { self.call("show"); }
       showInactive() {}
-      focus() {}
+      focus() { self.call("show"); }
+      // "bring the hub to the front" works with the window's handle: this one must never cover the game
+      getNativeWindowHandle() { return Buffer.alloc(8); }
       setFullScreen() {}
       minimize() {}
       maximize() {}
@@ -115,6 +161,30 @@ class Ingame {
     this.scope(`createWindow = (${next})`);
     this.listen();
     this.log.info("the hub is drawn inside Rocket League");
+  }
+
+  /** @param {"show"|"open"|"window"} what */
+  call(what) {
+    const f = this.on[what];
+    if (f) f();
+  }
+
+  /** the small window on the desktop */
+  openPanel() {
+    const { BrowserWindow, app } = this.electron;
+    const p = new BrowserWindow({ width: 420, height: 330, useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: "#101722", title: "BoostHub", webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    this.panel = p;
+    p.webContents.on("will-navigate", (/** @type {any} */ e, /** @type {string} */ url) => {
+      e.preventDefault();
+      if (url === "boosthub:open") this.call("open");
+      if (url === "boosthub:window") this.call("window");
+    });
+    p.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    p.on("closed", () => {
+      this.panel = null;
+      app.quit();
+    });
+    p.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(panelPage(this.language()))).catch(() => {});
   }
 
   listen() {
@@ -156,6 +226,7 @@ class Ingame {
   /** @param {any} win */
   take(win) {
     this.win = win;
+    if (!this.panel && process.env.BOOSTHUB_INGAME !== "1") setImmediate(() => this.openPanel());
     const wc = win.webContents;
     wc.setFrameRate(60);
     wc.on("dom-ready", () => {
@@ -213,7 +284,10 @@ class Ingame {
     const button = ["left", "right", "middle"][e.b] || "left";
     if (e.t === "move") wc.sendInputEvent({ type: "mouseMove", ...at });
     else if (e.t === "button") wc.sendInputEvent({ type: e.down ? "mouseDown" : "mouseUp", button, clickCount: e.n || 1, ...at });
-    else if (e.t === "wheel") wc.sendInputEvent({ type: "mouseWheel", deltaX: 0, deltaY: e.d * 120, canScroll: true, ...at });
+    else if (e.t === "size") {
+      const to = process.env.BOOSTHUB_INGAME_SIZE ? null : pageSize(e.w, e.h);
+      if (to && (to[0] !== w || to[1] !== h)) this.win.setContentSize(to[0], to[1]);
+    } else if (e.t === "wheel") wc.sendInputEvent({ type: "mouseWheel", deltaX: 0, deltaY: e.d * 120, canScroll: true, ...at });
     else if (e.t === "key") {
       const keyCode = keyName(e.k);
       const modifiers = [e.shift && "shift", e.ctrl && "control"].filter(Boolean);
@@ -223,4 +297,4 @@ class Ingame {
   }
 }
 
-module.exports = { Ingame, frameHead, union, keyName, padState, HEAD, MAGIC };
+module.exports = { Ingame, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };

@@ -535,6 +535,7 @@ void RLCareerCore::writeStatus(bool force) {
 	st.set("plugin", kPluginVersion);
 	st.set("loaded", true);
 	st.set("pid", static_cast<double>(GetCurrentProcessId()));
+	st.set("ingame", igWant_.load());
 	st.set("where", whereName(where_));
 	// the match we are in is over (its end screen): a co-op party counts that as ready for the next one (a friend on
 	// the end screen was "still in a game", and the host could not search again)

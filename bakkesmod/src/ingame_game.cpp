@@ -18,6 +18,10 @@ namespace rlcc {
 
 using Lock = std::lock_guard<std::recursive_mutex>;
 
+namespace {
+constexpr float kNoArrow = 0.01f;  // the ball arrow is shown up to this distance of the ball
+}
+
 void RLCareerCore::rlInterface(bool shown) {
 	CVarWrapper v = cvarManager->getCvar("cl_rendering_scaleform_disabled");
 	if (v) v.setValue(shown ? 0 : 1);
@@ -33,7 +37,7 @@ void RLCareerCore::handleIngame(const Json& c) {
 		{
 			ImGuiIO& io = ImGui::GetIO();
 			char m[120];
-			std::snprintf(m, sizeof m, "ingame: mouse %.0f %.0f, drawn by ImGui %d, car z %.2f", io.MousePos.x, io.MousePos.y, io.MouseDrawCursor ? 1 : 0, igCarZ_.load());
+			std::snprintf(m, sizeof m, "ingame: mouse %.0f %.0f, drawn by ImGui %d, car z %.2f%s", io.MousePos.x, io.MousePos.y, io.MouseDrawCursor ? 1 : 0, igCarZ_.load(), igGround_ ? "" : " in the air");
 			logLine(m);
 		}
 		std::snprintf(b, sizeof b, "ingame: %.1f s, %.0f game fps, %u pictures (%.1f/s), %.1f MB/s, late %.1f ms (worst %.1f), upload %.2f ms", took / 1000.0,
@@ -58,28 +62,59 @@ void RLCareerCore::handleIngame(const Json& c) {
 	if (c.has("map")) igMap_ = c["map"].str();
 	if (c.has("on")) {
 		const bool on = c["on"].asBool();
-		logLine(std::string("ingame: ") + (on ? "on" : "off") + ", arena " + igMap_);
-		igOn_ = on;
-		igScene_ = on;
-		if (on) {
-			igView_.start();
-			rlInterface(false);
-		} else {
-			igView_.stop();
-			setShowroom(false);
-			rlInterface(true);
-		}
+		if (on != igWant_) logLine(std::string("ingame: ") + (on ? "on" : "off") + ", arena " + igMap_);
+		igWant_ = on;
+		if (on) igView_.start();
+		else showIngame(false), igView_.stop();
 	}
-	if (igOn_ && c.has("map") && !igMap_.empty()) {
+	if (igWant_ && c.has("map") && !igMap_.empty()) {
 		bool plain = true;
 		for (char ch : igMap_) plain = plain && (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_');
-		if (plain) gameWrapper->ExecuteUnrealCommand("start " + igMap_ + "?Game=TAGame.GameInfo_Tutorial_TA?GameTags=Freeplay");
+		if (plain) {
+			igLoadAt_ = nowMs();
+			igMine_ = false;
+			showIngame(true);
+			gameWrapper->ExecuteUnrealCommand("start " + igMap_ + "?Game=TAGame.GameInfo_Tutorial_TA?GameTags=Freeplay");
+		}
 	}
 }
 
+/** the hub over the game, Rocket League's own interface away; or everything as the game has it */
+void RLCareerCore::showIngame(bool on) {
+	if (on == igOn_) return;
+	if (!on) setShowroom(false);  // with the scene's own rules still on: it puts the ball back
+	igOn_ = on;
+	igScene_ = on;
+	rlInterface(!on);
+	if (!on) closeNoticeWindowIfDone();
+}
+
 void RLCareerCore::ingameTick(int64_t now, bool ready) {
-	if (!igOn_) return;
-	if (ready && !showroom_) {
+	if (!igWant_) return;
+	// free play counts as ours only when it is the arena we asked for: training there belongs to the player
+	if (where_ == Where::Freeplay) {
+		// from free play to free play the game may never say anything else in between: then the arena's name tells
+		if (igLoadAt_ && (freeplayAt_ > igLoadAt_ || (ready && now - igLoadAt_ > 4000 && _stricmp(gameWrapper->GetCurrentMap().c_str(), igMap_.c_str()) == 0))) {
+			igMine_ = true;
+			igLoadAt_ = 0;
+			igEvent_ = 0;
+		}
+		// another free play than the one we loaded (the player went training from here): theirs
+		if (igMine_ && ready) {
+			ServerWrapper sw = gameWrapper->GetGameEventAsServer();
+			const uintptr_t event = sw.IsNull() ? 0 : sw.memory_address;
+			if (!igEvent_) igEvent_ = event;
+			else if (event && event != igEvent_) igMine_ = false;
+		}
+	} else {
+		igMine_ = false;
+		if (igLoadAt_ && now - igLoadAt_ > 60000) igLoadAt_ = 0;
+	}
+	// a match, a replay, the player's own training: the game is theirs, without anything of the hub
+	const bool ours = where_ == Where::Menu || (where_ == Where::Freeplay && (igMine_ || igLoadAt_));
+	showIngame(ours);
+	if (!ours) return;
+	if (ready && igMine_ && !showroom_) {
 		spin_ = stage::kFrontAngle + igAngle_;  // the nose to the left, towards the camera
 		igSceneAt_ = now;
 		setShowroom(true);
@@ -96,12 +131,29 @@ void RLCareerCore::ingameTick(int64_t now, bool ready) {
 	}
 }
 
+void RLCareerCore::hideBallArrow(CarWrapper& car, bool hidden) {
+	// The arrow that points at the ball belongs to the car (its "target indicators"). It has a distance from which on
+	// it is not shown: that is set to nothing. Hiding it does not last (the game shows it again in the same frame),
+	// and taking its target away leaves it in a state the game never has.
+	if (!uobjReady()) return;
+	for (void* o : reflect_->objects(reinterpret_cast<void*>(car.memory_address), "TargetIndicators")) {
+		const int off = reflect_->property(o, "MaxDisplayDistance");
+		float at = 0.f;
+		if (off < 0 || !uobj::get(o, static_cast<size_t>(off), &at)) continue;
+		if (hidden && at != kNoArrow) {
+			igArrowMax_ = at;
+			uobj::write(static_cast<uint8_t*>(o) + off, &kNoArrow, sizeof kNoArrow);
+		} else if (!hidden && at == kNoArrow) {
+			uobj::write(static_cast<uint8_t*>(o) + off, &igArrowMax_, sizeof igArrowMax_);
+		}
+	}
+}
+
 void RLCareerCore::ingameUnload() {
-	if (!igOn_) return;
-	igOn_ = false;
-	igScene_ = false;
+	if (!igWant_) return;
+	igWant_ = false;
+	showIngame(false);
 	igView_.stop();
-	rlInterface(true);
 }
 
 void RLCareerCore::ingameInput() {

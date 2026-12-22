@@ -425,12 +425,20 @@ private:
 	void ingameInput();                       // render thread
 	void rlInterface(bool shown);             // Rocket League's own menus and HUD
 	ingame::View igView_;
-	std::atomic<bool> igOn_{false};
+	std::atomic<bool> igWant_{false};         // the core wants the hub in the game
+	std::atomic<bool> igOn_{false};           // it is shown right now (not in a match, not in someone's own free play)
+	int64_t igLoadAt_ = 0;                    // our arena was asked for (0: the next free play is not ours)
+	bool igMine_ = false;                     // the free play we are in is our arena
+	uintptr_t igEvent_ = 0;                   // its game event
+	float igArrowMax_ = 0.f;                  // the ball arrow's own distance, put back at the end
+	void showIngame(bool on);
+	void hideBallArrow(CarWrapper& car, bool hidden);
 	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
 	std::atomic<float> igCarX_{0.2f}, igCarY_{0.1f};  // where the car stands on the screen (-1..1 from the middle)
 	float igAngle_ = 45.f;
 	std::atomic<float> igYaw_{0.f}, igFov_{55.f}, igX_{0.f}, igY_{-2300.f}, igTint_{0.5f};  // the scene: view, place, evening light
 	std::atomic<float> igCarZ_{0.f};
+	std::atomic<bool> igGround_{false};
 	int64_t igSceneAt_ = 0;
 	std::string igMap_;
 	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;

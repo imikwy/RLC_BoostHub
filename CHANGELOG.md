@@ -9,6 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The hub inside Rocket League** *(not released yet; off by default)*
+- **The hub right in the game** (new plugin "Hub in the game", Settings → Rocket League & bots): Rocket League's own menu goes away and the hub shows in the game: your car on a lit platform in an arena, a home menu around it with your career (date, wealth, next match), and every other page of the hub over the arena. Mouse, keyboard and controller work in it. The arena is a setting (Parc de Paris at dusk, Neo Tokyo, Mannfield, Utopia Coliseum and more).
+- A match, a drill, a co-op game and your own free play keep the game to themselves; the hub comes back afterwards. A small window on the desktop brings the normal hub window back. Offline only, with BakkesMod, like everything of ours in the game.
+
 **After beta.73** *(not released yet; tests pass (1082) and the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; not yet played in Rocket League)*
 - **BoostHub Brain: our own bot** (pull request #13; idea and design: Mr Figg [DUCK]), opt-in under Settings → Bots (off by default, every other bot unchanged). A utility AI without machine learning: it plays Bronze to SSL like people of that rank (later reactions, a steady aim error and more human choices lower down; powerslides, half-flips, flicks, air roll and wavedashes as the rank grows), each career player in their own style the same way every match, never double-committing with team-mates, behind our relay so team rules and quick chat keep working.
 

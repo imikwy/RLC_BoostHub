@@ -153,6 +153,7 @@ void RLCareerCore::setShowroom(bool on) {
 			CarWrapper car = gameWrapper->GetLocalCar();
 			if (!car.IsNull()) {
 				car.ForceBoost(false);
+				if (igScene_) hideBallArrow(car, false);
 				if (savedCar_.ok && savedCar_.who == car.memory_address) {
 					car.SetLocation(savedCar_.loc);
 					car.SetRotation(savedCar_.rot);
@@ -163,7 +164,6 @@ void RLCareerCore::setShowroom(bool on) {
 			ServerWrapper sw = gameWrapper->GetGameEventAsServer();
 			BallWrapper ball = sw.IsNull() ? BallWrapper(0) : sw.GetBall();
 			if (!ball.IsNull() && savedBall_.ok && savedBall_.who == ball.memory_address) {
-				if (ball.GetbHidden()) ball.SetHidden2(0);
 				ball.SetLocation(savedBall_.loc);
 				ball.SetRotation(savedBall_.rot);
 				ball.SetVelocity(savedBall_.vel);
@@ -229,7 +229,9 @@ void RLCareerCore::holdCar(CarWrapper& car) {
 	Vector v = car.GetVelocity();
 	float down = std::max(-500.f, std::min(60.f, v.Z));
 	// the hub's scene starts right after loading, the car may still hang in the air asleep: push it onto its wheels
-	if (igScene_ && (nowMs() - igSceneAt_ < 2500 || loc.Z > 19.5f)) down = std::min(down, -120.f);
+	igGround_ = car.GetbOnGround() != 0;
+	if (igScene_ && (nowMs() - igSceneAt_ < 2500 || !igGround_)) down = std::min(down, -120.f);
+	if (igScene_) hideBallArrow(car, true);
 	car.SetVelocity(Vector(0.f, 0.f, down));
 	car.SetAngularVelocity(Vector(0.f, 0.f, 0.f), false);
 	if (showroomBoost_) car.ForceBoost(true);
@@ -238,14 +240,7 @@ void RLCareerCore::holdCar(CarWrapper& car) {
 	if (sw.IsNull()) return;
 	BallWrapper ball = sw.GetBall();
 	if (ball.IsNull()) return;
-	Vector park = kBallPark;
-	if (igScene_) {
-		// in the picture, but under the floor behind the car: for a ball out of the picture the game shows its arrow
-		const float a = (kCamYaw + igYaw_ + 180.f) * stage::kPi / 180.f;
-		park = Vector(spot().x + std::cos(a) * 1500.f, spot().y + std::sin(a) * 1500.f, -300.f);
-	}
-	if (igScene_ && !ball.GetbHidden()) ball.SetHidden2(1);
-	ball.SetLocation(park);
+	ball.SetLocation(kBallPark);
 	ball.SetVelocity(Vector(0.f, 0.f, 0.f));
 	ball.SetAngularVelocity(Vector(0.f, 0.f, 0.f), false);
 }

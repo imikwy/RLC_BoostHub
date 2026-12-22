@@ -1,13 +1,108 @@
 {
   "id": "ingame",
-  "name": "Im Spiel",
-  "title": { "de": "Im Spiel", "en": "In the game" },
+  "name": "Hub im Spiel",
+  "title": {
+    "de": "Hub im Spiel",
+    "en": "Hub in the game"
+  },
   "version": "0.1.0",
   "description": {
-    "de": "Der Hub direkt in Rocket League: dein Auto als Hintergrund, das Menü darüber. Noch ein Versuch.",
-    "en": "The hub right inside Rocket League: your car as the background, the menu over it. Still a trial."
+    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Standardmässig aus.",
+    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. Off by default."
   },
   "author": "BoostHub",
-  "renderer": ["ui.js"],
-  "styles": ["ingame.css"]
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": [
+    "ui.js"
+  ],
+  "styles": [
+    "ingame.css"
+  ],
+  "defaultEnabled": true,
+  "settings": [
+    {
+      "key": "on",
+      "type": "boolean",
+      "default": false,
+      "label": {
+        "de": "Hub in Rocket League zeigen",
+        "en": "Show the hub inside Rocket League"
+      },
+      "description": {
+        "de": "Statt im eigenen Fenster. Braucht Rocket League mit BakkesMod. Gilt nach dem Neustart des Hubs.",
+        "en": "Instead of its own window. Needs Rocket League with BakkesMod. Takes effect after the hub restarts."
+      },
+      "requiresRestart": true
+    },
+    {
+      "key": "arena",
+      "type": "select",
+      "default": "Paname_Dusk_P",
+      "label": {
+        "de": "Arena im Hintergrund",
+        "en": "Arena in the background"
+      },
+      "options": [
+        {
+          "value": "Paname_Dusk_P",
+          "label": {
+            "de": "Parc de Paris (Abend)",
+            "en": "Parc de Paris (dusk)"
+          }
+        },
+        {
+          "value": "NeoTokyo_Standard_P",
+          "label": {
+            "de": "Neo Tokyo",
+            "en": "Neo Tokyo"
+          }
+        },
+        {
+          "value": "EuroStadium_Dusk_P",
+          "label": {
+            "de": "Mannfield (Abend)",
+            "en": "Mannfield (dusk)"
+          }
+        },
+        {
+          "value": "UtopiaStadium_Dusk_P",
+          "label": {
+            "de": "Utopia Coliseum (Abend)",
+            "en": "Utopia Coliseum (dusk)"
+          }
+        },
+        {
+          "value": "UF_Night_P",
+          "label": {
+            "de": "Futura Garden (Nacht)",
+            "en": "Futura Garden (night)"
+          }
+        },
+        {
+          "value": "Beach_Night_P",
+          "label": {
+            "de": "Salty Shores (Nacht)",
+            "en": "Salty Shores (night)"
+          }
+        },
+        {
+          "value": "FF_Dusk_P",
+          "label": {
+            "de": "Estadio Vida (Abend)",
+            "en": "Estadio Vida (dusk)"
+          }
+        },
+        {
+          "value": "Stadium_Foggy_P",
+          "label": {
+            "de": "DFH Stadium (Nebel)",
+            "en": "DFH Stadium (fog)"
+          }
+        }
+      ]
+    }
+  ]
 }

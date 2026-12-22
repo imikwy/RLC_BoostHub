@@ -65,11 +65,11 @@ function boot(hostArgs) {
   const language = () => (languages ? languages.active() : readJson(path.join(userData, "language.json")).language || "en");
   const windowLink = new WindowLink({ electron, kernel, coreDir: CORE_DIR, gameAppDir, logger: logger.child("window"), language });
   windowLink.attach();
-  // a trial: the hub drawn inside Rocket League instead of its own window (BOOSTHUB_INGAME=1)
-  if (process.env.BOOSTHUB_INGAME === "1" && scopes.main) {
+  // the hub drawn inside Rocket League instead of its own window (the "ingame" plugin's setting, off by default)
+  if (scopes.main && require("./ingame").wanted(dataDir)) {
     try {
       const { Ingame } = require("./ingame");
-      const ingame = new Ingame({ electron, scope: scopes.main, logger: logger.child("ingame") });
+      const ingame = new Ingame({ electron, scope: scopes.main, logger: logger.child("ingame"), dataDir, language });
       ingame.attach();
       /** @type {any} */ (globalThis).__rlcIngameHost = ingame;
     } catch (e) {

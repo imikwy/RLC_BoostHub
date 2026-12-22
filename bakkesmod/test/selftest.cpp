@@ -32,6 +32,7 @@
 #include "loadout_code.h"
 #include "keys.h"
 #include "caster.h"
+#include "ingame.h"
 #include "preset.h"
 #include "protocol.h"
 #include "stage.h"
@@ -1394,6 +1395,25 @@ int main(int argc, char** argv) {
 	testUObj();
 	testGameMenu();
 	testTitleFx();
+	{  // the hub inside Rocket League: a picture part that does not fit its page is never taken
+		ingame::FrameHead f{ingame::kMagic, 0, 0, 1920, 1080, 1920, 1080, 1, 0.0};
+		CHECK(sizeof f == 40 && ingame::validHead(f));
+		auto bad = [&](auto change) {
+			ingame::FrameHead g = f;
+			change(g);
+			return !ingame::validHead(g);
+		};
+		CHECK(bad([](auto& g) { g.magic = 1; }));
+		CHECK(bad([](auto& g) { g.x = 1; }));
+		CHECK(bad([](auto& g) { g.h = 0; }));
+		CHECK(bad([](auto& g) { g.w = g.pageW = 5000; }));
+		CHECK(bad([](auto& g) { g.w = 10, g.x = 0xFFFFFFFFu; }));
+		const uint8_t in[12] = {64, 32, 0, 128, 10, 20, 30, 255, 0, 0, 0, 0};
+		uint8_t out[12];
+		ingame::plainAlpha(in, out, 3);
+		CHECK(out[0] == 128 && out[1] == 64 && out[2] == 0 && out[3] == 128);
+		CHECK(out[4] == 10 && out[7] == 255 && out[11] == 0);
+	}
 	{
 		auto b = parseMenuBinds("bind F2 \"togglemenu settings\"\n  bind F6 \"togglemenu console2; \"\r\nbind W \"togglemenu x\"\nbind F3 \"say hi\"\nbind F13 \"togglemenu y\"\n");
 		CHECK(b.size() == 2 && b[0].vk == 0x71 && b[0].command == "togglemenu settings" && b[1].vk == 0x75 && b[1].command == "togglemenu console2");
