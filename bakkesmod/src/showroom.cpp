@@ -61,7 +61,7 @@ bool samePov(const unsigned char* m, const POV& p) {
 }
 // the floor under the car's middle: on the blue half, the camera looks from the middle of the pitch towards the blue
 // goal, so the ball (parked on the centre spot) is behind the camera
-const stage::V3 kSpot{0.f, -2300.f, 0.f};
+const stage::V3 kSpotStage{0.f, -2300.f, 0.f};
 constexpr float kCamYaw = 90.f;     // direction from the car to the camera
 constexpr float kFov = 55.f;        // a little long, like a garage photo
 constexpr float kRestZ = 22.f;      // dropped from here when placed; the suspension finds the ride height
@@ -75,7 +75,8 @@ constexpr size_t kScanBytes = 0x1000;
 Vector vec(stage::V3 v) { return Vector(v.x, v.y, v.z); }
 }  // namespace
 
-float RLCareerCore::carYaw() const { return kCamYaw - stage::kFrontAngle + spin_; }
+stage::V3 RLCareerCore::spot() const { return igScene_ ? stage::V3{igX_, igY_, 0.f} : kSpotStage; }
+float RLCareerCore::carYaw() const { return kCamYaw + (igScene_ ? igYaw_.load() : 0.f) - stage::kFrontAngle + spin_; }
 
 void RLCareerCore::setShowroom(bool on) {
 	if (on && !gameWrapper->IsInFreeplay()) {
@@ -135,7 +136,7 @@ void RLCareerCore::setShowroom(bool on) {
 			std::lock_guard<std::recursive_mutex> lk(mx_);
 			if (liveWhy_ == tr("Showroom nur im Freeplay", "Showroom only in freeplay")) liveWhy_.clear();
 		}
-		car.SetLocation(Vector(kSpot.x, kSpot.y, kRestZ));
+		car.SetLocation(Vector(spot().x, spot().y, kRestZ));
 		car.SetVelocity(Vector(0.f, 0.f, 0.f));
 		holdCar(car);
 		if (!cameraHooked_) {
@@ -162,6 +163,7 @@ void RLCareerCore::setShowroom(bool on) {
 			ServerWrapper sw = gameWrapper->GetGameEventAsServer();
 			BallWrapper ball = sw.IsNull() ? BallWrapper(0) : sw.GetBall();
 			if (!ball.IsNull() && savedBall_.ok && savedBall_.who == ball.memory_address) {
+				if (ball.GetbHidden()) ball.SetHidden2(0);
 				ball.SetLocation(savedBall_.loc);
 				ball.SetRotation(savedBall_.rot);
 				ball.SetVelocity(savedBall_.vel);
@@ -220,11 +222,15 @@ void RLCareerCore::holdCar(CarWrapper& car) {
 	// the hitbox's middle stays over the spot while the car turns (the car turns about its origin)
 	stage::V2 off = stage::turn({offset_.x, offset_.y}, yaw);
 	Vector loc = car.GetLocation();
+	igCarZ_ = loc.Z;
 	float z = (loc.Z < 4.f || loc.Z > 80.f) ? kRestZ : loc.Z;
-	car.SetLocation(Vector(kSpot.x - off.x, kSpot.y - off.y, z));
+	car.SetLocation(Vector(spot().x - off.x, spot().y - off.y, z));
 	car.SetRotation(Rotator(0, stage::toUnrealAngle(yaw), 0));
 	Vector v = car.GetVelocity();
-	car.SetVelocity(Vector(0.f, 0.f, std::max(-500.f, std::min(60.f, v.Z))));
+	float down = std::max(-500.f, std::min(60.f, v.Z));
+	// the hub's scene starts right after loading, the car may still hang in the air asleep: push it onto its wheels
+	if (igScene_ && (nowMs() - igSceneAt_ < 2500 || loc.Z > 19.5f)) down = std::min(down, -120.f);
+	car.SetVelocity(Vector(0.f, 0.f, down));
 	car.SetAngularVelocity(Vector(0.f, 0.f, 0.f), false);
 	if (showroomBoost_) car.ForceBoost(true);
 
@@ -232,7 +238,14 @@ void RLCareerCore::holdCar(CarWrapper& car) {
 	if (sw.IsNull()) return;
 	BallWrapper ball = sw.GetBall();
 	if (ball.IsNull()) return;
-	ball.SetLocation(kBallPark);
+	Vector park = kBallPark;
+	if (igScene_) {
+		// in the picture, but under the floor behind the car: for a ball out of the picture the game shows its arrow
+		const float a = (kCamYaw + igYaw_ + 180.f) * stage::kPi / 180.f;
+		park = Vector(spot().x + std::cos(a) * 1500.f, spot().y + std::sin(a) * 1500.f, -300.f);
+	}
+	if (igScene_ && !ball.GetbHidden()) ball.SetHidden2(1);
+	ball.SetLocation(park);
 	ball.SetVelocity(Vector(0.f, 0.f, 0.f));
 	ball.SetAngularVelocity(Vector(0.f, 0.f, 0.f), false);
 }
@@ -258,7 +271,7 @@ void RLCareerCore::showroomTick() {
 	elev_ = stage::clampElevation(elev_ + take(userElev_) + pe * 30.f * dt);
 	zoom_ = stage::clampZoom(zoom_ * std::exp(take(userZoom_) + pz * 0.9f * dt));
 	bool byHand = userHolding_ || py != 0.f || pe != 0.f || now - userAt_.load() < 2500;
-	if (autoRotate_ && !byHand) {
+	if (autoRotate_ && !byHand && !igScene_) {
 		CVarWrapper sp = cvarManager->getCvar("rlcc_showroom_speed");
 		spin_ += (sp.IsNull() ? 7.f : sp.getFloatValue()) * dt;
 	}
@@ -266,8 +279,9 @@ void RLCareerCore::showroomTick() {
 
 	// framing: the car in the middle of what the editor leaves free
 	float left = editorLeft_.load();
-	if (tanHalf_ <= 0.f) tanHalf_ = std::tan(kFov * 0.5f * stage::kPi / 180.f);
-	shift_ = stage::framingShift(stage::freeCenterNdc(left), tanHalf_);
+	if (tanHalf_ <= 0.f) tanHalf_ = std::tan((igScene_ ? igFov_.load() : kFov) * 0.5f * stage::kPi / 180.f);
+	if (igScene_) left = 0.62f;  // the hub's menu stands on the left, the car right of the middle
+	shift_ = stage::framingShift(igScene_ ? igCarX_.load() : stage::freeCenterNdc(left), tanHalf_);
 	float height = offset_.z + half_.z + kRestZ;
 	float want = stage::stageDistance(radius_, height, tanHalf_, aspect_, std::max(0.2f, left), zoom_);
 	dist_ = dist_ <= 0.f ? want : dist_ + (want - dist_) * std::min(1.f, dt * 8.f);
@@ -305,21 +319,22 @@ void RLCareerCore::writeCameraCache() {
 	if (!safeRead(base + camCacheOff_ + 24, &fov, 4) || !(fov > 1.f && fov < 179.f)) return;
 
 	stage::V3 target = stageTarget();
-	stage::V3 eye = stage::orbitPoint(target, kCamYaw, elev_, dist_);
+	stage::V3 eye = stage::orbitPoint(target, kCamYaw + (igScene_ ? igYaw_.load() : 0.f), elev_, dist_);
 	float pitch = 0, yaw = 0;
 	stage::lookAt(eye, target, &pitch, &yaw);
 	yaw += shift_ * 180.f / stage::kPi;  // turned right: the car moves left
+	if (igScene_) pitch += std::atan(igCarY_ * tanHalf_ * aspect_) * 180.f / stage::kPi;  // up: the car stands lower
 	POV pov;
 	pov.location = vec(eye);
 	pov.rotation = Rotator(stage::toUnrealAngle(pitch), stage::toUnrealAngle(yaw), 0);
-	pov.FOV = kFov;
+	pov.FOV = igScene_ ? igFov_.load() : kFov;
 	if (safeWrite(base + camCacheOff_, &pov, sizeof(POV))) {
 		appliedShift_ = shift_;
 		camWrittenAt_ = nowMs();
 	}
 }
 
-stage::V3 RLCareerCore::stageTarget() const { return {kSpot.x, kSpot.y, (offset_.z + half_.z + kRestZ) * 0.45f}; }
+stage::V3 RLCareerCore::stageTarget() const { return {spot().x, spot().y, (offset_.z + half_.z + kRestZ) * 0.45f}; }
 
 void RLCareerCore::drawStageCanvas(CanvasWrapper canvas) {
 	if (!showroom_ || dist_ <= 0.f) return;
@@ -345,24 +360,30 @@ void RLCareerCore::drawStageCanvas(CanvasWrapper canvas) {
 
 	float yaw = carYaw();
 	Vector cl = car.GetLocation();
-	for (auto& c : stage::carShape({cl.X, cl.Y, cl.Z}, yaw, offset_, half_, wheels_, kSpot.z, &shot.pieces)) shot.box.push_back(P(c));
+	for (auto& c : stage::carShape({cl.X, cl.Y, cl.Z}, yaw, offset_, half_, wheels_, spot().z, &shot.pieces)) shot.box.push_back(P(c));
 
 	const float R = radius_;
 	const int segs = 72;
+	// the hub's scene: a rounded square under the car, turned with it (a superellipse); otherwise the round turntable
+	auto side = [&](float deg) {
+		if (!igScene_) return 1.f;
+		const float a = (deg - yaw) * stage::kPi / 180.f;
+		return 1.02f / std::pow(std::pow(std::fabs(std::cos(a)), 9.f) + std::pow(std::fabs(std::sin(a)), 9.f), 1.f / 9.f);
+	};
 	shot.segs = segs;
-	stage::V3 c = kSpot;
+	stage::V3 c = spot();
 	shot.center = P(c);
 	for (float r : stage::platformRadii())
-		for (int k = 0; k < segs; k++) shot.rings.push_back(P(stage::ringPoint(c, R * r, k * 360.f / segs)));
-	stage::V3 eye = stage::orbitPoint(target, kCamYaw, elev_, dist_);
+		for (int k = 0; k < segs; k++) shot.rings.push_back(P(stage::ringPoint(c, R * r * side(k * 360.f / segs), k * 360.f / segs)));
+	stage::V3 eye = stage::orbitPoint(target, kCamYaw + (igScene_ ? igYaw_.load() : 0.f), elev_, dist_);
 	stage::V3 low{c.x, c.y, c.z - stage::kLipDepth};
 	for (int k = 0; k < segs; k++) {
-		shot.lip.push_back(P(stage::ringPoint(low, R, k * 360.f / segs)));
+		shot.lip.push_back(P(stage::ringPoint(low, R * side(k * 360.f / segs), k * 360.f / segs)));
 		float mid = (k + 0.5f) * 360.f / segs * stage::kPi / 180.f;
-		shot.facing.push_back(std::cos(mid) * (eye.x - c.x) + std::sin(mid) * (eye.y - c.y) > 0 ? 1 : 0);
+		shot.facing.push_back(igScene_ || std::cos(mid) * (eye.x - c.x) + std::sin(mid) * (eye.y - c.y) > 0 ? 1 : 0);
 	}
 	// tick marks around the rim turn with the car: a turntable
-	for (int k = 0; k < 36; k++) {
+	for (int k = 0; k < 36 && !igScene_; k++) {
 		float a = yaw + k * 10.f;
 		bool major = k % 3 == 0;
 		float r0 = R * (major ? 0.84f : 0.875f), r1 = R * 0.93f, w = major ? 0.55f : 0.35f;

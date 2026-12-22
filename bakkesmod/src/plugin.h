@@ -48,6 +48,7 @@
 #include "stage.h"
 #include "stream.h"
 #include "caster.h"
+#include "ingame.h"
 #include "coop.h"
 
 class ImageWrapper;
@@ -83,7 +84,8 @@ public:
 	void SetImGuiContext(uintptr_t ctx) override;
 	bool ShouldBlockInput() override;
 	void forwardMenuKeys();  // F2/F6 & co. while the editor holds the keys (render thread)
-	bool IsActiveOverlay() override { return ed_.open; }  // a notice alone (forfeit) takes no mouse
+	// a notice alone (forfeit) takes no mouse; without this the game holds the mouse in the middle of the screen
+	bool IsActiveOverlay() override { return ed_.open || igOn_; }
 	void OnOpen() override;
 	void OnClose() override;
 
@@ -132,6 +134,7 @@ private:
 	void updateInputHook();                      // hooked only while needed
 	void drawStageCanvas(CanvasWrapper canvas);  // projects the stage for the render thread
 	float carYaw() const;
+	stage::V3 spot() const;  // where the car stands
 
 	// ------------------------------------------------------------ showroom_ui.cpp: the stage (render thread)
 	void renderStage();     // dim and platform, behind every window
@@ -414,6 +417,28 @@ private:
 	bool streamShow_ = false;                 // under mx_
 
 	// the casters (caster_game.cpp): captions in the hub's offline match, its moments back to the core
+	// the hub inside Rocket League (ingame_game.cpp)
+	void handleIngame(const Json& c);         // the core's "ingame" command (game thread)
+	void ingameTick(int64_t now, bool ready); // game thread
+	void ingameUnload();                      // game thread
+	void renderIngame();                      // render thread, under mx_
+	void ingameInput();                       // render thread
+	void rlInterface(bool shown);             // Rocket League's own menus and HUD
+	ingame::View igView_;
+	std::atomic<bool> igOn_{false};
+	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
+	std::atomic<float> igCarX_{0.2f}, igCarY_{0.1f};  // where the car stands on the screen (-1..1 from the middle)
+	float igAngle_ = 45.f;
+	std::atomic<float> igYaw_{0.f}, igFov_{55.f}, igX_{0.f}, igY_{-2300.f}, igTint_{0.5f};  // the scene: view, place, evening light
+	std::atomic<float> igCarZ_{0.f};
+	int64_t igSceneAt_ = 0;
+	std::string igMap_;
+	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
+	std::atomic<uint32_t> igDrawn_{0};
+	float igMx_ = -1.f, igMy_ = -1.f;
+	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadOn_ = false;
+	unsigned long igPadPacket_ = 0;
+	int igSize_ = 0;
 	void handleCaster(const Json& c);         // the core's "caster" command (game thread)
 	void casterTick(int64_t now);             // from tick(): the match's moments, the captions' time (game thread)
 	void casterStat(void* params);            // a stat of a player (PRI_TA.EventStatEvent, game thread)

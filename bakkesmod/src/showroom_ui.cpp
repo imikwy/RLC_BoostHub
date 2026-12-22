@@ -123,7 +123,10 @@ void RLCareerCore::renderStage() {
 
 	// 1) the arena dims away from the car: an ellipse around the car and its platform stays clear, the dark
 	// grows from there to its full strength three quarters of the way to the farthest corner of the screen
-	if (dim_ > 0.01f) {
+	const bool scene = igScene_;  // the hub's background: cool light instead of gold, the arena stays bright
+	const uint32_t kGold = scene ? 0x59c8ff : ui::kGold, kGold2 = scene ? 0xe4f7ff : ui::kGold2;
+	const float dimNow = scene ? igTint_.load() : dim_;
+	if (dimNow > 0.01f) {
 		V2 c = s.target;
 		const float wide = 1.35f;
 		auto metric = [&](V2 p) { return std::hypot((p.x - c.x) / wide, p.y - c.y); };
@@ -141,8 +144,8 @@ void RLCareerCore::renderStage() {
 			float a = i * 2.f * stage::kPi / n;
 			return V2{c.x + std::cos(a) * ry * wide, c.y + std::sin(a) * ry};
 		};
-		const uint32_t ink = 0x05070a;
-		float strength = std::min(0.92f, dim_);
+		const uint32_t ink = scene ? 0x0a1236 : 0x05070a;  // the scene: evening blue
+		float strength = std::min(0.92f, dimNow);
 		for (size_t r = 0; r + 1 < sizeof ts / sizeof ts[0]; r++) {
 			float r0 = ry0 + spread * ts[r], r1 = ry0 + spread * ts[r + 1];
 			float a0 = stage::vignetteAlpha(ts[r], strength), a1 = stage::vignetteAlpha(ts[r + 1], strength);
@@ -154,7 +157,7 @@ void RLCareerCore::renderStage() {
 		for (int i = 0; i < n; i++)
 			m.raw(Poly{cv(at(rIn, i), ink, strength), cv(at(rOut, i), ink, strength), cv(at(rOut, i + 1), ink, strength), cv(at(rIn, i + 1), ink, strength)});
 	}
-	if (!platformOn_) return;
+	if (!platformOn_ && !scene) return;
 	// 2) the platform. Ring r, point k: rings[r * segs + k]
 	const auto& radii = stage::platformRadii();
 	const int segs = s.segs, nr = static_cast<int>(radii.size());

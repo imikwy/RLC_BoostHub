@@ -82,6 +82,8 @@ if(RLCC_PLUGIN)
     src/board_game.cpp
     src/stream_game.cpp
     src/caster_game.cpp
+    src/ingame.cpp
+    src/ingame_game.cpp
     src/matchlen_game.cpp
     src/botchat_game.cpp
     src/report_game.cpp
@@ -100,7 +102,7 @@ if(RLCC_PLUGIN)
     ${IMGUI_DIR}/imgui_draw.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp)
   target_include_directories(RLCareerCore PRIVATE src "${IMGUI_DIR}" "${BAKKESMOD_SDK}/include")
-  target_link_libraries(RLCareerCore PRIVATE rlcc_core "${BAKKESMOD_SDK}/lib/pluginsdk.lib" Xinput)
+  target_link_libraries(RLCareerCore PRIVATE rlcc_core "${BAKKESMOD_SDK}/lib/pluginsdk.lib" Xinput d3d11)
   set_target_properties(RLCareerCore PROPERTIES OUTPUT_NAME "RLCareerCore")
   # the in-game menu without the game: pictures of gamemenu::draw (tools/menu_preview.cpp)
   add_executable(rlcc_menu_preview tools/menu_preview.cpp src/gamemenu_draw.cpp

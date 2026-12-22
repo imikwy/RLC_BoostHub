@@ -1,0 +1,13 @@
+{
+  "id": "ingame",
+  "name": "Im Spiel",
+  "title": { "de": "Im Spiel", "en": "In the game" },
+  "version": "0.1.0",
+  "description": {
+    "de": "Der Hub direkt in Rocket League: dein Auto als Hintergrund, das Menü darüber. Noch ein Versuch.",
+    "en": "The hub right inside Rocket League: your car as the background, the menu over it. Still a trial."
+  },
+  "author": "BoostHub",
+  "renderer": ["ui.js"],
+  "styles": ["ingame.css"]
+}

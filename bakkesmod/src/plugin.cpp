@@ -264,6 +264,7 @@ void RLCareerCore::onLoad() {
 
 void RLCareerCore::onUnload() {
 	unloading_ = true;
+	ingameUnload();  // Rocket League's own interface: back
 	clearForfeit("plugin unloaded");
 	clearKickoffHold("plugin unloaded");  // a held kickoff: the game runs again
 	endMatchBinds("plugin unloaded");     // the keys we changed for a match: back
@@ -367,6 +368,7 @@ void RLCareerCore::tick() {
 		p.set("saved", false);
 		box_.sendEvent("closed", p);
 	}
+	ingameTick(now, ready);
 	// training in free play: the active time (the touches come from their hook)
 	trainingTick(now, hasCar, editorOpen);
 	// the car takes no driving input while the editor is open in freeplay
@@ -491,6 +493,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 		handleKeys(c);
 	} else if (cmd == "stream") {
 		handleStream(c);
+	} else if (cmd == "ingame") {
+		handleIngame(c);
 	} else if (cmd == "caster") {
 		handleCaster(c);
 	} else if (cmd == "bot-chat") {
@@ -609,7 +613,7 @@ bool RLCareerCore::ShouldBlockInput() {
 	// while the editor is open in freeplay (rlcc_block_input, showroom.cpp onVehicleInput). BakkesMod's own keys
 	// (F2 settings, F6 console) are held back too, so the editor runs those binds itself (forwardMenuKeys). The
 	// window open for a notice alone (a bot gives up in a match) takes nothing: the match goes on under it.
-	return ed_.open;
+	return ed_.open || igOn_;
 }
 
 void RLCareerCore::forwardMenuKeys() {
