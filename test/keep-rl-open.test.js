@@ -479,3 +479,58 @@ test("keep-rl-open: a match with Rocket League's own bots opens the game through
     kernel.stop();
   }
 });
+
+test("keep-rl-open: Epic's sign-in code used up by the first start: opened once more, signed in", async () => {
+  const game = fakeGame();
+  game.run(`async function openGameInMenu(current, o) { calls.push("open"); return { rconReady: true }; }
+            async function anyWay(o, current) { return openGameInMenu(current || (() => true), o); }`);
+  const before = new Set(Object.keys(require.cache));
+  const kernel = start(game);
+  // the plugin runs from a copy: its own module
+  const file = Object.keys(require.cache).find((f) => !before.has(f) && /keep-rl-open[\\/]main\.js$/.test(f));
+  const M = require(file);
+  const real = M.signIn;
+  const closes = () => M.closeCount || 0;
+  let answers = [];
+  M.signIn = async () => answers.shift() ?? null;
+  const go = async (list, o, current) => {
+    answers = list;
+    game.run("calls.length = 0");
+    const n = closes();
+    const r = await game.sandbox.anyWay(o, current);
+    return { opens: game.sandbox.calls.length, closes: closes() - n, ready: !!(r && r.rconReady) };
+  };
+  try {
+    assert.deepEqual(await go(["ok"], {}), { opens: 1, closes: 0, ready: true }, "signed in: nothing more");
+    assert.deepEqual(await go(["code used", "ok"], {}), { opens: 2, closes: 1, ready: true }, "once more with a new code");
+    assert.deepEqual(await go(["code used", "code used", "ok"], {}), { opens: 2, closes: 1, ready: true }, "never a third time");
+    assert.deepEqual(await go(["failed"], {}), { opens: 1, closes: 0, ready: true }, "no internet: opening again would not help");
+    assert.deepEqual(await go([null], {}), { opens: 1, closes: 0, ready: true }, "unknown: used as it is");
+    assert.deepEqual(await go(["code used"], { steam: true }), { opens: 1, closes: 0, ready: true }, "Steam signs in on its own");
+    assert.deepEqual(await go(["code used"], {}, () => false), { opens: 1, closes: 0, ready: true }, "cancelled: left alone");
+  } finally {
+    M.signIn = real;
+    kernel.stop();
+  }
+});
+
+test("keep-rl-open: the sign-in read from Rocket League's log", async () => {
+  const { signIn, signInOf } = require(path.join(PLUGIN, "main.js"));
+  const line = (r) => `[0012.06] AuthEpicCritical: Eos login result '${r}' for player '0'\n`;
+  assert.equal(signInOf("[0009.68] AuthEpicCritical: Sending Eos login request"), null);
+  assert.equal(signInOf(line("EOS_Success")), "ok");
+  assert.equal(signInOf(line("EOS_Auth_ExchangeCodeNotFound")), "code used");
+  assert.equal(signInOf(line("EOS_InvalidParameters")), "failed");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-signin-"));
+  const file = path.join(dir, "Launch.log");
+  try {
+    assert.equal(await signIn(Date.now(), () => true, { file, waitMs: 0 }), null, "no log");
+    fs.writeFileSync(file, line("EOS_Success"));
+    assert.equal(await signIn(Date.now() + 60000, () => true, { file, waitMs: 0 }), null, "an older start's log does not count");
+    fs.writeFileSync(file, "Log: Log file open\n");
+    setTimeout(() => fs.appendFileSync(file, line("EOS_Auth_ExchangeCodeNotFound")), 60);
+    assert.equal(await signIn(Date.now() - 60000, () => true, { file, waitMs: 5000, everyMs: 20 }), "code used", "written a moment later");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

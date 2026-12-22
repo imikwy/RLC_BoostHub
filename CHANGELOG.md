@@ -17,6 +17,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: the button bar full of "Pick title".** Opening an old career after an update could put the same hint there 14 times, and the button took you to the oldest notice, not the newest. Many titles at once are now one notice.
 - **Fix: an error inside RL Career Hub was hidden by BoostHub** and showed up later as another one, with the wrong plugin blamed in the log. The hub now gets its own error as it would without BoostHub.
 
+**Your own row on the scoreboard, December 22** *(not released yet; tests pass)*
+- **Fix: in some sessions your player was missing from Rocket League's scoreboard**, as if nobody played against the opponent. The hub opens Rocket League twice: through Epic, then again without anti-cheat with the same sign-in code. Epic takes that code only once. When the first start was slow to close, it used the code up, and Rocket League stayed signed out until it was closed. The hub now reads Rocket League's log after every opening and opens it once more in that case, before a match starts.
+- **Fix: the Rocket League chip at the top never said "waiting for BakkesMod"** while the hub opened the game (and the log said "undefined").
+
 **Rematches from ranked, December 22** *(not released yet; tests pass; the challenge itself checked in RL Career Hub on a copy of real saves, no showmatch played)*
 - **Ranked duels can end in a showmatch.** After three or more 1v1 duels against the same pro they may challenge you, sooner when they are behind or you don't get on. The notice and the Rivals tab show your record against each other. They ask again only after three more duels.
 - **Fix: such challenges ignored the "Pros challenge you" setting** and could come on a match day. Both are respected now.

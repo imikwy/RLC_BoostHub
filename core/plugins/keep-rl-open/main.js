@@ -166,6 +166,38 @@ module.exports = function activate(ctx) {
     });
   }
 
+  // ---- every opening through Epic: really signed in? ----
+  // openGameInMenu starts the game twice: through Epic (with anti-cheat), then, with the sign-in code from that start,
+  // again without it. Epic takes such a code only once. The first start is closed after about 10 to 17 s; when it got
+  // as far as signing in by then, the code is used up and the second one stays signed out ("ExchangeCodeNotFound" in
+  // Rocket League's log): your own row is missing from the scoreboard, in every match until the game is closed (a
+  // showmatch, 2026-12-21). So its log is read after every opening, and in that case it is opened once more, with a
+  // new code. Here all ways come together: with the hub, for a match, training and co-op.
+  if (mainFn("openGameInMenu")) {
+    ctx.hooks.around("main:openGameInMenu", async (/** @type {Function} */ next, /** @type {any} */ current, /** @type {any} */ opts, /** @type {any[]} */ ...rest) => {
+      const since = Date.now();
+      const opened = await next(current, opts, ...rest);
+      const wanted = () => typeof current !== "function" || !!current();
+      if (!opened || !setting("enabled") || (opts && opts.steam)) return opened;
+      try {
+        if (!wanted() || (await module.exports.signIn(since, wanted)) !== "code used" || !wanted()) return opened;
+        ctx.log.warn("Rocket League is open but not signed in (Epic's sign-in code was used up by its first start): opening it once more, so your row is on the scoreboard");
+        await module.exports.closeRocketLeague();
+        if (!wanted()) return null;
+        const again = Date.now();
+        const second = await next(current, opts, ...rest);
+        if (second) {
+          const is = await module.exports.signIn(again, wanted);
+          if (is === "ok") ctx.log.info("Rocket League is signed in now");
+          else ctx.log.warn(`Rocket League's sign-in after the second opening: ${is || "unknown"}`);
+        }
+        return second;
+      } catch (e) {
+        ctx.log.warn("Rocket League's sign-in could not be checked:", e);
+        return opened;
+      }
+    });
+  }
 
   // ---- Rocket League with the hub ----
   // The hub opens Rocket League as soon as it is up, the way every match needs it (openGameInMenu: through Epic,
@@ -205,7 +237,7 @@ module.exports = function activate(ctx) {
     opening = "launching";
     rlTick();
     try {
-      const said = (/** @type {string} */ phase, /** @type {string} */ msg) => {
+      const said = (/** @type {string} */ msg, /** @type {string} */ phase) => {
         ctx.log.info(`Rocket League with the hub: ${msg}`);
         opening = phase === "waiting" ? "waiting" : "launching";
         rlTick();
@@ -938,10 +970,60 @@ function rlRunningAsync() {
  * the hub's match status bar. That bar is for a match being started: nothing takes a line there down once the game
  * is open ("Rocket League is open. Waiting for BakkesMod and the career plugin..." stayed, with a Cancel button for
  * a match that does not exist).
- * @param {string} platform @param {(msg: string) => void} log
+ * @param {string} platform @param {(msg: string, phase: string) => void} log
  */
 function openOptions(platform, log) {
-  return { steam: platform !== "epic", plugin: true, say: (/** @type {string} */ _phase, /** @type {string} */ msg) => log(String(msg || "")) };
+  return { steam: platform !== "epic", plugin: true, say: (/** @type {string} */ phase, /** @type {string} */ msg) => log(String(msg || ""), phase) };
+}
+
+/**
+ * What Rocket League's log says about the sign-in to Epic: "ok", "code used" (the one-time code was taken already),
+ * "failed" (anything else: no internet, Epic down) or null (nothing yet).
+ * @param {string} text
+ */
+function signInOf(text) {
+  const all = [...String(text || "").matchAll(/Eos login result '(\w+)'/g)];
+  if (!all.length) return null;
+  const last = all[all.length - 1][1];
+  return /Success$/.test(last) ? "ok" : /ExchangeCode/.test(last) ? "code used" : "failed";
+}
+
+/**
+ * The sign-in of the Rocket League opened after `since`. Its log is written in blocks, so the answer can come a few
+ * seconds late: asked again for a while, then null (unknown: the game is used as it is).
+ * @param {number} since @param {() => boolean} [wanted] @param {{ file?: string, waitMs?: number, everyMs?: number }} [o]
+ */
+async function signIn(since, wanted = () => true, o = {}) {
+  if (!o.file && process.env.NODE_TEST_CONTEXT) return null; // never the real log in a test
+  const fs = require("fs");
+  const path = require("path");
+  let docs = "";
+  try {
+    docs = o.file ? "" : require("electron").app.getPath("documents");
+  } catch (e) {
+    docs = path.join(require("os").homedir(), "Documents");
+  }
+  const file = o.file || path.join(docs, "My Games", "Rocket League", "TAGame", "Logs", "Launch.log");
+  const until = Date.now() + (o.waitMs == null ? 12000 : o.waitMs);
+  for (;;) {
+    try {
+      // the start of the file is enough: the sign-in comes in the first seconds
+      if (fs.statSync(file).mtimeMs >= since) {
+        const fd = fs.openSync(file, "r");
+        try {
+          const buf = Buffer.alloc(256 * 1024);
+          const is = signInOf(buf.toString("latin1", 0, fs.readSync(fd, buf, 0, buf.length, 0)));
+          if (is) return is;
+        } finally {
+          fs.closeSync(fd);
+        }
+      }
+    } catch (e) {
+      /* no log (yet) */
+    }
+    if (Date.now() >= until || !wanted()) return null;
+    await new Promise((r) => setTimeout(r, o.everyMs || 500));
+  }
 }
 
 /**
@@ -1029,6 +1111,8 @@ module.exports.focusRocketLeague = focusRocketLeague;
 module.exports.focusWindow = focusWindow;
 module.exports.isMatchLoadedStatus = isMatchLoadedStatus;
 module.exports.openOptions = openOptions;
+module.exports.signInOf = signInOf;
+module.exports.signIn = signIn;
 module.exports.rlView = rlView;
 module.exports.rlRunningAsync = rlRunningAsync;
 module.exports.keepPosters = keepPosters;
