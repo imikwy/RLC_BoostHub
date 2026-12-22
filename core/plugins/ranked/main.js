@@ -2763,12 +2763,8 @@ module.exports = function activate(ctx) {
       ? ctx.services.get("career-portrait").forPlayer(userOf(state)?.name)
       : null);
     let avatar = "";
-    if (typeof image === "string" && /^data:image\/(png|jpeg|webp);base64,/i.test(image) && image.length < 6000000) {
-      const bytes = Buffer.from(image.slice(image.indexOf(",")+1), "base64");
-      avatar = "bh-user-" + require("crypto").createHash("sha256").update(bytes).digest("hex").slice(0,16) + (image.startsWith("data:image/jpeg") ? ".jpg" : ".png");
-      const file = path.join(dir, avatar);
-      if (!fs.existsSync(file)) fs.writeFileSync(file, bytes);
-    }
+    // car-presets makes the picture a file the game can load ("" while a WebP is still being turned into a PNG)
+    if (image && ctx.services.has("board-picture")) avatar = ctx.services.get("board-picture").file(dir, image);
     const row = (p,team,me=false) => {
       const rank = me && !r.placed ? null : R.rankOf(p.mmr,r.mode);
       const icon = rankIcon(rank);

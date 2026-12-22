@@ -19,6 +19,8 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 
 **Your own row on the scoreboard, December 22** *(not released yet; tests pass)*
 - **Fix: in some sessions your player was missing from Rocket League's scoreboard**, as if nobody played against the opponent. The hub opens Rocket League twice: through Epic, then again without anti-cheat with the same sign-in code. Epic takes that code only once. When the first start was slow to close, it used the code up, and Rocket League stayed signed out until it was closed. The hub now reads Rocket League's log after every opening and opens it once more in that case, before a match starts.
+- **Fix: your own career picture shows on Rocket League's scoreboard again.** Two causes. The hub keeps profile pictures as WebP, which Rocket League cannot load; the file is now a real PNG. And the BakkesMod plugin looked for your row in a copy of the window that stands still, so the picture was missing or landed in an old place; it reads the screen now, and a white goal banner no longer counts as your row.
+- **Fix: "open and ready for every match" although Rocket League had closed again** right after it opened: the hub looks once more before it says so.
 - **Fix: the Rocket League chip at the top never said "waiting for BakkesMod"** while the hub opened the game (and the log said "undefined").
 
 **Rematches from ranked, December 22** *(not released yet; tests pass; the challenge itself checked in RL Career Hub on a copy of real saves, no showmatch played)*

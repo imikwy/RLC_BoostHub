@@ -250,6 +250,11 @@ module.exports = function activate(ctx) {
       rlTick();
     }
     if (!ok) return ctx.log.info("Rocket League with the hub: it did not open; the first match opens it as before");
+    // it can end on its own right after the start (seen 2026-12-22): then it is not ready
+    if ((await module.exports.rlRunningAsync()) === false) {
+      rlTick();
+      return ctx.log.warn("Rocket League with the hub: it closed again right after it opened; the next match opens it");
+    }
     trust("open and ready for every match");
     // the hub is where the player is now: back in front of the game that just opened
     if (setting("hubToFront") !== false) setTimeout(() => toHub(), 1500);

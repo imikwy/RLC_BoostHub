@@ -6,7 +6,8 @@ struct PortraitBox {
   int x = 0, y = 0, side = 0;
 };
 
-// The local player has a white square frame, even when the scoreboard reorders.
+// The local player has a white square frame, even when the scoreboard reorders. A frame, not an area: a white
+// banner (our goal banner) has straight white runs of that length too.
 inline PortraitBox findPortrait(const uint32_t* pixels, int width, int height, int minSide, int maxSide) {
   auto white = [&](int x, int y) {
     auto c = pixels[y * width + x];
@@ -34,6 +35,15 @@ inline PortraitBox findPortrait(const uint32_t* pixels, int width, int height, i
         int count = 0;
         for (int i = 1; i < 8; ++i) count += white(left + side*i/8,bottom);
         if (count >= 6) {
+          const int out = std::max(4, side/9);
+          int above = 0, below = 0, inside = 0;
+          for (int i = 1; i < 8; ++i) {
+            const int col = left + side*i/8;
+            above += y-out >= 0 && white(col,y-out);
+            below += bottom+out < height && white(col,bottom+out);
+            for (int j = 1; j < 8; ++j) inside += white(col,y+side*j/8);
+          }
+          if (above >= 4 || below >= 4 || inside >= 44) break;
           int size = std::min(side-4,bottom-y-3);
           return {left+(side-size)/2, y+2, size};
         }

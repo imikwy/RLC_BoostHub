@@ -3154,6 +3154,7 @@ test("ranked: the next match from inside Rocket League: the offer after a result
   const r = await inv("play", { how: "rl" });
   const fx = game.state().fixtures.find(f=>f.id===r.fixtureId);
   kernel.services.provide("career-portrait","player-photos",{forPlayer:name=>name==="Me"?"data:image/jpeg;base64,/9j/2Q==":null});
+  kernel.services.provide("board-picture","car-presets",require("../core/plugins/car-presets/board-picture").boardPictures({win:()=>null}));
   const initial = svc().menuReport(game.state(),fx);
   assert.match(initial.avatar,/^bh-user-[0-9a-f]+\.jpg$/);
   assert.ok(fs.existsSync(path.join(root,"board",initial.avatar)));

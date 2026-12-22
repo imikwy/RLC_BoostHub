@@ -30,6 +30,7 @@
 #include "binds.h"
 #include "json.h"
 #include "loadout_code.h"
+#include "local-portrait.h"
 #include "keys.h"
 #include "caster.h"
 #include "preset.h"
@@ -1398,6 +1399,28 @@ int main(int argc, char** argv) {
 		auto b = parseMenuBinds("bind F2 \"togglemenu settings\"\n  bind F6 \"togglemenu console2; \"\r\nbind W \"togglemenu x\"\nbind F3 \"say hi\"\nbind F13 \"togglemenu y\"\n");
 		CHECK(b.size() == 2 && b[0].vk == 0x71 && b[0].command == "togglemenu settings" && b[1].vk == 0x75 && b[1].command == "togglemenu console2");
 		CHECK(parseMenuBinds("").size() == 2);  // no file: BakkesMod's defaults
+	}
+	{
+		// your picture on the scoreboard: only in the white frame of your row, never on a white banner
+		const int w = 260, h = 864;
+		std::vector<uint32_t> px;
+		auto fill = [&](int x0, int y0, int x1, int y1, uint32_t col) {
+			for (int y = y0; y < y1; ++y)
+				for (int x = x0; x < x1; ++x) px[y * w + x] = col;
+		};
+		auto find = [&] { return findPortrait(px.data(), w, h, 34, 63); };
+		px.assign(w * h, 0xFF101010);
+		CHECK(find().side == 0);
+		fill(200, 0, 246, 44, 0xFFEEEAE6);  // the goal banner's white part at the top
+		CHECK(find().side == 0);
+		fill(83, 495, 128, 540, 0xFFF07030);  // the opponent's row: an orange frame
+		CHECK(find().side == 0);
+		fill(83, 373, 128, 418, 0xFFFFFFFF);  // your row
+		fill(86, 376, 125, 415, 0xFF102080);
+		const PortraitBox b = find();
+		CHECK(b.side >= 38 && b.side <= 42 && b.x >= 83 && b.x <= 87 && b.y == 375);
+		fill(b.x, b.y, b.x + b.side, b.y + b.side, 0xFF806040);  // the picture is drawn: the frame is still found there
+		CHECK(find().x == b.x && find().y == b.y);
 	}
 	std::printf("rlcc_selftest: %d passed, %d failed\n", passed, failed);
 	return failed ? 1 : 0;
