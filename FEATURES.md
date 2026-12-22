@@ -241,7 +241,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - With the reasons, head-to-head and the last meeting.
   - Matches against your rival's team: pressure on match day, a win lifts you clearly, a loss hits harder.
 - ✅ **1v1 challenges.** Challenge pros and teammates, or they challenge you (on Y too: "@zen come 1v1"). They answer by personality, relation, strength and fame. Followers, head, fans and the relation are at stake; the winner teases on Y.
-- 📋 **Rematches from ranked.** Lose or win a 1s duel a few times and the other one asks for a rematch as a showmatch.
+- 🛠️ **Rematches from ranked.** After a few 1s duels against the same pro they may ask for a showmatch, with your record against each other in the challenge.
 - 🛠️ **Showmatches in Rocket League.** Play the 1v1 yourself against the pro's bot, or simulate it. Pick one game or best of 3, 5 or 7 and 1 to 10 minutes a game before it starts. Never counts for standings or season stats.
 - 📋 **More challenges.** 2v2 challenges; money at stake; your opponent drives their real car preset.
 - 📋 **Creator showmatches.** A host invites you to a 1v1 against a pro, with money at stake. Bo1, Bo3 or Bo5 depending on series length.

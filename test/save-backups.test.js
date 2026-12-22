@@ -45,7 +45,7 @@ function start(t, over = {}) {
   const saves = path.join(root, "saves");
   fs.mkdirSync(path.join(saves, "backups"), { recursive: true });
   const box = { season: null };
-  const env = { root, saves, state: null, saveId: "", saveName: "", settings: { seasonStart: true }, actions: {}, day: null, ...over };
+  const env = { made: 0, root, saves, state: null, saveId: "", saveName: "", settings: { seasonStart: true }, actions: {}, day: null, ...over };
   const filePath = (id) => path.join(saves, id + ".json");
   const main = {
     savesDir: () => saves,
@@ -61,7 +61,7 @@ function start(t, over = {}) {
     filesDir: path.join(root, "own"),
     store: { define: () => ({ get: () => box }) },
     settings: { get: (k) => env.settings[k] },
-    log: { info() {}, warn: (...a) => (env.warned = a) },
+    log: { info: (m) => /^backup made/.test(m) && env.made++, warn: (...a) => (env.warned = a) },
     game: { state: () => env.state, get: (_scope, name) => (name in main ? main[name] : env[name]) },
     events: { on: (_n, fn) => (env.day = fn) },
     actions: { register: (n, fn) => (env.actions[n] = fn) },
@@ -120,18 +120,20 @@ test("save backups: back up now, a season start, five of them kept", async (t) =
   assert.equal(v.backups[0].kind, "manual");
   assert.equal(v.backups[0].date, "2026-10-01", "the career as it was then");
 
-  const settle = async (n) => {
-    for (let i = 0; i < 200 && g.own("mine").filter((f) => f.endsWith(".gz")).length !== n; i++) await new Promise((r) => setTimeout(r, 5));
+  // until that many were made and the old ones are sorted out ("backup made" is logged last)
+  const settle = async (n, made) => {
+    for (let i = 0; i < 1000 && g.made < made; i++) await new Promise((r) => setTimeout(r, 5));
+    assert.equal(g.made, made);
     assert.equal(g.own("mine").filter((f) => f.endsWith(".gz")).length, n);
   };
   g.day({ state: g.state });
-  await settle(1); // the first day seen is no season start
+  await settle(1, 1); // the first day seen is no season start
   for (let s = 2; s <= 8; s++) {
     g.state.season = s;
     g.day({ state: g.state });
     g.day({ state: g.state }); // the same season again: nothing
-    await settle(Math.min(s, 6));
-    await new Promise((r) => setTimeout(r, 15));
+    await settle(Math.min(s, 6), s);
+    await new Promise((r) => setTimeout(r, 2)); // the file's name is its time
   }
   const kinds = (await g.actions.view()).backups.map((b) => [b.kind, b.season]);
   assert.deepEqual(kinds, [["season", 8], ["season", 7], ["season", 6], ["season", 5], ["season", 4], ["manual", 1]]);
@@ -145,8 +147,17 @@ test("save backups: back up now, a season start, five of them kept", async (t) =
   g.state.season = 11;
   g.day({ state: g.state });
   await new Promise((r) => setTimeout(r, 40));
-  await settle(6);
+  await settle(6, 8);
   g.state.kickoff = undefined;
+
+  // one that is sorted out while the list is being read is left out, not shown as broken
+  const read = fs.promises.readFile;
+  t.mock.method(fs.promises, "readFile", async (f, ...a) => {
+    if (String(f).endsWith("T00-00-00-000Z.json")) fs.rmSync(f, { force: true });
+    return read(f, ...a);
+  });
+  g.write("backups/mine/2026-12-01T00-00-00-000Z.json", { name: "Mine", state: career() });
+  assert.ok((await g.actions.view()).backups.every((b) => !b.broken && b.kind !== "game"));
 
   const last = (await g.actions.view()).backups.at(-1);
   await g.actions.remove({ id: "mine", key: last.key });

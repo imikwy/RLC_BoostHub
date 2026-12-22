@@ -40,7 +40,7 @@ module.exports = function activate(ctx) {
     .bp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
     .bp-col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
     .bp-col > .rlc-card { margin: 0; }
-    .bp-scroll { overflow-y: auto; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 400px); }
+    .bp-scroll { overflow: hidden auto; margin: 0 -12px; padding: 0 12px; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 400px); }
     .bp-scroll.short { max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 620px); min-height: 180px; }
     .bp-scroll::-webkit-scrollbar { width: 8px; }
     .bp-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 4px; }

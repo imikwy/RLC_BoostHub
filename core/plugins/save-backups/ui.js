@@ -14,7 +14,7 @@ module.exports = function activate(ctx) {
 
   ui.addStyle(`
     .sb { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 22px; height: min(600px, calc(100vh - 300px)); }
-    .sb-list { display: grid; align-content: start; gap: 6px; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px 6px 4px 4px; }
+    .sb-list { display: grid; align-content: start; gap: 6px; min-height: 0; overflow-y: auto; padding: 4px 6px 4px 4px; }
     .sb-career { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--rlc-text); font: inherit; text-align: left; cursor: pointer; }
     .sb-career:hover, .sb-career.gp-focus, .sb-career:focus-visible { background: var(--rlc-gold-soft); }
     .sb-career.on { border-color: rgba(240,199,104,.45); background: rgba(240,199,104,.08); }

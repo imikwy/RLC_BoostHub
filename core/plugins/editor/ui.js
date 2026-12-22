@@ -354,11 +354,10 @@ module.exports = function activate(ctx) {
 
   ctx.ui.addStyle(`
     .ed { display: flex; flex-direction: column; gap: 18px; }
-    .ed-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 300px); overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+    .ed-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 300px); overflow-y: auto; padding-right: 4px; }
     .ed-search-row { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; color: var(--rlc-text-dim); }
     .ed-search-row .rlc-input { flex: 1; width: auto; }
-    .ed-list { overflow-x: hidden; }
-    .ed-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 560px); min-height: 200px; overflow: auto; margin-top: 8px; }
+    .ed-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 560px); min-height: 200px; overflow: hidden auto; margin: 8px -12px 0; padding: 0 12px; }
     .ed-list::-webkit-scrollbar { width: 8px; }
     .ed-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 4px; }
     .ed-list .rlc-row.active { background: rgba(229,180,83,.12); box-shadow: inset 3px 0 0 var(--rlc-gold); }

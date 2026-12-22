@@ -61,7 +61,7 @@ module.exports = function activate(ctx) {
     const raw = await fs.promises.readFile(file);
     return JSON.parse((file.endsWith(".gz") ? await gunzip(raw) : raw).toString("utf8"));
   }
-  /** a backup's description, read once: these files never change. null: it cannot be read */
+  /** a backup's description, read once: these files never change. null: it cannot be read; undefined: it is gone */
   const known = new Map();
   async function describe(file) {
     if (known.has(file)) return known.get(file);
@@ -70,6 +70,8 @@ module.exports = function activate(ctx) {
       const save = await readBackup(file);
       if (L.isCareer(save)) d = { ...L.describe(save), size: (await fs.promises.stat(file)).size };
     } catch (e) {
+      // sorted out (by the game or by us) since the folder was listed: not a broken one
+      if (e && e.code === "ENOENT") return undefined;
       ctx.log.warn(`backup not readable: ${path.basename(file)}: ${(e && e.message) || e}`);
     }
     known.set(file, d);
@@ -109,7 +111,7 @@ module.exports = function activate(ctx) {
     await fs.promises.mkdir(dir, { recursive: true });
     await fs.promises.writeFile(file + ".tmp", await gzip(text));
     await fs.promises.rename(file + ".tmp", file);
-    if (kind === "season") for (const name of L.toPrune(list(dir))) await fs.promises.unlink(path.join(dir, name));
+    if (kind === "season") for (const name of L.toPrune(list(dir))) await fs.promises.rm(path.join(dir, name), { force: true });
     ctx.log.info(`backup made: ${id}, ${kind}, season ${state.season}, ${state.currentDate}`);
     return { ok: true };
   }
@@ -140,6 +142,7 @@ module.exports = function activate(ctx) {
     if (pick)
       for (const f of files(pick.id)) {
         const d = await describe(f.file);
+        if (d === undefined) continue;
         backups.push({ key: f.key, kind: f.kind, at: f.at, ...(d || { broken: true }) });
       }
     return { careers: all, picked: pick ? pick.id : null, backups };

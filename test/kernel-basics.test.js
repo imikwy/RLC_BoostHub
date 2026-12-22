@@ -120,3 +120,13 @@ test("services: one owner per capability", () => {
   s.removeOwner("a");
   assert.equal(s.get("ratings"), null);
 });
+
+test("pages: no scrollbar-width: thin, it switches the dark scroll bars of the theme off (white ones appear)", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const dir = path.join(__dirname, "..", "core", "plugins");
+  for (const d of fs.readdirSync(dir)) {
+    const f = path.join(dir, d, "ui.js");
+    if (fs.existsSync(f)) assert.doesNotMatch(fs.readFileSync(f, "utf8"), /scrollbar-width:\s*thin/, d);
+  }
+});

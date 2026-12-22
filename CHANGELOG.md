@@ -17,6 +17,13 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: the button bar full of "Pick title".** Opening an old career after an update could put the same hint there 14 times, and the button took you to the oldest notice, not the newest. Many titles at once are now one notice.
 - **Fix: an error inside RL Career Hub was hidden by BoostHub** and showed up later as another one, with the wrong plugin blamed in the log. The hub now gets its own error as it would without BoostHub.
 
+**Rematches from ranked, December 22** *(not released yet; tests pass; the challenge itself checked in RL Career Hub on a copy of real saves, no showmatch played)*
+- **Ranked duels can end in a showmatch.** After three or more 1v1 duels against the same pro they may challenge you, sooner when they are behind or you don't get on. The notice and the Rivals tab show your record against each other. They ask again only after three more duels.
+- **Fix: such challenges ignored the "Pros challenge you" setting** and could come on a match day. Both are respected now.
+- **Fix: a challenge on Y came with two notices.** Now there is one, from Rivals.
+- **Fix: white scroll bars** on the Archive, Awards, Socials, Editor, Leaderboards, Records and World stats pages. They are thin and dark like everywhere else.
+- Polish, Portuguese and Russian have every BoostHub text again (73 were missing).
+
 **BoostHub Brain: plays its actions properly, December 22** *(not released yet; tests pass (1086), the bot's own 63 Python tests, 7 on the practice ground; measured on our own model of Rocket League's physics, not yet played in Rocket League; opt-in as before)*
 - **Practice ground for the bot** (Mr Figg's idea): `scripts/brain-drills` puts the bot into thousands of situations per action and counts how often it works, and lets two versions of it play whole matches. It showed that most actions hardly worked. At Champion I, before → now:
   - reaches the ball for a shot 57% → 98%, saves a shot 32% → 88%, first at a 50/50 0% → 100%, meets the ball in the air 9% → 88%, kickoff 2.7 → 2.2 seconds.
@@ -841,7 +848,6 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Rosters from ranked.** Invites to RLCS teams, recommendations to orgs, rosters with friends, free agents to found one.
 - **Teammates remember** why you left; rivals after roster changes, reunions; AI players with their own duos and friendships; one bad game never ruins a good relationship.
 - **Player profiles, more.** Former teams, match history, teammate chemistry, friends and rivals.
-- **Rematches from ranked** as showmatches.
 
 **Rivals & Challenges**
 - **More challenges.** 2v2 challenges, money at stake, the opponent in their real car preset.
