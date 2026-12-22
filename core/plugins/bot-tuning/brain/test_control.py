@@ -66,7 +66,7 @@ class Ground(unittest.TestCase):
         hf = K.half_flip()
         steps = [hf.tick(car) for _ in range(30)]
         self.assertTrue(any(x.jump and x.pitch == 1.0 for x in steps), "a back-flip")
-        self.assertTrue(any(x.pitch == -1.0 for x in steps), "cancelled")
+        # that it ends turned round and on its wheels: scripts/brain-drills/test_drills.py, on a car that flips
 
 
 class Air(unittest.TestCase):

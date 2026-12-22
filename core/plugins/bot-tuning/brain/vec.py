@@ -158,13 +158,25 @@ def throttle_accel(speed):
     return 0.0
 
 
+# RL's steering: (speed, the tightest curvature at it)
+TURNS = ((0.0, 0.0069), (500.0, 0.00398), (1000.0, 0.00235), (1500.0, 0.001375), (1750.0, 0.0011), (2300.0, 0.00088))
+
+
 def turn_radius(speed):
-    """The tightest turn at a speed (RL's curvature table)."""
+    """The tightest turn at a speed."""
     speed = clamp(abs(speed), 0.0, MAX_SPEED)
-    table = ((0.0, 0.0069), (500.0, 0.00398), (1000.0, 0.00235), (1500.0, 0.001375), (1750.0, 0.0011),
-             (2300.0, 0.00088))
-    for (s0, k0), (s1, k1) in zip(table, table[1:]):
+    for (s0, k0), (s1, k1) in zip(TURNS, TURNS[1:]):
         if speed <= s1:
-            k = lerp(k0, k1, (speed - s0) / (s1 - s0))
-            return 1.0 / k
-    return 1.0 / table[-1][1]
+            return 1.0 / lerp(k0, k1, (speed - s0) / (s1 - s0))
+    return 1.0 / TURNS[-1][1]
+
+
+def speed_for(radius):
+    """The fastest a car still turns on a circle of that radius (turn_radius the other way round)."""
+    k = 1.0 / max(1.0, radius)
+    if k <= TURNS[-1][1]:
+        return MAX_SPEED
+    for (s0, k0), (s1, k1) in zip(TURNS, TURNS[1:]):
+        if k >= k1:
+            return s0 + max(0.0, (k0 - k) / (k0 - k1)) * (s1 - s0)
+    return MAX_SPEED

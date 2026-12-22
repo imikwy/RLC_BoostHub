@@ -1015,3 +1015,13 @@ test("bot-tuning: BoostHub Brain's Python tests (decisions, controllers, pilot)"
   assert.equal(r.status, 0, r.stderr + r.stdout);
   assert.match(r.stderr, /OK/);
 });
+
+test("bot-tuning: BoostHub Brain's actions work on the drills' physics", (t) => {
+  if (!fs.existsSync(HUB_PYTHON)) return t.skip("the hub's Python is not installed here");
+  const r = spawnSync(HUB_PYTHON, ["-B", "-m", "unittest", "discover", "-s", path.join(__dirname, "..", "scripts", "brain-drills"), "-p", "test_*.py"], {
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stderr, /OK/);
+});

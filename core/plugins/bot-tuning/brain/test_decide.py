@@ -141,8 +141,8 @@ class Values(unittest.TestCase):
         self.assertEqual(A.s_base(A.GET_BOOST, A.Situation(world([full], pads=[pad]), full, profile())), 0.0)
 
 
-def aerial_world(boost, t=10.0, opp_y=-3000.0):
-    me = car(0, x=0.0, y=1000.0, boost=boost, speed=900.0)
+def aerial_world(boost, t=10.0, opp_y=-3000.0, me_y=1000.0):
+    me = car(0, x=0.0, y=me_y, boost=boost, speed=900.0)
     opp = car(1, team=1, x=0.0, y=opp_y, yaw=DOWN if opp_y < 0 else UP)
     # a ball hanging high in front of me: slowly falling from 1100
     return world([me, opp], ball=(0.0, 2400.0, 1100.0), vel=(0.0, 0.0, 250.0), t=t)
@@ -183,7 +183,7 @@ class Continuity(unittest.TestCase):
         b._choose(A.Situation(w, w.car(0), b.profile), {A.AERIAL: 100.0}, w.time, "test")
         gone = False
         for i in range(1, 30):
-            c = b.step(aerial_world(boost=100.0, t=10.0 + i * 0.05, opp_y=2400.0))
+            c = b.step(aerial_world(boost=100.0, t=10.0 + i * 0.05, opp_y=2400.0, me_y=200.0))
             if c.action != A.AERIAL:
                 gone = True
                 break

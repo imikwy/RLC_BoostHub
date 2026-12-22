@@ -9,6 +9,15 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**BoostHub Brain: plays its actions properly, December 22** *(not released yet; tests pass (1086), the bot's own 63 Python tests, 7 on the practice ground; measured on our own model of Rocket League's physics, not yet played in Rocket League; opt-in as before)*
+- **Practice ground for the bot** (Mr Figg's idea): `scripts/brain-drills` puts the bot into thousands of situations per action and counts how often it works, and lets two versions of it play whole matches. It showed that most actions hardly worked. At Champion I, before → now:
+  - reaches the ball for a shot 57% → 98%, saves a shot 32% → 88%, first at a 50/50 0% → 100%, meets the ball in the air 9% → 88%, kickoff 2.7 → 2.2 seconds.
+  - Against its older self: 39:4 goals in 24 matches 1v1, 10:2 in 16 matches 2v2, with more than twice as many touches.
+- **What was wrong:** it worked out a new meeting point at every look, so the ball stayed out of reach; it circled round a ball it was too fast for; aerials and half-flips turned the wrong way; a shot it could not meet cleanly was let in.
+- **Lower ranks misjudge the ball.** Every rank used to read the ball perfectly. Now a Silver bot expects a moving ball in the wrong place much more often than a Champion one, and corrects on the way (one steady error per action, no freezing). The aim error setting counts for it too.
+- **Kickoffs fit the rank:** the speed flip came too early and was the slowest of all, now it is the fastest; low ranks boost late.
+- Not solved: ranks far apart are clearly different (SSL beats Silver 40:19), neighbours hardly, and SSL is not better than Champion. It seldom goes for aerials in a match (too little boost), and dribbles stay on the ground.
+
 **Community bugs, December 22** *(not released yet; tests pass (1085), the relay's 81 and the plugin's self test (988); not yet played in Rocket League)*
 - **Fix: two scoreboards on top of each other** (Super Shad) with RL Career+'s BakkesMod plugin installed. It drew its own scoreboard under ours, and it turned RL Career Hub's score line on again whenever its own went away. BoostHub now switches RL Career+'s scoreboard off before its own matches, and the hub's score line stays off while ours shows.
 - **Fix: a 99-rated player lost simulated games to 85s** (Riesxz).
