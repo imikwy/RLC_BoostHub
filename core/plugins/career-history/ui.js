@@ -324,6 +324,9 @@ module.exports = function activate(ctx) {
     return ctx.ui.money(v || 0);
   }
 
+  // for the menu inside Rocket League (ingame/ui/p-stats.js)
+  if (typeof RLC !== "undefined") RLC.careerHistory = { view: () => ctx.invoke("summary"), headLine, reasonText, kindName, dates, ordinal };
+
   ctx.ui.addStyle(CSS);
 };
 

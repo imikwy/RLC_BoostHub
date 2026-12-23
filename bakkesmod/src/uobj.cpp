@@ -156,6 +156,21 @@ int Reflect::property(const void* obj, const std::string& prop) {
 	return off;
 }
 
+std::vector<void*> Reflect::objects(const void* obj, const std::string& prop) {
+	std::vector<void*> out;
+	const int off = property(obj, prop);
+	struct Raw {
+		void** data;
+		int32_t count, max;
+	} raw{};
+	if (off < 0 || !get(obj, static_cast<size_t>(off), &raw) || !raw.data || raw.count <= 0 || raw.count > 64 || raw.max < raw.count) return out;
+	for (int32_t i = 0; i < raw.count; i++) {
+		void* o = nullptr;
+		if (read(raw.data + i, &o, sizeof o) && o) out.push_back(o);
+	}
+	return out;
+}
+
 bool Reflect::call(void* obj, const std::string& fn, void* params, size_t paramsSize) {
 	void* f = function(obj, fn);
 	if (!f) return false;

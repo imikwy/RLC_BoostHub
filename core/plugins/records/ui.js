@@ -377,6 +377,9 @@ module.exports = function activate(ctx) {
     },
   });
 
+  // for the menu inside Rocket League (ingame/ui/p-stats.js)
+  if (typeof RLC !== "undefined") RLC.records = { view: () => ctx.invoke("book"), lib, holderName, holderSub, context };
+
   // ------------------------------------------------------------------ "record broken" popup
 
   // a core notification (Y / V opens the record); it never takes the focus away from the game

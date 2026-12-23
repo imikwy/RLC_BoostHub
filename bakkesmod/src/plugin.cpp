@@ -35,8 +35,8 @@ void RLCareerCore::onLoad() {
 	cvarManager->registerCvar("rlcc_botchat_method", "chatbox",
 	                          "BoostHub: how bots' quick chat reaches the chat feed: chatbox (BakkesMod's chat line) or game (the game's own chat call)", true);
 	cvarManager->registerCvar("rlcc_live", "1", "BoostHub: show presets live on your car in freeplay", true, true, 0, true, 1);
-	cvarManager->registerCvar("rlcc_live_method", "itemmod",
-	                          "BoostHub: how the live look is put on the car: itemmod, itemmod_respawn, bot or force");
+	cvarManager->registerCvar("rlcc_live_method", "direct",
+	                          "BoostHub: how the live look is put on the car: direct, itemmod_respawn, bot or force");
 	cvarManager->registerCvar("rlcc_showroom_auto", "1", "BoostHub: the editor puts the car on the showroom stage in freeplay", true, true, 0, true, 1);
 	cvarManager->registerCvar("rlcc_showroom_speed", "7", "BoostHub: turntable speed in degrees per second", true, true, 0, true, 45);
 	cvarManager->registerCvar("rlcc_showroom_rotate", "1", "BoostHub: the showroom's turntable turns by itself", true, true, 0, true, 1);
@@ -206,6 +206,7 @@ void RLCareerCore::onLoad() {
 	gameWrapper->HookEventWithCaller<ActorWrapper>("Function TAGame.GameViewportClient_TA.HandleKeyPress",
 	                                               [this](ActorWrapper, void* params, std::string) {
 		                                               chatKey(params);
+		                                               ingameTakeKey(params);
 	                                               });
 	// a controller the game reads itself (not XInput) releases the hold too: only read, nothing taken
 	gameWrapper->HookEventWithCallerPost<ActorWrapper>("Function TAGame.GameViewportClient_TA.HandleKeyPress",
@@ -266,6 +267,7 @@ void RLCareerCore::onLoad() {
 
 void RLCareerCore::onUnload() {
 	unloading_ = true;
+	ingameUnload();  // Rocket League's own interface: back
 	clearForfeit("plugin unloaded");
 	clearKickoffHold("plugin unloaded");  // a held kickoff: the game runs again
 	endMatchBinds("plugin unloaded");     // the keys we changed for a match: back
@@ -330,7 +332,7 @@ void RLCareerCore::tick() {
 		CVarWrapper dim = get("rlcc_showroom_dim"), block = get("rlcc_block_input"), aut = get("rlcc_showroom_auto");
 		Lock lk(mx_);
 		drivenBody_ = body;
-		if (!m.IsNull()) liveMethodSetting_ = m.getStringValue();
+		if (!m.IsNull()) liveMethodSetting_ = m.getStringValue() == "itemmod" ? "direct" : m.getStringValue();
 		if (!sc.IsNull()) uiScaleSetting_ = sc.getFloatValue();
 		if (!rot.IsNull()) autoRotate_ = rot.getBoolValue();
 		if (!plat.IsNull()) platformOn_ = plat.getBoolValue();
@@ -369,6 +371,7 @@ void RLCareerCore::tick() {
 		p.set("saved", false);
 		box_.sendEvent("closed", p);
 	}
+	ingameTick(now, ready);
 	// training in free play: the active time (the touches come from their hook)
 	trainingTick(now, hasCar, editorOpen);
 	// the car takes no driving input while the editor is open in freeplay
@@ -493,6 +496,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 		handleKeys(c);
 	} else if (cmd == "stream") {
 		handleStream(c);
+	} else if (cmd == "ingame") {
+		handleIngame(c);
 	} else if (cmd == "caster") {
 		handleCaster(c);
 	} else if (cmd == "bot-chat") {
@@ -533,6 +538,7 @@ void RLCareerCore::writeStatus(bool force) {
 	st.set("plugin", kPluginVersion);
 	st.set("loaded", true);
 	st.set("pid", static_cast<double>(GetCurrentProcessId()));
+	st.set("ingame", igWant_.load());
 	st.set("where", whereName(where_));
 	// the match we are in is over (its end screen): a co-op party counts that as ready for the next one (a friend on
 	// the end screen was "still in a game", and the host could not search again)
@@ -611,7 +617,7 @@ bool RLCareerCore::ShouldBlockInput() {
 	// while the editor is open in freeplay (rlcc_block_input, showroom.cpp onVehicleInput). BakkesMod's own keys
 	// (F2 settings, F6 console) are held back too, so the editor runs those binds itself (forwardMenuKeys). The
 	// window open for a notice alone (a bot gives up in a match) takes nothing: the match goes on under it.
-	return ed_.open;
+	return ed_.open || igOn_;
 }
 
 void RLCareerCore::forwardMenuKeys() {

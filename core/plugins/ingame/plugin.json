@@ -1,0 +1,165 @@
+{
+  "id": "ingame",
+  "name": "Hub im Spiel",
+  "title": {
+    "de": "Hub im Spiel",
+    "en": "Hub in the game"
+  },
+  "version": "0.1.0",
+  "description": {
+    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Standardmässig aus.",
+    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. Off by default."
+  },
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": [
+    "ui/base.js",
+    "ui/page.js",
+    "ui/frame.js",
+    "ui/home.js",
+    "ui/start.js",
+    "ui/ranked.js",
+    "ui/versus.js",
+    "ui/result.js",
+    "ui/own.js",
+    "ui/match.js",
+    "ui/pre.js",
+    "ui/p-team.js",
+    "ui/p-career.js",
+    "ui/p-life.js",
+    "ui/p-comp.js",
+    "ui/p-stats.js",
+    "ui/p-tools.js",
+    "ui/p-garage.js",
+    "ui/p-settings.js",
+    "ui/p-system.js"
+  ],
+  "styles": [
+    "css/look.css",
+    "css/frame.css",
+    "css/home.css",
+    "css/versus.css",
+    "css/result.css",
+    "css/own.css",
+    "css/match.css",
+    "css/pre.css",
+    "css/p-team.css",
+    "css/p-career.css",
+    "css/p-life.css",
+    "css/p-comp.css",
+    "css/p-stats.css",
+    "css/p-tools.css",
+    "css/p-garage.css",
+    "css/p-settings.css",
+    "css/dialogs.css",
+    "css/start.css",
+    "css/pages.css"
+  ],
+  "defaultEnabled": true,
+  "settings": [
+    {
+      "key": "on",
+      "type": "boolean",
+      "default": false,
+      "label": {
+        "de": "Hub in Rocket League zeigen",
+        "en": "Show the hub inside Rocket League"
+      },
+      "description": {
+        "de": "Statt im eigenen Fenster. Braucht Rocket League mit BakkesMod. Gilt nach dem Neustart des Hubs.",
+        "en": "Instead of its own window. Needs Rocket League with BakkesMod. Takes effect after the hub restarts."
+      },
+      "requiresRestart": true
+    },
+    {
+      "key": "titleScreen",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Startbildschirm zeigen",
+        "en": "Show the title screen"
+      },
+      "description": {
+        "de": "«Drücken zum Starten», wenn der Hub aufgeht. Aus: direkt ins Hauptmenü.",
+        "en": "\"Press to start\" when the hub opens. Off: straight to the main menu."
+      }
+    },
+    {
+      "key": "arena",
+      "type": "select",
+      "default": "auto",
+      "label": {
+        "de": "Arena im Hintergrund",
+        "en": "Arena in the background"
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "de": "Wechselnd (jedes Mal eine andere)",
+            "en": "Changing (another one every time)"
+          }
+        },
+        {
+          "value": "Paname_Dusk_P",
+          "label": {
+            "de": "Parc de Paris (Abend)",
+            "en": "Parc de Paris (dusk)"
+          }
+        },
+        {
+          "value": "NeoTokyo_Standard_P",
+          "label": {
+            "de": "Neo Tokyo",
+            "en": "Neo Tokyo"
+          }
+        },
+        {
+          "value": "EuroStadium_Dusk_P",
+          "label": {
+            "de": "Mannfield (Abend)",
+            "en": "Mannfield (dusk)"
+          }
+        },
+        {
+          "value": "UtopiaStadium_Dusk_P",
+          "label": {
+            "de": "Utopia Coliseum (Abend)",
+            "en": "Utopia Coliseum (dusk)"
+          }
+        },
+        {
+          "value": "UF_Night_P",
+          "label": {
+            "de": "Futura Garden (Nacht)",
+            "en": "Futura Garden (night)"
+          }
+        },
+        {
+          "value": "Beach_Night_P",
+          "label": {
+            "de": "Salty Shores (Nacht)",
+            "en": "Salty Shores (night)"
+          }
+        },
+        {
+          "value": "FF_Dusk_P",
+          "label": {
+            "de": "Estadio Vida (Abend)",
+            "en": "Estadio Vida (dusk)"
+          }
+        },
+        {
+          "value": "Stadium_Foggy_P",
+          "label": {
+            "de": "DFH Stadium (Nebel)",
+            "en": "DFH Stadium (fog)"
+          }
+        }
+      ]
+    }
+  ]
+}

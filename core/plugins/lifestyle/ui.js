@@ -1124,6 +1124,13 @@ module.exports = function activate(ctx) {
     .catch(() => {});
 
   ctx.ui.addStyle(CSS);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.lifestyle = {
+    view: async () => (V = await ctx.invoke("view")),
+    HOMES, ROOMS, PRODUCTS, CARS, WATCHES, TRIPS, ERRORS, money, signedMoney, pct, pts, day, logText, roomLine, oddsText,
+    askTake, askLeave, askRoom, askBuy, askSell, askBet, askPause, askThing, askSellThing, askTrip, askGift, busy: () => busy, shown,
+  };
 };
 
 const CSS = `

@@ -1,7 +1,8 @@
 // A preset on your own car, live, in freeplay; and your own car back afterwards.
 //
 // Ways to put a look on the car (cvar rlcc_live_method, so it can be switched without a new build):
-//   itemmod          BakkesMod's item mod: our code into cl_itemmod_code, cl_itemmod_enabled on. BakkesMod puts
+//   direct           the game's own functions (PRI_TA.SetTestLoadout, Car_TA.SetLoadout): at once, no respawn
+//   itemmod          BakkesMod's item mod (Rocket League does not take it any more, 2026-12): our code into cl_itemmod_code, cl_itemmod_enabled on. BakkesMod puts
 //                    the item mod on the car when it changes in freeplay.
 //   itemmod_respawn  the same, then the car is respawned in place, for when the item mod waits for a respawn
 //   bot              GameWrapper::SetBotLoadout on your own player (what the hub uses for its bots)
@@ -56,8 +57,9 @@ Json restoreJson(const std::string& enabled, const std::string& code, const std:
 
 std::string RLCareerCore::method() {
 	CVarWrapper m = cvarManager->getCvar("rlcc_live_method");
-	std::string v = m.IsNull() ? "itemmod" : m.getStringValue();
-	if (v != "itemmod" && v != "itemmod_respawn" && v != "bot" && v != "force") v = "itemmod";
+	std::string v = m.IsNull() ? "direct" : m.getStringValue();
+	// "itemmod" was the default until the game stopped taking it; it stands in many a config.cfg
+	if (v != "itemmod_respawn" && v != "bot" && v != "force") v = directReady() ? "direct" : "itemmod";
 	if (v.rfind("itemmod", 0) == 0 && cvarManager->getCvar(kCode).IsNull()) v = "bot";  // no item mod in this BakkesMod
 	return v;
 }
@@ -75,10 +77,109 @@ bool RLCareerCore::canPreview(std::string* why) {
 	return true;
 }
 
+bool RLCareerCore::directReady() {
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (!reflect_ || car.IsNull()) return false;
+	PriWrapper pri = car.GetPRI();
+	if (pri.IsNull()) return false;
+	void* p = reinterpret_cast<void*>(pri.memory_address);
+	return reflect_->property(p, "FullLoadouts") > 0 && reflect_->function(p, "SetTestLoadout") && reflect_->function(reinterpret_cast<void*>(car.memory_address), "SetLoadout");
+}
+
+namespace {
+
+/** the game's LoadoutData: the product of every slot, then the team paint (team, two swatches, two finishes) */
+constexpr size_t kLoadoutSize = 64;
+constexpr int kMaxSlots = 64;
+struct IntArray {
+	int32_t* data = nullptr;
+	int32_t count = 0, max = 0;
+};
+constexpr size_t kPaintSwatch = 17, kPaintCustom = 18, kPaintFinish = 24, kPaintCustomFinish = 28;  // in LoadoutData
+constexpr int kSlotFinish = 7, kSlotCustomFinish = 12;
+
+}  // namespace
+
+/** what the player drives now, before the first look of this arena goes on */
+bool RLCareerCore::keepOwnLoadout() {
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (car.IsNull()) return false;
+	PriWrapper pri = car.GetPRI();
+	if (pri.IsNull()) return false;
+	if (liveOwn_.pri == pri.memory_address) return true;
+	const uint8_t* p = reinterpret_cast<const uint8_t*>(pri.memory_address);
+	const int at = reflect_->property(p, "FullLoadouts");
+	if (at <= 0) return false;
+	OwnLoadout own;
+	for (int t = 0; t < 2; t++) {
+		uint8_t raw[kLoadoutSize];
+		IntArray list;
+		if (!uobj::read(p + at + t * kLoadoutSize, raw, sizeof raw)) return false;
+		memcpy(&list, raw, sizeof list);
+		if (list.count < 1 || list.count > kMaxSlots || list.max < list.count) return false;
+		own.products[t].resize(static_cast<size_t>(list.count));
+		if (!uobj::read(list.data, own.products[t].data(), own.products[t].size() * sizeof(int32_t))) return false;
+		memcpy(own.rest[t], raw + sizeof list, sizeof own.rest[t]);
+	}
+	if (own.products[0][0] <= 0) return false;  // the loadout is not there yet
+	own.pri = pri.memory_address;
+	liveOwn_ = std::move(own);
+	return true;
+}
+
+/**
+ * The look through the game itself: SetTestLoadout keeps it for the player, SetLoadout puts it on the car, which loads
+ * what is missing without a respawn. The lists are ours for the length of the call, the game copies them. Paints of
+ * single parts are objects of the inventory: they are not shown.
+ */
+bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why) {
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (!keepOwnLoadout()) {
+		if (why) *why = tr("Das Auto ist noch nicht bereit", "The car is not ready yet");
+		return false;
+	}
+	std::vector<int32_t> ids = liveOwn_.products[look && orange ? 1 : 0];
+	uint8_t raw[kLoadoutSize] = {};
+	memcpy(raw + sizeof(IntArray), liveOwn_.rest[look && orange ? 1 : 0], sizeof liveOwn_.rest[0]);
+	if (look) {
+		// a slot the look leaves out is empty (a decal that does not fit the body)
+		for (int slot = 0; slot < static_cast<int>(ids.size()); slot++) {
+			auto it = look->items.find(slot);
+			if (it != look->items.end()) ids[static_cast<size_t>(slot)] = it->second.id;
+			else if (slotByIndex(slot)) ids[static_cast<size_t>(slot)] = 0;
+		}
+		auto put = [&raw](size_t at, int32_t v) { memcpy(raw + at, &v, sizeof v); };
+		if (look->items.count(kSlotFinish)) put(kPaintFinish, look->items.at(kSlotFinish).id);
+		if (look->items.count(kSlotCustomFinish)) put(kPaintCustomFinish, look->items.at(kSlotCustomFinish).id);
+		if (look->hasColors) {
+			raw[kPaintSwatch] = static_cast<uint8_t>(nearestSwatch(orange ? LoadoutUtilities::GetOrangeColorSet() : LoadoutUtilities::GetBlueColorSet(), look->primary));
+			raw[kPaintCustom] = static_cast<uint8_t>(nearestSwatch(LoadoutUtilities::GetCustomColorSet(), look->accent));
+		}
+	}
+	IntArray list;
+	list.data = ids.data();
+	list.count = list.max = static_cast<int32_t>(ids.size());
+	memcpy(raw, &list, sizeof list);
+	uint8_t again[kLoadoutSize];
+	memcpy(again, raw, sizeof raw);
+	const bool ok = reflect_->call(reinterpret_cast<void*>(car.GetPRI().memory_address), "SetTestLoadout", raw, sizeof raw) &&
+	                reflect_->call(reinterpret_cast<void*>(car.memory_address), "SetLoadout", again, sizeof again);
+	if (!ok && why) *why = tr("Rocket League hat das Auto nicht angenommen", "Rocket League did not take the car");
+	return ok;
+}
+
 CodeTeam RLCareerCore::ownLook(bool orange, int* drivenBody) {
 	CodeTeam own;
 	CarWrapper car = gameWrapper->GetLocalCar();
 	if (drivenBody) *drivenBody = car.IsNull() ? 0 : car.GetLoadoutBody();
+	if (liveMethod_ == "direct" && liveOwn_.pri) {
+		// what the game had before the look: the car on the pitch wears the look by now
+		if (drivenBody) *drivenBody = liveOwn_.products[0][0];
+		const std::vector<int32_t>& ids = liveOwn_.products[orange ? 1 : 0];
+		for (int k = 0; k < static_cast<int>(ids.size()); k++)
+			if (ids[static_cast<size_t>(k)] > 0 && slotByIndex(k)) own.items[k] = CodeItem{ids[static_cast<size_t>(k)], 0};
+		return own;
+	}
 
 	// your item mod is your look when it is on (the values from before the preview)
 	std::string enabled = liveOn_ ? savedEnabled_ : cvarManager->getCvar(kEnabled).IsNull() ? "0" : cvarManager->getCvar(kEnabled).getStringValue();
@@ -123,7 +224,14 @@ bool RLCareerCore::applyLive(const Preset& p, bool orange, std::string* why) {
 		savedEnabled_ = en.IsNull() ? "0" : en.getStringValue();
 		savedCode_ = code.IsNull() ? "" : code.getStringValue();
 		setCode_.clear();
-		writeTextAtomic(box_.restoreFile(), restoreJson(savedEnabled_, savedCode_, "").dump(2));
+		if (liveMethod_ == "direct") {
+			if (!keepOwnLoadout()) {
+				if (why) *why = tr("Das Auto ist noch nicht bereit", "The car is not ready yet");
+				return false;
+			}
+		} else {
+			writeTextAtomic(box_.restoreFile(), restoreJson(savedEnabled_, savedCode_, "").dump(2));
+		}
 		liveOn_ = true;
 	}
 	int body = 0;
@@ -136,6 +244,7 @@ bool RLCareerCore::applyLive(const Preset& p, bool orange, std::string* why) {
 	DecalFits fits = [cat](int decal, int b) { return !cat || cat->decalFits(decal, b); };
 	CodeTeam look = teamLook(p, orange, own, body, fits);
 
+	if (liveMethod_ == "direct") return putDirect(&look, orange, why);
 	if (liveMethod_.rfind("itemmod", 0) == 0) {
 		LoadoutCode lc;
 		lc.blue = look;  // freeplay drives on blue: the team being edited goes on both
@@ -203,7 +312,13 @@ bool RLCareerCore::applyLive(const Preset& p, bool orange, std::string* why) {
 void RLCareerCore::stopLive(const std::string& reason) {
 	if (!liveOn_) return;
 	bool inFreeplay = gameWrapper->IsInFreeplay();
-	if (liveMethod_.rfind("itemmod", 0) == 0) {
+	if (liveMethod_ == "direct") {
+		CarWrapper car = gameWrapper->GetLocalCar();
+		PriWrapper pri = car.IsNull() ? PriWrapper(0) : car.GetPRI();
+		// only on the player it was read from: the next arena starts with the own car anyway
+		if (inFreeplay && !pri.IsNull() && pri.memory_address == liveOwn_.pri) putDirect(nullptr, false, nullptr);
+		liveOwn_ = OwnLoadout{};
+	} else if (liveMethod_.rfind("itemmod", 0) == 0) {
 		CVarWrapper en = cvarManager->getCvar(kEnabled), cv = cvarManager->getCvar(kCode);
 		if (!cv.IsNull() && cv.getStringValue() == setCode_) {
 			cv.setValue(savedCode_);

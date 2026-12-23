@@ -255,6 +255,10 @@ module.exports = function activate(ctx) {
     return { look, decal };
   }
 
+  // the menu inside Rocket League has a garage of its own (core/plugins/ingame/ui/p-garage.js): the item list, the names
+  // and the pictures come from here
+  if (typeof RLC !== "undefined") /** @type {any} */ (RLC).carPresets = { LOOK, ORDER, catalogue: loadCatalogue, slotLabel, paintName, paintHex, swatchName, itemName, presetName: (p) => presetName(p), withPic, fold, letterOf, sortKey };
+
   // ------------------------------------------------------------------ page state
 
   const st = {

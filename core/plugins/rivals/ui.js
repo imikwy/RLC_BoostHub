@@ -758,6 +758,12 @@ module.exports = function activate(ctx) {
   });
 
   ctx.ui.addStyle(CSS);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.rivals = {
+    view: async () => (lastView = await ctx.invoke("view")),
+    LEVEL, BLOCK, reasonText, statusText, stateLine, day, signed, answerFlow, challengeFlow, playFlow, simFlow, reactFlow, shown: isPlayer,
+  };
 };
 
 const CSS = `

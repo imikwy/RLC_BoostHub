@@ -398,7 +398,7 @@ void RLCareerCore::closeNoticeWindowIfDone() {
 	bool close = false;
 	{
 		Lock lk(mx_);
-		if (noticeWindow_ && !notice_.on && nm_.stage == nextmatch::Stage::Off && gms_.shown == gamemenu::Shown::Closed && !(board_.on && boardLive_.show) && !(stream_.on && streamShow_) && !(casterOn_ && casterShow_)) {
+		if (noticeWindow_ && !igOn_ && !notice_.on && nm_.stage == nextmatch::Stage::Off && gms_.shown == gamemenu::Shown::Closed && !(board_.on && boardLive_.show) && !(stream_.on && streamShow_) && !(casterOn_ && casterShow_)) {
 			noticeWindow_ = false;
 			close = ed_.menuOpen && !ed_.open;
 		}

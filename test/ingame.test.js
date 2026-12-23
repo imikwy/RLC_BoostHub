@@ -1,0 +1,180 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const I = require("../core/boot/ingame.js");
+const S = require("../core/plugins/ingame/scene.js");
+const activate = require("../core/plugins/ingame/main.js");
+
+test("ingame: off by default, on by the setting, off with the plugin", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-ingame-"));
+  const was = process.env.BOOSTHUB_INGAME;
+  delete process.env.BOOSTHUB_INGAME;
+  try {
+    const put = (f, v) => fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
+    assert.equal(I.wanted(dir), false, "nothing stored");
+    put("settings.json", { values: { ingame: { on: true } } });
+    assert.equal(I.wanted(dir), true);
+    put("plugins.json", { enabled: { ingame: false } });
+    assert.equal(I.wanted(dir), false, "the plugin is switched off");
+    fs.writeFileSync(path.join(dir, "settings.json"), "{ broken");
+    put("plugins.json", {});
+    assert.equal(I.wanted(dir), false, "a broken file never hides the hub's window");
+  } finally {
+    if (was !== undefined) process.env.BOOSTHUB_INGAME = was;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("ingame: the head of a picture is what the plugin reads", () => {
+  const b = I.frameHead({ x: 3, y: 4, width: 50, height: 60 }, 1920, 1080, 7, 1234.5);
+  assert.equal(b.length, I.HEAD);
+  assert.deepEqual([0, 4, 8, 12, 16, 20, 24, 28].map((o) => b.readUInt32LE(o)), [I.MAGIC, 3, 4, 50, 60, 1920, 1080, 7]);
+  assert.equal(b.readDoubleLE(32), 1234.5);
+});
+
+test("ingame: changed parts are joined, keys and controller translated", () => {
+  assert.deepEqual(I.union(null, { x: 1, y: 2, width: 3, height: 4 }), { x: 1, y: 2, width: 3, height: 4 });
+  assert.deepEqual(I.union({ x: 10, y: 10, width: 10, height: 10 }, { x: 0, y: 15, width: 5, height: 20 }), { x: 0, y: 10, width: 20, height: 25 });
+  assert.deepEqual([13, 27, 37, 65, 49, 121, 255].map(I.keyName), ["Enter", "Escape", "Left", "A", "1", "F10", ""]);
+  const p = I.padState({ b: 0x1000 | 0x2, lt: 0.5, rt: 0, a: [0.1, 0, 0, 0] });
+  assert.equal(p.buttons.length, 16);
+  assert.deepEqual([p.buttons[0], p.buttons[1], p.buttons[6], p.buttons[13]], [1, 0, 0.5, 1], "A, B, LT, down");
+  assert.equal(I.padState({}), null, "no controller any more");
+  assert.deepEqual(I.padState({ own: true }), { own: true }, "the page reads the controller itself");
+});
+
+test("ingame: the page has the screen's shape, 2560x1440 at most", () => {
+  assert.deepEqual(I.pageSize(1920, 1080), [1920, 1080]);
+  assert.deepEqual(I.pageSize(3840, 2160), [2560, 1440]);
+  assert.deepEqual(I.pageSize(3440, 1440), [2560, 1072]);
+  assert.equal(I.pageSize(0, 0), null);
+  assert.equal(I.pageSize(NaN, 1080), null);
+});
+
+test("ingame: the panel says it in both languages, German with ss", () => {
+  assert.match(I.panelPage("de"), /BoostHub läuft in Rocket League/);
+  assert.match(I.panelPage("en"), /Back to the normal window/);
+  assert.ok(!I.panelPage("de").includes("ß"));
+});
+
+test("ingame: our arena loads only when nothing is played", () => {
+  const base = { alive: true, where: "menu", busy: false, asked: false, menuFor: 9000, sentFor: 1e9, fresh: false };
+  const n = (o) => S.next({ ...base, ...o });
+  assert.equal(n({}), "scene");
+  assert.equal(n({ alive: false }), "", "Rocket League is closed");
+  assert.equal(n({ menuFor: 500 }), "", "between two maps the game says menu too");
+  assert.equal(n({ busy: true }), "wait", "a match is being started");
+  assert.equal(n({ fresh: true, sentFor: 5000 }), "", "it is loading");
+  assert.equal(n({ sentFor: 5000 }), "scene", "another run of the game");
+  assert.equal(n({ where: "offline" }), "", "the result of a series stays");
+  assert.equal(n({ where: "offline", asked: true }), "scene", "until the hub comes back");
+  assert.equal(n({ where: "online", asked: true }), "", "never out of an online game");
+  assert.equal(n({ where: "freeplay", fresh: true }), "", "ours, or the player's own training");
+  assert.ok(S.sceneOf("NeoTokyo_Standard_P").tint < S.sceneOf("Paname_Dusk_P").tint, "a dark arena gets less evening");
+  assert.equal(S.sceneOf("Paname_Dusk_P").map, "Paname_Dusk_P");
+});
+
+test("ingame: every arena of the setting is a plain map name", () => {
+  const def = require("../core/plugins/ingame/plugin.json").settings.find((s) => s.key === "arena");
+  const maps = def.options.map((o) => o.value).filter((v) => v !== "auto");
+  for (const v of maps) assert.match(v, /^\w+_P$/);
+  assert.ok(def.options.some((o) => o.value === def.default));
+  assert.deepEqual([...maps].sort(), [...S.ARENAS].sort(), "the automatic change knows the same arenas");
+  assert.equal(S.arenaAfter("FF_Dusk_P", "UF_Night_P"), "FF_Dusk_P", "a chosen arena stays");
+  let at = S.ARENAS[0];
+  const seen = new Set();
+  for (let i = 0; i < S.ARENAS.length; i++) seen.add((at = S.arenaAfter("auto", at)));
+  assert.equal(seen.size, S.ARENAS.length, "every arena comes round");
+});
+
+test("ingame: every place of the menu is inside the arena and every page asks for one that exists", () => {
+  for (const [id, s] of Object.entries(S.SHOTS)) {
+    assert.ok(Math.abs(s.x) < 3600 && Math.abs(s.y) < 4600, id);
+    assert.ok(s.fov >= 45 && s.fov <= 95 && s.zoom >= 0.55 && s.zoom <= 1.9 && s.elevation > 0, id);
+  }
+  assert.equal(S.shotOf({ name: "nowhere" }, ""), null);
+  assert.equal(S.shotOf({ name: "toString" }, ""), null);
+  assert.equal(S.shotOf({ name: "home", glow: "red" }, "").glow, S.SHOTS.home.glow, "only a real colour");
+  assert.equal(S.shotOf({ name: "home", glow: "#112233" }, "").glow, "#112233");
+  assert.equal(S.shotOf({ name: "home", mid: 0.9 }, "").carX, 0.4, "the car stays in the picture");
+  const dir = path.join(__dirname, "../core/plugins/ingame");
+  for (const f of fs.readdirSync(path.join(dir, "ui"))) {
+    const src = fs.readFileSync(path.join(dir, "ui", f), "utf8");
+    for (const m of src.matchAll(/\b(?:shot|place): "(\w+)"|ig\.shot\("(\w+)"/g)) assert.ok(S.SHOTS[m[1] || m[2]], `${f}: ${m[0]}`);
+  }
+});
+
+test("ingame: every file of the menu is there, listed and free of syntax errors", () => {
+  const dir = path.join(__dirname, "../core/plugins/ingame");
+  const json = JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, "plugin.json"), "utf8")));
+  for (const d of ["ui", "css"])
+    for (const f of fs.readdirSync(path.join(dir, d))) {
+      assert.ok(json.includes(`"${d}/${f}"`), `${d}/${f} is not in plugin.json`);
+      if (d === "ui") new (require("node:vm").Script)(`(function (module, require) {${fs.readFileSync(path.join(dir, d, f), "utf8")}\n})`, { filename: f });
+    }
+});
+
+test("ingame: without the in-game window the plugin does nothing; with it the scene is sent once and taken back", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1e6 });
+  const sent = [];
+  const status = { alive: true, where: "menu", pid: 5, ingame: false };
+  const state = { pendingMatch: null };
+  const ctx = {
+    actions: { register() {} },
+    log: { info() {}, warn: (m, e) => assert.fail(m + e) },
+    services: { has: () => true, get: () => ({ status: () => status, send: (c, p) => (sent.push([c, p.on]), true) }) },
+    settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
+    game: { state: () => state, get: () => null },
+  };
+  assert.equal(activate(ctx), undefined);
+  globalThis.__rlcIngameHost = { on: {}, electron: {} };
+  try {
+    const stop = activate(ctx);
+    for (let i = 0; i < 6; i++) t.mock.timers.tick(1000);
+    status.ingame = true;
+    status.where = "freeplay";
+    for (let i = 0; i < 20; i++) t.mock.timers.tick(1000);
+    assert.deepEqual(sent, [["ingame", true]], "once");
+    status.where = "offline";
+    state.pendingMatch = 3;
+    globalThis.__rlcIngameHost.on.show();
+    for (let i = 0; i < 5; i++) t.mock.timers.tick(1000);
+    assert.equal(sent.length, 1, "nothing during a match");
+    stop();
+    assert.deepEqual(sent.at(-1), ["ingame", false]);
+  } finally {
+    delete globalThis.__rlcIngameHost;
+  }
+});
+
+test("ingame: a PlayStation controller works in the menu, and only while the menu is in front", () => {
+  const button = (down) => ({ value: down ? 1 : 0, pressed: !!down, touched: !!down });
+  const ds = { id: "DualSense Edge (Vendor: 054c)", index: 1, mapping: "standard", timestamp: 1, axes: [0.9, 0], buttons: [button(1), button(0)] };
+  const headset = { id: "headset", index: 2, mapping: "", timestamp: 1, axes: [], buttons: [button(1)] };
+  const window = /** @type {any} */ ({ dispatchEvent() {} });
+  const navigator = { getGamepads: () => [null, ds, headset, null] };
+  const document = { documentElement: { classList: { add() {} } } };
+  new Function("window", "navigator", "document", "Event", "performance", I.PAGE)(window, navigator, document, class {}, { now: () => 5 });
+  const pads = () => navigator.getGamepads().filter(Boolean);
+  const down = () => pads().some((p) => p.buttons.some((b) => b.pressed) || p.axes.some((a) => a));
+  assert.equal(pads().length, 1, "the headset is no controller");
+  assert.equal(down(), false, "a match or another program is in front");
+  window.__rlcIngame.pad(I.padState({ own: true }));
+  assert.equal(down(), false, "still held from before");
+  ds.buttons[0] = button(0);
+  pads();
+  ds.buttons[0] = button(1);
+  assert.equal(down(), true);
+  assert.equal(pads()[0].id, ds.id, "the key hints show its buttons");
+  window.__rlcIngame.pad(I.padState({ own: true }));
+  assert.equal(down(), true, "said again, nothing changes");
+  window.__rlcIngame.pad(I.padState({ b: 0x1000, lt: 0, rt: 0, a: [0, 0, 0, 0] }));
+  assert.match(pads()[0].id, /^Xbox/, "one controller at a time");
+  window.__rlcIngame.pad(null);
+  assert.equal(down(), false);
+});

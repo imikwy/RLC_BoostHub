@@ -76,6 +76,8 @@ public:
 	void* function(const void* obj, const std::string& fn);
 	/** the byte offset of a property of the object's class (or a parent) with this name; -1 when none */
 	int property(const void* obj, const std::string& prop);
+	/** an array property of objects (at most 64 of them); empty when none or unreadable */
+	std::vector<void*> objects(const void* obj, const std::string& prop);
 	/** calls a function of the object by name with the params block (the caller makes it the right size);
 	 *  false when the function was not found or the call faulted */
 	bool call(void* obj, const std::string& fn, void* params, size_t paramsSize);

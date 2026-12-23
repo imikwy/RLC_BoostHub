@@ -786,6 +786,29 @@ module.exports = function activate(ctx) {
     watchQuick(el);
   }
 
+  /**
+   * The career home for another menu (the "ingame" plugin draws its own over Rocket League): what the home shows and
+   * the same buttons behind it.
+   */
+  if (typeof RLC !== "undefined") RLC.career = {
+    home: readHome,
+    ident: readIdent,
+    date: topDate,
+    /** the match buttons of today: 0 = play, 1 = simulate */
+    play: (/** @type {number} */ index) => press(".grid-home .match-choice [data-action]", index),
+    advance: () => pressAdvance(),
+    next: () => pressNext(),
+    nextSeason: () => pressNextSeason(),
+    seasonOver: isSeasonOver,
+    seasonEnd: seasonEndInfo,
+    state: () => ({ next: !!nextRun, running: !!((readAdvance() || {}).running || advPending), note: advNote, season: seasonPending }),
+    nextLabel,
+    seasonLabel: nextSeasonLabel,
+    menu: careerMenu,
+    training: openTraining,
+    goTab,
+  };
+
   // ------------------------------------------------------------------ quick icons (other plugins' home cards)
 
   // ctx.ui.addHomeCard: the home does not scroll, so a plugin's card is a small round button above the table card;
@@ -1964,6 +1987,11 @@ module.exports = function activate(ctx) {
       "</div></div>"
     );
   }
+  /** the month as data (weeks, days, event bars) for another menu; offset counts from the current month */
+  if (typeof RLC !== "undefined") RLC.career.month = (/** @type {number} */ offset, /** @type {number} */ lanes) => {
+    const input = KAL ? calendarInput(offset || 0) : null;
+    return input ? Object.assign({ year: input.year, month: input.month }, KAL.monthModel(Object.assign(input, { lanes: lanes || 3 }))) : null;
+  };
   // the big calendar (the game's "Select event" window): the same month, larger, the game's clicks on every day
   function calendarBig(next, args) {
     const g = (n) => (ctx.game.has(n) ? ctx.game.get(n) : null);

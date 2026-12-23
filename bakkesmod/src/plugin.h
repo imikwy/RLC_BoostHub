@@ -48,6 +48,8 @@
 #include "stage.h"
 #include "stream.h"
 #include "caster.h"
+#include "ingame.h"
+#include "scene.h"
 #include "coop.h"
 
 class ImageWrapper;
@@ -83,7 +85,8 @@ public:
 	void SetImGuiContext(uintptr_t ctx) override;
 	bool ShouldBlockInput() override;
 	void forwardMenuKeys();  // F2/F6 & co. while the editor holds the keys (render thread)
-	bool IsActiveOverlay() override { return ed_.open; }  // a notice alone (forfeit) takes no mouse
+	// a notice alone (forfeit) takes no mouse; without this the game holds the mouse in the middle of the screen
+	bool IsActiveOverlay() override { return ed_.open || igOn_; }
 	void OnOpen() override;
 	void OnClose() override;
 
@@ -132,6 +135,7 @@ private:
 	void updateInputHook();                      // hooked only while needed
 	void drawStageCanvas(CanvasWrapper canvas);  // projects the stage for the render thread
 	float carYaw() const;
+	stage::V3 spot() const;  // where the car stands
 
 	// ------------------------------------------------------------ showroom_ui.cpp: the stage (render thread)
 	void renderStage();     // dim and platform, behind every window
@@ -179,6 +183,15 @@ private:
 	// live preview (game thread, read by the editor under mx_)
 	bool liveOn_ = false;
 	std::string liveMethod_;
+	/** the loadouts the game had for the player before the look went on (direct) */
+	struct OwnLoadout {
+		uintptr_t pri = 0;                    // of this player object: the next arena has another one
+		std::vector<int32_t> products[2];
+		uint8_t rest[2][48] = {};             // the team paint behind the product list
+	} liveOwn_;
+	bool directReady();                       // the game's own functions for it are there
+	bool keepOwnLoadout();
+	bool putDirect(const CodeTeam* look, bool orange, std::string* why);  // nullptr: the own one back
 	std::string savedEnabled_, savedCode_, setCode_;  // item mod values before the preview, and ours
 	std::optional<LiveRequest> pending_;           // from the editor or a command, applied by tick()
 	std::string liveWhy_;                          // why the car does not show the look now ("" = it does)
@@ -414,6 +427,53 @@ private:
 	bool streamShow_ = false;                 // under mx_
 
 	// the casters (caster_game.cpp): captions in the hub's offline match, its moments back to the core
+	// the hub inside Rocket League (ingame_game.cpp)
+	void handleIngame(const Json& c);         // the core's "ingame" command (game thread)
+	void ingameTick(int64_t now, bool ready); // game thread
+	void ingameUnload();                      // game thread
+	void renderIngame();                      // render thread, under mx_
+	void ingameInput();                       // render thread
+	void ingameTakeKey(void* params);         // game thread, before the game sees a key
+	void rlInterface(bool shown);             // Rocket League's own menus and HUD
+	ingame::View igView_;
+	std::atomic<bool> igWant_{false};         // the core wants the hub in the game
+	std::atomic<bool> igOn_{false};           // it is shown right now (not in a match, not in someone's own free play)
+	int64_t igLoadAt_ = 0;                    // our arena was asked for (0: the next free play is not ours)
+	bool igMine_ = false;                     // the free play we are in is our arena
+	uintptr_t igEvent_ = 0;                   // its game event
+	float igArrowMax_ = 0.f;                  // the ball arrow's own distance, put back at the end
+	void showIngame(bool on);
+	void ingameAside(bool aside);             // Rocket League's own menu over the scene, the hub waits (game thread)
+	int64_t igAsideAt_ = 0;                   // since when (0: the hub is in front)
+	int64_t igAsideShutAt_ = 0;               // Rocket League's menu is closed since
+	bool igAsideSeen_ = false;                // its menu came up
+	std::atomic<bool> igSettle_{false};       // back in front: what is still held down belongs to the menu just closed
+	void hideBallArrow(CarWrapper& car, bool hidden);
+	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
+	scene::Pose igPose_;                      // game thread: the scene as it is now (scene.h)
+	scene::Director igDirector_;
+	stage::V3 igEye_{}, igFwd_{};              // game thread: the view that was written last
+	scene::Move igMove_;                      // game thread: the car on its way (standing: all zero)
+	std::atomic<float> igDip_{0.f};           // the blink between two places (render thread draws it)
+	float igOrbit_ = 0.f, igLift_ = 0.f;      // game thread: the camera's own turn and lift (the car stands still)
+	int64_t igBoostTill_ = 0;
+	float igWide_ = 1.f;                      // the screen really shows this much of the angle asked for (measured)
+	std::atomic<uint32_t> igGlow_{0x59c8ff}, igInk_{0x0a1236};  // the render thread's colours
+	std::atomic<float> igTint_{0.3f};
+	void ingameCommands(int64_t now);         // game thread: what the menu asked of the scene
+	void sceneTick(int64_t now, float dt);    // game thread, every frame: flies
+	float camYawNow() const;
+	std::atomic<float> igCarZ_{0.f};
+	std::atomic<bool> igGround_{false};
+	int64_t igSceneAt_ = 0;
+	std::string igMap_;
+	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
+	std::atomic<uint32_t> igDrawn_{0};
+	float igMx_ = -1.f, igMy_ = -1.f;
+	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadHeld_ = false;
+	int igPadMode_ = -1;  // what the hub was told last (ingameInput), -1: nothing yet
+	unsigned long igPadPacket_ = 0;
+	int igSize_ = 0;
 	void handleCaster(const Json& c);         // the core's "caster" command (game thread)
 	void casterTick(int64_t now);             // from tick(): the match's moments, the captions' time (game thread)
 	void casterStat(void* params);            // a stat of a player (PRI_TA.EventStatEvent, game thread)

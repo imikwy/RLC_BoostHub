@@ -320,6 +320,13 @@ module.exports = function activate(ctx) {
   }
 
   ctx.ui.addStyle(CSS);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.clubOffers = {
+    view,
+    accept: (id) => ((confirmId = id), accept(id)),
+    decline, headLine, level, repName, whyText, windowName, fmtDate, money, teamOf, shown: isManager,
+  };
 };
 
 const CSS = `

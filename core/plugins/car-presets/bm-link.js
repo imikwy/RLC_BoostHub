@@ -30,7 +30,7 @@ const KIND = {
   presets: "rlcareercore-presets",
 };
 /** the commands the plugin knows (protocol 1) */
-const COMMANDS = ["hello", "dump", "preview", "stop", "edit", "close", "presets", "thumbs", "showroom", "forfeit-profile", "hold-kickoff", "match-binds", "notices", "board", "match-length", "stream", "bot-chat", "team-names", "bot-names", "training", "training-toast", "coop", "next-match", "game-menu", "title-fx", "workshop", "keys", "caster"];
+const COMMANDS = ["hello", "dump", "preview", "stop", "edit", "close", "presets", "thumbs", "showroom", "forfeit-profile", "hold-kickoff", "match-binds", "notices", "board", "match-length", "stream", "bot-chat", "team-names", "bot-names", "training", "training-toast", "coop", "next-match", "game-menu", "title-fx", "workshop", "keys", "caster", "ingame"];
 /** status older than this: the plugin (or Rocket League) is not running */
 const ALIVE_MS = 5000;
 

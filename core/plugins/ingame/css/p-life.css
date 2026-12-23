@@ -1,0 +1,45 @@
+/* life pages (ui/p-life.js); blocks with cr- are in p-career.css */
+.pl-hero { height: 232px; margin: -6px 0 10px; overflow: hidden; animation: cr-pop .4s var(--out); } .pl-hero img { display: block; width: 350px; height: 100%; margin: 0 auto; object-fit: cover; } .pl-hero.far img { width: 470px; }
+.g-card.pl-card { min-height: 138px; grid-template-columns: 176px 1fr auto; } .g-card.pl-card .g-art img { width: 172px; height: 122px; object-fit: cover; } .g-card.pl-card .g-side { min-width: 140px; }
+.g-card.pl-card .g-txt b { font-size: 26px; } .g-panel > .g-row + .g-row { margin-top: 7px; }
+.g-row.pl-room { min-height: 84px; } .g-row.pl-room .g-art { width: 92px; height: 66px; } .g-row.pl-room .g-art img { width: 92px; height: 66px; object-fit: cover; }
+.pl-pips { display: inline-flex; gap: 6px; } .pl-pips i { width: 13px; height: 13px; border-radius: 50%; background: rgba(140, 162, 188, .28); } .pl-pips i.on { background: var(--amber); box-shadow: 0 0 9px rgba(255, 196, 92, .5); }
+.pl-top { display: flex; align-items: center; justify-content: space-between; gap: 18px; } .pl-top + .g-line { margin-top: 8px; } .pl-risk { display: flex; align-items: center; gap: 12px; font-size: 18px; color: var(--dim); } .pl-foot { margin-top: 16px !important; }
+.pl-worth { display: flex; align-items: baseline; justify-content: space-between; } .pl-worth b { font-size: 58px; line-height: 1.05; font-weight: 550; font-variant-numeric: tabular-nums; } .pl-worth span { font-size: 24px; } .pl-worth + .cr-spark { margin-top: 10px; }
+.g-row .pl-share { display: block; width: 92%; height: 7px; margin-top: 9px; } .cr-odds.pl-odds .cr-odd { grid-template-columns: 1fr auto; padding-left: 20px !important; }
+
+/* the picture of a video, the same as in creator-hub/ui.js: its styles stay inside the hub's own window */
+.shb-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--glass-2); }
+.shb-art { position: absolute; inset: 0; container-type: inline-size; }
+.shb-art > .rlc-pic { width: 100%; height: 100%; object-fit: cover; }
+.shb-headline { position: absolute; top: 20%; transform: translateY(-50%); left: 7%; width: 86%; text-align: center; text-wrap: balance; overflow-wrap: anywhere; white-space: normal; font: 800 10cqw/1 "Socials Montserrat", Arial, sans-serif; letter-spacing: -.035em; color: white; text-shadow: 0 .65cqw 3.8cqw rgba(0, 8, 24, .85); }
+.shb-headline.with-logo { top: 14%; }
+.shb-art .shb-lobby-badge { position: absolute; width: 20%; height: 35%; left: 75%; top: 38%; object-fit: contain; transform: rotate(12deg); filter: drop-shadow(0 .65cqw 1.9cqw rgba(0, 8, 24, .85)); }
+.shb-duo-layer { position: absolute; inset: 0; clip-path: polygon( 0 0, 100% 0, 100% 44.6%, 56% 44.6%, 53.9% 50%, 56% 55%, 100% 55%, 100% 57.5%, 60% 57.5%, 57% 59%, 55.8% 60.5%, 54.5% 60.5%, 54.8% 62%, 53.6% 66.5%, 52% 68.5%, 51.8% 71%, 50.8% 73%, 50.5% 80%, 49.8% 80%, 49% 73%, 48.1% 71%, 47.8% 68.5%, 46.5% 66.5%, 45.4% 62%, 45.8% 60.5%, 44.6% 60.5%, 43% 59%, 40% 57.5%, 0 57.5%, 0 55%, 44% 55%, 46.3% 50%, 44% 44.6%, 0 44.6%); }
+.shb-duo-layer > .rank-2 { left: 37%; top: 27%; width: 26%; height: 46%; }
+.shb-art:has(.shb-duo-layer) .shb-emblem { left: 23%; }
+.shb-art > .rank-3 { left: 40%; top: 18%; width: 20%; height: 31%; transform: none; }
+.shb-art > .shb-personal-rank { top: 19%; width: 18%; height: 29%; transform: translateX(-50%); }
+.shb-art:has(.shb-personal-rank) .shb-emblem { left: 30%; }
+.shb-emblem + .rank-3 { left: 48%; }
+.shb-art:has(.rank-3) .shb-emblem { left: 33%; }
+.shb-emblem { position: absolute; left: 45%; width: 10%; top: 26%; height: 17%; object-fit: contain; opacity: .88; }
+.shb-nick { font-family: Arial, sans-serif; letter-spacing: normal; position: absolute; transform: translate(-50%, -50%); white-space: nowrap; overflow: hidden; color: white; font-weight: 800; line-height: 1.15; text-shadow: 0 0 .4em #1589ff; }
+.shb-thumb .shb-face.xl { width: 38%; height: auto; aspect-ratio: 1; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 1; }
+.shb-thumb-title { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 2; font-weight: 900; text-transform: uppercase; font-size: 12px; line-height: 1.15; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shb-thumb.big .shb-thumb-title { font-size: 22px; left: 18px; right: 18px; top: 14px; }
+.shb-thumb-time { position: absolute; right: 8px; bottom: 8px; z-index: 2; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.8); color: #fff; font-size: 12px; font-weight: 700; }
+.shb-face { display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%; } .shb-face > * { width: 100%; height: 100%; object-fit: cover; }
+
+/* social hub */
+.g-row.pl-vid { min-height: 86px; padding-left: 10px !important; } .g-row.pl-vid .g-art { width: 118px; height: 66px; } .g-row.pl-vid .shb-thumb { width: 118px; border-radius: 6px; } .pl-vid :is(.shb-thumb-time, .shb-thumb-new) { display: none; }
+.pl-shot { margin-bottom: 14px; } .pl-shot .shb-thumb.big { max-width: none; width: 100%; border-radius: 9px; } .pl-shot .shb-thumb-time { font-size: 16px; } .pl-shot .shb-thumb-new { display: none; } .pl-title { display: block; font-size: 23px; line-height: 1.25; font-weight: 550; }
+.pl-cut { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff !important; } .pl-heart { width: 11px; height: 11px; border-radius: 50%; background: #ff5f7a; } .g-row.pl-wrap b { white-space: normal; }
+.pl-chat { height: 560px; overflow-y: auto; padding-right: 10px; } .pl-chat p { padding: 5px 0; font-size: 19px; line-height: 1.38; overflow-wrap: anywhere; } .pl-chat p.sys { color: var(--dim); font-size: 17.5px; } .pl-chat b { font-weight: 600; } .pl-live { margin: 14px 0 8px; }
+.pl-on { padding: 3px 14px; border-radius: 7px; background: #ee4d4d; font: normal 600 17px/1.4 Bahnschrift, sans-serif; color: #fff; animation: pl-beat 1.8s infinite; } @keyframes pl-beat { 50% { opacity: .55; } }
+.pl-face { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: rgba(130, 160, 192, .2); } .pl-face img { width: 100% !important; height: 100% !important; object-fit: cover; } .cr-who .pl-face { width: 84px; height: 84px; } .pl-post { font-size: 21px; margin-bottom: 12px !important; }
+.g-row.pl-rank .g-art { width: 98px; } .pl-rk { display: flex; align-items: center; gap: 12px; } .pl-rk i { width: 34px; text-align: right; font: normal 550 20px Bahnschrift, sans-serif; color: var(--dim); }
+.pl-sw { position: relative; width: 52px; height: 28px; border-radius: 14px; background: rgba(140, 162, 188, .3); transition: background .18s; } .pl-sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .18s; } .pl-sw.on { background: var(--coral); } .pl-sw.on::after { transform: translateX(24px); }
+html.rlc-lite :is(.pl-hero, .pl-on) { animation: none !important; } html.rlc-lite .pl-sw, html.rlc-lite .pl-sw::after { transition: none; }
+.pl-shot.pl-small { padding: 14px; margin: 0; } .pl-shot.pl-small .shb-thumb { width: 430px; margin: 0 auto; }
+.g-row.pl-vid .shb-art > .rlc-pic:not(.shb-lobby-badge) { width: 100%; height: 100%; object-fit: cover; } .g-row.pl-vid .shb-lobby-badge { width: 20%; height: 35%; } .pl-face img[src*="logos/"] { object-fit: contain; border-radius: 0; padding: 5px; }

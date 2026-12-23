@@ -61,11 +61,13 @@ const CSS = `
 `;
 
 class Overlays {
-  /** @param {{ theme: string, focus: any, shell: any, t: (x: any, v?: any) => string }} opts */
+  /** @param {{ theme: string, focus: any, shell: any, t: (x: any, v?: any) => string, dress?: (css: string) => string, extra?: string }} opts */
   constructor(opts) {
     this.focus = opts.focus;
     this.shell = opts.shell;
     this.t = opts.t;
+    /** the look of this window for a style sheet (inside Rocket League: ingame-skin.js) @type {(css: string) => string} */
+    this.dress = opts.dress || ((css) => css);
     /** @type {{ el: HTMLElement, close: (v?: any) => void, dismiss: boolean }[]} */
     this.stack = [];
     /** the notifications up now, newest first @type {{ close: () => void, hint: any }[]} */
@@ -78,7 +80,7 @@ class Overlays {
     host.style.cssText = "position:fixed;inset:0;z-index:96;pointer-events:none;";
     document.documentElement.appendChild(host);
     this.root = host.shadowRoot || host.attachShadow({ mode: "open" });
-    this.root.append(h("style", null, opts.theme), h("style", null, CSS));
+    this.root.append(h("style", null, opts.theme), h("style", null, this.dress(CSS)), opts.extra ? h("style", null, opts.extra) : "");
   }
 
   /** a stylesheet for overlay content (ctx.ui.addStyle sends plugin styles here too) */
@@ -252,7 +254,8 @@ class Overlays {
 
   /**
    * Ask the player to pick one answer. Resolves with the option's value, or null when closed with "back".
-   * @param {{ kicker?: any, title: any, text?: any, options: { label: any, hint?: any, tag?: any, value: any, kind?: string }[], dismiss?: boolean }} def
+   * @param {{ kicker?: any, title: any, text?: any, options: { label: any, hint?: any, tag?: any, value: any, kind?: string, first?: boolean }[], dismiss?: boolean }} def
+   *   first: selected when the dialog opens (else the first option is)
    */
   choice(def) {
     const t = (/** @type {any} */ x) => (x == null ? "" : typeof x === "string" ? x : this.t(x));
@@ -269,7 +272,7 @@ class Overlays {
             body.append(
               h(
                 "button",
-                { class: `rlc-ov-opt ${opt.kind || ""}`, onclick: () => o.close(opt.value) },
+                { class: `rlc-ov-opt ${opt.kind || ""}`, "data-focus-default": opt.first ? "1" : null, onclick: () => o.close(opt.value) },
                 h("b", null, t(opt.label)),
                 opt.hint ? h("small", null, t(opt.hint)) : null,
                 opt.tag ? h("span", { class: "rlc-ov-tag" }, t(opt.tag)) : null

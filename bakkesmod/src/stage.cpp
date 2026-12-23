@@ -271,5 +271,19 @@ const std::vector<float>& platformRadii() {
 	return r;
 }
 
+std::vector<V3> inFront(const std::vector<V3>& piece, V3 eye, V3 fwd, float near) {
+	std::vector<V3> in, out;
+	auto depth = [&](const V3& p) { return (p.x - eye.x) * fwd.x + (p.y - eye.y) * fwd.y + (p.z - eye.z) * fwd.z - near; };
+	for (const V3& p : piece) (depth(p) >= 0.f ? in : out).push_back(p);
+	if (in.empty() || out.empty()) return in;
+	std::vector<V3> cut = in;
+	for (const V3& a : in)
+		for (const V3& b : out) {
+			const float t = depth(a) / (depth(a) - depth(b));
+			cut.push_back({a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t});
+		}
+	return cut;
+}
+
 }  // namespace stage
 }  // namespace rlcc
