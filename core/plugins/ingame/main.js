@@ -15,11 +15,30 @@ const { next, sceneOf, shotOf, arenaAfter, ARENAS } = require("./scene");
 const DRILL_BUSY = new Set(["preparing", "launching", "loading", "ready", "running", "choice", "between", "restarting", "closing"]);
 const COOP_BUSY = new Set(["wait", "opening", "listening", "joining", "joined", "playing"]);
 
+/** the testers' code, as its SHA-256: this menu is not finished, only they get it (the owner hands the code out) */
+const CODE = "9df6a320766d88f1279264ce40c76e86c4216dc44df569967208a59560c111fd";
+const isCode = (/** @type {any} */ v) => require("crypto").createHash("sha256").update(String(v || "").trim().toUpperCase()).digest("hex") === CODE;
+
+/** Rocket League got this long to open and to answer before the panel offers the normal window */
+const STUCK_MS = 150 * 1000;
+
 /** @param {any} ctx */
 module.exports = function activate(ctx) {
   const host = /** @type {any} */ (globalThis).__rlcIngameHost;
-  ctx.actions.register("state", () => ({ active: !!host }), { duringMatch: true });
-  if (!host) return undefined;
+  // what the choice of the menu needs to know: which one is on, and whether the other one can work on this PC
+  ctx.actions.register("state", () => {
+    const link = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
+    const s = link && typeof link.state === "function" ? link.state() || {} : {};
+    return { active: !!host, tester: ctx.settings.get("tester") === true, needs: !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "" };
+  }, { duringMatch: true });
+  const offCode = ctx.settings.onChange((/** @type {any} */ e) => {
+    if (!e || e.key !== "code" || !String(e.value || "").trim()) return;
+    const ok = isCode(e.value);
+    if (ok) ctx.settings.set("tester", true);
+    ctx.settings.set("code", "");
+    ctx.ui.push("code", { ok });
+  });
+  if (!host) return () => typeof offCode === "function" && offCode();
   // the menu flies the camera (scene.js names the shots) and moves the car
   let arena = ""; // the one behind the menu now
   /** @type {any} */ let shot = null; // where the menu wants the camera: sent again when an arena is new
@@ -57,11 +76,15 @@ module.exports = function activate(ctx) {
     }
   }
 
+  let quietSince = Date.now(); // no answer from Rocket League since
   function tick() {
     const link = bm();
-    if (!link || typeof link.status !== "function") return;
     const now = Date.now();
-    const s = link.status() || {};
+    const s = (link && typeof link.status === "function" && link.status()) || {};
+    if (s.alive) quietSince = 0;
+    else if (!quietSince) quietSince = now;
+    if (typeof host.tell === "function") host.tell(s.alive ? "on" : now - quietSince > STUCK_MS ? "stuck" : "");
+    if (!link || typeof link.status !== "function") return;
     menuSince = s.alive && s.where === "menu" ? menuSince || now : 0;
     const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000, menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000) });
     if (what !== "scene") return;
@@ -83,8 +106,11 @@ module.exports = function activate(ctx) {
     const rl = ctx.services.has("rl-window") ? ctx.services.get("rl-window") : null;
     if (rl && typeof rl.open === "function") rl.open();
   };
+  // this menu lives in Rocket League: it opens with the hub, whatever "Open with the hub" says
+  const opening = setTimeout(() => host.on.open && host.on.open(), 4000);
+  if (opening && typeof opening.unref === "function") opening.unref();
   host.on.window = () => {
-    ctx.settings.set("on", false);
+    ctx.settings.set("menu", "window");
     const { app } = host.electron;
     app.relaunch();
     app.quit();
@@ -105,7 +131,9 @@ module.exports = function activate(ctx) {
 
   return () => {
     clearInterval(timer);
+    clearTimeout(opening);
     if (typeof offArena === "function") offArena();
+    if (typeof offCode === "function") offCode();
     host.on.show = host.on.open = host.on.window = null;
     const link = bm();
     // Rocket League stays open: its own menu back

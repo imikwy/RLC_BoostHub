@@ -27,11 +27,13 @@ const ACTION_NAME = /^[A-Za-z][\w.-]{0,63}$/;
  *   scope?: "global"|"save", options?: { value: any, label?: any }[],
  *   min?: number, max?: number, step?: number, section?: string,
  *   requiresRestart?: boolean, hidden?: boolean, secret?: boolean, action?: string, button?: any, confirm?: any,
+ *   showIf?: { key: string, is?: any },
  *   lockedBy?: { plugin: string, key: string, is?: any, whenValue?: any, unless?: { key: string, is?: any }, note?: any }
  * }} SettingDef
  * secret: a text the window never gets back (an API key): it shows a password field and only whether a value is set
  * action: (type "action") the plugin's action the button calls (default: the key); button: the button's label;
  *   confirm: { title, text, yes } the page asks first (for a button that changes something for good)
+ * showIf: the page lists this one only while the same owner's setting `key` is `is` (default true)
  * lockedBy: another plugin's setting overrides this one: while that plugin runs and its setting `key` is `is` (default
  *   true), and (with `whenValue`) this setting has that value, the page shows it dimmed and not changeable, with `note`
  *   beside it; not while that plugin's setting `unless.key` is `unless.is` (default true). The value stays as it is (switching the other setting off makes it count again).
@@ -143,7 +145,7 @@ class SettingsRegistry {
       owner,
       info: this.owners.get(owner) || { name: owner },
       settings: [...map.values()]
-        .filter((d) => !d.hidden)
+        .filter((d) => !d.hidden && this._shown(owner, map, d, state))
         .map((d) => ({
           ...d,
           value: d.scope === "save" && !hasCareer ? undefined : d.secret ? (this.get(owner, d.key, state) ? SECRET_SET : "") : this.get(owner, d.key, state),
@@ -151,6 +153,13 @@ class SettingsRegistry {
           ...this._lock(owner, d, state),
         })),
     }));
+  }
+
+  /** showIf: does the settings page list it now? */
+  _shown(owner, map, d, state) {
+    const on = d.showIf;
+    if (!on || typeof on !== "object" || !map.has(on.key)) return true;
+    return this.get(owner, on.key, state) === (on.is === undefined ? true : on.is);
   }
 
   /** { locked, lockNote } while another plugin's setting overrides this one (lockedBy), else {} */

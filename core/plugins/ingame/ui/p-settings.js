@@ -59,7 +59,7 @@ module.exports = function activate(ctx) {
         (e) => (ctx.ui.toast(e.message, "error"), page.load())
       );
     if (s.type === "number") timer = setTimeout(store, 260);
-    else store().then(() => (x.owner === "ingame" && s.key === "on" ? null : page.load()));
+    else store().then(() => (x.owner === "ingame" && s.key === "menu" ? null : page.load()));
   }
   function step(page, x, n) {
     const s = x.s;

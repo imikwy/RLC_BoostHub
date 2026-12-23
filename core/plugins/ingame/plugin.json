@@ -1,14 +1,14 @@
 {
   "id": "ingame",
-  "name": "Hub im Spiel",
+  "name": "Menü im Spiel (Tester)",
   "title": {
-    "de": "Hub im Spiel",
-    "en": "Hub in the game"
+    "de": "Menü im Spiel (Tester)",
+    "en": "Menu in the game (testers)"
   },
   "version": "0.1.0",
   "description": {
-    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Standardmässig aus.",
-    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. Off by default."
+    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Noch in Arbeit und nur für die Tester: ein Tester-Code schaltet es frei.",
+    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. Still being built and for the testers only: a tester code unlocks it."
   },
   "author": "BoostHub",
   "license": "BoostHub License",
@@ -16,6 +16,7 @@
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
   "renderer": [
+    "ui/switch.js",
     "ui/base.js",
     "ui/page.js",
     "ui/frame.js",
@@ -61,21 +62,59 @@
   "defaultEnabled": true,
   "settings": [
     {
-      "key": "on",
+      "key": "tester",
       "type": "boolean",
       "default": false,
+      "hidden": true
+    },
+    {
+      "key": "code",
+      "type": "text",
+      "default": "",
+      "showIf": { "key": "tester", "is": false },
       "label": {
-        "de": "Hub in Rocket League zeigen",
-        "en": "Show the hub inside Rocket League"
+        "de": "Tester-Code",
+        "en": "Tester code"
       },
       "description": {
-        "de": "Statt im eigenen Fenster. Braucht Rocket League mit BakkesMod. Gilt nach dem Neustart des Hubs.",
-        "en": "Instead of its own window. Needs Rocket League with BakkesMod. Takes effect after the hub restarts."
+        "de": "Nur für BoostHubs Tester: schaltet Dinge frei, die noch in Arbeit sind.",
+        "en": "For BoostHub's testers only: unlocks things that are still being built."
+      }
+    },
+    {
+      "key": "menu",
+      "showIf": { "key": "tester" },
+      "type": "select",
+      "default": "window",
+      "label": {
+        "de": "Menü",
+        "en": "Menu"
       },
+      "description": {
+        "de": "Das bisherige Menü im eigenen Fenster oder das neue direkt in Rocket League (braucht BakkesMod). Gilt nach dem Neustart des Hubs.",
+        "en": "The menu you know in its own window, or the new one right inside Rocket League (needs BakkesMod). Takes effect after the hub restarts."
+      },
+      "options": [
+        {
+          "value": "window",
+          "label": {
+            "de": "Eigenes Fenster",
+            "en": "Own window"
+          }
+        },
+        {
+          "value": "ingame",
+          "label": {
+            "de": "In Rocket League (neu)",
+            "en": "In Rocket League (new)"
+          }
+        }
+      ],
       "requiresRestart": true
     },
     {
       "key": "titleScreen",
+      "showIf": { "key": "tester" },
       "type": "boolean",
       "default": true,
       "label": {
@@ -89,6 +128,7 @@
     },
     {
       "key": "arena",
+      "showIf": { "key": "tester" },
       "type": "select",
       "default": "auto",
       "label": {

@@ -17,7 +17,11 @@ test("ingame: off by default, on by the setting, off with the plugin", () => {
   try {
     const put = (f, v) => fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
     assert.equal(I.wanted(dir), false, "nothing stored");
-    put("settings.json", { values: { ingame: { on: true } } });
+    put("settings.json", { values: { ingame: { tester: true, menu: "window" } } });
+    assert.equal(I.wanted(dir), false, "the window was chosen");
+    put("settings.json", { values: { ingame: { menu: "ingame" } } });
+    assert.equal(I.wanted(dir), false, "for testers only");
+    put("settings.json", { values: { ingame: { tester: true, menu: "ingame" } } });
     assert.equal(I.wanted(dir), true);
     put("plugins.json", { enabled: { ingame: false } });
     assert.equal(I.wanted(dir), false, "the plugin is switched off");
@@ -59,7 +63,9 @@ test("ingame: the page has the screen's shape, 2560x1440 at most", () => {
 test("ingame: the panel says it in both languages, German with ss", () => {
   assert.match(I.panelPage("de"), /BoostHub läuft in Rocket League/);
   assert.match(I.panelPage("en"), /Back to the normal window/);
-  assert.ok(!I.panelPage("de").includes("ß"));
+  assert.match(I.panelPage("de", "stuck"), /antwortet nicht.*normalen Fenster/s);
+  assert.match(I.panelPage("en", "on"), /The menu shows in the game\. You can minimise this window\./);
+  assert.ok(!["", "on", "stuck"].some((x) => I.panelPage("de", x).includes("ß")));
 });
 
 test("ingame: our arena loads only when nothing is played", () => {
@@ -131,7 +137,7 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
     settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
     game: { state: () => state, get: () => null },
   };
-  assert.equal(activate(ctx), undefined);
+  activate(ctx)();
   globalThis.__rlcIngameHost = { on: {}, electron: {} };
   try {
     const stop = activate(ctx);
