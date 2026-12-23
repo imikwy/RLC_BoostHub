@@ -9,7 +9,7 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**The menu inside Rocket League, for testers** *(planned for v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; a ranked match started from it; an Xbox controller, other screen sizes and a real co-op match from it not yet)*
+**The menu inside Rocket League, for testers** *(planned for v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; ranked and Kick Off matches played from it and back; a real controller in the hands, other screen sizes, a career series and a real co-op match from it not yet)*
 - **A menu of its own, right in the game** (plugin "Hub in the game", Settings → Rocket League & bots): Rocket League's menu goes away and ours shows over a lit arena with your car on a platform. It is not the hub's window drawn into the game: every screen is new, glass panels left and right with the car between them.
 - **Two clicks to a match:** "Play" slides the menu away and shows what you can play: the next match, ranked, training, with friends. "Quick match" is one key.
 - **Moving around:** no tab lists. Back leads to the menu; holding L2 (Q) brings the whole menu in from the left on any page, R2 (E) the friends from the right, Options (F10) the settings. The key hints follow what you hold: keyboard, Xbox or PlayStation. A controller connected later works in the menu at once, without starting the game again.
@@ -22,12 +22,15 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Road to Pro has its own pages** there: the way, 6Mans with its match screen, your team, cups, the career, and choosing the region at the start.
 - **The rest of the hub's windows are pages there now:** backups, World plus, My world with its forms, your ranked matches and seasons, the season's rewards, the ranked party and its invites, scrims, and what a co-op friend sees of the host's search and match.
 - **The editor there changes clubs too:** name, tag, colours, logo, transfers, new, deleted and brought back. A logo is picked from your newest pictures without leaving the game.
+- **From the menu into the match without a break:** the "match found" screen with both sides stays until the arena is there; the old card over the loading screen is gone. Kick Off and career matches have the same screen. After the match the winners have their moment, then the menu comes back by itself with the result. The match report is behind a button there.
+- **Made for a controller:** a keyboard on the screen for every text field, every button reachable with the d-pad (right always goes from a list to its panel, left back), a light vibration and quiet sounds (both can be switched off).
 - **Y and Discord keep their own look** in it, like YouTube and Twitch.
 - A match, a drill, a co-op game and your own free play keep the game to themselves; the menu comes back afterwards. Offline only, with BakkesMod, like everything of ours in the game.
 - **Fix: the car editor's live look did nothing on the car** (also in the hub's own garage). It went through BakkesMod's item mod, which Rocket League did not take in our tests; now it goes through the game's own functions, at once and without a respawn. Your own car comes back when you leave the editor.
 
 **Fixes, December 23** *(planned for v0.3.0-beta.2; Node tests pass)*
 - **Fix: generated player names could spell something rude.** Ranked and Road to Pro's Discord put gamer tags together from syllables, and a few came out as words nobody should meet in the queue. They are no longer made, and players in existing careers who have one get another name.
+- **Fix: after a second match in a row, the end screen in Rocket League showed the first one's score and players.**
 
 **Co-op, December 23** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; the leaderboards tried between two test hubs, nothing of it in Rocket League yet; host and friends need this version)*
 - **Fix: a co-op friend did not see the host on the leaderboards** (ale). A friend plays in a career of their own, and the host was not in it. Every hub now tells its paired friends its own ranked MMR (sealed, like everything in co-op), and the leaderboards show them at it, marked "Friend": in the list, or under it when they are below the top 100. The filter has "Friends" (them and you), and their profile shows their ranks. They take nobody's place, and the last known MMR stays while they are offline. Both hubs need this version.

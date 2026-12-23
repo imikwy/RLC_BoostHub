@@ -22,3 +22,4 @@
 :is(.v.n2, .v.n3) .v-side { gap: 14px; } .v.n3 .v-side { top: 318px; } .v.n3 .v-card { padding-bottom: 12px; } .v.n3 .v-foot { display: none; } .v.n3 .v-chev { display: none; }
 :host-context(html.rlc-lite) .v * { animation: none !important; }
 html.ig-covered #ig { opacity: 0 !important; pointer-events: none !important; }
+.v-art > .ig-photo { width: 100%; height: 100%; }

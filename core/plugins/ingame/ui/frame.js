@@ -177,7 +177,9 @@ module.exports = function activate(ctx) {
     const tab = c && !win ? shell.activeTab() : null;
     // the game's own window, drawn by us (match.js)
     if (c && win && ig.winFront) front = safe(ig.winFront, "") || front;
-    const own = tab && screens.get("tab/" + tab.id);
+    const run = c && !win && ig.matchFront ? safe(ig.matchFront, "") : "";
+    const own = !run && tab && screens.get("tab/" + tab.id);
+    if (run) front = run;
     if (own && (!own.when || own.when())) front = "tab/" + tab.id;
     // a screen of this menu that is no page of the hub, over whatever is there (backups): until its back, or another page
     if (ig.over && (state.overAt !== overAt() || front === "title")) ig.over = "";
@@ -193,6 +195,7 @@ module.exports = function activate(ctx) {
     ig.back = "";
     de.classList.toggle("ig-front", !!front);
     de.classList.toggle("ig-title", front === "title");
+    de.classList.toggle("ig-running", front === "match/running");
     de.classList.toggle("ig-bare", !!(now && front.startsWith("tab/")));
     de.classList.toggle("ig-page", !front && !win);
     de.classList.toggle("ig-window", !front && win);

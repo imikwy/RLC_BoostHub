@@ -40,3 +40,4 @@
 .ig-kb-k.at, .ig-kb-k:hover { border-color: var(--coral); box-shadow: 0 0 0 1.5px var(--coral), 0 0 24px rgba(255, 112, 84, .5); transform: scale(1.06); } .ig-kb-k.at:not(.go) { background: linear-gradient(180deg, rgba(255, 112, 84, .4), rgba(255, 112, 84, .16)); }
 .ig-kb-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font-size: 18px; color: #d3dce7; } .ig-kb-h { display: inline-flex; align-items: center; gap: 7px; } .ig-kb-h svg { width: auto; height: 26px; display: block; }
 .rlc-ov-box { transition: translate .22s cubic-bezier(.16, .9, .24, 1); } .rlc-ov-box.ig-kb-above { translate: 0 -270px; }
+:host-context(html.ig-running) .rlc-notes { display: none; } /* the match loads: notes wait */

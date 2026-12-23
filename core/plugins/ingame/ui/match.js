@@ -220,6 +220,82 @@ module.exports = function activate(ctx) {
       });
     }).observe(office, { childList: true, subtree: true, characterData: true });
 
+  // ------------------------------------------------------------------ in Rocket League: loading, and between two games
+
+  /** the match of the career (or Kick Off) that Rocket League has now; ranked and 6Mans bring screens of their own */
+  const running = () => {
+    const c = ig.career();
+    if (!c || c.pendingMatch == null) return null;
+    const f = ig.list(c.fixtures).find((x) => x && x.id === c.pendingMatch);
+    return f && !f.rlcRanked && !f.rlcSixMans ? f : null;
+  };
+  const status = () => (ctx.game.snapshot() || {}).matchStatus || {};
+  /** how far the game's own loading bar is, 0..100 */
+  const loaded = () => safe(() => Math.max(0, Math.min(100, Number(ctx.game.get("loadValue")(ctx.game.get("loadNow")())))) || 0, 0);
+  ig.matchFront = () => (running() ? "match/running" : "");
+  ig.screens.set("match/running", {
+    shot: "versus",
+    bare: true,
+    cls: "v",
+    sig: () => {
+      const f = running() || {};
+      return JSON.stringify([f.id, f.homeWins, f.awayWins, status().phase, RLC.shell.mode]);
+    },
+    draw(el) {
+      const f = running();
+      if (!f) return;
+      const c = ig.career();
+      const away = f.awayId === c.userTeamId;
+      const [us, them] = mineFirst(ig.team(c, f.homeId), ig.team(c, f.awayId), away);
+      const names = (club) => ((f.lineups && f.lineups[club.id]) || []).map((id) => ig.list(c.players).find((p) => p && p.id === id)).filter(Boolean);
+      const person = (club, side) => (p) => ({
+        name: p.name,
+        sub: club.name || "",
+        art: ig.kit ? ig.kit.face(p.id, p.id === c.userPlayerId) : null,
+        line: [h("b", null, "OVR " + Math.round(p.rating)), " • ", h("em", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, t(L("Form {n}", "Form {n}"), { n: sign(p.form) }))],
+        foot: side,
+      });
+      const event = f.kickoff ? "Kick Off" : safe(() => ctx.game.get("eventById")(f.eventId).name, "") || (f.rlcEvent && f.rlcEvent.name) || t(L("Match", "Match"));
+      const wins = mineFirst(f.homeWins || 0, f.awayWins || 0, away);
+      const live = status().phase === "inmatch";
+      const bar = ig.versusLoad(t(live ? L("Live in Rocket League", "Live in Rocket League") : L("Rocket League lädt", "Loading the match")));
+      const tick = () => bar.querySelector(".g-track").style.setProperty("--p", String(live ? 100 : loaded()));
+      tick();
+      const id = setInterval(() => (bar.isConnected ? tick() : clearInterval(id)), 200);
+      el.append(
+        ig.versus({
+          kicker: event,
+          title: `${us.abbrev || us.tag || us.name || ""} vs ${them.abbrev || them.tag || them.name || ""}`,
+          sub: (f.bestOf || 1) > 1 ? "Best of " + f.bestOf : t(L("Ein Spiel", "Single game")),
+          info: (f.bestOf || 1) > 1 && wins[0] + wins[1] > 0 ? [t(L("Serie: ", "Series: ")), h("strong", null, `${wins[0]} – ${wins[1]}`)] : t(L("Gleich geht es los", "Nearly there")),
+          mine: names(us).map(person(us, t(away ? L("Gast", "Away") : L("Heim", "Home")))),
+          theirs: names(them).map(person(them, t(away ? L("Heim", "Home") : L("Gast", "Away")))),
+          act: [bar, h("button", { class: "v-link", "data-focus-key": "match/stuck", onclick: () => stuck() }, t(L("Hängt das Match?", "Match stuck?")))],
+        })
+      );
+    },
+    back: () => {},
+    hints: () => [],
+  });
+  async function stuck() {
+    const yes = await ctx.ui.choice({
+      title: L("Match abbrechen?", "Cancel the match?"),
+      text: L("Nur wenn Rocket League hängt oder zu ist. Bisher zählt nichts, du kannst es danach nochmals starten.", "Only when Rocket League hangs or is closed. Nothing counts so far, you can start it again afterwards."),
+      options: [{ label: L("Weiter warten", "Keep waiting"), value: 1, kind: "primary" }, { label: L("Abbrechen", "Cancel the match"), value: 2, kind: "danger" }],
+    });
+    if (yes !== 2) return;
+    await Promise.resolve(window.hub.cancelPlay()).catch((/** @type {any} */ e) => ctx.ui.toast(e.message || String(e), "error"));
+    await ctx.game.refresh().catch(() => null);
+    ig.sync();
+  }
+  // the game says it only in its data: looked at while the menu stands
+  let ranAt = "";
+  setInterval(() => {
+    const f = running();
+    const now = f ? `${f.id}/${f.homeWins}/${f.awayWins}/${status().phase}` : "";
+    if (now !== ranAt) (ranAt = now), ig.sync();
+  }, 500);
+
   // ------------------------------------------------------------------ full time
 
   const tabs = () => qa('[data-action="ft-game"]');
