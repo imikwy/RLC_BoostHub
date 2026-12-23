@@ -1042,6 +1042,7 @@ For supporters and testers, like 0.3.0-beta.4: with your access code it comes by
 - **A 1v1 or 2v2 cup showed the whole team** in the match preview.
 - **An RL Career Hub that is too old for 1v1 and 2v2:** the message says what to do, and once RL Career Hub is updated, BoostHub offers to move to it right in the menu. "Waiting for BakkesMod and the career plugin" no longer stays on the screen.
 - **Your own worlds** are a list when you choose a club; before, they ran out of the screen.
+- **Steam:** BakkesMod starts together with Rocket League when BoostHub opens it, not 20 seconds later (not tried on a Steam PC yet).
 
 ## [0.3.0-beta.4] – Fix: the first start inside Rocket League (2026-12-23)
 

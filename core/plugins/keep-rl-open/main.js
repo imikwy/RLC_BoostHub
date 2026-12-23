@@ -248,6 +248,16 @@ module.exports = function activate(ctx) {
         opening = phase === "waiting" ? "waiting" : "launching";
         rlTick();
       };
+      // Steam: the game's own opening starts BakkesMod only on Epic, on Steam it notices 20 s later that it is missing
+      if (machine.rl.platform !== "epic") {
+        try {
+          const make = mainFn("bakkesProcess");
+          const proc = make ? make("BoostHub: Rocket League opens through Steam") : null;
+          if (proc && (await proc.isRunning("BakkesMod.exe")) === false) await proc.start();
+        } catch (e) {
+          ctx.log.warn("Rocket League with the hub: BakkesMod could not be started:", e);
+        }
+      }
       ok = await open(() => !(ctx.game.state() && ctx.game.state().pendingMatch != null), module.exports.openOptions(machine.rl.platform, said));
     } catch (e) {
       ctx.log.warn("Rocket League with the hub: opening failed:", e);
