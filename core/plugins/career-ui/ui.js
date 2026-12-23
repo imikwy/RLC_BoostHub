@@ -2036,6 +2036,33 @@ module.exports = function activate(ctx) {
       cell
     );
   }
+  // The match preview shows the club's starting three, whatever the match is: in a 1v1 or 2v2 cup and in a showmatch the
+  // match itself says who was entered for each side (ikwy's Solo Showdown: all three stood there against zen alone).
+  // Only while the preview is drawn: the squad page keeps the club's own line-up.
+  try {
+    let previewed = null;
+    ctx.hooks.around("hub:matchPreviewHtml", (next, ...args) => {
+      const get = ctx.game.get("previewFixture");
+      try {
+        previewed = typeof get === "function" ? get() : null;
+      } catch (e) {
+        previewed = null;
+      }
+      try {
+        return next(...args);
+      } finally {
+        previewed = null;
+      }
+    });
+    ctx.hooks.around("hub:squadStartingIds", (next, team, ...rest) => {
+      const f = previewed;
+      const sides = f && team ? (f.rlcEvent && f.rlcEvent.lineups) || f.lineups : null;
+      const ids = sides && sides[team.id];
+      return Array.isArray(ids) && ids.length ? ids.slice(0, 3) : next(team, ...rest);
+    }, { priority: 1000 });
+  } catch (e) {
+    ctx.log.warn("the preview of a 1v1 or 2v2 match keeps the club's line-up:", e);
+  }
   try {
     ctx.hooks.around("hub:calBigGridHtml", (next, ...args) => {
       if (ctx.settings.get("calendar") === false) return next(...args);
