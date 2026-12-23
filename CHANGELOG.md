@@ -1040,6 +1040,8 @@ For supporters and testers, like 0.3.0-beta.4: with your access code it comes by
 - **"Your own team" and a club looked selected at the same time.**
 - **The question before the kickoff lay over the old preview;** now Back leads to the match preview.
 - **A 1v1 or 2v2 cup showed the whole team** in the match preview.
+- **An RL Career Hub that is too old for 1v1 and 2v2:** the message says what to do, and once RL Career Hub is updated, BoostHub offers to move to it right in the menu. "Waiting for BakkesMod and the career plugin" no longer stays on the screen.
+- **Your own worlds** are a list when you choose a club; before, they ran out of the screen.
 
 ## [0.3.0-beta.4] – Fix: the first start inside Rocket League (2026-12-23)
 

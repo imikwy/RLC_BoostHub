@@ -189,7 +189,7 @@ module.exports = function activate(ctx) {
     freeAgency: L("Ohne Team startet das Spiel keine Matches in Rocket League. Simuliere oder finde zuerst ein Team.", "Without a team the game starts no matches in Rocket League. Simulate, or find a team first."),
     club: L("Ohne Team startet das Spiel keine Matches in Rocket League.", "Without a team the game starts no matches in Rocket League."),
     game: L("Diese Spielversion lässt Ranked nicht in Rocket League starten. Schnell simulieren geht.", "This game version does not let ranked start in Rocket League. Quick sim works."),
-    gameOld: L("Deine RL Career Hub Version spielt in Rocket League nur 3v3. Aktualisiere RL Career Hub (mindestens 0.2.0-beta.38) und starte danach «Repair or update RLC BoostHub». Bis dahin: simulieren.", "Your RL Career Hub version plays only 3v3 in Rocket League. Update RL Career Hub (0.2.0-beta.38 or newer), then run \"Repair or update RLC BoostHub\". Until then: simulate."),
+    gameOld: L("Dein RL Career Hub ist zu alt für 1v1 und 2v2. Öffne einmal den normalen RL Career Hub, damit er sich aktualisiert, und starte dann BoostHub neu.", "Your RL Career Hub is too old for 1v1 and 2v2. Open the plain RL Career Hub once so that it updates itself, then start BoostHub again."),
     bots: L("1v1 und 2v2 brauchen die Community-Bots (Setup, Bots installieren). Bis dahin: simulieren.", "1v1 and 2v2 need the community bots (Setup, install bots). Until then: simulate."),
     player: L("Diesen Spieler gibt es nicht mehr.", "This player is gone."),
     signed: L("Er ist jetzt Profi.", "He is a pro now."),

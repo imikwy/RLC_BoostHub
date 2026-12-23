@@ -26,6 +26,10 @@ html:not(.rlc-pad) :is(#ig, #ig-over) :is(.g-card, .g-row, .ig-tile, .pt-arena, 
 /* only the newest one is there in full: the older ones shrink to their line, so three never hide the page */
 :host-context(html.rlc-ingame) .rlc-note:not(:first-child, .plain) { padding: 11px 20px; opacity: .92; } :host-context(html.rlc-ingame) .rlc-note:not(:first-child, .plain) :is(.rlc-note-x, .rlc-note-b, .rlc-note-k) { display: none; } :host-context(html.rlc-ingame) .rlc-note:not(:first-child, .plain) .rlc-note-t { margin: 0; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :host-context(html.rlc-ingame) .rlc-note-b .rlc-key { display: none; } /* the key stands in the hints at the bottom, as the one in the player's hands */
+/* the game's line while a match starts: a card in the same place */
+html.rlc-ingame #statusbar.ig-stale { display: none !important; }
+html.rlc-ingame #statusbar:not(.hidden) { left: auto !important; right: 52px !important; bottom: 100px !important; transform: none !important; max-width: 640px !important; padding: 14px 18px !important; border: 1.5px solid var(--edge) !important; border-left: 4px solid var(--coral) !important; border-radius: 10px !important; background: linear-gradient(180deg, rgba(38, 52, 71, .97), rgba(20, 29, 43, .97)) !important; font: 500 19px/1.35 Bahnschrift, "Segoe UI", sans-serif !important; font-stretch: 88%; }
+html.rlc-ingame #statusbar .btn { height: 42px; padding: 0 16px !important; border-radius: 8px !important; border: 1.5px solid var(--edge) !important; background: var(--glass-2) !important; color: #fff !important; font: 550 17px/1 Bahnschrift, sans-serif !important; }
 :host-context(html.rlc-ingame) .rlc-note.ok { box-shadow: 0 16px 44px rgba(0, 0, 0, .5), inset 4px 0 0 #5fd6a0 !important; }
 html.rlc-ingame #toast-root { display: none !important; } /* the game's own messages: shown in the same place (ui/notes.js) */
 

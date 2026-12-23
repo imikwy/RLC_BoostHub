@@ -15,16 +15,18 @@ module.exports = function activate(ctx) {
 
   let last = "";
   let lastAt = 0;
+  let stays = 0;
   /** @param {any} message @param {string} [kind] */
   function say(message, kind) {
     const what = message && message.nodeType ? message.textContent : String(text(message) || "");
     if (!what.trim()) return;
-    // the same thing twice in a moment (the game and a plugin both say it): once
-    if (what === last && Date.now() - lastAt < 1500) return;
+    // the same thing again while it is still to be read (pressed twice, or the game and a plugin both say it): once
+    if (what === last && Date.now() - lastAt < stays) return;
     last = what;
     lastAt = Date.now();
     const k = KIND[/** @type {keyof typeof KIND} */ (kind || "")] || "";
-    shell.overlays.notify({ title: what, kind: k, plain: true, timeout: k === "bad" ? 7000 : Math.min(9000, 2800 + what.length * 45) });
+    stays = Math.max(k === "bad" ? 7000 : 0, Math.min(12000, 2800 + what.length * 45));
+    shell.overlays.notify({ title: what, kind: k, plain: true, timeout: stays });
   }
   shell.toast = say;
 
@@ -48,7 +50,29 @@ module.exports = function activate(ctx) {
     look();
   }
 
+  // the game's line while a match starts ("Rocket League is open. Waiting for BakkesMod ..."). An older RL Career Hub
+  // never takes it down again when Rocket League was only opened, not a match. This menu is drawn inside Rocket League:
+  // without a match that starts there is nothing left to wait for
+  const line = document.querySelector("#statusbar");
+  if (line)
+    setInterval(() => {
+      const c = ig.career();
+      const starts = !!c && c.pendingMatch != null;
+      line.classList.toggle("ig-stale", !starts && !line.classList.contains("err"));
+    }, 400);
+
   // ------------------------------------------------------------------ updates
+
+  // RL Career Hub itself was updated and BoostHub still runs on the older one: the settings page with that button is not in this menu
+  RLC.invoke("core", "update.check").then((/** @type {any} */ u) => {
+    if (!u || !u.available) return;
+    shell.overlays.notify({
+      kicker: "RL Career Hub",
+      title: t(L("RL Career Hub {version} ist installiert, BoostHub läuft noch auf {current}.", "RL Career Hub {version} is installed, BoostHub still runs on {current}."), { version: u.available, current: RLC.gameVersion || "?" }),
+      timeout: 30000,
+      action: { label: L("Jetzt aktualisieren", "Update now"), run: () => RLC.invoke("core", "update.run").catch((/** @type {any} */ e) => say(String((e && e.message) || e), "error")) },
+    });
+  }, () => {});
 
   /** @type {any} */ let card = null;
   let told = "";
