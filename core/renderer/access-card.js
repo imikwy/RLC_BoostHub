@@ -109,7 +109,7 @@ function openAccessCard(RLC) {
   box = RLC.ui.overlay({
     kind: "popup",
     className: "rlc-acc",
-    title: L("Früher Zugang", "Early access"),
+    title: L("Vorabzugang", "Early access"),
     text: L("Mit einem Zugangscode bekommst du Versionen, die es noch nicht für alle gibt.", "With an access code you get versions that are not there for everybody yet."),
     render: (/** @type {HTMLElement} */ el) => el.append(h("style", null, CSS), field, mine, say, bar, act),
     onClose: () => off(),

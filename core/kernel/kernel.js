@@ -91,7 +91,7 @@ const CORE_SETTINGS = [
     action: "selfUpdate.state",
     card: "access",
     section: "updates",
-    label: { de: "Früher Zugang", en: "Early access" },
+    label: { de: "Vorabzugang", en: "Early access" },
     description: {
       de: "Manche Versionen gibt es zuerst nur mit einem Zugangscode, zum Beispiel für Supporter. Einmal eingeben, danach kommen sie wie jedes andere Update.",
       en: "Some versions are first for people with an access code only, supporters for example. Enter it once, after that they come like any other update.",
