@@ -237,4 +237,25 @@ function readResult(ev, names) {
   };
 }
 
-module.exports = { hostMatch, joinMatch, numOf, readResult, T };
+/**
+ * The "game-menu" command of a co-op match for our BakkesMod plugin: our pause and end menu, and in ranked the quick
+ * chat of the PC that hosts (quick: ranked's settings with a token). null: nothing to send (menu off, no quick chat).
+ */
+function menuCommand({ on, mode, career, label, canSearch, quick, clan, lang }) {
+  if (!on && !quick) return null;
+  const kind = career ? "career" : "ranked";
+  return {
+    cmd: "game-menu",
+    ...(clan || {}),
+    // nothing reads a co-op match's quick chat file: none is written
+    ...(quick && !career ? { quick: { ...quick, file: false } } : {}),
+    on: !!on,
+    title: career ? String(label || "Co-op").slice(0, 60) : `Ranked ${mode}v${mode} \u00b7 Co-op`,
+    kind,
+    matchKind: kind,
+    canSearch: !career && !!canSearch,
+    lang,
+  };
+}
+
+module.exports = { hostMatch, joinMatch, menuCommand, numOf, readResult, T };

@@ -578,3 +578,20 @@ test("party messages: a friends' match (the server's joiners with their link, a 
   assert.equal(r.friends[12].team, 1);
   assert.equal(P.clean("q:run", { match: "rq9", kind: "join" }).kind, "join");
 });
+
+test("co-op ranked: the host's Rocket League gets the quick chat settings, a career match and a friend's game do not", () => {
+  const quick = { token: "a".repeat(32), slots: Array.from({ length: 16 }, (_, i) => i), teams: [true, false, false, false] };
+  const host = M.menuCommand({ on: true, mode: 2, career: false, canSearch: true, quick, clan: null, lang: "en" });
+  assert.deepEqual(host.quick, { ...quick, file: false });
+  assert.equal(host.matchKind, "ranked"); // the plugin takes the settings in ranked only
+  assert.equal(host.title, "Ranked 2v2 \u00b7 Co-op");
+  assert.equal(host.canSearch, true);
+  // our menu off: the quick chat still goes out, the menu stays off
+  const off = M.menuCommand({ on: false, mode: 2, career: false, canSearch: false, quick, clan: null, lang: "en" });
+  assert.equal(off.on, false);
+  assert.equal(off.quick.token, quick.token);
+  // a friend's game (no settings), a career match
+  assert.equal("quick" in M.menuCommand({ on: true, mode: 2, career: false, quick: null, clan: null, lang: "en" }), false);
+  assert.equal("quick" in M.menuCommand({ on: true, mode: 3, career: true, label: "Major 1", quick, clan: null, lang: "en" }), false);
+  assert.equal(M.menuCommand({ on: false, mode: 2, career: false, quick: null, clan: null, lang: "en" }), null);
+});

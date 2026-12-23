@@ -198,6 +198,8 @@ void RLCareerCore::onLoad() {
 	// hold the first kickoff: the game's kickoff countdown begins (the first one is held, kickoff_game.cpp)
 	// (and the scoreboard waits for it: before it the hub's match card is up, board_game.cpp)
 	gameWrapper->HookEventPost("Function GameEvent_Soccar_TA.Countdown.BeginState", [this](std::string) {
+		// (not the new game Rocket League's LAN lobby begins by itself in a finished co-op match)
+		if (where_ == Where::Offline && !coopDoneServer_) qc_.kickedOff();
 		kickoffCountdownStarted();
 		boardCountdown();
 	});
@@ -315,7 +317,7 @@ void RLCareerCore::tick() {
 	if (before == Where::Offline && where_ != Where::Offline) {
 		botChatMissed_.clear();
 		botChatNoted_.clear();
-		configureChat(Json{});
+		if (!qc_.keepAfterLeaving()) configureChat(Json{});
 	}
 	bool hasCar;
 	bool editorOpen;

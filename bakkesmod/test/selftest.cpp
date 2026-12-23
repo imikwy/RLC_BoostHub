@@ -1385,6 +1385,36 @@ int main(int argc, char** argv) {
 		auto gg = q.press(0, 6800);
 		CHECK(gg.id == 16 && !gg.blocked && !gg.team);
 	}
+	{  // when a match's quick chat settings go, and when they wait for their match
+		rlcc::QuickChat q;
+		CHECK(!q.keepAfterLeaving());  // none
+		q.token = "a";
+		q.kickedOff();
+		q.kickedOff();                 // after a goal
+		CHECK(!q.keepAfterLeaving());  // the match left was theirs
+		q = {};
+		q.token = "b";                 // "search again": sent on the last match's end screen
+		q.press(1, 1000);
+		CHECK(q.keepAfterLeaving() && q.group == -1 && q.token == "b");
+		q.kickedOff();
+		CHECK(!q.keepAfterLeaving());
+		q = {};
+		q.token = "c";                 // a series: the same token again after its first game
+		q.repeated();                  // twice before the kickoff changes nothing
+		q.kickedOff();
+		q.post = true;
+		q.repeated();
+		CHECK(q.keepAfterLeaving() && !q.post);
+		q.kickedOff();
+		CHECK(!q.keepAfterLeaving());
+		q = {};
+		q.token = "d";                 // the next game came without the menu in between
+		q.kickedOff();
+		q.post = true;
+		q.repeated();
+		q.kickedOff();
+		CHECK(!q.post && !q.keepAfterLeaving());
+	}
 	testBinds();
 	testCoop();
 	testReport();
