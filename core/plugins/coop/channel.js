@@ -47,18 +47,13 @@ class Channel extends EventEmitter {
     this.theirs = null; // the other side's last state
     this.pending = new Map(); // msg id -> { e, tries, timer }
     this.got = new Map(); // msg ids already handed on
-    this.sub = null;
     this.beat = null;
     this.watch = null;
     this.wasOnline = false;
   }
 
   start() {
-    const since = Math.floor(this.now() / 1000) - 120;
-    this.sub = this.pool.subscribe([
-      { kinds: [KIND_STATE], "#d": [this.d.topic] },
-      { kinds: [KIND_MSG], "#d": [this.d.topic], since },
-    ]);
+    this.pool.listen(this.d.topic, [KIND_STATE], [KIND_MSG]);
     this.onEvent = (e) => this.handle(e);
     this.pool.on("event", this.onEvent);
     this.watch = setInterval(() => this.checkOnline(), 15000);
@@ -72,7 +67,7 @@ class Channel extends EventEmitter {
     clearInterval(this.watch);
     for (const p of this.pending.values()) clearTimeout(p.timer);
     this.pending.clear();
-    if (this.sub) this.pool.unsubscribe(this.sub);
+    this.pool.unlisten(this.d.topic);
     if (this.onEvent) this.pool.off("event", this.onEvent);
   }
 

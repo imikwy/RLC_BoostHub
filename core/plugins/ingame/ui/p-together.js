@@ -21,7 +21,7 @@ module.exports = function activate(ctx) {
   /** a face: their picture, else their first letter; ring: ready | busy | here | off */
   function face(p, size, ring) {
     const f = ig.facts() || {};
-    const src = p.me && f.avatar ? f.avatar : (T() && T().face(p.pid || p.id)) || safe(() => { const x = S().photoById && S().photoById[p.id || p.pid]; return x ? x.src || "players/" + x.file : ""; }, "");
+    const src = p.pic ? p.pic : p.me && f.avatar ? f.avatar : (T() && T().face(p.pid || p.id)) || safe(() => { const x = S().photoById && S().photoById[p.id || p.pid]; return x ? x.src || "players/" + x.file : ""; }, "");
     return h("span", { class: ["tg-face", ring], style: { "--s": (size || 56) + "px", ...(src ? { backgroundImage: `url("${/^data:/.test(src) ? src : encodeURI(src)}")` } : {}) } }, src ? null : h("b", null, String(p.name || "?").slice(0, 1).toUpperCase()), ring === "ready" ? h("i", null, ctx.icon("check", Math.max(12, Math.round((size || 56) * 0.28)))) : null);
   }
   const DOING = { match: L("im Match", "in a match"), training: L("beim Training", "training"), menu: L("im Verein", "at the club") };
@@ -160,6 +160,67 @@ module.exports = function activate(ctx) {
     ];
   }
 
+  // ------------------------------------------------------------------ one code for everybody
+
+  let code = "";
+  async function copy(x) {
+    try {
+      await navigator.clipboard.writeText(x);
+      ctx.ui.toast(L("Code kopiert", "Code copied"), "ok");
+    } catch (e) {
+      ctx.ui.toast(L("Kopieren ging nicht", "Copying failed"), "error");
+    }
+  }
+  function inviteView(v, pg) {
+    const all = (v.people || []).slice().sort((a, b) => Number(b.online) - Number(a.online));
+    const right = { title: t(L("In dieser Karriere: {n} von 100", "In this career: {n} of 100"), { n: Math.max(1, all.length) }), nodes: ig.scroll("club/all", h("div", { class: "g-cards g-rows" }, all.map(personRow))) };
+    if (v.role === "member") return { left: { nodes: ig.empty("users", L("Bring noch jemanden mit", "Bring somebody along"), t(L("Den Code für diese Karriere hat {n}.", "{n} has the code of this career."), { n: v.host || "Host" })) }, right };
+    if (!code) T().coop("careerCode").then((r) => r && r.ok && ((code = r.code), pg.draw()), () => {});
+    return {
+      left: {
+        title: L("Ein Code für alle", "One code for everybody"),
+        nodes: h("div", { class: "g-panel g-glass tg-code" }, h("b", null, code || "…"), h("p", null, t(L("Schick ihn deinen Freunden. Sie wählen im Hauptmenü „Mit Freunden“ und geben ihn ein.", "Send it to your friends. In the main menu they choose \"With friends\" and enter it.")))),
+      },
+      right,
+      bar: { say: [t(L("Bis zu 100 Leute in einer Karriere", "Up to 100 people in one career"))], cta: { key: "club/copy", icon: "check", title: L("Code kopieren", "Copy the code"), first: true, off: !code, run: () => copy(code) }, more: [ig.btn2("club/newcode", "refresh", L("Neuer Code", "New code"), async () => {
+        const ok = await ctx.ui.choice({ title: L("Neuen Code machen?", "Make a new code?"), text: L("Der alte gilt dann nicht mehr. Wer schon dabei ist, bleibt dabei.", "The old one stops working. Who is in already stays in."), options: [{ label: L("Neuer Code", "New code"), value: true, kind: "primary" }, { label: L("Abbrechen", "Cancel"), value: false }] });
+        if (!ok) return;
+        const r = await T().coop("careerCodeNew").catch(() => null);
+        if (r && r.ok) (code = r.code), pg.draw();
+      })] },
+    };
+  }
+
+  // the main menu: the careers of friends, and the way in with a code
+  const ERR = { empty: L("Gib zuerst einen Code ein.", "Enter a code first."), length: L("Der Code ist zu kurz oder zu lang.", "The code is too short or too long."), typo: L("Der Code hat einen Tippfehler.", "There is a typo in the code."), version: L("Der Code ist von einer anderen BoostHub-Version.", "The code is from another BoostHub version."), own: L("Das ist dein eigener Code.", "That is your own code."), name: L("Der Name braucht mindestens 2 Zeichen.", "The name needs at least 2 characters.") };
+  async function redeem(x) {
+    const r = await T().coop("redeem", { code: x }).catch(() => null);
+    if (r && r.ok) ctx.ui.toast(r.already ? L("Den hast du schon", "You have that one already") : L("Verbunden. Gleich siehst du die Karriere hier.", "Linked. The career shows here in a moment."), "ok");
+    else ctx.ui.toast(t(ERR[r && r.error] || L("Das ist kein BoostHub-Code.", "That is not a BoostHub code.")), "error");
+    friends.load();
+  }
+  const friends = ig.own("over.friends", {
+    over: true,
+    place: "menu",
+    title: L("Mit Freunden", "With friends"),
+    sub: L("Eine Karriere, jeder lebt sein eigenes Leben darin", "One career, everybody lives a life of their own in it"),
+    load: () => T().load(),
+    every: 4000,
+    sig: () => JSON.stringify([V().careers, V().self]),
+    view: () => {
+      const v = V();
+      const self = v.self || { name: "", waiting: 0 };
+      const line = (c) => (c.mine && !c.online ? t(L("Dein Leben bei {c} · {n} ist nicht da", "Your life at {c} · {n} is not here"), { c: c.mine.club, n: c.name }) : c.online && c.open ? [c.home && c.home.club, c.home && ig.date(c.home.date)].filter(Boolean).join("  ·  ") : c.online ? t(L("Gerade nicht in dieser Karriere", "Not in this career right now")) : t(L("Offline", "Offline")));
+      const cards = (v.careers || []).map((c, i) => ig.card({ key: "fr/" + c.id, i, first: !i, on: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name || "?" }), lines: [line(c)], side: c.mine || (c.online && c.open) ? [ig.tag(c.mine ? L("Weiter", "Continue") : L("Beitreten", "Join"))] : "", run: () => (c.mine || (c.online && c.open) ? enter(c) : ctx.ui.toast(t(L("{n} muss diese Karriere erst öffnen.", "{n} has to open this career first."), { n: c.name || "?" }))) }));
+      cards.push(ig.card({ key: "fr/code", i: cards.length, first: !cards.length, art: ctx.icon("plus", 78), title: L("Code eingeben", "Enter a code"), lines: [t(self.waiting ? L("Wartet auf Antwort …", "Waiting for an answer …") : L("Von einem Freund, der eine Karriere hat", "From a friend who has a career"))], side: "", run: () => ig.tools.write({ type: "text", label: L("Code eingeben", "Enter a code"), about: L("Er beginnt mit BH", "It starts with BH"), max: 48, value: "", hold: "BH-XXXX-XXXX-…", set: redeem }) }));
+      return {
+        left: { title: L("Karrieren deiner Freunde", "Your friends' careers"), nodes: ig.scroll("fr/list", h("div", { class: ["g-cards", cards.length > 3 && "g-tight"] }, cards)) },
+        right: { title: L("Du", "You"), nodes: [h("div", { class: "g-cards g-rows" }, ig.row({ key: "fr/name", art: ctx.icon("user", 32), title: self.name || t(L("Noch kein Name", "No name yet")), sub: L("So heisst du in ihrer Karriere", "Your name in their career"), side: ctx.icon("edit", 22), run: () => ig.tools.write({ type: "text", label: L("Dein Name", "Your name"), max: 24, value: self.name || "", set: async (n) => { const r = await T().coop("setName", { name: n }).catch(() => null); if (!r || !r.ok) ctx.ui.toast(t(ERR.name), "error"); friends.load(); } }) })), h("div", { class: "g-panel g-glass" }, ig.line(L("Du bekommst einen eigenen Spielstand mit eigenem Vertrag, eigenem Geld und eigenem Weg. Die Welt und der Kalender sind für alle gleich.", "You get a save of your own with your own contract, money and path. The world and the calendar are the same for everybody."))) ] },
+      };
+    },
+  });
+  ig.friends = () => friends.show();
+
   const trainView = (pg) => ({
     title: L("Mannschaftstraining", "Team training"),
     sub: L("Woran arbeitet ihr heute?", "What do you work on today?"),
@@ -182,8 +243,8 @@ module.exports = function activate(ctx) {
     load: () => T().load(),
     every: 20000,
     sig: () => stable(V()),
-    parts: () => [{ id: "today", title: L("Heute", "Today") }, { id: "squad", title: L("Mannschaft", "Squad") }, { id: "story", title: L("Unser Weg", "Our story") }],
-    view: (_v, part, pg) => (pg.sub === "train" ? trainView(pg) : part === "squad" ? squadView(V()) : part === "story" ? storyView(V()) : todayView(V(), pg)),
+    parts: () => [{ id: "today", title: L("Heute", "Today") }, { id: "squad", title: L("Mannschaft", "Squad") }, { id: "story", title: L("Unser Weg", "Our story") }, { id: "invite", title: L("Einladen", "Invite") }],
+    view: (_v, part, pg) => (pg.sub === "train" ? trainView(pg) : part === "squad" ? squadView(V()) : part === "story" ? storyView(V()) : part === "invite" ? inviteView(V(), pg) : todayView(V(), pg)),
   });
   /** what makes a page draw again: not the running clocks */
   const stable = (v) => JSON.stringify(v, (k, x) => (k === "left" ? x != null : k === "at" ? undefined : x));
@@ -437,7 +498,10 @@ module.exports = function activate(ctx) {
     return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), t(L(" fertig für heute", " done for today"))));
   };
   ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, T().ahead]) : "");
-  ig.club = () => page.show();
+  ig.club = (part) => {
+    page.show();
+    if (part) page.go(part);
+  };
   ig.clubOn = () => !!V().on;
   ig.clubBadge = () => (V().on && today(V()) === "open" ? "dot" : V().on && ["call", "on"].includes(today(V())) ? 1 : 0);
 
@@ -497,7 +561,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the careers of friends, in the main menu
 
   /** entries for the main menu: a friend's career to live in */
-  ig.friendCareers = () => (V().careers || []).filter((c) => c.online && c.open).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), run: () => enter(c) }));
+  ig.friendCareers = () => (V().careers || []).filter((c) => c.mine || (c.online && c.open)).slice(0, 2).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), run: () => enter(c) }));
   let entering = false;
   async function enter(c) {
     if (entering) return;

@@ -224,7 +224,7 @@ module.exports = function activate(ctx) {
     ];
   }
   // "My world" (p-world.js) is made of the same rows
-  ig.tools = { values, turn, first, clubDraft, clubData, clubValues, chevron };
+  ig.tools = { values, turn, write, first, clubDraft, clubData, clubValues, chevron };
 
   /** the first data of a page: then its list is there, and the selection goes to it */
   async function first(page, load) {

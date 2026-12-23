@@ -264,7 +264,7 @@ module.exports = function activate(ctx) {
             "div",
             { class: "sx-card hot" },
             h("span", { class: "sx-kicker" }, t("Einladung", "Invite")),
-            h("b", null, t("Schick diesen Code deinem Freund", "Send this code to your friend")),
+            h("b", null, t("Ein Code für alle: schick ihn deinen Freunden", "One code for everybody: send it to your friends")),
             h("span", { class: "coop-code" }, shownCode.code),
             h(
               "div",
@@ -272,7 +272,7 @@ module.exports = function activate(ctx) {
               h("button", { class: "sx-btn gold", "data-focus-key": "coop/copy", "data-focus-default": "", onclick: () => copy(shownCode.code) }, icon("check"), t("Kopieren", "Copy")),
               h("button", { class: "sx-btn", "data-focus-key": "coop/done", onclick: () => ((shownCode = null), api.refresh()) }, t("Fertig", "Done"))
             ),
-            h("span", { class: "sx-tip" }, t("Dein Freund gibt den Code einmal im eigenen Hub ein (Social → Co-op). Ab dann seht ihr euch, wenn ihr online seid, und jeder kann den anderen in seine Party holen, egal wer den Code gemacht hat. Der Code gilt nur für eine Person.", "Your friend enters it once in their hub (Social → Co-op). From then on you see each other when you are online, and either of you can bring the other into a party, whoever made the code. The code is for one person only."))
+            h("span", { class: "sx-tip" }, t("Dein Freund gibt den Code einmal im eigenen Hub ein (Social → Co-op). Ab dann seht ihr euch, wenn ihr online seid, und jeder kann den anderen in seine Party holen, egal wer den Code gemacht hat. Der Code gilt für alle, bis zu 100 Leute in einer Karriere.", "Your friend enters it once in their hub (Social → Co-op). From then on you see each other when you are online, and either of you can bring the other into a party, whoever made the code. The code works for everybody, up to 100 people in one career."))
           )
         );
       } else {
@@ -286,7 +286,7 @@ module.exports = function activate(ctx) {
               disabled: busy || null,
               onclick: async () => {
                 busy = true;
-                const r = await ctx.invoke("invite").catch(() => null);
+                const r = await ctx.invoke("careerCode").catch(() => null);
                 busy = false;
                 if (r && r.ok) {
                   shownCode = { id: r.id, code: r.code };

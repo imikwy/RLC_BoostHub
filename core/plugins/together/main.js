@@ -20,6 +20,7 @@ const C = require("./club");
 const M = require("./matches");
 const { Host, Member } = require("./session");
 const { Parcels } = require("./parcel");
+const fs = require("fs");
 
 const TICK_MS = 1000;
 
@@ -439,6 +440,11 @@ module.exports = function activate(ctx) {
     const name = `${club.name || "BoostHub"} (${peer.name || "Co-op"})`;
     const saveId = safe("a name for the save", () => make(name), null) || `together-${v.id.slice(0, 8)}`;
     write(saveId, { name, state: s });
+    if (ctx.data) {
+      const d = ctx.data.get();
+      d.lives = { ...(d.lives || {}), [v.id]: { save: saveId, club: club.name || "", date: world.currentDate } };
+      ctx.data.saveNow();
+    }
     log.info(`a career together: ${me.name} joins ${peer.name || v.id} at ${club.name} (${world.currentDate}, save ${saveId})`);
     v.resolve({ ok: true, save: saveId, club: club.name, date: world.currentDate });
   }
@@ -766,7 +772,7 @@ module.exports = function activate(ctx) {
 
   function view() {
     const s = state();
-    const base = { on: false, role: null, visit: visit ? { id: visit.id } : null, careers: careers() };
+    const base = { on: false, role: null, visit: visit ? { id: visit.id } : null, careers: careers(), self: coop() && coop().me ? coop().me() : null };
     if (!isPlayer(s) || (!host && !member)) return base;
     const me = Number(s.userPlayerId);
     const team = W.byId(s.teams, s.userTeamId) || {};
@@ -811,7 +817,16 @@ module.exports = function activate(ctx) {
   /** the careers of friends that can be joined (the main menu shows them) */
   function careers() {
     const c = coop();
-    return c ? c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met && p.together).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open, career: p.career, home: p.home, face: p.face })) : [];
+    if (!c) return [];
+    // open: their hub shows the career we have a player in; mine: a life of ours in it, to go on with (they need not be here)
+    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met && (p.together || lifeIn(p.id))).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
+  }
+  /** @returns {{ save: string, club: string, date: string } | null} our save in a friend's career, when it is still there */
+  function lifeIn(/** @type {string} */ link) {
+    const x = ctx.data && (ctx.data.get().lives || {})[link];
+    if (!x) return null;
+    const file = ctx.game.get("main", "saveFilePath");
+    return typeof file !== "function" || safe("a save", () => fs.existsSync(file(x.save)), true) ? x : null;
   }
 
   ctx.actions.register("view", () => view(), { duringMatch: true });
@@ -826,6 +841,15 @@ module.exports = function activate(ctx) {
     }
     return out;
   }, { duringMatch: true });
+  /** co-op's own things, for the pages here: the career's code, entering one, our name */
+  ctx.actions.register("coop", (/** @type {any} */ q) => {
+    const c = coop();
+    const what = String((q && q.what) || "");
+    if (!c || !c.ask || !["careerCode", "careerCodeNew", "redeem", "setName"].includes(what)) return { ok: false };
+    const r = c.ask(what, q);
+    push();
+    return r;
+  });
   ctx.actions.register("ready", () => sayReady(), { duringMatch: true });
   ctx.actions.register("done", (/** @type {any} */ q) => {
     const yes = !(q && q.yes === false);
@@ -841,7 +865,9 @@ module.exports = function activate(ctx) {
     const id = String((q && q.id) || "");
     const p = c && c.peers().find((/** @type {any} */ x) => x.id === id && !x.mine);
     if (!p) return { ok: false, error: "gone" };
-    if (!p.online || !p.open) return { ok: false, error: "offline" };
+    const had = lifeIn(id);
+    if (had) return { ok: true, save: had.save, club: had.club, date: had.date };
+    if (!p.online || !p.open || p.you === false) return { ok: false, error: "offline" };
     return new Promise((resolve) => {
       const m = newMember(id, () => null);
       const me = (visit = { id, member: m, resolve, at: Date.now() });
