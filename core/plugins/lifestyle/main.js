@@ -200,6 +200,38 @@ module.exports = function activate(ctx) {
     const scaled = { mind: pts.mind * k, fitness: pts.fitness * k, fatigue: pts.fatigue * k };
     const ch = M.cushion(scaled, ctx.career.peekCondition(user), d.lift, n);
     if (Object.keys(ch).length) ctx.career.nudge(user, ch, n > 1 ? `home (${n} days)` : "home");
+    campaign(state, d, user, n);
+  }
+
+  /** the days of a running campaign since the last look */
+  function campaign(/** @type {any} */ state, /** @type {any} */ d, /** @type {any} */ user, /** @type {number} */ n) {
+    const c = d.pr;
+    if (!c || !c.left || !user || !M.PR[/** @type {keyof typeof M.PR} */ (c.id)]) return;
+    const go = Math.min(n, c.left);
+    const add = M.prGain(c.id, user.followers, go);
+    user.followers = (Number(user.followers) || 0) + add;
+    c.left -= go;
+    c.got += add;
+    if (c.left) return;
+    c.until = state.currentDate;
+    ctx.career.mail({ title: tx({ de: "Deine Kampagne ist zu Ende", en: "Your campaign is over" }), body: tx({ de: "Sie hat dir {n} neue Follower gebracht.", en: "It brought you {n} new followers." }, { n: c.got.toLocaleString("en-US") }) }, state);
+  }
+  function prView(/** @type {any} */ state, /** @type {any} */ d, /** @type {any} */ user, /** @type {number} */ scale) {
+    const c = d.pr || null;
+    const rest = c && !c.left && c.until ? Math.max(0, M.PR_REST - M.daysBetween(c.until, state.currentDate)) : 0;
+    return { on: c && c.left ? { id: c.id, left: c.left, got: c.got } : null, rest, list: Object.keys(M.PR).map((id) => ({ id, days: M.PR[/** @type {keyof typeof M.PR} */ (id)].days, price: M.PR[/** @type {keyof typeof M.PR} */ (id)].price * scale, gain: M.prGain(/** @type {any} */ (id), user && user.followers, M.PR[/** @type {keyof typeof M.PR} */ (id)].days) })) };
+  }
+  function pr(/** @type {any} */ p) {
+    const { state, d, user, scale } = current();
+    const v = prView(state, d, user, scale);
+    const x = v.list.find((y) => y.id === String((p && p.id) || ""));
+    if (!x || !user) return { ok: false, error: "unknown" };
+    if (v.on || v.rest) return { ok: false, error: "cooldown", left: v.on ? v.on.left : v.rest };
+    if (!pay(state, d, -x.price, "pr", { i: x.id })) return { ok: false, error: "money", need: x.price };
+    d.pr = { id: x.id, left: x.days, got: 0, until: null };
+    ctx.career.remember({ type: "money:pr", text: `${user.name} starts a PR campaign`, players: [user.id], data: { id: x.id } });
+    save();
+    return { ok: true, id: x.id };
   }
 
   const PRODUCT_NAME = {
@@ -928,6 +960,7 @@ module.exports = function activate(ctx) {
         cars: Object.keys(M.CARS).map((id) => ({ id, price: /** @type {any} */ (M.CARS)[id].price * scale, resale: Math.round(/** @type {any} */ (M.CARS)[id].price * scale * M.CAR_RESALE), upkeep: Math.round(/** @type {any} */ (M.CARS)[id].price * scale * M.CAR_UPKEEP) })),
         watches: Object.keys(M.WATCHES).map((id) => ({ id, price: /** @type {any} */ (M.WATCHES)[id].price * scale, resale: Math.round(/** @type {any} */ (M.WATCHES)[id].price * scale * M.WATCH_RESALE) })),
         trips: tripView(state, d, scale),
+        pr: prView(state, d, current().user, scale),
         donations: M.DONATIONS.map((x, i) => ({ index: i, amount: x.amount * scale, fans: x.fans })),
         donated: d.lux.donated || 0,
         giftLeft: d.lux.lastGift ? Math.max(0, M.DONATION_COOLDOWN - M.daysBetween(d.lux.lastGift, today)) : 0,
@@ -957,6 +990,7 @@ module.exports = function activate(ctx) {
   act("lux.buy", buyThing);
   act("lux.sell", sellThing);
   act("trip", trip);
+  act("pr", pr);
   act("donate", donate);
 
   ctx.actions.register("alerts", () => {

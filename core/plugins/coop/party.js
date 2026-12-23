@@ -402,6 +402,11 @@ function clean(type, body) {
     case "live:state":
       // the other side's stream (creator-hub): on with its title and viewers, or ended
       return b.on === true ? { on: true, title: str(b.title, 80), viewers: int(b.viewers, 0, 1e7, 0) } : { on: false };
+    case "live:lines": {
+      // the last lines of the other side's stream chat, for the match we play together
+      const lines = (Array.isArray(b.lines) ? b.lines : []).slice(-4).map((/** @type {any} */ x) => ({ id: int(x && x.id, 0, 1e9, 0), name: str(x && x.name, 24), text: str(x && x.text, 120) })).filter((/** @type {any} */ x) => x.text);
+      return { title: str(b.title, 80), viewers: int(b.viewers, 0, 1e7, 0), lines };
+    }
     case "live:chat": {
       // a line for the other side's stream chat
       const text = str(String(b.text == null ? "" : b.text).replace(/\s+/g, " ").trim(), 120);

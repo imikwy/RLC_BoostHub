@@ -482,7 +482,7 @@ module.exports = function activate(ctx) {
       seenMsgs.set(mid, Date.now());
       if (seenMsgs.size > 500) for (const [k, t] of seenMsgs) if (Date.now() - t > 10 * 60 * 1000) seenMsgs.delete(k);
     }
-    if (type === "live:state" || type === "live:chat") {
+    if (type === "live:state" || type === "live:chat" || type === "live:lines") {
       // a stream: the other side went live (or ended it), or writes in ours (either side may stream)
       const b = P.clean(type, body);
       if (b) safe(type, () => liveGot(l, type, b));
@@ -599,8 +599,9 @@ module.exports = function activate(ctx) {
       if (was !== b.on) pushView();
       return;
     }
-    // live:chat: a friend writes in our stream
     const c = creatorSvc();
+    if (type === "live:lines") return void (c && typeof c.mateStream === "function" && c.mateStream(peerName(l.entry) || "Friend", b));
+    // live:chat: a friend writes in our stream
     if (c && typeof c.guestChat === "function" && c.guestChat(peerName(l.entry) || "Friend", b.text)) log.info(`co-op: ${peerName(l.entry) || "a friend"} wrote in the stream's chat`);
   }
   let liveSent = "";
@@ -622,6 +623,14 @@ module.exports = function activate(ctx) {
       if (l && l.ch.online) tell(e.id, "live:state", body);
     }
   }
+  /** who plays with us sees our stream's chat in their Rocket League too (over the direct link only: it is a lot of small talk) */
+  const linesTimer = setInterval(() => safe("live lines", () => {
+    const with4 = [...host.members, ...(friend.party ? [friend.party] : [])];
+    const c = with4.length && link ? creatorSvc() : null;
+    const x = c && typeof c.lines === "function" ? c.lines(4) : null;
+    if (x) for (const id of with4) link.sendMsg(id.slice(0, 12), "live:lines", x);
+  }), 4000);
+  if (linesTimer && typeof linesTimer.unref === "function") linesTimer.unref();
   const liveTimer = setInterval(() => safe("live tick", () => liveTick(false)), 10000);
   if (liveTimer && typeof liveTimer.unref === "function") liveTimer.unref();
   ctx.actions.register("liveChat", (q) => {

@@ -139,6 +139,7 @@ module.exports = function activate(ctx) {
     watch: L("Uhr gekauft", "Watch bought"),
     "watch-sold": L("Uhr verkauft", "Watch sold"),
     trip: L("Reise", "Trip"),
+    pr: L("PR-Kampagne", "PR campaign"),
     donation: L("Spende", "Donation"),
   };
   /** a line of another plugin's money (its note is English): the common ones in the user's language */
@@ -1014,6 +1015,21 @@ module.exports = function activate(ctx) {
     });
     if (pick === "yes") run("trip", { id: tr.id }, () => t(L("Gute Reise!", "Have a good trip!")));
   }
+  const PRS = {
+    local: { name: L("Lokale Presse", "Local press"), text: L("Interviews und Autogramme in deiner Stadt", "Interviews and autographs in your town") },
+    media: { name: L("Social-Media-Kampagne", "Social media campaign"), text: L("Clips von dir auf allen Kanälen", "Clips of you on every channel") },
+    stars: { name: L("Grosse Bühne", "The big stage"), text: L("Dokumentation, Talkshow und Plakate", "A documentary, a talk show and posters") },
+  };
+  async function askPr(x, v) {
+    if (v.on || v.rest) return ctx.ui.toast(t(L("Wieder möglich in {n} Tag(en).", "Possible again in {n} day(s)."), { n: v.on ? v.on.left : v.rest }), "error");
+    const pick = await confirm({
+      kicker: L("PR-Kampagne", "PR campaign"),
+      title: t(PRS[x.id].name),
+      text: t(L("{n} Tage lang, etwa {f} neue Follower. Kosten: {money}.", "For {n} days, about {f} new followers. Cost: {money}."), { n: x.days, f: x.gain.toLocaleString(ctx.i18n.locale()), money: money(x.price) }),
+      options: yesNo(t(L("Buchen für {money}", "Book for {money}"), { money: money(x.price) })),
+    });
+    if (pick === "yes") run("pr", { id: x.id }, () => t(L("Die Kampagne läuft.", "The campaign is on.")));
+  }
   async function askGift(g) {
     const pick = await confirm({
       kicker: L("Spenden", "Donations"),
@@ -1128,7 +1144,7 @@ module.exports = function activate(ctx) {
   // the menu inside Rocket League draws this page its own way: data, words and steps come from here
   if (typeof RLC !== "undefined") RLC.lifestyle = {
     view: async () => (V = await ctx.invoke("view")),
-    HOMES, ROOMS, PRODUCTS, CARS, WATCHES, TRIPS, ERRORS, money, signedMoney, pct, pts, day, logText, roomLine, oddsText,
+    HOMES, ROOMS, PRODUCTS, CARS, WATCHES, TRIPS, PRS, askPr, ERRORS, money, signedMoney, pct, pts, day, logText, roomLine, oddsText,
     askTake, askLeave, askRoom, askBuy, askSell, askBet, askPause, askThing, askSellThing, askTrip, askGift, busy: () => busy, shown,
   };
 };

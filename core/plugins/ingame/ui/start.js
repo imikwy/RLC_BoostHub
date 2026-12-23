@@ -127,7 +127,7 @@ module.exports = function activate(ctx) {
 
   ig.screens.set("door", {
     shot: "menu",
-    sig: () => JSON.stringify([saves(), extras, ig.friendCareers ? ig.friendCareers().map((x) => [x.id, x.title, x.sub]) : 0]),
+    sig: () => JSON.stringify([saves(), extras, ig.friendCareers ? ig.friendCareers().map((x) => [x.id, x.title, x.sub, x.live]) : 0]),
     draw(el) {
       askSaves();
       const s = newest();
@@ -144,9 +144,16 @@ module.exports = function activate(ctx) {
       } else {
         el.append(h("div", { class: "ig-logo small" }, h("small", null, "RL Career"), h("b", null, "BoostHub")));
         if (s) items.push({ id: "continue", hero: true, icon: "play", title: L("Fortsetzen", "Continue"), sub: [s.club, s.next && s.next.opponent && "vs " + s.next.opponent].filter(Boolean).join(" · "), run: () => open(s) });
-        if (ig.friendCareers) items.push(...ig.friendCareers());
+        // a friend is in our career right now: that comes first, before a career of my own
+        const with4 = ig.friendCareers ? ig.friendCareers() : [];
+        const on = with4.find((/** @type {any} */ x) => x.live);
+        if (on) {
+          for (const x of items) x.hero = false;
+          items.unshift({ ...on, hero: true, sub: t(L("Gerade online, geh hin", "Online right now, join in")) });
+        }
+        items.push(...with4.filter((/** @type {any} */ x) => x !== on));
         items.push(
-          { id: "new", hero: !s, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
+          { id: "new", hero: !s && !on, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
           ...(s ? [{ id: "load", icon: "save", title: L("Karriere laden", "Load career"), badge: (saves() || []).length > 1 ? (saves() || []).length : 0, run: () => goto("load") }] : []),
           { id: "kick", icon: "target", title: L("Kick Off", "Kick Off"), sub: L("Jeder Verein gegen jeden", "Any club against any other"), run: () => press("#app .pm-door-kick") },
           { id: "coop", icon: "users", title: L("Mit Freunden", "With friends"), sub: L("Mit Freunden in eine Karriere", "One career with friends"), run: () => (ig.friends && RLC.together ? ig.friends() : press("#app [data-rlc-coop-menu]")) },

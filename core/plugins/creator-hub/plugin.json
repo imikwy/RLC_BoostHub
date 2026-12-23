@@ -414,6 +414,16 @@
       }
     },
     {
+      "key": "overlayMates",
+      "type": "boolean",
+      "default": true,
+      "label": { "de": "Chat von Mitspielern zeigen", "en": "Show a team-mate's chat" },
+      "description": {
+        "de": "Bist du selbst nicht live, siehst du in Rocket League den Stream-Chat von dem, mit dem du gerade zusammen spielst.",
+        "en": "When you are not live yourself, you see the stream chat of the friend you are playing with in Rocket League."
+      }
+    },
+    {
       "key": "overlayBadges",
       "type": "boolean",
       "default": true,

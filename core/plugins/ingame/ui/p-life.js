@@ -212,6 +212,7 @@ module.exports = function activate(ctx) {
       { id: "car", title: L("Auto", "Car") },
       { id: "watch", title: L("Uhr", "Watch") },
       { id: "trips", title: L("Reisen", "Trips") },
+      { id: "pr", title: L("PR", "PR") },
       { id: "gifts", title: L("Spenden", "Donations") },
     ],
     view(v, part, page) {
@@ -222,6 +223,21 @@ module.exports = function activate(ctx) {
           left: { nodes: h("div", { class: "g-cards g-rows" }, x.donations.map((d, i) => ig.row({ key: "lf/gift/" + d.index, i, first: !i, art: ctx.icon("coin", 32), title: money(d.amount), side: chev(), cls: "cr-tall", run: did(page, () => askGift(d)) }))) },
           right: { nodes: ig.panel(null, hero("donation"), name(L("Für den Nachwuchs", "For young players")), ig.line(L("Hilft Schulen und Vereinen beim Einstieg ins Esports. Die Fans mögen das; die Wirkung zählt einmal in 30 Tagen.", "Helps schools and clubs get into esports. The fans like it; the effect counts once in 30 days.")), ig.kv([[L("Bisher gespendet", "Donated so far"), money(x.donated)], x.giftLeft ? [L("Nächste Wirkung in", "Next effect in"), t(L("{n} Tag(en)", "{n} day(s)"), { n: x.giftLeft })] : null])) },
         };
+      if (part === "pr" && x.pr) {
+        const { PRS, askPr } = X();
+        const c = x.pr;
+        const n = (/** @type {number} */ v) => v.toLocaleString(ctx.i18n.locale());
+        const ld = ig.listDetail({
+          id: "lf/pr",
+          card: true,
+          items: c.list,
+          key: (p) => p.id,
+          row: (p) => ({ art: ctx.icon(p.id === "local" ? "news" : p.id === "media" ? "users" : "star", 78), title: PRS[p.id].name, lines: [t(PRS[p.id].text), c.on && c.on.id === p.id ? t(L("Läuft noch {n} Tage", "{n} days to go"), { n: c.on.left }) : t(L("{n} Tage", "{n} days"), { n: p.days })], side: h("b", { class: "cr-money" }, money(p.price)), cls: "pl-card" }),
+          detail: (p) => ig.panel(null, name(PRS[p.id].name), ig.line(PRS[p.id].text), ig.kv([[L("Dauer", "Length"), t(L("{n} Tage", "{n} days"), { n: p.days })], [L("Neue Follower", "New followers"), t(L("etwa {n}", "about {n}"), { n: n(p.gain) }), "good"], c.on ? [L("Läuft gerade", "On right now"), t(L("{a} Follower bisher", "{a} followers so far"), { a: n(c.on.got) })] : c.rest ? [L("Wieder möglich", "Possible again"), t(L("in {n} Tag(en)", "in {n} day(s)"), { n: c.rest })] : null]), ig.line(L("Mehr Follower bringen bessere Sponsoren und Angebote.", "More followers bring better sponsors and offers."), "dim")),
+          run: (p) => did(page, () => askPr(p, c))(),
+        });
+        return { left: { nodes: ld.list }, right: { nodes: ld.detail } };
+      }
       if (part === "trips") {
         const wait = (tr) => (tr.left > 0 ? t(L("Wieder in {n} Tag(en)", "Again in {n} day(s)"), { n: tr.left }) : tr.match ? t(L("Dein Team spielt in diesen Tagen", "Your team plays in those days")) : "");
         const ld = ig.listDetail({

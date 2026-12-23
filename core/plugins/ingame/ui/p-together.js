@@ -61,6 +61,9 @@ module.exports = function activate(ctx) {
     return el;
   }
 
+  /** the pieces the pages about plans are made of (p-plans.js) */
+  ig.tg = { face, byId, ringOf, doing, V, T };
+
   // ------------------------------------------------------------------ the club
 
   let focus = "passing";
@@ -113,11 +116,13 @@ module.exports = function activate(ctx) {
       v.starts ? ig.card({ key: "club/c/begin", i: 0, art: ctx.icon("star", 78), title: L("Verein wählen", "Choose your club"), lines: [t(L("Wo fängst du an?", "Where do you start?"))], side: "", run: () => first.show() }) : null,
       ig.card({ key: "club/c/train", i: 0, on: st === "open" || st === "call" || st === "on", art: ctx.icon("dumbbell", 78), title: L("Teamtraining", "Team training"), lines: [st === "done" ? t(L("Geschafft: {n} %", "Done: {n} %"), { n: tr && tr.result ? pct(tr.result.share) : 100 }) : st === "open" ? t(L("Alle zusammen, ein Ziel", "All together, one goal")) : t(L("Läuft gerade", "On right now"))], side: st === "done" ? ctx.icon("check", 40) : [ig.tag(L("Heute", "Today"))], run: () => (st === "open" ? pg.open("train") : training.show()) }),
       f.next ? ig.card({ key: "club/c/match", i: 1, art: crest(f.next.logo, f.next.name), title: "vs " + f.next.name, lines: [f.next.event, `${ig.when(f.next.days)} · ${f.next.date}`], side: f.next.days ? t(ig.when(f.next.days)) : [ig.tag(L("Matchtag", "Match day"))], run: () => (ig.leaveOver(), ig.level("play"), ig.sync()) }) : null,
-    ];
+    ].filter(Boolean);
+    // the way starts with what is still to choose; then what they decide together
+    const plans = ig.plans ? ig.plans.cards(pg) : [];
     const people = (v.people || []).slice().sort((a, b) => Number(b.online) - Number(a.online) || Number(b.me || 0) - Number(a.me || 0));
     const mates = (v.squad || []).filter((p) => !p.me).sort((a, b) => b.bond - a.bond).slice(0, 5);
     return {
-      left: { title: L("Heute", "Today"), nodes: h("div", { class: "g-cards" }, cards) },
+      left: { title: L("Heute", "Today"), nodes: ig.scroll("club/today", h("div", { class: ["g-cards", cards.length + plans.length > 3 && "g-tight"] }, cards, plans)) },
       right: v.together
         ? { title: L("Wer ist da", "Who is here"), nodes: ig.scroll("club/people", h("div", { class: "g-cards g-rows" }, people.map(personRow))) }
         : { title: L("Deine Mannschaft", "Your squad"), nodes: h("div", { class: "g-cards g-rows" }, mates.map((p, i) => bondRow(p, i))) },
@@ -139,6 +144,7 @@ module.exports = function activate(ctx) {
           p.me ? null : h("div", { class: "tg-know" }, h("span", null, h("b", null, t(LEVEL[p.level || 0])), runTo("bond" + p.id, p.bond || 0)), h("i", { class: "tg-bond big", style: { "--p": p.bond || 0 } }, h("i"))),
           ig.kv([[L("Form", "Form"), p.form > 0 ? "+" + p.form : String(p.form), p.form > 0 ? "good" : p.form < 0 ? "bad" : ""], [L("Stimmung", "Mood"), p.morale + " %"], p.absent ? [L("Fällt aus", "Out"), "", "bad"] : null].filter(Boolean))
         ),
+        ig.plans ? ig.plans.duo(p) : null,
         p.me ? null : h("div", { class: "g-panel g-glass" }, h("span", { class: "g-k" }, t(L("Zusammen erlebt", "Together"))), moments(v, p.id).length ? moments(v, p.id).slice(0, 3).map((m) => h("p", { class: "tg-mo" }, ctx.icon(m.icon, 20), h("span", null, m.text), h("small", null, ig.date(m.date)))) : ig.line(L("Noch nichts. Das erste Training wartet.", "Nothing yet. The first training is waiting."), "dim")),
       ],
     });
@@ -154,7 +160,7 @@ module.exports = function activate(ctx) {
       if (m.kind === "training") return { date: m.date, icon: "dumbbell", text: t(L("Teamtraining: {f}, {n} %", "Team training: {f}, {n} %"), { f: t((FOCUS[d.focus] || FOCUS.passing).title), n: pct(d.share) }) };
       if (m.kind === "match") return { date: m.date, icon: d.us > d.them ? "trophy" : "shield", good: d.us > d.them, text: t(d.us > d.them ? L("{a}:{b} gegen {o} gewonnen", "Won {a}:{b} against {o}") : L("{a}:{b} gegen {o} verloren", "Lost {a}:{b} against {o}"), { a: d.us, b: d.them, o: d.oppName }) + (d.potmName ? t(L(", Spieler des Spiels: {p}", ", player of the match: {p}"), { p: d.potmName }) : "") };
       if (m.kind === "moved") return { date: m.date, icon: "forward", text: t(L("{who} wechselt zu {c}", "{who} moves to {c}"), { who: all, c: m.teamName }) };
-      return { date: m.date, icon: "star", text: all };
+      return (ig.plans && ig.plans.story(m, all)) || { date: m.date, icon: "star", text: all };
     });
   }
   function storyView(v) {
@@ -276,10 +282,10 @@ module.exports = function activate(ctx) {
     every: 20000,
     sig: () => stable(V()),
     parts: () => [{ id: "today", title: L("Heute", "Today") }, { id: "squad", title: L("Mannschaft", "Squad") }, { id: "story", title: L("Unser Weg", "Our story") }, { id: "invite", title: L("Einladen", "Invite") }],
-    view: (_v, part, pg) => (pg.sub === "train" ? trainView(pg) : part === "squad" ? squadView(V()) : part === "story" ? storyView(V()) : part === "invite" ? inviteView(V(), pg) : todayView(V(), pg)),
+    view: (_v, part, pg) => (ig.plans && ig.plans.view(pg.sub, pg)) || (pg.sub === "train" ? trainView(pg) : part === "squad" ? squadView(V()) : part === "story" ? storyView(V()) : part === "invite" ? inviteView(V(), pg) : todayView(V(), pg)),
   });
   /** what makes a page draw again: not the running clocks */
-  const stable = (v) => JSON.stringify(v, (k, x) => (k === "left" ? x != null : k === "at" || k === "until" ? undefined : x));
+  const stable = (v) => JSON.stringify(v, (k, x) => (k === "moment" ? undefined : k === "left" ? x != null : k === "at" || k === "until" ? undefined : x));
 
   // ------------------------------------------------------------------ the session
 
@@ -458,7 +464,7 @@ module.exports = function activate(ctx) {
       const potm = k.closed && k.potm ? k.rows.find((r) => r.id === k.potm) : null;
       return {
         left: { title: k.won ? L("Sieg", "Win") : L("Niederlage", "Defeat"), nodes: h("div", { class: "g-cards g-rows" }, rows) },
-        right: { nodes: potm ? h("div", { class: "g-panel g-glass tg-potm" }, h("span", { class: "g-k" }, t(L("Spieler des Spiels", "Player of the match"))), face({ ...byId(potm.id), id: potm.id, name: potm.name, me: potm.id === v.me }, 168, ""), h("b", null, potm.name), h("span", null, potm.mark.toFixed(1))) : h("div", { class: ["g-panel g-glass tg-score", k.won ? "won" : "lost"] }, h("span", { class: "g-k" }, t(L("Endstand", "Final score"))), h("div", null, h("b", null, String(k.us)), h("i", null, ":"), h("b", null, String(k.them)))) },
+        right: { nodes: [ig.plans ? ig.plans.after(k) : null, potm ? h("div", { class: "g-panel g-glass tg-potm" }, h("span", { class: "g-k" }, t(L("Spieler des Spiels", "Player of the match"))), face({ ...byId(potm.id), id: potm.id, name: potm.name, me: potm.id === v.me }, 168, ""), h("b", null, potm.name), h("span", null, potm.mark.toFixed(1))) : h("div", { class: ["g-panel g-glass tg-score", k.won ? "won" : "lost"] }, h("span", { class: "g-k" }, t(L("Endstand", "Final score"))), h("div", null, h("b", null, String(k.us)), h("i", null, ":"), h("b", null, String(k.them))))].filter(Boolean) },
         bar: potm
           ? { say: [t(L("Das nehmt ihr mit ins nächste Match", "You take this into the next match"))], cta: { key: "lk/ok", icon: "forward", title: L("Weiter", "Continue"), first: true, run: () => ig.leaveOver() } }
           : { say: [t(can && !voted ? L("Wer war heute der Beste?", "Who was the best today?") : L("Die anderen stimmen noch ab", "The others are still voting"))], cta: { key: "lk/go", icon: "forward", title: L("Weiter", "Continue"), run: () => (T().do({ what: "leave" }), ig.leaveOver()) } },
@@ -529,7 +535,7 @@ module.exports = function activate(ctx) {
   ig.withYou = () => {
     const m = V().on && V().match;
     if (!m || m.theirs || m.who.length < 2) return null;
-    return h("div", { class: "g-right" }, ig.sec(L("Ihr spielt zusammen", "You play together")), h("div", { class: "tg-faces big" }, m.who.map((p, i) => h("div", { style: { "--i": i } }, face({ id: p.pid, name: p.name, me: p.me }, 104, p.direct === false ? "off" : p.pid === m.lead || p.ready ? "ready" : "here"), h("b", null, p.name), h("small", { class: p.direct === false ? "w bad" : "w" }, p.direct === false ? t(L("keine direkte Verbindung", "no direct connection")) : p.pid === m.lead ? t(L("startet", "starts")) : p.club !== V().team.id ? t(L("Gegner", "Opponent")) : p.ready ? t(L("bereit", "ready")) : "")))));
+    return h("div", { class: "g-right" }, ig.sec(L("Ihr spielt zusammen", "You play together")), ig.plans ? ig.plans.today() : null, h("div", { class: "tg-faces big" }, m.who.map((p, i) => h("div", { style: { "--i": i } }, face({ id: p.pid, name: p.name, me: p.me }, 104, p.direct === false ? "off" : p.pid === m.lead || p.ready ? "ready" : "here"), h("b", null, p.name), h("small", { class: p.direct === false ? "w bad" : "w" }, p.direct === false ? t(L("keine direkte Verbindung", "no direct connection")) : p.pid === m.lead ? t(L("startet", "starts")) : p.club !== V().team.id ? t(L("Gegner", "Opponent")) : p.ready ? t(L("bereit", "ready")) : "")))));
   };
 
   // ------------------------------------------------------------------ who is here, on the home
@@ -538,21 +544,24 @@ module.exports = function activate(ctx) {
   ig.company = () => {
     if (!T() || !T().company()) return "";
     const v = V();
+    const big = ig.plans && ig.plans.home((sub) => ig.club("today", sub));
+    if (big) return big;
     const d = v.day || {};
     const list = (v.people || []).filter((p) => p.online).slice(0, 6);
     const more = (v.people || []).filter((p) => p.online).length - list.length;
     return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), d.mine && !d.until && waitsFor(V()) ? " " + waitsFor(V()) : t(L(" fertig für heute", " done for today"))));
   };
-  ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, V().coming, T().ahead]) : "");
+  ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, V().coming, V().plans, V().club, T().ahead]) : "");
   RLC.ingame = Object.assign(RLC.ingame || {}, { club: () => ig.club() });
   /** whose career this is, when it is not mine; "" else */
   ig.guestOf = () => (V().on && V().role === "member" ? V().host || "Host" : "");
-  ig.club = (part) => {
+  ig.club = (part, sub) => {
     page.show();
     if (part) page.go(part);
+    if (sub) page.open(sub);
   };
   ig.clubOn = () => !!V().on;
-  ig.clubBadge = () => (V().on && today(V()) === "open" ? "dot" : V().on && ["call", "on"].includes(today(V())) ? 1 : 0);
+  ig.clubBadge = () => (V().on && V().plans && V().plans.follow ? 1 : V().on && today(V()) === "open" ? "dot" : V().on && ["call", "on"].includes(today(V())) ? 1 : 0);
 
   // ------------------------------------------------------------------ things that happen by themselves
 
@@ -648,7 +657,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the careers of friends, in the main menu
 
   /** entries for the main menu: a friend's career to live in */
-  ig.friendCareers = () => (V().careers || []).filter((c) => !c.old && (c.mine || (c.online && c.open))).slice(0, 2).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), run: () => enter(c) }));
+  ig.friendCareers = () => (V().careers || []).filter((c) => !c.old && (c.mine || (c.online && c.open))).slice(0, 2).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), live: !!(c.mine && c.online && c.open), run: () => enter(c) }));
   let entering = false;
   async function enter(c) {
     if (entering) return;

@@ -310,6 +310,20 @@ const TRIPS = {
   beach: { price: 9000, days: 5, cooldown: 45, fatigue: -10, mind: 2, fitness: 2 },
   world: { price: 40000, days: 10, cooldown: 120, fatigue: -15, mind: 3, fitness: 2 },
 };
+/** a campaign of an agency: every day a few more people follow you (a share of who does, at least `min`); one at a time */
+const PR = {
+  local: { price: 1500, days: 14, rate: 0.003, min: 15 },
+  media: { price: 6000, days: 21, rate: 0.0045, min: 40 },
+  stars: { price: 25000, days: 28, rate: 0.0065, min: 120 },
+};
+/** days of rest after one: people have seen enough of you */
+const PR_REST = 21;
+/** new followers of `days` days of a campaign */
+function prGain(/** @type {keyof typeof PR} */ id, /** @type {number} */ followers, /** @type {number} */ days) {
+  let n = Number(followers) || 0;
+  for (let i = 0; i < days; i++) n += Math.max(PR[id].min, Math.round(n * PR[id].rate));
+  return Math.round(n - (Number(followers) || 0));
+}
 /** donations: real dollars, what the fans think of it, mind (below the good level); effects once in 30 days */
 const DONATIONS = [
   { amount: 1000, fans: 1, mind: 0.5 },
@@ -370,6 +384,9 @@ module.exports = {
   WATCH_RESALE,
   CAR_UPKEEP,
   TRIPS,
+  PR,
+  PR_REST,
+  prGain,
   DONATIONS,
   DONATION_COOLDOWN,
   gated,

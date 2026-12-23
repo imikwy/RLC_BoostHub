@@ -301,10 +301,13 @@ class Host {
 
   /** in pieces that fit the line: the day and the first people, the club's own things, the others */
   tellState(/** @type {string} */ id, /** @type {any} */ rest, /** @type {any[]} */ people, /** @type {string[]} */ gone, /** @type {boolean} */ all) {
-    const { club, ...day } = rest;
+    // what the club wants together (plans.js) goes on its own: with a locker room in it the message would not fit the line
+    const { plans = null, ...club } = rest.club || {};
+    const { club: any, ...day } = rest;
     this.o.tell(id, "s:state", { ...day, gone: gone.slice(0, 20), all, people: people.slice(0, 2) });
     for (let i = 20; i < gone.length; i += 20) this.o.tell(id, "s:state", { gone: gone.slice(i, i + 20), people: [] });
-    this.o.tell(id, "s:state", { club: club === undefined ? null : club, people: [] });
+    this.o.tell(id, "s:state", { club: any ? club : null, people: [] });
+    this.o.tell(id, "s:state", { plans, people: [] });
     for (let i = 2; i < people.length; i += ROWS) this.o.tell(id, "s:state", { people: people.slice(i, i + ROWS) });
   }
 }

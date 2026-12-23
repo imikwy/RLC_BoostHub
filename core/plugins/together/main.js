@@ -7,6 +7,7 @@
  *   delta.js    what changed since           clock.js    the shared calendar
  *   parcel.js   big things over the line     club.js     training, locker room, bonds
  *   matches.js  everybody's own matches in the one world
+ *   plans.js    what they decide together: the plan for a match, a goal, a camp, moving on together
  *   art.js      crests and photos somebody made
  *
  * The one whose career it is hosts: their save is the world. A friend who joins gets a save of their own that holds the
@@ -21,6 +22,7 @@
 const W = require("./world");
 const D = require("./delta");
 const C = require("./club");
+const P = require("./plans");
 const M = require("./matches");
 const ART = require("./art");
 const TALK = require("./talk");
@@ -386,6 +388,12 @@ module.exports = function activate(ctx) {
       if (!club.playerIds.includes(pid)) club.playerIds.push(pid);
       p.teamId = to;
     }
+    // the one whose career this is: their club is the user's club
+    if (pid === Number(s.userPlayerId) && s.userTeamId !== to) {
+      s.userTeamId = to;
+      if (club.region) s.userRegion = club.region;
+      if (s.careerRole) s.careerRole = { ...s.careerRole, clubId: to, season: s.season };
+    }
     p.wage = wage;
     if (seasons) p.contractSeasons = seasons;
     C.tell(bookOf(s), { date: s.currentDate, kind: "moved", who: [pid], team: to, data: { from: from.id } });
@@ -584,7 +592,7 @@ module.exports = function activate(ctx) {
     const t = sessions.get(team) || null;
     const k = rooms.get(team) || null;
     const now = Date.now();
-    return { training: t ? { ...t, left: t.phase === "call" ? Math.max(0, t.until - now) : null, sum: C.total(t) } : null, locker: k ? { ...k, left: Math.max(0, k.until - now) } : null, trained: (bookOf(state()).trained || {})[team] || null };
+    return { plans: safe("the club's plans", () => plansOf(pid), null), training: t ? { ...t, left: t.phase === "call" ? Math.max(0, t.until - now) : null, sum: C.total(t) } : null, locker: k ? { ...k, left: Math.max(0, k.until - now) } : null, trained: (bookOf(state()).trained || {})[team] || null };
   }
 
   /** what somebody does in the club; who: a member, null for the host's own user @returns {any} */
@@ -619,10 +627,257 @@ module.exports = function activate(ctx) {
     else if (b.what === "leave" && k) {
       k.gone = [...new Set([...(k.gone || []), pid])];
       if (k.asked.every((/** @type {number} */ id) => k.gone.includes(id) || k.votes[id] != null)) emptyRoom(team);
-    } else return { ok: false };
+    } else if (PLANNING.has(b.what)) return planning(pid, team, b);
+    else return { ok: false };
     host.share();
     push();
     return { ok };
+  }
+
+  // ------------------------------------------------------------------ what they decide together (plans.js)
+
+  const PLANNING = new Set(["plan", "goal", "camp", "chip", "campno", "campoff", "follow"]);
+  const L = (/** @type {string} */ de, /** @type {string} */ en) => ({ de, en });
+  /** the club's next match, when it is close enough to talk about */
+  function nextOf(/** @type {any} */ s, /** @type {number} */ team) {
+    const until = String(league.addDays(s.currentDate, 3));
+    return (s.fixtures || []).filter((/** @type {any} */ f) => f && !f.played && M.ofClubs(f) && (f.homeId === team || f.awayId === team) && f.date >= s.currentDate && f.date <= until).sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.date).localeCompare(String(b.date)))[0] || null;
+  }
+  const mates = (/** @type {number} */ team) => [...humans().values()].filter((h) => h.online && teamOfPlayer(h.pid) === team).map((h) => Number(h.pid));
+  /** something worth a word on every screen: { id, kind, ... }, by club */
+  /** @type {Map<number, any>} */ const moments = new Map();
+  const moment = (/** @type {number} */ team, /** @type {any} */ m) => moments.set(team, { ...m, id: `${Date.now().toString(36)}${moments.size}`, until: Date.now() + 25000 });
+
+  /** the club's plans, as one of its people sees them */
+  function plansOf(/** @type {number} */ pid) {
+    const s = state();
+    const bk = bookOf(s);
+    const team = teamOfPlayer(pid);
+    const f = nextOf(s, team);
+    const m = f && P.meetingOf(bk, f.id, team);
+    const opp = f ? (f.homeId === team ? f.awayId : f.homeId) : 0;
+    const c = P.campOf(bk, team);
+    const now = moments.get(team);
+    return {
+      meeting: f ? { id: f.id, opp, date: f.date, habit: P.habitOf(opp, s.season), votes: m ? m.votes : {}, order: m ? m.order : [], plan: m ? m.plan : null } : null,
+      goal: P.goalOf(bk, team) || { options: P.options(bk, team), votes: {}, order: [], at: 0 },
+      camp: c && (c.phase !== "done" || String(league.addDays(c.until, P.CAMP_AFTER)) >= s.currentDate) ? c : null,
+      rest: c && c.phase === "done" ? String(league.addDays(c.until, P.CAMP_REST)) : "",
+      follow: P.followOf(bk, pid, teamOfPlayer, s.currentDate),
+      moment: now && now.until > Date.now() ? now : null,
+    };
+  }
+
+  /** the host: somebody of a club says something about its plans @returns {any} */
+  function planning(/** @type {number} */ pid, /** @type {number} */ team, /** @type {any} */ b) {
+    const s = state();
+    const bk = bookOf(s);
+    const c = P.campOf(bk, team);
+    /** @type {any} */ let r = { ok: true };
+    if (b.what === "plan") {
+      const f = nextOf(s, team);
+      if (!f || Number(b.id) !== Number(f.id) || s.pendingMatch === f.id) return { ok: false, why: "late" };
+      if (!P.propose(bk, { id: f.id, team, opp: f.homeId === team ? f.awayId : f.homeId, season: s.season, date: f.date }, pid, String(b.plan))) return { ok: false };
+    } else if (b.what === "goal") {
+      const g = P.aim(bk, team, pid, String(b.kind), mates(team), s.currentDate);
+      if (!g) return { ok: false };
+      if (g.kind) moment(team, { kind: "aim", goal: g.kind, n: g.n });
+    } else if (b.what === "camp") {
+      const why = P.campBlock(bk, team, String(b.kind), s.currentDate, (s.fixtures || []).filter((/** @type {any} */ f) => f && !f.played && M.ofClubs(f) && (f.homeId === team || f.awayId === team)).map((/** @type {any} */ f) => f.date));
+      if (why) return { ok: false, why };
+      const n = P.planCamp(bk, { team, kind: String(b.kind), by: pid, wage: Number((W.byId(s.players, pid) || {}).wage) || 0, people: mates(team), date: s.currentDate });
+      offToCamp(n);
+    } else if (b.what === "chip") {
+      if (!c || !P.chip(c, pid, Number(b.n) || c.part)) return { ok: false };
+      offToCamp(c);
+    } else if (b.what === "campno") {
+      if (!c || c.phase !== "ask" || c.paid[pid]) return { ok: false };
+      if (!c.no.includes(pid)) c.no.push(pid);
+    } else if (b.what === "campoff") {
+      if (!c || c.phase !== "ask" || c.by !== pid) return { ok: false };
+      c.phase = "off";
+      logCamp(bk, c);
+    } else if (b.what === "follow") {
+      const f = P.followOf(bk, pid, teamOfPlayer, s.currentDate);
+      if (!f) return { ok: false };
+      if (b.yes === true) {
+        const club = W.byId(s.teams, f.to);
+        if (!club || (club.playerIds || []).length >= 7) return { ok: false, why: "full" };
+        r = move(s, pid, f.to);
+        if (!r.ok) return r;
+        teamsWere.set(pid, f.to);
+        moment(f.to, { kind: "came", pid, by: f.by });
+        log.info(`${nameOf(pid)} follows ${nameOf(f.by)} to ${club.name}`);
+      }
+      P.answered(bk, pid);
+      open.at = 0;
+    }
+    if (b.what !== "plan") ctx.game.save();
+    changed();
+    host.share();
+    push();
+    return r;
+  }
+  function offToCamp(/** @type {any} */ c) {
+    const s = state();
+    if (!P.leaveFor(c, s.currentDate, (d, n) => String(league.addDays(d, n)))) return;
+    logCamp(bookOf(s), c);
+    moment(c.team, { kind: "camp", camp: c.kind });
+    log.info(`camp "${c.kind}" of ${(W.byId(s.teams, c.team) || {}).name}: until ${c.until}, paid by ${Object.keys(c.paid).map((id) => nameOf(Number(id))).join(", ")}`);
+  }
+  /** what became of the last camps: whoever was away gets their money back, or their training, when they come again */
+  function logCamp(/** @type {any} */ bk, /** @type {any} */ c) {
+    bk.campLog = bk.campLog || {};
+    bk.campLog[c.id] = { phase: c.phase, kind: c.kind, paid: { ...c.paid }, no: c.no.slice(), asked: c.asked.slice() };
+    for (const k of Object.keys(bk.campLog).slice(0, -30)) delete bk.campLog[k];
+  }
+
+  /** the club has reached something, or two of its people have */
+  function reached(/** @type {number} */ team, /** @type {any} */ g) {
+    if (!g) return;
+    const s = state();
+    const bk = bookOf(s);
+    const club = W.byId(s.teams, team) || {};
+    const who = g.order.map(Number);
+    C.closerAll(bk, who, 6);
+    C.tell(bk, { date: s.currentDate, kind: "goal", who, team, data: { goal: g.kind, n: g.n } });
+    moment(team, { kind: "goal", goal: g.kind, n: g.n });
+    log.info(`${club.name} reached its goal: ${g.kind} ${g.n}`);
+  }
+  function miles(/** @type {number} */ team, /** @type {{ a: number, b: number, what: string, n: number }[]} */ list) {
+    const s = state();
+    const bk = bookOf(s);
+    const club = W.byId(s.teams, team) || {};
+    for (const x of list) {
+      C.tell(bk, { date: s.currentDate, kind: "mile", who: [x.a, x.b], team, data: { what: x.what, n: x.n } });
+      moment(team, { kind: "mile", ...x });
+      if (x.n < 10) continue;
+      const v = { a: nameOf(x.a), b: nameOf(x.b), n: x.n, club: club.name || "" };
+      safe("the news of two people", () => ctx.career.news({
+        headline: ctx.t(x.what === "wins" ? L("{a} und {b}: {n} Siege zusammen", "{a} and {b}: {n} wins together") : L("{a} und {b}: {n} Matches Seite an Seite", "{a} and {b}: {n} matches side by side"), v),
+        body: ctx.t(L("Bei {club} kennt man die zwei nur im Doppelpack.", "At {club} the two of them only come as a pair."), v),
+        category: "club", teamId: team, playerId: x.a,
+      }, s));
+      safe("a post about two people", () => {
+        const p = W.byId(s.players, x.a);
+        if (p) ctx.career.post({ kind: "player", authorId: p.id, name: p.name, handle: String(p.name).toLowerCase().replace(/[^a-z0-9]+/g, ""), club: club.name || "", followers: p.followers || 0, text: ctx.t(x.what === "wins" ? L("{n} Siege mit {b}. Danke, Partner.", "{n} wins with {b}. Thanks, partner.") : L("{n} Matches mit {b}. Und kein Ende in Sicht.", "{n} matches with {b}. No end in sight."), v) }, s);
+      });
+    }
+  }
+
+  /** who was at which club the last time: a move of one is a question for the others */
+  /** @type {Map<number, number>} */ const teamsWere = new Map();
+  function movers() {
+    const s = state();
+    const bk = bookOf(s);
+    const all = [...humans().keys()].map(Number);
+    let asked = false;
+    for (const pid of all) {
+      const to = teamOfPlayer(pid);
+      const from = teamsWere.get(pid);
+      teamsWere.set(pid, to);
+      if (from == null || !to || from === to) continue;
+      // only from a club they have lived at: choosing the first club is no farewell
+      const c = (bk.count || {})[pid];
+      if (!c || !(c[0] || c[2])) continue;
+      const left = all.filter((id) => id !== pid && teamOfPlayer(id) === from);
+      if (!left.length) continue;
+      P.moved(bk, pid, from, to, left, s.currentDate);
+      asked = true;
+      log.info(`${nameOf(pid)} left for ${(W.byId(s.teams, to) || {}).name}: ${left.map(nameOf).join(", ")} may come along`);
+    }
+    if (asked) ctx.game.save(), changed();
+  }
+
+  /** a day of the camps, and of what was planned @param {any} s */
+  function campDays(s) {
+    const bk = bookOf(s);
+    for (const c of Object.values(bk.camps || {})) {
+      const club = W.byId(s.teams, c.team);
+      if (!club || (c.phase !== "ask" && c.phase !== "on")) continue;
+      const squad = (club.playerIds || []).map(Number).filter((/** @type {number} */ id) => !c.no.includes(id));
+      if (c.phase === "on") P.campBond(bk, c, squad);
+      const r = P.campDay(c, s.currentDate);
+      if (!r) continue;
+      logCamp(bk, c);
+      if (r === "off") moment(c.team, { kind: "campoff" });
+      else {
+        C.tell(bk, { date: s.currentDate, kind: "camp", who: squad, team: c.team, data: { camp: c.kind } });
+        moment(c.team, { kind: "camped", camp: c.kind });
+      }
+    }
+  }
+
+  /** what I see of my club's plans: the host's word, else what my book says */
+  const myPlans = () => (host ? plansOf(Number(state().userPlayerId)) : (member && member.shared && member.shared.plans) || safe("my club's plans", () => plansOf(Number(state().userPlayerId)), null));
+
+  /** my own part of it, on my own hub, once: the prize of a goal, my share of a camp and what it gave me */
+  function mySide() {
+    const s = state();
+    if (!isPlayer(s) || s.pendingMatch != null || !store.has(s)) return;
+    const me = W.byId(s.players, s.userPlayerId);
+    const v = myPlans();
+    if (!me || !v) return;
+    const box = store.get(s);
+    box.got = box.got || [];
+    box.paid = box.paid || {};
+    let did = false;
+    const g = v.goal;
+    if (g && g.done && g.votes[me.id] != null && !box.got.includes(g.id)) {
+      box.got.push(g.id);
+      const p = P.prize(g, me.wage);
+      ctx.career.money(p.money, ctx.t(L("Prämie: Ziel erreicht", "Bonus: goal reached")), s);
+      const fans = Math.round((Number(me.followers) || 0) * p.fans) + 100;
+      me.followers = (Number(me.followers) || 0) + fans;
+      ctx.ui.push("prize", { money: p.money, fans });
+      did = true;
+    }
+    const logs = { ...(bookOf(s).campLog || {}) };
+    if (v.camp) logs[v.camp.id] = v.camp;
+    for (const [id, c] of Object.entries(logs)) {
+      const gave = Number((c.paid || {})[me.id]) || 0;
+      const had = Number(box.paid[id]) || 0;
+      if (c.phase === "off") {
+        if (had > 0) ctx.career.money(had, ctx.t(L("Trainingslager abgesagt", "Training camp called off")), s), (box.paid[id] = 0), (did = true);
+      } else if (gave > had) {
+        const n = gave - had;
+        // it was looked at before it was promised; should the money be gone meanwhile, what is there goes
+        if (!ctx.career.money(-n, ctx.t(L("Trainingslager", "Training camp")), s)) ctx.career.money(-Math.floor(Number((s.wallet || {}).balance) || 0), ctx.t(L("Trainingslager", "Training camp")), s);
+        box.paid[id] = gave;
+        did = true;
+      }
+      if (c.phase === "done" && (c.asked || []).map(Number).includes(Number(me.id)) && !(c.no || []).map(Number).includes(Number(me.id)) && !box.got.includes(id)) {
+        box.got.push(id);
+        ctx.career.train(P.CAMPS[c.kind].xp, "a training camp with the squad");
+        ctx.ui.push("trained", { xp: P.CAMPS[c.kind].xp, share: 1 });
+        did = true;
+      }
+    }
+    if (box.got.length > 60) box.got = box.got.slice(-60);
+    for (const k of Object.keys(box.paid).slice(0, -30)) delete box.paid[k];
+    if (did) ctx.game.save(), push();
+  }
+
+  /** the plan for today's match and the last camp, for a player's rating: looked up once a second at most */
+  let worth = { at: 0, key: "", teams: /** @type {Map<number, number>} */ (new Map()) };
+  function planWorth(/** @type {any} */ s, /** @type {any} */ bk, /** @type {number} */ team) {
+    const key = `${s.currentDate} ${s.pendingMatch}`;
+    if (worth.key !== key || Date.now() - worth.at > 1000) {
+      worth = { at: Date.now(), key, teams: new Map() };
+      const live = member && member.shared && member.shared.plans && member.shared.plans.meeting;
+      const meetings = Object.values(bk.plans || {}).filter((/** @type {any} */ m) => m.date === s.currentDate);
+      // what was agreed a moment ago is not in my copy of the book yet
+      if (live && live.plan && live.date === s.currentDate) meetings.push({ ...live, team: Number(s.userTeamId), season: s.season });
+      for (const m of meetings) {
+        const f = W.byId(s.fixtures, m.id);
+        if (f && !f.played) worth.teams.set(Number(m.team), P.planRating(m));
+      }
+      for (const c of Object.values(bk.camps || {})) {
+        const n = P.campRating(c, s.currentDate);
+        if (n) worth.teams.set(Number(c.team), (worth.teams.get(Number(c.team)) || 0) + n);
+      }
+    }
+    return worth.teams.get(Number(team)) || 0;
   }
 
   /** the session's match in Rocket League: { id, team, people: pid by pairing } */
@@ -680,6 +935,10 @@ module.exports = function activate(ctx) {
     const t = sessions.get(team);
     if (!t || t.phase !== "on") return;
     const r = C.finish(bookOf(s), t);
+    if (r.share >= 0.25) {
+      P.trained(bookOf(s), t.in.map(Number));
+      reached(team, P.count(bookOf(s), team, { trained: true }, s.currentDate));
+    }
     if (t.in.includes(Number(s.userPlayerId))) reward(t);
     log.info(`training of ${(W.byId(s.teams, team) || {}).name}: ${t.in.length} with ${t.squad.length} of the squad, ${Math.round(r.share * 100)} %, ${r.xp} XP on top`);
     ctx.game.save();
@@ -706,6 +965,8 @@ module.exports = function activate(ctx) {
         const us = line.filter((id) => all.has(id));
         if (!us.length || line.length < 2) continue; // a cup of one has no locker room
         const k = C.locker(f, team, { people: us.filter((id) => /** @type {any} */ (all.get(id)).online), now: Date.now(), name: nameOf });
+        const m = P.meetingOf(bookOf(s), f.id, team);
+        if (m && m.plan) k.plan = { plan: m.plan, them: P.playsOf(m.opp, m.season, m.id), fits: P.fits(m), united: P.united(m) };
         if (rooms.has(team)) emptyRoom(team);
         rooms.set(team, k);
       }
@@ -717,6 +978,10 @@ module.exports = function activate(ctx) {
     if (!k || k.closed) return;
     k.closed = true;
     C.leave(bookOf(state()), k);
+    safe("what a match counts for", () => {
+      miles(team, P.played(bookOf(state()), k, new Set([...humans().keys()].map(Number))));
+      reached(team, P.count(bookOf(state()), team, { won: k.won }, state().currentDate));
+    });
     k.until = Date.now() + 9000; // the player of the match is shown for a moment
     ctx.game.save();
     changed();
@@ -754,6 +1019,9 @@ module.exports = function activate(ctx) {
     seats = "";
     onPitch = null;
     sessions.clear();
+    moments.clear();
+    teamsWere.clear();
+    worth = { at: 0, key: "", teams: new Map() };
     rooms.clear();
     seen.clear();
     for (const p of parcels.values()) p.stop();
@@ -769,6 +1037,7 @@ module.exports = function activate(ctx) {
       if (bk.day !== s.currentDate) {
         bk.day = s.currentDate;
         C.fade(bk, (a, b) => teamOfPlayer(a) === teamOfPlayer(b));
+        safe("the camps", () => campDays(s));
         for (const [team, t] of sessions) if (t.date !== s.currentDate) sessions.delete(team);
       }
       changed();
@@ -857,13 +1126,24 @@ module.exports = function activate(ctx) {
   ctx.career.modify("rating", (/** @type {any} */ p, /** @type {any} */ s) => {
     if (!p || !isPlayer(s) || !store.has(s)) return 0;
     const box = store.get(s);
-    if (!box.book || !Object.keys(box.book.bonds || {}).length) return 0;
+    if (!box.book) return 0;
+    const plan = safe("the plan's worth", () => planWorth(s, box.book, p.teamId), 0);
+    if (!Object.keys(box.book.bonds || {}).length) return plan;
     const t = W.byId(s.teams, p.teamId);
-    return t ? C.bondRating(box.book, p.id, t.lineup && t.lineup.length ? t.lineup : (t.playerIds || []).slice(0, 3)) : 0;
-  }, "Together: they know each other");
+    return plan + (!t ? 0 : C.bondRating(box.book, p.id, t.lineup && t.lineup.length ? t.lineup : (t.playerIds || []).slice(0, 3)));
+  }, "Together: they know each other, the plan, the camp");
 
   /** I do something in the club: here when it is my career, else at the host's */
   function act(/** @type {any} */ b) {
+    if (b && (b.what === "camp" || b.what === "chip")) {
+      const s = state();
+      const v = isPlayer(s) ? myPlans() : null;
+      const me = v && W.byId(s.players, s.userPlayerId);
+      if (!me) return { ok: false };
+      const here = Math.max(1, [...folk().values()].filter((h) => h.online && teamOfPlayer(h.pid) === Number(s.userTeamId)).length);
+      const need = b.what === "camp" ? (P.CAMPS[b.kind] ? Math.ceil(P.costOf(b.kind, me.wage) / here) : 0) : v.camp ? Math.min(P.openOf(v.camp), Number(b.n) || v.camp.part) : 0;
+      if (!need || (Number((s.wallet || {}).balance) || 0) < need) return { ok: false, why: "money", need };
+    }
     if (host) return doing(null, b);
     if (member && memberLink) {
       if (!member.shared) return { ok: false, why: "host" };
@@ -992,11 +1272,14 @@ module.exports = function activate(ctx) {
     if (host) {
       for (const [team, t] of sessions) if (t.phase === "call" && Date.now() > t.until) C.start(t, Date.now()), host.share(), push(), team;
       for (const [team, k] of [...rooms]) if (Date.now() > k.until) k.closed ? (rooms.delete(team), host.share(), push()) : emptyRoom(team);
+      movers();
+      for (const [team, m] of moments) if (Date.now() > m.until) moments.delete(team), host.share();
       host.doing(now());
       host.check();
       if (ticks % 20 === 0) changed();
     }
     seat();
+    if ((host || member) && ticks % 2 === 0) safe("my part", mySide);
     if (ticks % 6 === 0) talkAgain();
     if (host && ticks % 5 === 0) introduce();
     if (member) {
@@ -1056,7 +1339,7 @@ module.exports = function activate(ctx) {
     for (const p of people) if (lasts.has(p.team)) p.last = lasts.get(p.team);
     const played = new Map(people.map((/** @type {any} */ p) => [Number(p.pid), p]));
     const line = new Set((safe("line-up", () => league.sideLineup(s, null), null) || team.lineup || []).slice(0, 3).map(Number));
-    const squad = (team.playerIds || []).map((/** @type {number} */ id) => card(s, id)).filter(Boolean).map((/** @type {any} */ p) => ({ ...p, me: p.id === me, starts: line.has(p.id), person: played.get(p.id) || null, bond: p.id === me ? null : C.bond(bk, me, p.id), level: p.id === me ? null : C.level(C.bond(bk, me, p.id)) }));
+    const squad = (team.playerIds || []).map((/** @type {number} */ id) => card(s, id)).filter(Boolean).map((/** @type {any} */ p) => ({ ...p, me: p.id === me, starts: line.has(p.id), person: played.get(p.id) || null, bond: p.id === me ? null : C.bond(bk, me, p.id), level: p.id === me ? null : C.level(C.bond(bk, me, p.id)), duo: p.id !== me && played.has(Number(p.id)) ? P.duoOf(bk, me, p.id) : null }));
     // what runs out, as a time of this PC's clock (a member's numbers are from when the host said them)
     const since = member ? member.sharedAt : Date.now();
     const until = (/** @type {any} */ x) => (x && x.left != null ? { ...x, until: since + x.left } : x);
@@ -1077,6 +1360,7 @@ module.exports = function activate(ctx) {
       day: { ...until({ ...((shared && shared.day) || {}) }), mine: host ? host.mine.done : meDone === s.currentDate },
       squad,
       club: club && { ...club, training: until(club.training), locker: until(club.locker) },
+      plans: safe("the plans", () => plansView(s, me), null),
       match: matchOf(s),
       starts: safe("the first club", () => starts(s), null),
       // mine and my club's: what other clubs went through is theirs
@@ -1084,6 +1368,30 @@ module.exports = function activate(ctx) {
       sum: C.sum(bk, me),
       news: lastNews,
       talks: store.has(s) && store.get(s).talk ? TALK.list(store.get(s).talk).slice(0, 40) : [],
+    };
+  }
+
+  /** the club's plans with names and what each thing would mean, for the pages */
+  function plansView(/** @type {any} */ s, /** @type {number} */ me) {
+    const v = myPlans();
+    if (!v) return null;
+    const wage = Number((W.byId(s.players, me) || {}).wage) || 0;
+    const club = (/** @type {number} */ id) => ({ id, name: (W.byId(s.teams, id) || {}).name || "" });
+    const said = (/** @type {any} */ x) => (x.order || []).map((/** @type {number} */ pid) => ({ pid: Number(pid), name: nameOf(pid), me: Number(pid) === me, what: x.votes[pid] }));
+    const here = Math.max(1, [...folk().values()].filter((h) => h.online && teamOfPlayer(h.pid) === Number(s.userTeamId)).length);
+    const m = v.meeting;
+    const g = v.goal;
+    const c = v.camp;
+    const ahead = (s.fixtures || []).filter((/** @type {any} */ f) => f && !f.played && M.ofClubs(f) && (f.homeId === s.userTeamId || f.awayId === s.userTeamId)).map((/** @type {any} */ f) => f.date);
+    return {
+      meeting: m && { id: m.id, date: m.date, today: m.date === s.currentDate, opp: club(m.opp), habit: m.habit, best: P.against(m.habit), said: said(m), mine: m.votes[me] || null, plan: m.plan, united: P.united(m) },
+      goal: g && { ...g, said: said(g), mine: g.votes[me] || null, options: (g.done ? P.options(bookOf(s), Number(s.userTeamId)) : g.options || []).map((/** @type {any} */ o) => ({ ...o, prize: P.prize({ kind: o.kind, n: o.n }, wage) })), prize: g.kind ? P.prize(g, wage) : null },
+      camp: c && { ...c, open: P.openOf(c), got: P.paidOf(c), mine: Number(c.paid[me]) || 0, asked: c.asked.map((/** @type {number} */ pid) => ({ pid, name: nameOf(pid), me: pid === me, paid: Number(c.paid[pid]) || 0, no: c.no.includes(pid) })), byName: nameOf(c.by) },
+      camps: Object.keys(P.CAMPS).map((kind) => ({ kind, ...P.CAMPS[kind], cost: P.costOf(kind, wage), part: Math.ceil(P.costOf(kind, wage) / here), why: P.campBlock(bookOf(s), Number(s.userTeamId), kind, s.currentDate, ahead) })),
+      rest: v.rest && v.rest > s.currentDate ? v.rest : "",
+      follow: v.follow && { ...v.follow, name: nameOf(v.follow.by), club: club(v.follow.to) },
+      moment: v.moment && { ...v.moment, names: [v.moment.a, v.moment.b, v.moment.pid, v.moment.by].filter((x) => x != null).map(nameOf) },
+      wallet: Math.floor(Number((s.wallet || {}).balance) || 0),
     };
   }
 
@@ -1175,7 +1483,7 @@ module.exports = function activate(ctx) {
     if (!member || !isPlayer(s) || s.pendingMatch != null || typeof make !== "function" || typeof write !== "function") return { ok: false };
     const own = structuredClone(s);
     const plugins = own.rlcCore.plugins;
-    plugins.together = { v: 1, data: { role: null, link: null, host: "", keep: null, book: plugins.together.data.book, fresh: false } };
+    plugins.together = { v: 1, data: { role: null, link: null, host: "", keep: null, book: plugins.together.data.book, fresh: false, got: plugins.together.data.got || [], paid: plugins.together.data.paid || {} } };
     delete plugins.coop; // a career of its own, with friends of its own
     for (const p of own.players) if (p) delete p.rlcCoop;
     const name = `${(W.byId(s.teams, s.userTeamId) || {}).name || "BoostHub"} (${ctx.t({ de: "allein", en: "on my own" })})`;
