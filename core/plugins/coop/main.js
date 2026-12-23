@@ -939,7 +939,10 @@ module.exports = function activate(ctx) {
       partyToAll();
     } else if (type === "party:leave") {
       // on purpose: forgotten; the friend's hub restarted: kept, and they are invited back in a moment
-      if (b.why === "restart") setTimeout(() => safe("rejoin", () => rejoin(id)), 2000);
+      if (b.why === "restart") {
+        host.invited.delete(id); // the invite of before their restart: a new one can go out at once
+        setTimeout(() => safe("rejoin", () => rejoin(id)), 2000);
+      }
       else remember(id, false);
       if (!host.members.delete(id)) return;
       host.game.delete(id);
@@ -2783,6 +2786,15 @@ module.exports = function activate(ctx) {
         host.invited.set(id, { mode: 3, kind: "career", at: Date.now(), living: true });
         tell(id, "party:invite", { mode: 3, kind: "career", host: (u && u.name) || "", career: careerName(s), living: true });
       }
+      return true;
+    },
+    /**
+     * host: a friend has just come (back) into our career. A hub that started again has forgotten the party: asked now,
+     * it says so and gets its seat back in a moment. Before, that came out when the next match started, and stopped it
+     */
+    reseat: (id) => {
+      if (!host.members.has(id) || host.match) return false;
+      partyTo(id);
       return true;
     },
     /** a secret for two friends of ours who play in one career and do not know each other yet */

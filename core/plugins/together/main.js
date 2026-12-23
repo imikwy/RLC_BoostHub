@@ -120,6 +120,7 @@ module.exports = function activate(ctx) {
       if (type === "c:do") return void doing(host.people.get(id), body);
       if (type === "w:art") return void sendArt(id, body);
       host.got(id, type, body);
+      if (type === "w:hello" && coop().reseat) coop().reseat(id);
     });
   });
   ctx.events.on("coop:peer", (/** @type {any} */ p) => safe("somebody came or went", () => peerMoved(p.id, p.online)));
