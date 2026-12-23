@@ -154,6 +154,7 @@ test("setup checks: plugins that are off, bots missing, the game not telling", (
 test("setup checks: every text in both languages, German without the sharp s", () => {
   const sets = [
     goodFacts(),
+    goodFacts({ careerPlus: true }),
     goodFacts({ rl: null, bm: { dir: null }, bots: false, plugins: [{ id: "a", name: "A", enabled: false, source: "builtin" }], restartNeeded: true }),
     goodFacts({ rlRunning: true, rcon: { port: 9002, state: "silent", injected: null }, quarantine: { hub: true, own: true, rcon: true }, hubPart: { installed: true, checks: { plugin: { ok: false }, autoload: { ok: false, missing: ["rconplugin"] }, rconPlugin: { ok: false }, rconEnabled: { ok: false }, allowlist: { ok: false, missing: ["a", "b"] } }, shipped: false } }),
     goodFacts({ ownPart: { ...goodFacts().ownPart, enabled: false, last: { ok: false, why: "x" } }, saves: { root: null, install: null, dir: null, count: 0 } }),
@@ -186,6 +187,31 @@ test("setup probe: netstat lines give the listening PID; install root from the d
   const env = { resourcesPath: null, exists: (p) => p === path.join("C:\\B", "install.json") };
   assert.equal(probe.installRoot(env, path.join("C:\\B", "data")), "C:\\B");
   assert.equal(probe.installRoot(env, path.join("C:\\X", "data")), null);
+});
+
+test("setup: RL Career+'s BakkesMod plugin still loading is told in BoostHub's step, never as a fault", () => {
+  const bm = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-cplus-"));
+  const env = probe.defaultEnv();
+  try {
+    fs.mkdirSync(path.join(bm, "plugins"));
+    fs.mkdirSync(path.join(bm, "cfg"));
+    const cfg = path.join(bm, "cfg", "plugins.cfg");
+    const dll = path.join(bm, "plugins", "rlcareerplus.dll");
+    assert.equal(probe.careerPlusLoads(env, null), false);
+    assert.equal(probe.careerPlusLoads(env, bm), false, "no files at all");
+    fs.writeFileSync(cfg, "plugin load rlcareermode\r\nplugin load rlcareerplus\r\nplugin load rlcareercore\r\n");
+    assert.equal(probe.careerPlusLoads(env, bm), false, "the line without its DLL loads nothing");
+    fs.writeFileSync(dll, "dll");
+    assert.equal(probe.careerPlusLoads(env, bm), true);
+    fs.writeFileSync(cfg, "plugin load rlcareermode\r\nplugin unload rlcareerplus\r\n");
+    assert.equal(probe.careerPlusLoads(env, bm), false, "its DLL alone does not load");
+  } finally {
+    fs.rmSync(bm, { recursive: true, force: true });
+  }
+  const s = byId(checks.view(goodFacts({ careerPlus: true })))["own-bm"];
+  assert.equal(s.state, "ok");
+  assert.match(s.notes[0].text.en, /RL Career\+/);
+  assert.equal(byId(checks.view(goodFacts()))["own-bm"].notes.length, 0);
 });
 
 test("setup probe: a port another program holds is busy, a free one is free", async () => {

@@ -554,6 +554,12 @@ test("bm main: RL Career+'s own scoreboard goes off when ours is sent, the rest 
     assert.equal(read().postGameEnabled, false);
     assert.equal(read().header, "RLCS");
     assert.ok(read().ver > 1, "its plugin sees a new version");
+    // the player name it left behind (its plugin renames the player to it) goes too, also with its scoreboard off
+    const nameFile = path.join(g.bm, "data", "rlcareermode", "career_name.txt");
+    assert.equal(fs.existsSync(nameFile), false, "never made by us");
+    fs.writeFileSync(nameFile, "Old Name\n");
+    assert.equal(provided["bm-plugin"].sendRankedBoard({ mode: 2 }), true);
+    assert.equal(fs.readFileSync(nameFile, "utf8").trim(), "");
     // a broken file never stops our board
     fs.writeFileSync(file, "{");
     assert.equal(provided["bm-plugin"].sendRankedBoard({ mode: 2 }), true);

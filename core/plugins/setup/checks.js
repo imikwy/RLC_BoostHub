@@ -10,6 +10,7 @@
  *   bm           { dir, exe, version, supportedBuilds[], running }
  *   hubPart      { installed, checks: { plugin, autoload, rconPlugin, rconEnabled, allowlist }, shipped } or null
  *   ownPart      car-presets' "bm-plugin" state { bm, dll, line, same, enabled, shipped, alive, last } or null
+ *   careerPlus   RL Career+'s BakkesMod plugin is loaded at every start (plugins.cfg), its DLL is there
  *   carPresets   is the car-presets plugin there and on (null: unknown)
  *   bots         true / false / null
  *   rcon         { port, state: "free"|"busy"|"listening"|"silent"|"unknown", owner, injected: true|false|null }
@@ -215,6 +216,15 @@ function stepOwnPart(facts) {
     if (own.last && !own.last.ok && own.last.why) s.notes.push({ kind: "warn", text: L(`Letzter Versuch: ${own.last.why}`, `Last attempt: ${own.last.why}`) });
   }
   if (facts.quarantine && facts.quarantine.own) s.notes.push({ kind: "bad", text: antivirusText(facts, "RLCareerCore.dll") });
+  if (facts.careerPlus) {
+    s.notes.push({
+      kind: "",
+      text: L(
+        "RL Career+ (eine andere Mod) lädt sein BakkesMod-Plugin auch hier. BoostHub schaltet dessen Anzeigetafel vor seinen Spielen aus. Brauchst du RL Career+ nicht mehr: starte es einmal in der neuesten Version und schliesse es wieder, dann lädt sein Plugin nicht mehr mit.",
+        "RL Career+ (another mod) loads its BakkesMod plugin here too. BoostHub switches its scoreboard off before its own matches. If you no longer use RL Career+: start its newest version once and close it again, then its plugin no longer loads."
+      ),
+    });
+  }
   return s;
 }
 

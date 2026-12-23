@@ -27,6 +27,13 @@ function hubApi(ctx) {
   return { get, fn };
 }
 
+/** does RL Career+ (another mod) load its BakkesMod plugin at every start: its line in plugins.cfg and its DLL */
+function careerPlusLoads(env, bmDir) {
+  if (!bmDir || typeof env.readText !== "function") return false;
+  if (env.size(path.join(bmDir, "plugins", "rlcareerplus.dll")) <= 0) return false;
+  return /^[ \t]*plugin[ \t]+load[ \t]+rlcareerplus[ \t]*\r?$/im.test(env.readText(path.join(bmDir, "cfg", "plugins.cfg")));
+}
+
 /** the default env: the real PC */
 function defaultEnv() {
   return {
@@ -51,6 +58,13 @@ function defaultEnv() {
         return JSON.parse(fs.readFileSync(p, "utf8").replace(/^﻿/, ""));
       } catch (e) {
         return null;
+      }
+    },
+    readText: (p) => {
+      try {
+        return fs.readFileSync(p, "utf8");
+      } catch (e) {
+        return "";
       }
     },
     /** the *.json files of a folder */
@@ -197,6 +211,7 @@ async function collect(ctx, env, opts = {}) {
     bm: { dir: null, exe: null, version: null, supportedBuilds: [], running: null },
     hubPart: null,
     ownPart: null,
+    careerPlus: false,
     carPresets: null,
     bots: null,
     rcon: { port: 9002, state: "unknown", owner: null, injected: null },
@@ -294,6 +309,8 @@ async function collect(ctx, env, opts = {}) {
     }
   }
 
+  facts.careerPlus = careerPlusLoads(env, facts.bm.dir);
+
   // the antivirus: a DLL that was in place is gone or empty
   if (facts.bm.dir) {
     const dir = path.join(facts.bm.dir, "plugins");
@@ -352,4 +369,4 @@ function supportedFor(bmDir, platform, fallback) {
   return steam.length ? steam : Array.isArray(fallback) ? fallback.map(String) : [];
 }
 
-module.exports = { supportedFor, hubApi, defaultEnv, collect, running, listeningPid, installRoot, noEac };
+module.exports = { supportedFor, hubApi, defaultEnv, collect, running, listeningPid, installRoot, noEac, careerPlusLoads };
