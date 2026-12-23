@@ -937,8 +937,11 @@ module.exports = function activate(ctx) {
     });
     load();
   });
+  /** we live in this career together (plugin "together"): its locker room and clubhouse tell this, no card of the guest's view */
+  const living = () => !!(RLC.together && RLC.together.v && RLC.together.v.on && RLC.together.v.role);
   ctx.on("result", (r) => {
     if (!r) return;
+    if (r.kind === "career" && living()) return void load();
     ui.notify({
       kicker: r.kind === "career" ? L("Co-op · Karriere", "Co-op · Career") : L("Co-op · Ranked", "Co-op · Ranked"),
       icon: icon("medal", 16),
@@ -952,6 +955,7 @@ module.exports = function activate(ctx) {
   // the friend: a new result in the host's career
   ctx.on("career", (m) => {
     if (!m || !m.last) return;
+    if (living()) return void load();
     const r = m.last;
     ui.notify({
       kicker: L("Co-op · Karriere", "Co-op · Career"),
@@ -1027,6 +1031,7 @@ module.exports = function activate(ctx) {
     }
     // host: a career match starts, a friend of the party plays for another club of the career
     if (m && m.kind === "elsewhere") {
+      if (living() && RLC.together.company()) return;
       ui.notify({
         kicker: L("Co-op · Karriere", "Co-op · Career"),
         icon: icon("users", 16),

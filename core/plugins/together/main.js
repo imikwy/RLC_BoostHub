@@ -189,6 +189,7 @@ module.exports = function activate(ctx) {
     const pids = new Set();
     if (isPlayer(s) && all.size > 1)
       for (const f of M.openOf(s, all)) for (const h of M.sides(s, f, all)) pids.add(h.pid);
+    if (host && isPlayer(s) && M.ownDuel(s)) pids.add(Number(s.userPlayerId));
     open = { at: Date.now(), pids };
     return pids;
   }

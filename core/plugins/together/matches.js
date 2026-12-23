@@ -23,6 +23,12 @@ const entered = (/** @type {any} */ f) => (f && f.rlcEvent && f.rlcEvent.owner &
 /** a match of the whole club: whoever of its people is here plays */
 const ofClubs = (/** @type {any} */ f) => ours(f) && !(f.rlcEvent && f.rlcEvent.owner);
 
+/** a 1v1 or 2v2 duel of today that is the host's own: the game stops at it, though it is no match of a club */
+function ownDuel(/** @type {any} */ s) {
+  const mine = new Set(((s.duels && s.duels.sides) || []).filter((/** @type {any} */ x) => x && x.entry).map((/** @type {any} */ x) => Number(x.id)));
+  return mine.size > 0 && (s.fixtures || []).some((/** @type {any} */ f) => f && !f.played && f.duelId != null && f.date === s.currentDate && (mine.has(Number(f.homeId)) || mine.has(Number(f.awayId))));
+}
+
 /** the people who are here and play in it: of one of the two clubs, or entered for the event @returns {{ pid: number, team: number }[]} */
 function sides(/** @type {any} */ state, /** @type {any} */ f, /** @type {Map<number, any>} */ people) {
   const out = [];

@@ -508,7 +508,7 @@ module.exports = function activate(ctx) {
     return {
       main: T().ahead ? { title: L("Anhalten", "Stop"), icon: "pause", busy: true, sub: waitsFor(v) || t(L("Der nächste Tag", "The next day")), run: () => T().goAhead(false) } : { title: L("Zum Match", "To the match"), icon: "forward", sub: t(L("Gemeinsam mit {n}", "Together with {n}"), { n: others(v) }), run: () => T().goAhead(true) },
       more: T().ahead ? [] : [d.mine ? ig.btn2("play/day", "refresh", L("Doch nicht", "Not yet"), () => T().done(false)) : ig.btn2("play/day", "calendar", L("Tag beenden", "End the day"), () => endDay())],
-      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null && !T().ahead ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
     };
   };
   /** in a career together: a cup match of the club that somebody else is entered for (not mine to play) */
@@ -629,7 +629,7 @@ module.exports = function activate(ctx) {
     }
     if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
     const cards = RLC.shell.overlays;
-    if (cards && !cards.quiet) cards.quiet = () => /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || "");
+    if (cards && !cards.quiet) cards.quiet = () => T().ahead || /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || ""); // days that fly by too
     // the ones that were up already step aside too
     if (cards && cards.notes) cards.notes.style.visibility = cards.quiet() ? "hidden" : "";
     if (cards && cards.waiting && cards.waiting.length && Date.now() - released > 900) (released = Date.now()), cards.release();
