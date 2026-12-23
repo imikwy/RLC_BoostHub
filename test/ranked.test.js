@@ -3314,3 +3314,75 @@ test("ranked: above the leaderboard's top no made-up opponents: the closest know
   const m = W.makeMatch(w, 1, 900, rand, { searching: 0.05, region: "eu" });
   for (const e of [...m.mates, ...m.opps]) if (e.kind === "a") assert.ok(e.mmr <= board[49].mmr + 100);
 });
+
+test("ranked: a co-op friend with a career of their own is on the leaderboard, below its end too, and takes nobody's place", async () => {
+  const game = fakeGame(playerCareer());
+  const { kernel, inv } = boot(game, { placements: 1, quickSims: 30 });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const kirby = { id: "pair1", name: "Kirby", online: true, region: "eu", org: "AFK", modes: {} };
+  let mine = null;
+  let told = 0;
+  kernel.services.provide("coop", "coop", { version: 2, friends: () => [], friendOfPlayer: () => null, friendParty: () => null, friendRanks: () => [kirby], useMyRanks: (fn) => (mine = fn), ranksChanged: () => (told += 1) });
+  kernel.events.emit("services:provided", { name: "coop" });
+  try {
+    // what the friends hear of us: only modes with the placements done
+    assert.equal(typeof mine, "function");
+    assert.deepEqual(plain(mine().modes), {});
+    await inv("start", { tier: R.GC1 });
+    await inv("queue", { mode: 3 });
+    await inv("play", { how: "sim" });
+    const board = await inv("leaderboard", { mode: 3, limit: 100 });
+    assert.deepEqual(Object.keys(mine().modes), ["3"]);
+    assert.equal(mine().modes[3].mmr, Math.round(board.me.mmr));
+    assert.equal(board.hasFriends, false, "not placed in 3v3: no row");
+    assert.equal(board.rows.length, 100);
+
+    // the report: below the end of the top 100 (ale's list ended at 1,954, Kirby had 1,932)
+    const end = board.rows[99].mmr;
+    kirby.modes = { 3: { mmr: end - 20, peak: end, games: 40 } };
+    const low = await inv("leaderboard", { mode: 3, limit: 100 });
+    assert.deepEqual(plain(low.rows), plain(board.rows), "the list itself is as before");
+    assert.deepEqual(plain(low.me), plain(board.me));
+    assert.equal(low.friends.length, 1);
+    const f = low.friends[0];
+    assert.deepEqual([f.name, f.mmr, f.org, f.friend, f.kind], ["Kirby", end - 20, "AFK", true, "f"]);
+    assert.ok(f.pos > 100);
+
+    // among the first 100: in the list at the right spot, everybody else keeps their place
+    kirby.modes = { 3: { mmr: board.rows[49].mmr + 1, peak: 2500, games: 40 } };
+    const high = await inv("leaderboard", { mode: 3, limit: 100 });
+    assert.equal(high.friends.length, 0);
+    assert.equal(high.rows.filter((r) => r.kind === "f").length, 1);
+    assert.deepEqual(plain(high.rows.filter((r) => r.kind !== "f")), plain(board.rows));
+    const at = high.rows.findIndex((r) => r.kind === "f");
+    assert.ok(high.rows[at - 1].mmr >= high.rows[at].mmr && high.rows[at].mmr >= high.rows[at + 1].mmr);
+
+    // region, filters, the other modes
+    assert.ok((await inv("leaderboard", { mode: 3, region: "eu" })).hasFriends);
+    assert.equal((await inv("leaderboard", { mode: 3, region: "na" })).hasFriends, false);
+    assert.equal((await inv("leaderboard", { mode: 2 })).hasFriends, false);
+    assert.ok(!(await inv("leaderboard", { mode: 3, filter: "unknown" })).rows.some((r) => r.kind === "f"));
+    const only = await inv("leaderboard", { mode: 3, filter: "friends" });
+    assert.deepEqual([...only.rows.map((r) => r.kind)].sort(), ["f", "u"], "friends: them and you");
+
+    // the profile behind the row
+    const p = await inv("profile", { key: "fpair1" });
+    assert.equal(p.name, "Kirby");
+    assert.equal(p.modes[3].games, 40);
+    assert.equal(p.modes[1], null);
+    assert.equal((await inv("profile", { key: "fnobody" })).error, "player");
+
+    // on the page
+    kirby.modes = { 2: { mmr: 700, peak: 900, games: 12 } };
+    const win = fakeWindow(kernel, true);
+    require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
+    const host = win.mk("div");
+    win.tabs.find((d) => d.id === "ranked.boards").render(host);
+    await wait(80);
+    assert.match(win.textOf(host), /···.*700Kirby\s*Friend/, "under the list, marked as a friend");
+    assert.ok(win.buttons(host).some((b) => b.attrs["data-focus-key"] === "ranked/lb/fpair1"));
+    win.dead = true;
+  } finally {
+    kernel.stop();
+  }
+});

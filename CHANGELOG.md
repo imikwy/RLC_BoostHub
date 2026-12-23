@@ -9,24 +9,22 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**After beta.74: Quick Chat in ranked** *(not released yet; tests and the plugin's self test (995) pass; not yet played in Rocket League)*
+**After beta.74: co-op, bots and community bugs** *(pull requests #14, #17, #18, #19 and the leaderboards; for v0.2.0-beta.75, not released yet; all 1265 Node tests, the bots' 151 Python tests and the plugin's self test (999) pass; only the scoreboard fix (RL Career+) was seen in Rocket League, the leaderboards in the UI preview and between two test hubs)*
+- **Fix: a co-op friend did not see the host on the leaderboards** (ale). A friend plays in a career of their own, and the host was not in it. Every hub now tells its paired friends its own ranked MMR (sealed, like everything in co-op), and the leaderboards show them at it, marked "Friend": in the list, or under it when they are below the top 100. The filter has "Friends" (them and you), and their profile shows their ranks. They take nobody's place, and the last known MMR stays while they are offline. Both hubs need this version.
 - **Fix: no Quick Chat box in a ranked 2v2 with a friend** (quindub). A co-op match is started in its own way, and that one never sent the Quick Chat settings to Rocket League. The host now has the same box as in every other ranked match, and the friends in the match see the host's lines.
 - **Fix: Quick Chat could be missing after "search again" from the end screen.** The next match's settings arrived while the last match was still up and were cleared with it. They now wait for their match.
-**After beta.74** *(not released yet; tests pass (1257, but for 4 that read this PC's own save and fail on main too), the plugin's self test 992, the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; the transfers played through with the game's own engine; not yet played in Rocket League)*
 - **Offers through your agent** (new plugin, player careers; champ: "my friend and I are trying to sign with a team the agent says wants us"). The agent named clubs that could take you, but whether one ever bid was a separate roll of a few percent a day, and your own club turned most of those bids down. Now his chat has "Get me an offer from ..." for every club he names: its offer comes within three days while the transfer window is open, at a fee close to what your club asks. "Find me a club" brings at least one offer per window. Each part can be switched off (Settings → Offers through your agent).
 - **Co-op: your friends come along when you change clubs**: the ones who played at your club move with you; a full squad lets its weakest other player go. Settings → Co-op → "Friends come along".
 - **Fix: the AI team-mate in co-op played far below the opponents.** A ranked match together gave the opponents the +3 of the setting "Opponents' strength", which ranked matches are not supposed to have; now only the MMR counts. In a career match with friends the AI team-mate gets the same steps as the opponents (Settings → Bots → "Co-op: the AI team-mate keeps up"), and when a friend takes a place the weaker of your team-mates sits out, not whoever came last in the list.
 - **Fix: bots stood still or played badly on arenas with other boost pads.** The learned bots (Nexto, Ripple, Necto) only start on the usual field of 34 pads and quit on any other. On such an arena they are now told about the field they know, with the pads that are really there. Nothing changes on the usual arenas.
 - **Fix: a friend in a co-op match did not see their own stream's chat in Rocket League.** Their game calls the match online, where the overlay stays off; a co-op match counts as the hub's now, and the chat reacts to its goals.
-**After beta.74: community bugs, December 22** *(not released yet; tests pass (1251), the relay's 82 (13 skipped) and the plugin's self test (988); the scoreboard fix checked in Rocket League with RL Career+'s plugin loaded, the other fixes not yet)*
 - **Fix: two scoreboards on top of each other** (Super Shad) with RL Career+'s BakkesMod plugin installed. It drew its own scoreboard under ours, and it turned RL Career Hub's score line on again whenever its own went away. BoostHub now switches RL Career+'s scoreboard off before its own matches, and the hub's score line stays off while ours shows. A player name RL Career+ left behind is cleared too, and Settings → Setup says when its plugin still loads and how to stop it.
 - **Fix: a 99-rated player lost simulated games to 85s** (Riesxz).
   - Ranked 3v3: unknown players were measured on another scale than pros, so an 85 counted as better than a 99. In 2v2 it was the other way round.
   - Ranked and scrims: a rating gap counts for more. One on one, a 99 beats an 85 about nine times in ten (before: three in four). Even games stay even.
   - All other simulated games: the better side wins at least as often as the ratings say, and "goals like the RLCS" no longer adds luck.
-- **Fix: a co-op friend did not see their own stream's chat in Rocket League** (champ). The overlay only showed in offline matches, and for the friend the host's match counts as online.
 - **Fix: the one bot on a team with two people played far worse than the opponents** (champ). It left the ball to either person all the time and drove back without boost. With two people it now leaves the ball only to one who is clearly first, and defends when they are on the wrong side of the ball.
-- **Bots on unusual maps** (champ): not fixed. The career's own map list has only standard fields. The bots' log now says when a match runs on another one, so the next report shows where it came from.
+- **BoostHub Brain** (pull request #14, playtest fixes): it presses, follows up its own touches, hits the ball more cleanly and no longer dithers between two plans.
 
 **Road to Pro 2.0** *(slipz, pull request #16; released in v0.2.0-beta.74; tests pass (1243); installed from the ZIP and played in Rocket League: a 6Mans series over two games, cut off by a crash and gone on at 0-1, started with Rocket League closed, a 1v1 cup match; a tryout together and an RLCS Open only simulated)*
 - **A page of its own.** Road to Pro is a section in the menu with six pages: Overview (what to do next and why, your day, what is coming), Discord, 6Mans, Team, Cups & RLCS and Career. All in the hub's own look, in German and English. A result opens where it came from: a cup its rounds and payout, a player the series you share, a rival every meeting.
@@ -904,6 +902,30 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
 - **Plugin browser** in game, **save backups** with restore.
+
+---
+
+## [0.2.0-beta.75] – Co-op, bots and community fixes (2026-12-23)
+
+Installs with automatic updates on (and **Beta versions too**) get it by themselves; otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugin choices stay).
+
+**Co-op** (host and friends need this version)
+- **Friends are on your leaderboards**, with the MMR of their own career, below the top 100 too. New filter: "Friends".
+- **Fix: no Quick Chat box in a ranked 2v2 with a friend**, and sometimes after "search again". The friends see the host's lines.
+- **Fix: a friend did not see their own stream's chat in Rocket League.**
+- **Fix: the AI team-mate played far below the opponents**, and the one bot next to two people left every ball to them.
+- **Your friends come along when you change clubs** (a setting, on by default).
+
+**Career and ranked**
+- **Offers through your agent:** "Get me an offer from ..." in his chat, for every club he names.
+- **Fix: a 99-rated player lost simulated games to 85s** too often.
+
+**Rocket League**
+- **Fix: two scoreboards on top of each other** when RL Career+'s BakkesMod plugin is still installed.
+- **Fix: bots stood still or played badly on arenas with other boost pads.**
+- **BoostHub Brain** (our own bot, off by default) presses, follows up and hits the ball more cleanly.
+
+Most of this has not been played in Rocket League yet: please report what goes wrong.
 
 ---
 

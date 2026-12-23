@@ -3353,6 +3353,23 @@ module.exports = function activate(ctx) {
   // the host's side: every mate's rank in the party's mode, for the friends' screens (the same numbers everywhere)
   const lendRanks = () => {
     const s = CO().svc();
+    // our own ranks, for the friends' leaderboards (they play careers of their own, we are not in them)
+    if (s && typeof s.useMyRanks === "function")
+      s.useMyRanks(() => {
+        const state = ctx.game.state();
+        if (!isCareer(state)) return null;
+        const out = { region: "", org: "", modes: {} };
+        const u = userOf(state);
+        if (!on(state) || !isPlayer(state) || !u) return out;
+        const d = data(state);
+        out.region = regionOf(state, u);
+        out.org = (teamOf(state, u.teamId) || {}).abbrev || "";
+        for (const mode of R.MODES) {
+          const e = userLadderEntry(state, d, mode);
+          if (e) out.modes[mode] = { mmr: Math.round(e.mmr), peak: Math.round(Number(e.peak) || e.mmr), games: e.games || 0 };
+        }
+        return out;
+      });
     if (!s || typeof s.useMateInfo !== "function") return;
     s.useMateInfo((pid, mode) => {
       const state = ctx.game.state();
@@ -3368,6 +3385,16 @@ module.exports = function activate(ctx) {
     });
   };
   ctx.events.on("services:provided", ({ name }) => name === "coop" && lendRanks());
+  // the MMR moves in many places (a match, a co-op result, the season's end, a new start): compared now and then, the
+  // coop plugin sends only a change
+  const tellRanks = () =>
+    safe("coop my ranks", () => {
+      const s = CO().svc();
+      if (s && typeof s.ranksChanged === "function") s.ranksChanged();
+    });
+  const ranksTimer = setInterval(tellRanks, 5000);
+  if (ranksTimer.unref) ranksTimer.unref();
+  ctx.events.on("core:stopping", () => clearInterval(ranksTimer));
   setTimeout(() => safe("coop ranks", lendRanks), 0);
   ctx.events.on("coop:party", (ev) =>
     safe("coop party", () => {
@@ -4091,16 +4118,39 @@ module.exports = function activate(ctx) {
       known: e.kind === "p" ? (p && (p.followers || 0) >= 15000) || false : false,
       crew: e.kind === "p" ? crewOf(e.id) : null,
       real: e.kind === "r" && W.isReal(w, e.id),
+      friend: isCoop(p),
     };
   }
 
-  /** a leaderboard: { mode, region, filter: all|fa|pros|unknown, limit } */
+  /**
+   * The co-op friends on a leaderboard. A friend with a player in this career is on the ladder already; one who plays a
+   * career of their own (the host, seen from a friend's hub: ale's report) is not in this world at all: their row has
+   * the MMR of their own career. It takes nobody's place, so every other position stays as the rest of ranked has it.
+   */
+  function friendRows(state, w, list, mode, region, reg) {
+    const sorted = list.map((e) => e.mmr);
+    const posOf = (mmr, own) => {
+      const all = own ? sorted.filter((x, i) => i !== sorted.indexOf(mmr)) : sorted;
+      return R.position(mmr, all, mode, { dense: W.denseOf(w), top: w.top, share: region ? W.REGION_SHARE[region] || 0.1 : 1 });
+    };
+    const here = list.filter((e) => e.kind === "p" && CO().isCoopId(state, e.id)).map((e) => rowOf(state, w, e, posOf(e.mmr, true), reg));
+    const away = CO()
+      .linked()
+      .filter((f) => f.modes[mode] && (!region || f.region === region))
+      .map((f) => {
+        const r = R.rankOf(f.modes[mode].mmr, mode);
+        return { pos: posOf(f.modes[mode].mmr), key: "f" + f.id, kind: "f", id: f.id, name: f.name, org: f.org || null, orgName: null, fa: !f.org, region: f.region, mmr: f.modes[mode].mmr, tier: r.i, div: r.div, trend: 0, rating: null, known: false, crew: null, real: false, friend: true };
+      });
+    return [...here, ...away].sort((a, b) => b.mmr - a.mmr);
+  }
+
+  /** a leaderboard: { mode, region, filter: all|fa|pros|unknown|friends, limit } */
   function leaderboard(state, q) {
     const d = data(state);
     const w = world(state, d);
     const mode = R.MODES.includes(Number(q && q.mode)) ? Number(q.mode) : 2;
     const region = q && W.REGIONS.includes(q.region) ? q.region : null;
-    const filter = ["fa", "pros", "unknown"].includes(q && q.filter) ? q.filter : "all";
+    const filter = ["fa", "pros", "unknown", "friends"].includes(q && q.filter) ? q.filter : "all";
     const limit = R.clamp(Number(q && q.limit) || 100, 10, 200);
     const showRandoms = setting("showRandoms", state) !== false;
     const reg = regionMap(state, w);
@@ -4115,7 +4165,7 @@ module.exports = function activate(ctx) {
     if (filter === "fa") rows = ranked.filter(({ e }) => e.kind === "r" || (e.kind === "p" && (playerOf(state, e.id) || {}).teamId === -1));
     else if (filter === "pros") rows = ranked.filter(({ e }) => e.kind === "p" || e.kind === "u");
     else if (filter === "unknown") rows = ranked.filter(({ e }) => e.kind === "r");
-    const out = rows.slice(0, limit).map(({ e, pos }) => rowOf(state, w, e, pos, reg));
+    let out = rows.slice(0, limit).map(({ e, pos }) => rowOf(state, w, e, pos, reg));
     let mine = null;
     if (userE) {
       const sorted = list.filter((e) => e.kind !== "u").map((e) => e.mmr);
@@ -4131,9 +4181,23 @@ module.exports = function activate(ctx) {
       const m = d.me.modes[mode];
       mine = { pos: null, placement: R.placement(m ? m.placed : 0, placements(state)) };
     }
+    // the co-op friends: always there, those below the list's end under it (friends); "friends" shows only them and you
+    const pals = safe("friend rows", () => friendRows(state, w, list, mode, region, reg), []);
+    let friends = [];
+    if (filter === "friends") {
+      const self = list.some((e) => e.kind === "u") ? [rowOf(state, w, { ...userE, mode }, mine.pos, reg)] : [];
+      out = [...pals, ...self].sort((a, b) => b.mmr - a.mmr);
+      if (mine) mine = { ...mine, inList: true, around: undefined };
+    } else if (filter !== "unknown" && filter !== "fa") {
+      const end = rows.length > limit && out.length ? out[out.length - 1].mmr : -1;
+      const inside = pals.filter((x) => x.kind === "f" && x.mmr >= end);
+      // at the same MMR the career's own players come first
+      if (inside.length) out = [...out, ...inside].sort((a, b) => b.mmr - a.mmr || (a.kind === "f") - (b.kind === "f"));
+      friends = pals.filter((x) => !out.some((o) => o.key === x.key));
+    }
     const realOf = d.real && Array.isArray(d.real[mode]) ? d.real[mode] : [];
     const real = { count: realOf.length, on: setting("realPlayers", state) !== false, at: (d.real && d.real.at) || null };
-    return { mode, region, filter, rows: out, me: mine, total: list.length, showRandoms, real, career: isPlayer(state) ? "player" : "manager", season: state.season };
+    return { mode, region, filter, rows: out, me: mine, friends, hasFriends: pals.length > 0, total: list.length, showRandoms, real, career: isPlayer(state) ? "player" : "manager", season: state.season };
   }
 
   /** a profile: a pro ("p<id>"), an unknown player ("r<id>") or the user ("u") */
@@ -4153,6 +4217,18 @@ module.exports = function activate(ctx) {
         out.modes[mode] = s.mmr == null ? null : { mmr: s.mmr, tier: s.tier, div: s.div, peak: s.peak, peakRank: s.peakRank, games: s.w + s.l, trend: 0, pos: s.pos, placement: s.placement };
       }
       out.seasons = d.me.seasons.slice(0, 8);
+      return out;
+    }
+    if (kind === "f") {
+      // a co-op friend with a career of their own: what their hub told us
+      const f = CO().linked().find((x) => x.id === key.slice(1));
+      if (!f) return X.ERR("player");
+      Object.assign(out, { name: f.name, org: f.org || null, region: f.region || null, online: f.online });
+      for (const mode of R.MODES) {
+        const m = f.modes[mode];
+        const r = m ? R.rankOf(m.mmr, mode) : null;
+        out.modes[mode] = m ? { mmr: m.mmr, tier: r.i, div: r.div, peak: m.peak, peakRank: peakRank(m.peak, mode), games: m.games, trend: 0, pos: R.position(m.mmr, W.ladder(w, mode).map((e) => e.mmr), mode, { dense: W.denseOf(w), top: w.top }) } : null;
+      }
       return out;
     }
     if (kind === "p") {

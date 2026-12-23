@@ -107,6 +107,22 @@ function titleLook(v, withKey) {
   return withKey ? { key, ...out } : out;
 }
 
+/**
+ * The other side's own ranked ranks, as their hub tells them in its state: { region, org, modes: { 1|2|3: { mmr, peak,
+ * games } } } (only the modes they are placed in), or null when there is nothing to read.
+ */
+function cleanRanks(v) {
+  const x = obj(v);
+  if (!x) return null;
+  const modes = {};
+  for (const m of MATCH_MODES) {
+    const r = obj((obj(x.modes) || {})[m]);
+    const mmr = r ? int(r.mmr, 0, 5000, null) : null;
+    if (mmr != null) modes[m] = { mmr, peak: Math.max(mmr, int(r.peak, 0, 5000, mmr)), games: int(r.games, 0, 1e6, 0) };
+  }
+  return { region: str(x.region, 4), org: str(x.org, 8), modes };
+}
+
 /** a player of the match screen as the host's ranked shows it (what ranked's playerBlock reads), or null */
 function viewPlayer(v) {
   const x = obj(v);
@@ -414,4 +430,4 @@ function gameState(status, starting, rlOpen) {
   return rlOpen ? "normal" : "off";
 }
 
-module.exports = { clean, gameState, viewOf, packView, titleLook, MODES, MATCH_MODES, Q_PHASES, KINDS, PHASES, GAME, STAGES };
+module.exports = { clean, cleanRanks, gameState, viewOf, packView, titleLook, MODES, MATCH_MODES, Q_PHASES, KINDS, PHASES, GAME, STAGES };

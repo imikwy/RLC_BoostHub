@@ -731,6 +731,50 @@ test("co-op both ways: the one who entered the code invites the one who made it,
   }
 });
 
+test("co-op: the friend hears the host's own ranked MMR for their leaderboards, and every change of it; the last known stays when the host goes", async () => {
+  const relay = await fakeRelay();
+  const a = hub(fakeGame(career("Kirby", 92)), relay.url); // makes the code, the host
+  const b = hub(fakeGame(career("ale", 90)), relay.url); // the guest, in a career of their own
+  const until2 = async (fn) => {
+    const end = Date.now() + 8000;
+    while (Date.now() < end && !fn()) await wait(30);
+    return fn();
+  };
+  try {
+    let mmr = 1932;
+    a.services.get("coop").useMyRanks(() => ({ region: "eu", org: "AFK", modes: { 3: { mmr, peak: 1950, games: 40 } } }));
+    const r = await inv(a, "invite");
+    assert.equal((await inv(b, "redeem", { code: r.code })).ok, true);
+    const guest = b.services.get("coop");
+    const row = () => guest.friendRanks()[0];
+    assert.ok(await until2(row), "the guest knows the host's ranks");
+    assert.deepEqual(JSON.parse(JSON.stringify({ ...row(), id: "x" })), { id: "x", name: "Kirby", online: true, region: "eu", org: "AFK", modes: { 3: { mmr: 1932, peak: 1950, games: 40 } } });
+    // the guest is a player of the host's career: on that ladder already, not a second time
+    assert.ok(a.services.get("coop").friends().length === 1);
+    assert.deepEqual([...a.services.get("coop").friendRanks()], []);
+    // a match later
+    mmr = 1941;
+    a.services.get("coop").ranksChanged();
+    assert.ok(await until2(() => row() && row().modes[3].mmr === 1941), "the new MMR arrives");
+    a.stop();
+    await until2(() => !row().online);
+    assert.equal(row().online, false);
+    assert.equal(row().modes[3].mmr, 1941, "offline: as last known");
+  } finally {
+    a.stop();
+    b.stop();
+    await wait(400);
+    await relay.close();
+  }
+});
+
+test("co-op: a friend's ranks are read with fixed fields and bounds only", () => {
+  const P = require("../core/plugins/coop/party");
+  assert.equal(P.cleanRanks(undefined), null);
+  assert.equal(P.cleanRanks("x"), null);
+  assert.deepEqual(P.cleanRanks({ region: "eu<script>", org: 5, modes: { 1: { mmr: 99999, games: -4 }, 2: { mmr: "no" }, 3: { mmr: 1500, peak: 1200 }, 9: { mmr: 5 } }, more: 1 }), { region: "eu<s", org: "5", modes: { 1: { mmr: 5000, peak: 5000, games: 0 }, 3: { mmr: 1500, peak: 1500, games: 0 } } });
+});
+
 test("link: the side that entered the code hosts the match (game roles per match): the other one's game reaches its server", { skip: NO_IPV6 }, async () => {
   const server = dgram.createSocket("udp4");
   await new Promise((r) => server.bind(0, "127.0.0.1", r));

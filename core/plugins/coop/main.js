@@ -296,10 +296,29 @@ module.exports = function activate(ctx) {
       career: open ? careerName(s) : "",
       careerOpen: open,
       you: you ? { playerId: you.id, name: you.name, rating: you.rating, team: careerName(s) } : null,
+      // our own ranked MMR (ranked's useMyRanks): the friend's leaderboards show us at it. Left out without a career
+      // open: the other side keeps what it knew
+      ranks: open ? ranksNow() : undefined,
       // what this hub can do (an older one sends none): "career-match" = career matches together (match:prepare,
       // the career kind of a result, a team in match:join)
       caps: ["career-match"],
     });
+  }
+
+  /** our own ranked ranks for the friends' leaderboards (party.js cleanRanks), lent by ranked; undefined without it */
+  let myRanks = null;
+  let ranksSent = "";
+  function ranksNow() {
+    const r = myRanks ? safe("my ranks", () => myRanks(), null) : null;
+    ranksSent = JSON.stringify(r || null);
+    return r || undefined;
+  }
+  /** our MMR may have moved: every friend hears it, once per change */
+  function ranksChanged() {
+    if (!myRanks || !isCareer(state())) return;
+    const before = ranksSent;
+    ranksNow();
+    if (ranksSent !== before) for (const l of lines.values()) publish(l);
   }
 
   /** the other sides' addresses as they last said them (for a match link between two friends, made by the host) */
@@ -310,6 +329,8 @@ module.exports = function activate(ctx) {
     const caps = Array.isArray(st.caps) ? st.caps.filter((c) => typeof c === "string").map((c) => c.slice(0, 24)).slice(0, 16) : [];
     const peer = setPeer(l.entry, { name: String(st.name || "").slice(0, 32) || was.name || "", career: String(st.career || ""), careerOpen: !!st.careerOpen, you: st.you || null, caps });
     if (st.rating) peer.rating = Number(st.rating);
+    const ranks = P.cleanRanks(st.ranks);
+    if (ranks) peer.ranks = ranks;
     // the code's own career has the other side as a player at once (as always); other careers at the first invite
     if (isMine(l.entry)) safe("friend player", () => ensureFriendPlayer(l.entry));
     if (st.online) setTimeout(() => safe("career:you", () => sendYou(l.entry, true)), 1000);
@@ -2320,6 +2341,34 @@ module.exports = function activate(ctx) {
     useMateInfo: (fn) => {
       mateInfo = typeof fn === "function" ? fn : null;
       partyToAll();
+    },
+    /** ranked: our own ranks for the friends (() -> what party.js cleanRanks reads, or null) */
+    useMyRanks: (fn) => {
+      myRanks = typeof fn === "function" ? fn : null;
+      ranksChanged();
+    },
+    ranksChanged: () => ranksChanged(),
+    /**
+     * ranked's leaderboards: the paired friends who have no player in the career open now, with the ranks of their own
+     * career as they last told them: { id, name, online, region, org, modes }. One person once, however often paired.
+     */
+    friendRanks: () => {
+      const s = state();
+      if (!isCareer(s)) return [];
+      const cid = careerId(s);
+      const who = (e) => (peerOf(e) || {}).pub || e.id;
+      const here = new Set(allEntries().filter((e) => pidOf(e, cid) != null && playerOf(s, pidOf(e, cid))).map(who));
+      const out = new Map();
+      for (const e of allEntries()) {
+        const p = peerOf(e);
+        if (!p || !p.name || !p.ranks || here.has(who(e))) continue;
+        const l = lineOf(e.id);
+        const online = !!(l && l.ch.online);
+        // paired twice: the pairing that is online has the newer ranks
+        if (out.has(who(e)) && !online) continue;
+        out.set(who(e), { id: e.id, name: p.name, online, ...p.ranks });
+      }
+      return [...out.values()];
     },
     /**
      * this hub is a friend in someone's party: { host, mode, kind, phase, mates, game, match } or null. In a party only
