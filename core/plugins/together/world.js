@@ -26,6 +26,8 @@ const WORLD = [
 ];
 /** of a player's record, what only their own hub changes (training, their audience); the rest is the world's */
 const OWN = ["rating", "ratingExact", "strengthProgress", "potential", "followers", "econ"];
+/** what they decide themselves about their own player (a new contract, asking for a move); the host carries it out */
+const SELF = ["wage", "contractSeasons", "asking", "wantsOut", "refusing", "signedDate"];
 /** BoostHub's own data in a save that is about the world, not about one person */
 const WORLD_PLUGINS = ["records", "awards", "tournaments", "nations", "ewc"];
 
@@ -259,4 +261,4 @@ function lifeOf(state) {
   return l;
 }
 
-module.exports = { lineOf, asYours, afterSeries, WORLD, OWN, WORLD_PLUGINS, worldOf, lifeOf, settle, live, mine, accept, seriesOf, byId };
+module.exports = { SELF, lineOf, asYours, afterSeries, WORLD, OWN, WORLD_PLUGINS, worldOf, lifeOf, settle, live, mine, accept, seriesOf, byId };
