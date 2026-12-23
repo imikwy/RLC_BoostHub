@@ -21,6 +21,10 @@ const VERSION = 1;
 /** the host keeps the last days' changes: a member who was away gets just these, else the whole world */
 const KEEP = 40;
 const KEEP_BYTES = 4 * 1024 * 1024;
+/** changes of who is here and what they do go out together, this often at most */
+const SHARE_MS = 700;
+/** people in one message */
+const ROWS = 6;
 
 const str = (/** @type {any} */ v, /** @type {number} */ max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 
@@ -29,7 +33,7 @@ class Host {
    * @param {{
    *   state: () => any, tell: (id: string, type: string, body: any) => void, parcel: (id: string, kind: string, data: Buffer, meta: any) => Promise<boolean>,
    *   engine?: any, now?: () => number, log?: any, countdown?: () => number, me: () => { name: string, face?: string },
-   *   onReady?: () => void, onPeople?: () => void, move?: (state: any, pid: number, teamId: number) => { ok: boolean, why?: string }
+   *   onReady?: () => void, later?: (fn: () => void, ms: number) => void, onPeople?: () => void, move?: (state: any, pid: number, teamId: number) => { ok: boolean, why?: string }
    * }} o
    */
   constructor(o) {
@@ -44,6 +48,8 @@ class Host {
     /** what the club does together now (club.js), part of the state everybody gets */
     /** @type {any} */ this.club = {};
     this.sent = "";
+    /** @type {Map<string, string>} */ this.rows = new Map();
+    this.waiting = false;
   }
 
   /** the career opened: from here on changes are counted @param {number} [rev] */
@@ -123,8 +129,9 @@ class Host {
       // a revision of another run of this career (the host opened an older save): all of it
       if (p.rev === this.rev && b.sign !== this.sign) p.rev = 0;
       if (p.rev === 0) p.rev = -1;
+      p.fresh = true;
       this.bring(p);
-      this.share(true);
+      this.share();
     } else if (type === "w:me") this.me(p, b);
     else if (type === "d:done") this.done(id, b.done === true && b.date === (this.o.state() || {}).currentDate);
     else return false;
@@ -199,7 +206,7 @@ class Host {
     for (const p of this.people.values()) p.done = false;
     if (this.o.onReady) this.o.onReady();
     this.changed();
-    this.share(true);
+    this.share();
     return true;
   }
 
@@ -216,14 +223,41 @@ class Host {
     };
   }
 
-  /** who is here, how the day stands: to everybody, when it changed */
+  /**
+   * Who is here, how the day stands: to everybody. Several things at once go out together, and only the people who
+   * changed: with a hundred of them this is what keeps it small. force: at once.
+   */
   share(/** @type {boolean} */ force = false) {
-    const v = this.view();
-    const key = JSON.stringify({ ...v, day: { ...v.day, left: v.day.left == null ? null : 1 } });
-    if (!force && key === this.sent) return;
-    this.sent = key;
-    for (const p of this.people.values()) if (p.online) this.o.tell(p.id, "s:state", v);
     if (this.o.onPeople) this.o.onPeople();
+    if (force) return this.spread();
+    if (this.waiting) return;
+    this.waiting = true;
+    (this.o.later || ((/** @type {any} */ fn, /** @type {number} */ ms) => setTimeout(fn, ms)))(() => this.waiting && this.spread(), SHARE_MS);
+  }
+
+  spread() {
+    this.waiting = false;
+    const { people, ...rest } = this.view();
+    const rows = new Map(people.map((p) => [p.id, JSON.stringify(p)]));
+    const news = people.filter((p) => this.rows.get(p.id) !== rows.get(p.id));
+    const gone = [...this.rows.keys()].filter((id) => !rows.has(id));
+    this.rows = rows;
+    const key = JSON.stringify({ ...rest, day: { ...rest.day, left: rest.day.left == null ? null : 1 } });
+    const same = key === this.sent && !news.length && !gone.length;
+    this.sent = key;
+    for (const p of this.people.values()) {
+      if (!p.online) continue;
+      if (p.fresh) {
+        p.fresh = false;
+        this.tellState(p.id, rest, people, [], true);
+      } else if (!same) this.tellState(p.id, rest, news, gone, false);
+    }
+  }
+
+  /** in pieces that fit the line */
+  tellState(/** @type {string} */ id, /** @type {any} */ rest, /** @type {any[]} */ people, /** @type {string[]} */ gone, /** @type {boolean} */ all) {
+    for (let i = 0; i === 0 || i < people.length; i += ROWS)
+      this.o.tell(id, "s:state", { ...(i ? {} : { ...rest, gone, all }), people: people.slice(i, i + ROWS) });
   }
 }
 
@@ -351,9 +385,13 @@ class Member {
 
   got(/** @type {string} */ type, /** @type {any} */ b) {
     if (type === "s:state" && b && typeof b === "object" && Array.isArray(b.people)) {
-      this.shared = b;
-      this.sharedAt = this.now();
-      if (this.o.onShared) this.o.onShared(b);
+      const people = b.all ? new Map() : new Map(((this.shared && this.shared.people) || []).map((/** @type {any} */ p) => [p.id, p]));
+      for (const id of b.gone || []) people.delete(id);
+      for (const p of b.people) if (p && p.id != null) people.set(p.id, p);
+      const { all, gone, ...rest } = b;
+      this.shared = { ...(this.shared || {}), ...rest, people: [...people.values()] };
+      if (b.day) this.sharedAt = this.now();
+      if (this.o.onShared) this.o.onShared(this.shared);
       return true;
     }
     if (type === "w:did") {
