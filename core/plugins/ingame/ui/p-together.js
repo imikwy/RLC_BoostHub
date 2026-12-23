@@ -40,7 +40,8 @@ module.exports = function activate(ctx) {
     const p = (v.people || []).find((x) => Number(x.pid) === Number(id));
     return p ? { id, name: p.name, me: p.me, person: p } : { id, name: "?" };
   };
-  const left = (ms) => (ms == null ? null : Math.max(0, Math.ceil((ms - (Date.now() - T().at)) / 1000)));
+  /** seconds until a time of this PC's clock */
+  const left = (until) => (until == null ? null : Math.max(0, Math.ceil((until - Date.now()) / 1000)));
 
   /** a number that runs to its value once per value */
   const seenNum = new Map();
@@ -75,9 +76,9 @@ module.exports = function activate(ctx) {
     if (v.match && !v.match.theirs) return { say: [t(L("Heute ist Matchtag", "Today is match day"))], cta: { key: "club/play", icon: "play", title: L("Zum Match", "To the match"), first: st !== "open", run: () => (ig.leaveOver(), ig.level("play"), ig.sync()) }, more: st === "open" ? [ig.btn2("club/train", "dumbbell", L("Teamtraining", "Team training"), () => page.open("train"))] : [] };
     if (co) {
       const d = v.day || {};
-      const n = left(d.left);
+      const n = left(d.until);
       return {
-        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-left": String(d.left) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
         cta: d.mine ? { key: "club/undo", icon: "refresh", title: L("Doch noch nicht", "Not yet after all"), first: true, run: () => T().done(false) } : { key: "club/done", icon: "check", title: L("Tag beenden", "End the day"), first: st !== "open", run: () => endDay() },
         more: st === "open" ? [ig.btn2("club/train", "dumbbell", L("Teamtraining", "Team training"), () => page.open("train"))] : [],
       };
@@ -100,6 +101,7 @@ module.exports = function activate(ctx) {
     const st = today(v);
     const tr = v.club && v.club.training;
     const cards = [
+      v.starts ? ig.card({ key: "club/c/begin", i: 0, art: ctx.icon("star", 78), title: L("Verein wählen", "Choose your club"), lines: [t(L("Wo fängst du an?", "Where do you start?"))], side: "", run: () => first.show() }) : null,
       ig.card({ key: "club/c/train", i: 0, on: st === "open" || st === "call" || st === "on", art: ctx.icon("dumbbell", 78), title: L("Teamtraining", "Team training"), lines: [st === "done" ? t(L("Geschafft: {n} %", "Done: {n} %"), { n: tr && tr.result ? pct(tr.result.share) : 100 }) : st === "open" ? t(L("Alle zusammen, ein Ziel", "All together, one goal")) : t(L("Läuft gerade", "On right now"))], side: st === "done" ? ctx.icon("check", 40) : [ig.tag(L("Heute", "Today"))], run: () => (st === "open" ? pg.open("train") : training.show()) }),
       f.next ? ig.card({ key: "club/c/match", i: 1, art: crest(f.next.logo, f.next.name), title: "vs " + f.next.name, lines: [f.next.event, `${ig.when(f.next.days)} · ${f.next.date}`], side: f.next.days ? t(ig.when(f.next.days)) : [ig.tag(L("Matchtag", "Match day"))], run: () => (ig.leaveOver(), ig.level("play"), ig.sync()) }) : null,
     ];
@@ -165,6 +167,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ one code for everybody
 
   let code = "";
+  let codeOf = 0; // the career it belongs to (view.run)
   async function copy(x) {
     const r = await T().clip(x).catch(() => null);
     ctx.ui.toast(r && r.ok ? L("Code kopiert", "Code copied") : L("Kopieren ging nicht", "Copying failed"), r && r.ok ? "ok" : "error");
@@ -183,6 +186,7 @@ module.exports = function activate(ctx) {
           ctx.ui.toast(r && r.ok ? t(L("„{n}“ liegt unter Karriere laden", "\"{n}\" is under Load career"), { n: r.name }) : t(L("Das geht gerade nicht.", "Not possible right now.")), r && r.ok ? "ok" : "error");
         } } },
       };
+    if (codeOf !== v.run) (codeOf = v.run), (code = "");
     if (!code) T().coop("careerCode").then((r) => r && r.ok && ((code = r.code), pg.draw()), () => {});
     return {
       left: {
@@ -228,7 +232,7 @@ module.exports = function activate(ctx) {
       const v = V();
       const self = v.self || { name: "", waiting: 0 };
       const line = (c) => (c.mine && !c.online ? t(L("Dein Leben bei {c} · {n} ist nicht da", "Your life at {c} · {n} is not here"), { c: c.mine.club, n: c.name }) : c.online && c.open ? [c.home && c.home.club, c.home && ig.date(c.home.date)].filter(Boolean).join("  ·  ") : c.online ? t(L("Gerade nicht in dieser Karriere", "Not in this career right now")) : t(L("Offline", "Offline")));
-      const cards = (v.careers || []).map((c, i) => ig.card({ key: "fr/" + c.id, i, first: !i, on: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name || "?" }), lines: [line(c)], side: c.mine || (c.online && c.open) ? [ig.tag(c.mine ? L("Weiter", "Continue") : L("Beitreten", "Join"))] : "", run: () => (c.mine || (c.online && c.open) ? enter(c) : ctx.ui.toast(t(L("{n} muss diese Karriere erst öffnen.", "{n} has to open this career first."), { n: c.name || "?" }))) }));
+      const cards = (v.careers || []).map((c, i) => c.old ? ig.card({ key: "fr/" + c.id, i, first: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: c.name || t(L("Ein Freund", "A friend")), lines: [t(c.online ? L("Braucht das Menü im Spiel für eine gemeinsame Karriere", "Needs the menu in the game for a career together") : L("Offline", "Offline"))], side: "", run: () => ctx.ui.openSide("coop.side") }) : ig.card({ key: "fr/" + c.id, i, first: !i, on: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name || "?" }), lines: [line(c)], side: c.mine || (c.online && c.open) ? [ig.tag(c.mine ? L("Weiter", "Continue") : L("Beitreten", "Join"))] : "", run: () => (c.mine || (c.online && c.open) ? enter(c) : ctx.ui.toast(t(L("{n} muss diese Karriere erst öffnen.", "{n} has to open this career first."), { n: c.name || "?" }))) }));
       cards.push(ig.card({ key: "fr/code", i: cards.length, first: !cards.length, art: ctx.icon("plus", 78), title: L("Code eingeben", "Enter a code"), lines: [t(self.waiting ? L("Wartet auf Antwort …", "Waiting for an answer …") : L("Von einem Freund, der eine Karriere hat", "From a friend who has a career"))], side: "", run: () => enterCode() }));
       return {
         left: { title: L("Karrieren deiner Freunde", "Your friends' careers"), nodes: ig.scroll("fr/list", h("div", { class: ["g-cards", cards.length > 3 && "g-tight"] }, cards)) },
@@ -247,7 +251,7 @@ module.exports = function activate(ctx) {
   async function begin(id, pg) {
     focus = id;
     const r = await T().do({ what: "call", focus: id }).catch(() => ({ ok: false }));
-    if (!r || !r.ok) return ctx.ui.toast(t(L("Heute wurde schon trainiert.", "You have trained today already.")), "error");
+    if (!r || !r.ok) return ctx.ui.toast(r && r.why === "host" ? t(L("{n} muss dafür da sein.", "{n} has to be here for that."), { n: V().host || "Host" }) : t(L("Heute wurde schon trainiert.", "You have trained today already.")), "error");
     pg.sub = null;
     training.show();
   }
@@ -264,7 +268,7 @@ module.exports = function activate(ctx) {
     view: (_v, part, pg) => (pg.sub === "train" ? trainView(pg) : part === "squad" ? squadView(V()) : part === "story" ? storyView(V()) : part === "invite" ? inviteView(V(), pg) : todayView(V(), pg)),
   });
   /** what makes a page draw again: not the running clocks */
-  const stable = (v) => JSON.stringify(v, (k, x) => (k === "left" ? x != null : k === "at" ? undefined : x));
+  const stable = (v) => JSON.stringify(v, (k, x) => (k === "left" ? x != null : k === "at" || k === "until" ? undefined : x));
 
   // ------------------------------------------------------------------ the session
 
@@ -364,10 +368,10 @@ module.exports = function activate(ctx) {
       }));
       const goal = h("div", { class: "g-panel g-glass tg-goal" }, h("span", { class: "g-k" }, t(tr.phase === "done" ? L("Geschafft", "Done") : L("Euer Ziel", "Your goal"))), h("div", { class: "tg-pct" }, runTo("goal", pct((tr.sum || 0) / Math.max(1, tr.goal || 1))), h("em", null, "%")), h("i", { class: "g-track", style: { "--p": pct((tr.sum || 0) / Math.max(1, tr.goal || 1)) } }, h("i")));
       if (tr.phase === "call") {
-        const n = left(tr.left);
+        const n = left(tr.until);
         return {
           left: { title: tr.by === v.me ? L("Du rufst zum Training", "You call for training") : t(L("{n} ruft zum Training", "{n} calls for training"), { n: byId(tr.by).name }), nodes: people },
-          right: { nodes: h("div", { class: "g-panel g-glass tg-goal" }, h("span", { class: "g-k" }, t(L("Es geht los in", "Starts in"))), h("div", { class: "tg-pct" }, h("b", { class: "tg-count", "data-left": String(tr.left), "data-plain": "1" }, String(n)), h("em", null, "s")), ig.line(t(L("{a} von {b} sind dabei", "{a} of {b} are in"), { a: tr.in.length, b: tr.asked.length }), "dim")) },
+          right: { nodes: h("div", { class: "g-panel g-glass tg-goal" }, h("span", { class: "g-k" }, t(L("Es geht los in", "Starts in"))), h("div", { class: "tg-pct" }, h("b", { class: "tg-count", "data-until": String(tr.until), "data-plain": "1" }, String(n)), h("em", null, "s")), ig.line(t(L("{a} von {b} sind dabei", "{a} of {b} are in"), { a: tr.in.length, b: tr.asked.length }), "dim")) },
           bar: asked ? { say: [t(L("Kommst du mit?", "Are you coming?"))], cta: { key: "train/yes", icon: "check", title: L("Bin dabei", "I am in"), first: true, run: () => T().do({ what: "come", yes: true }) }, more: [ig.btn2("train/no", "close", L("Heute nicht", "Not today"), () => (T().do({ what: "come", yes: false }), ig.leaveOver()))] } : { say: [t(L("Warten auf die anderen", "Waiting for the others"))], cta: { key: "train/wait", title: L("Gleich geht es los", "About to start"), busy: true, first: true, run: () => {} } },
         };
       }
@@ -375,7 +379,7 @@ module.exports = function activate(ctx) {
         return {
           left: { title: L("Dabei", "In it"), nodes: people },
           right: { nodes: [goal, tr.in.includes(v.me) ? drill(v, tr) : ig.btn2("train/late", "check", L("Noch mitmachen", "Join in"), () => T().do({ what: "come", yes: true }))] },
-          bar: { say: [t(L("Freies Spiel und Drills zählen auch mit", "Free play and drills count too"))], cta: { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) }, more: [ig.btn2("train/pitch", "play", L("Auf den Platz", "On the pitch"), () => pitch(tr))] },
+          bar: { say: [t(L("Freies Spiel und Drills zählen auch mit", "Free play and drills count too"))], cta: tr.by === v.me || tr.in.length === 1 ? { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) } : { key: "train/back", icon: "back", title: L("Zurück", "Back"), run: () => ig.leaveOver() }, more: [ig.btn2("train/pitch", "play", L("Auf den Platz", "On the pitch"), () => pitch(tr))] },
         };
       const r = tr.result || {};
       const up = (r.up || []).filter((x) => x.a === v.me || x.b === v.me);
@@ -489,11 +493,11 @@ module.exports = function activate(ctx) {
     if (m && m.theirs) return { main: { title: v.day && v.day.mine ? L("Doch nicht", "Not yet") : L("Tag beenden", "End the day"), icon: "calendar", sub: m.cup ? t(L("{n} spielt heute allein", "{n} plays on their own today"), { n: m.leadName }) : t(L("Heute auf der Bank, {n} spielt", "On the bench today, {n} plays"), { n: m.leadName }), run: () => (v.day && v.day.mine ? T().done(false) : endDay()) }, more: [], say: null };
     if (today || !T().company()) return null;
     const d = v.day || {};
-    const n = left(d.left);
+    const n = left(d.until);
     return {
       main: T().ahead ? { title: L("Anhalten", "Stop"), icon: "pause", busy: true, sub: waitsFor(v), run: () => T().goAhead(false) } : { title: L("Zum Match", "To the match"), icon: "forward", sub: t(L("Gemeinsam mit {n}", "Together with {n}"), { n: others(v) }), run: () => T().goAhead(true) },
       more: T().ahead ? [] : [d.mine ? ig.btn2("play/day", "refresh", L("Doch nicht", "Not yet"), () => T().done(false)) : ig.btn2("play/day", "calendar", L("Tag beenden", "End the day"), () => endDay())],
-      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-left": String(d.left) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
     };
   };
   /** in a career together: a cup match of the club that somebody else is entered for (not mine to play) */
@@ -628,7 +632,7 @@ module.exports = function activate(ctx) {
     if (k && !k.closed && k.id !== roomFor) safe(happen, null);
     // the clocks
     for (const el of document.querySelectorAll("#ig .tg-count")) {
-      const n = left(Number(el.dataset.left));
+      const n = left(Number(el.dataset.until));
       el.textContent = el.dataset.plain ? String(n) : t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n });
     }
   }, 250);
@@ -636,14 +640,23 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the careers of friends, in the main menu
 
   /** entries for the main menu: a friend's career to live in */
-  ig.friendCareers = () => (V().careers || []).filter((c) => c.mine || (c.online && c.open)).slice(0, 2).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), run: () => enter(c) }));
+  ig.friendCareers = () => (V().careers || []).filter((c) => !c.old && (c.mine || (c.online && c.open))).slice(0, 2).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), run: () => enter(c) }));
   let entering = false;
   async function enter(c) {
     if (entering) return;
     entering = true;
     const el = h("div", { class: "ig-loading tg-enter" }, face({ name: c.name }, 132, "here"), h("b", null, t(L("Karriere mit {n}", "Career with {n}"), { n: c.name })), h("i", null));
+    el.append(h("small", null, ...ig.keys("back"), t(L("Abbrechen", "Cancel"))));
     ig.root.append(el);
+    // it can take a while on a slow line: back gives it up, nothing under the cover hears a button meanwhile
+    let off = false;
+    const stop = ctx.ui.onAction((a) => {
+      if (a === "back" && !off) (off = true), (entering = false), el.classList.add("out"), stop(), setTimeout(() => el.remove(), 420);
+      return true;
+    }, { first: true });
     const r = await T().join(c.id).catch((e) => ({ ok: false, error: e.message }));
+    if (off) return;
+    stop();
     entering = false;
     if (!r || !r.ok) {
       el.classList.add("out");

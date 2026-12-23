@@ -93,7 +93,8 @@ module.exports = function activate(ctx) {
       );
     },
     back: () => ig.system(),
-    action: (a) => (a === "aux" ? (quick(), true) : false),
+    // a card with a button of its own is up: the press is for it, as the hint says
+    action: (a) => (a === "aux" && !RLC.shell.contextHints.has("rlc.note") ? (quick(), true) : false),
     hints: menuHints(L("Spielmenü", "Game menu")),
   });
 
@@ -166,7 +167,7 @@ module.exports = function activate(ctx) {
     },
     back: () => up("root"),
     action: (a) => {
-      if (a === "aux") return quick(), true;
+      if (a === "aux") return RLC.shell.contextHints.has("rlc.note") ? false : (quick(), true);
       // while the calendar runs, back stops it first
       if (a !== "back" || !day().busy) return false;
       const s = day().s;

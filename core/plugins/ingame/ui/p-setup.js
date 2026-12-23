@@ -71,7 +71,7 @@ module.exports = function activate(ctx) {
     over: true,
     place: "menu",
     title: L("Einrichtung", "Setup"),
-    sub: (v) => (v && v.steps ? (needs(v).length ? t(L("{n} Punkte brauchen dich", "{n} things need you"), { n: needs(v).length }) : L("Alles bereit", "Everything is ready")) : ""),
+    sub: (v) => (v && v.steps ? (needs(v).length ? t(needs(v).length === 1 ? L("1 Punkt braucht dich", "1 thing needs you") : L("{n} Punkte brauchen dich", "{n} things need you"), { n: needs(v).length }) : L("Alles bereit", "Everything is ready")) : ""),
     load: async () => {
       const r = refresh;
       refresh = false;
@@ -119,6 +119,12 @@ module.exports = function activate(ctx) {
     if (!first) return page.show();
     const v = await S().look(false).catch(() => null);
     if (v && !needs(v).length) return S().done().catch(() => {});
-    if (v && !ig.over && (!ig.career() || !ig.state.window)) page.show();
+    if (!v) return;
+    // behind the title nothing can stand over the page: once the player is in the menu
+    const wait = setInterval(() => {
+      if (!ig.state.front || ig.state.front === "title" || /^(match|win)\//.test(ig.state.front) || ig.over || ig.state.window) return;
+      clearInterval(wait);
+      page.show();
+    }, 400);
   };
 };

@@ -399,6 +399,8 @@ module.exports = function activate(ctx) {
     ctx.ui.push("world", { days: 0 });
   }
 
+  /** which opening of a career this is: the window forgets what belonged to the one before */
+  let run = 0;
   let checkTimer = /** @type {any} */ (null);
   /** something in the world may be new: soon, and once for several things */
   function changed() {
@@ -578,6 +580,8 @@ module.exports = function activate(ctx) {
       sessions.set(team, n);
       if (club.length === 1) C.start(n, Date.now());
     } else if (b.what === "come" && t) {
+      // somebody who came online after the call
+      if (t.phase !== "done" && !t.asked.includes(pid)) t.asked.push(pid);
       if (C.answer(t, pid, b.yes === true) && t.phase === "call") C.start(t, Date.now());
     } else if (b.what === "add" && t) {
       if (C.add(t, pid, Math.min(120, Number(b.n) || 0))) endTraining(team);
@@ -696,6 +700,7 @@ module.exports = function activate(ctx) {
 
   ctx.events.on("game:career-loaded", (/** @type {any} */ e) => safe("a career opened", () => {
     close();
+    run++;
     const s = e.state;
     if (!isPlayer(s) || !active()) return;
     for (const f of s.fixtures || []) if (f && f.played) seen.add(f.id);
@@ -828,6 +833,7 @@ module.exports = function activate(ctx) {
   function act(/** @type {any} */ b) {
     if (host) return doing(null, b);
     if (member && memberLink) {
+      if (!member.shared) return { ok: false, why: "host" };
       tell(memberLink, "c:do", b);
       return { ok: true };
     }
@@ -913,9 +919,13 @@ module.exports = function activate(ctx) {
     const played = new Map(people.map((/** @type {any} */ p) => [Number(p.pid), p]));
     const line = new Set((safe("line-up", () => league.sideLineup(s, null), null) || team.lineup || []).slice(0, 3).map(Number));
     const squad = (team.playerIds || []).map((/** @type {number} */ id) => card(s, id)).filter(Boolean).map((/** @type {any} */ p) => ({ ...p, me: p.id === me, starts: line.has(p.id), person: played.get(p.id) || null, bond: p.id === me ? null : C.bond(bk, me, p.id), level: p.id === me ? null : C.level(C.bond(bk, me, p.id)) }));
+    // what runs out, as a time of this PC's clock (a member's numbers are from when the host said them)
+    const since = member ? member.sharedAt : Date.now();
+    const until = (/** @type {any} */ x) => (x && x.left != null ? { ...x, until: since + x.left } : x);
     return {
       ...base,
       on: true,
+      run,
       role: host ? "host" : "member",
       linked: host ? true : !!(shared && coop() && coop().peers().some((/** @type {any} */ p) => p.id === memberLink && p.online)),
       host: member ? store.get(s).host : "",
@@ -926,9 +936,9 @@ module.exports = function activate(ctx) {
       team: { id: team.id, name: team.name },
       together: people.length > 1,
       people,
-      day: { ...((shared && shared.day) || {}), at: member ? member.sharedAt : Date.now(), mine: host ? host.mine.done : meDone === s.currentDate },
+      day: { ...until({ ...((shared && shared.day) || {}) }), mine: host ? host.mine.done : meDone === s.currentDate },
       squad,
-      club,
+      club: club && { ...club, training: until(club.training), locker: until(club.locker) },
       match: matchOf(s),
       starts: safe("the first club", () => starts(s), null),
       // mine and my club's: what other clubs went through is theirs
@@ -970,7 +980,8 @@ module.exports = function activate(ctx) {
     const c = coop();
     if (!c || !active()) return [];
     // open: their hub shows the career we have a player in; mine: a life of ours in it, to go on with (they need not be here)
-    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met && (p.together || lifeIn(p.id))).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
+    // old: linked, but their hub cannot do this (its own window, an older version): shown, so nobody waits for them
+    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met).map((/** @type {any} */ p) => ({ old: !p.together && !lifeIn(p.id), id: p.id, name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
   }
   /** @returns {{ save: string, club: string, date: string } | null} our save in a friend's career, when it is still there */
   function lifeIn(/** @type {string} */ link) {

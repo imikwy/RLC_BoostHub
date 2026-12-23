@@ -20,6 +20,8 @@ module.exports = function activate(ctx) {
   };
   const take = (x) => {
     if (!x) return v;
+    // another career, or nobody else here any more: my days do not go on ending by themselves
+    if (ahead && (!x.on || x.run !== v.run || !(x.people || []).some((p) => p.online && !p.me))) ahead = false;
     results(v, x);
     back(x);
     v = x;
@@ -38,7 +40,7 @@ module.exports = function activate(ctx) {
     ctx.ui.notify({
       kicker: x.host ? ctx.t(L("Karriere mit {n}", "Career with {n}"), { n: x.host }) : L("Gemeinsame Karriere", "Career together"),
       title: ctx.t(L("{n} Tage sind vergangen", "{n} days have passed"), { n: n.days }),
-      text: n.won + n.lost ? ctx.t(L("{c}: {w} Siege, {l} Niederlagen", "{c}: {w} won, {l} lost"), { c: n.club, w: n.won, l: n.lost }) : L("Dein Verein hatte kein Match", "Your club had no match"),
+      text: n.won + n.lost ? `${n.club}: ${n.won === 1 ? ctx.t(L("1 Sieg", "1 win")) : ctx.t(L("{n} Siege", "{n} wins"), { n: n.won })}, ${n.lost === 1 ? ctx.t(L("1 Niederlage", "1 loss")) : ctx.t(L("{n} Niederlagen", "{n} losses"), { n: n.lost })}` : L("Dein Verein hatte kein Match", "Your club had no match"),
       timeout: 14000,
       action: RLC.ingame && RLC.ingame.club ? { label: L("Vereinsheim", "Clubhouse"), run: () => RLC.ingame.club() } : undefined,
     });

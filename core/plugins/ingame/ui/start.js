@@ -149,7 +149,7 @@ module.exports = function activate(ctx) {
           { id: "new", hero: !s, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
           ...(s ? [{ id: "load", icon: "save", title: L("Karriere laden", "Load career"), badge: (saves() || []).length > 1 ? (saves() || []).length : 0, run: () => goto("load") }] : []),
           { id: "kick", icon: "target", title: L("Kick Off", "Kick Off"), sub: L("Jeder Verein gegen jeden", "Any club against any other"), run: () => press("#app .pm-door-kick") },
-          { id: "coop", icon: "users", title: L("Mit Freunden", "With friends"), sub: L("Mit Freunden in eine Karriere", "One career with friends"), run: () => (ig.friends ? ig.friends() : press("#app [data-rlc-coop-menu]")) },
+          { id: "coop", icon: "users", title: L("Mit Freunden", "With friends"), sub: L("Mit Freunden in eine Karriere", "One career with friends"), run: () => (ig.friends && RLC.together ? ig.friends() : press("#app [data-rlc-coop-menu]")) },
           { id: "more", icon: "menu", title: L("Mehr", "More"), run: () => ((extras = true), ig.sync(), ig.front("door", "on")) },
           { id: "quit", icon: "exit", quiet: true, title: L("Beenden", "Quit"), run: () => ig.quit() }
         );

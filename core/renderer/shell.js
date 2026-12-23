@@ -1245,8 +1245,10 @@ class Shell {
     }
   }
 
+  /** @param {any} message a text, or { de, en } @param {string} [kind] */
   toast(message, kind) {
-    const el = h("div", { class: ["rlc-toast", kind] }, message);
+    const text = message && typeof message === "object" && !message.nodeType ? this.t(message) : message;
+    const el = h("div", { class: ["rlc-toast", kind] }, text);
     this.toasts.append(el);
     setTimeout(() => el.remove(), kind === "error" ? 6000 : 3200);
   }
