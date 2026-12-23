@@ -545,6 +545,7 @@ module.exports = function activate(ctx) {
     const r = C.finish(bookOf(s), t);
     if (t.in.includes(Number(s.userPlayerId))) reward(t);
     log.info(`training of ${(W.byId(s.teams, team) || {}).name}: ${t.in.length} with ${t.squad.length} of the squad, ${Math.round(r.share * 100)} %, ${r.xp} XP on top`);
+    ctx.game.save();
     changed();
   }
   /** the extra of a session, on my own player: every hub gives it to its own user, once */
@@ -580,6 +581,7 @@ module.exports = function activate(ctx) {
     k.closed = true;
     C.leave(bookOf(state()), k);
     k.until = Date.now() + 9000; // the player of the match is shown for a moment
+    ctx.game.save();
     changed();
   }
 
@@ -773,7 +775,7 @@ module.exports = function activate(ctx) {
     const bk = bookOf(s);
     const people = ((shared && shared.people) || []).map((/** @type {any} */ p) => ({ ...p, me: Number(p.pid) === me, team: teamOfPlayer(p.pid), club: (W.byId(s.teams, teamOfPlayer(p.pid)) || {}).name || "" }));
     const played = new Map(people.map((/** @type {any} */ p) => [Number(p.pid), p]));
-    const line = new Set((team.lineup || []).slice(0, 3).map(Number));
+    const line = new Set((safe("line-up", () => league.sideLineup(s, null), null) || team.lineup || []).slice(0, 3).map(Number));
     const squad = (team.playerIds || []).map((/** @type {number} */ id) => card(s, id)).filter(Boolean).map((/** @type {any} */ p) => ({ ...p, me: p.id === me, starts: line.has(p.id), person: played.get(p.id) || null, bond: p.id === me ? null : C.bond(bk, me, p.id), level: p.id === me ? null : C.level(C.bond(bk, me, p.id)) }));
     return {
       ...base,
@@ -790,7 +792,8 @@ module.exports = function activate(ctx) {
       squad,
       club,
       match: matchOf(s),
-      story: bk.story.slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm ? nameOf(m.data.potm) : "" } : m.data })),
+      story: bk.story.slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp != null ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm != null ? nameOf(m.data.potm) : "" } : m.data })),
+      sum: C.sum(bk, me),
       news: lastNews,
     };
   }

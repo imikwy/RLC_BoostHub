@@ -80,6 +80,18 @@ function tell(/** @type {any} */ bk, /** @type {{ date: string, kind: string, wh
   if (bk.story.length > STORY_MAX) bk.story.length = STORY_MAX;
 }
 
+/** what somebody has behind them with these people @returns {{ matches: number, won: number, trainings: number, best: { id: number, bond: number } | null }} */
+function sum(/** @type {any} */ bk, /** @type {number} */ me) {
+  const mine = bk.story.filter((/** @type {any} */ m) => m.who.includes(me));
+  const played = mine.filter((/** @type {any} */ m) => m.kind === "match");
+  let best = null;
+  for (const [k, v] of Object.entries(bk.bonds)) {
+    const [a, b] = k.split("-").map(Number);
+    if ((a === me || b === me) && (!best || Number(v) > best.bond)) best = { id: a === me ? b : a, bond: Number(v) };
+  }
+  return { matches: played.length, won: played.filter((/** @type {any} */ m) => m.data.us > m.data.them).length, trainings: mine.filter((/** @type {any} */ m) => m.kind === "training").length, best };
+}
+
 // ------------------------------------------------------------------ the squad's training
 
 /**
@@ -156,7 +168,7 @@ function finish(/** @type {any} */ bk, /** @type {any} */ t) {
   const r = { share: round1(share * 10) / 10, xp, mvp: best && t.in.length > 1 ? Number(best[0]) : null, up };
   t.result = r;
   bk.trained[t.team] = t.date;
-  tell(bk, { date: t.date, kind: "training", who: t.in, team: t.team, data: { focus: t.focus, share: r.share } });
+  tell(bk, { date: t.date, kind: "training", who: [...t.in, ...t.squad], team: t.team, data: { focus: t.focus, share: r.share } });
   return r;
 }
 
@@ -222,4 +234,4 @@ function leave(/** @type {any} */ bk, /** @type {any} */ k) {
   return { potm: k.potm, up };
 }
 
-module.exports = { FOCUS, LEVELS, CHEERS, SHARE, CALL_MS, LOCKER_MS, book, bond, level, closer, closerAll, fade, bondRating, tell, comes, call, answer, start, add, total, finish, locker, vote, cheer, leave, markOf };
+module.exports = { FOCUS, LEVELS, CHEERS, SHARE, CALL_MS, LOCKER_MS, book, bond, level, closer, closerAll, fade, bondRating, tell, sum, comes, call, answer, start, add, total, finish, locker, vote, cheer, leave, markOf };

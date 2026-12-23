@@ -71,6 +71,8 @@ module.exports = function activate(ctx) {
   function dayBar(v) {
     const co = T().company();
     const st = today(v);
+    // your match of today comes first
+    if (v.match && !v.match.theirs) return { say: [t(L("Heute ist Matchtag", "Today is match day"))], cta: { key: "club/play", icon: "play", title: L("Zum Match", "To the match"), first: st !== "open", run: () => (ig.leaveOver(), ig.level("play"), ig.sync()) }, more: st === "open" ? [ig.btn2("club/train", "dumbbell", L("Mannschaftstraining", "Team training"), () => page.open("train"))] : [] };
     if (co) {
       const d = v.day || {};
       const n = left(d.left);
@@ -136,7 +138,7 @@ module.exports = function activate(ctx) {
       const names = (m.names || []).filter(Boolean);
       const all = names.length > 1 ? names.slice(0, -1).join(", ") + t(L(" und ", " and ")) + names[names.length - 1] : names[0] || "";
       const d = m.data || {};
-      if (m.kind === "training") return { date: m.date, icon: "dumbbell", text: t(L("{who} im Training: {f}, {n} %", "{who} in training: {f}, {n} %"), { who: all, f: t((FOCUS[d.focus] || FOCUS.passing).title), n: pct(d.share) }) };
+      if (m.kind === "training") return { date: m.date, icon: "dumbbell", text: t(L("Mannschaftstraining: {f}, {n} %", "Team training: {f}, {n} %"), { f: t((FOCUS[d.focus] || FOCUS.passing).title), n: pct(d.share) }) };
       if (m.kind === "match") return { date: m.date, icon: d.us > d.them ? "trophy" : "shield", good: d.us > d.them, text: t(d.us > d.them ? L("{a}:{b} gegen {o} gewonnen", "Won {a}:{b} against {o}") : L("{a}:{b} gegen {o} verloren", "Lost {a}:{b} against {o}"), { a: d.us, b: d.them, o: d.oppName }) + (d.potmName ? t(L(", Spieler des Spiels: {p}", ", player of the match: {p}"), { p: d.potmName }) : "") };
       if (m.kind === "moved") return { date: m.date, icon: "forward", text: t(L("{who} wechselt zu {c}", "{who} moves to {c}"), { who: all, c: m.teamName }) };
       return { date: m.date, icon: "star", text: all };
@@ -144,7 +146,18 @@ module.exports = function activate(ctx) {
   }
   function storyView(v) {
     const list = moments(v);
-    return { left: { nodes: list.length ? ig.scroll("club/story", h("div", { class: "tg-story" }, list.map((m, i) => h("div", { class: ["tg-ev", m.good && "good"], style: { "--i": Math.min(i, 12) } }, ctx.icon(m.icon, 24), h("span", null, m.text), h("small", null, ig.date(m.date)))))) : ig.empty("star", L("Eure Geschichte beginnt heute", "Your story begins today"), L("Trainiert zusammen und spielt euer erstes Match.", "Train together and play your first match.")) }, right: { nodes: [] }, bar: dayBar(v) };
+    return { left: { nodes: list.length ? ig.scroll("club/story", h("div", { class: "tg-story" }, list.map((m, i) => h("div", { class: ["tg-ev", m.good && "good"], style: { "--i": Math.min(i, 12) } }, ctx.icon(m.icon, 24), h("span", null, m.text), h("small", null, ig.date(m.date)))))) : ig.empty("star", L("Eure Geschichte beginnt heute", "Your story begins today"), L("Trainiert zusammen und spielt euer erstes Match.", "Train together and play your first match.")) }, right: { nodes: list.length ? sums(v) : [] }, bar: dayBar(v) };
+  }
+
+  /** what you have behind you together */
+  function sums(v) {
+    const s = v.sum || { matches: 0, won: 0, trainings: 0, best: null };
+    const best = s.best && byId(s.best.id);
+    const num = (key, label, n) => h("div", null, h("small", null, t(label)), runTo("sum" + key, n));
+    return [
+      h("div", { class: "g-panel g-glass" }, h("div", { class: "g-big" }, num("m", L("Matches", "Matches"), s.matches), num("w", L("Siege", "Wins"), s.won), num("t", L("Trainings", "Trainings"), s.trainings))),
+      best && best.name !== "?" ? h("div", { class: "g-panel g-glass tg-card" }, h("span", { class: "g-k" }, t(L("Am besten verstehst du dich mit", "You get on best with"))), h("div", { class: "tg-top" }, face(best, 92, ""), h("div", null, h("b", null, best.name), h("span", null, t(LEVEL[best.level || 0]))), h("strong", null, String(Math.round(s.best.bond))))) : null,
+    ];
   }
 
   const trainView = (pg) => ({
@@ -301,6 +314,13 @@ module.exports = function activate(ctx) {
 
   const CHEER = { pass: L("Super Pass", "Great pass"), save: L("Starke Parade", "Great save"), goal: L("Was für ein Tor", "What a goal"), calm: L("Kopf hoch", "Chin up"), gg: L("Gut gespielt", "Well played") };
   let pick = 0;
+  /** the room as it was last: it stays on the screen until you leave it */
+  let last = null;
+  const room = () => {
+    const k = V().club && V().club.locker;
+    if (k) last = k;
+    return last && { ...last, closed: last.closed || !k };
+  };
   /** "2 goals · 1 assist · 3 saves" */
   const did = (r) => [[r.g, L("Tor", "goal"), L("Tore", "goals")], [r.a, L("Vorlage", "assist"), L("Vorlagen", "assists")], [r.s, L("Parade", "save"), L("Paraden", "saves")]].map(([n, one, many]) => n + " " + t(n === 1 ? one : many)).join("  ·  ");
   const locker = ig.own("over.locker", {
@@ -308,16 +328,16 @@ module.exports = function activate(ctx) {
     place: "won",
     title: L("Kabine", "Locker room"),
     sub: () => {
-      const k = (V().club || {}).locker;
+      const k = room();
       const c = k && safe(() => ctx.game.get("teamById")(k.opp), null);
       return k ? (c ? "vs " + c.name : "") : "";
     },
     load: () => T().load(),
     every: 20000,
-    sig: () => stable([V().club && V().club.locker, V().me]),
+    sig: () => stable([room(), V().me]),
     view: () => {
       const v = V();
-      const k = v.club && v.club.locker;
+      const k = room();
       if (!k) return { left: { nodes: ig.empty("shield", L("Die Kabine ist leer", "The locker room is empty"), "") } };
       const voted = k.votes[v.me];
       const can = !k.closed && k.asked.includes(v.me);
