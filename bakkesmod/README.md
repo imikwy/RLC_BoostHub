@@ -294,7 +294,7 @@ the same name as `ev` too, an alias kept for the first spec.
 | `thumbs` | `want: ["<package>", ...]` | pictures the editor shows but does not have yet (at most 160, every ~1.2 s) |
 | `refused` | `cmd`, `why` | a command could not be done (`online`) |
 | `forfeit` | `match`, `team` (`blue`/`orange`), `score: [blue, orange]`, `elapsed` (game seconds) | a team gave up and the match has ended with that score. The core's `car-presets` plugin passes it on as `bm:forfeit` on the event bus |
-| `stream-score` | `my`, `their` (the user's team first), `ot`, `ended`, `start` (a new match) | the score of the hub's offline match while a stream overlay is on, on every change; never online. Passed on as `bm:stream-score` |
+| `stream-score` | `my`, `their` (the user's team first), `ot`, `ended`, `start` (a new match), `guest` (a friend in a co-op match) | the score of the hub's offline match (or of the co-op match joined as a friend) while a stream overlay is on, on every change; never in another online match. Passed on as `bm:stream-score` |
 | `coop-result` | `match`, `blue`, `orange`, `overtime`, `players: [{ name, team, bot, score, goals, assists, saves, shots }]` | the co-op match this game hosted has ended. Passed on as `bm:coop-result` |
 | `kickoff-released` | `match`, `how` (`input`, `timeout`; `failed` when the game could not be paused), `held` (seconds) | the held first kickoff goes on: its countdown runs. Passed on as `bm:kickoff-released` (`{ match, how }`) |
 
@@ -380,7 +380,8 @@ While the user streams on Twitch in the hub's Social Hub (core plugin `creator-h
   chosen seconds; at most the chosen number of lines show at once. Emoji are left out by the core (the fonts
   have none).
 - **Where and when**: at one of the eight notice spots (default top left), small, medium or large; in the hub's
-  offline matches, freeplay and training, or only in matches. Never online, never in the menu.
+  offline matches, freeplay and training, or only in matches; a friend in a co-op match (their game calls it online)
+  sees their own stream's chat there too. Never in another online match, never in the menu.
 - **The score**: in the hub's offline match the plugin sends `stream-score` on every change (the user's team is
   the local car's). The core's chat reacts at once (a goal, a big deficit, a comeback, overtime, the end) and
   does not go through that game again when the result comes in.

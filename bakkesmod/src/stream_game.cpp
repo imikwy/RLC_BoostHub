@@ -1,7 +1,8 @@
 // The stream overlay in the game (stream.h): while the user streams in the Social Hub, a red LIVE badge, the
 // viewers and the chat show at the spot the user chose (the hub's settings under Socials), in freeplay, training
-// and the hub's offline matches (or only in matches); never online. In the hub's offline match the score goes back
-// to the core as "stream-score" whenever it changes, so the chat reacts while it happens.
+// and the hub's matches (or only in matches). A friend in a co-op match streams too: their game calls that match online,
+// but it is the hub's (coopGuestServer_), so their chat shows there as well; in any other online match never. In the
+// hub's match the score goes back to the core as "stream-score" whenever it changes, so the chat reacts while it happens.
 //
 // Drawn like the match notices: text with a soft shadow, the chat on a faint dark panel so it stays readable on a
 // bright pitch. Our window is opened for it like for the scoreboard (no input taken).
@@ -90,10 +91,10 @@ void RLCareerCore::streamTick() {
 		on = stream_.on;
 		wh = stream_.where;
 	}
-	if (on) show = wh == stream::Where::Matches ? where_ == Where::Offline : (where_ == Where::Offline || where_ == Where::Freeplay || where_ == Where::Training);
+	if (on) show = stream::shows(wh, menuHere(), where_ == Where::Freeplay || where_ == Where::Training);
 
-	// the score of the hub's offline match, back to the core on every change (never online)
-	ServerWrapper sw = on && where_ == Where::Offline ? gameWrapper->GetGameEventAsServer() : ServerWrapper(0);
+	// the score of the hub's match, back to the core on every change (online only in the co-op match we joined)
+	ServerWrapper sw = on ? menuServer() : ServerWrapper(0);
 	if (sw.IsNull()) {
 		streamMatch_ = 0;
 	} else {
@@ -109,6 +110,7 @@ void RLCareerCore::streamTick() {
 			s.their = score[1 - streamTeam_];
 			s.ot = sw.GetbOverTime() != 0;
 			s.ended = sw.GetbMatchEnded() != 0;
+			s.guest = where_ == Where::Online;
 			const uintptr_t addr = static_cast<uintptr_t>(sw.memory_address);
 			const bool start = addr != streamMatch_;
 			if (start || s != streamScore_) {

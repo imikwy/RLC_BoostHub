@@ -581,8 +581,10 @@ module.exports = function activate(ctx) {
     if (typeof carFor !== "function") return report("failed", { why: "game" });
     let cars;
     try {
+      // ranked: the strengths come from the MMR alone, not from this PC's strength settings (the bots plugin)
+      const diff = { ...(b.diff || {}), rlcRanked: true };
       cars = b.bots.map((x) => {
-        const car = carFor(x.player, x.team, x.points, x.club, x.isHome, b.diff, x.seat, 0);
+        const car = carFor(x.player, x.team, x.points, x.club, x.isHome, diff, x.seat, 0);
         if (!car) throw new Error("botCarFor gave nothing");
         return { ...car, name: String(car.name || x.player.name || "Bot").slice(0, 32) };
       });
@@ -1830,6 +1832,50 @@ module.exports = function activate(ctx) {
     list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
     return [{ id: mine.id, name: String(mine.name || ""), mine: true }, ...list.slice(0, 60).map((t) => ({ id: t.id, name: String(t.name || ""), mine: false }))];
   }
+  /** a friend's player to that club, on the same contract; true when they are there */
+  function moveFriend(s, e, p, to) {
+    const move = league("completeTransfer");
+    if (typeof move !== "function") return false;
+    const from = teamOf(s, p.teamId);
+    const seasons = Math.max(1, Number(p.contractSeasons) || 1);
+    safe("friend's club", () => move(s, p, from, to, 0, seasons, Number(p.wage) || 0, ctx.career.rand(`coop-club:${e.id}:${to.id}`)));
+    if (p.teamId !== to.id) return false;
+    ctx.career.remember({ type: "coop.club", text: `${p.name} moved to ${to.name} (co-op)`, players: [p.id], teams: [to.id] });
+    log.info(`co-op: ${p.name} plays for ${to.name} now`);
+    return true;
+  }
+  /**
+   * The host changed clubs (a transfer, a new job): the friends who played beside them come along, else the first
+   * match after the move would be without them (champ: "my friend and I are trying to sign with a different team").
+   * Seen once a day and when the career opens, whatever moved the host. A full squad lets its weakest other player go,
+   * as it does for a manager who brings their own player (club-offers). Setting "moveTogether" (on).
+   */
+  function moveTogether(s) {
+    if (!isCareer(s) || s.userTeamId == null || s.freeAgency || host.match) return; // a match is on: the next day
+    const box = store.get(s);
+    const before = box.club;
+    // out of contract into a team without an org (Road to Pro): the friends keep their club, and come along to the next one
+    if (before != null && before !== s.userTeamId && (teamOf(s, s.userTeamId) || {}).rlcFreeAgent) return;
+    box.club = s.userTeamId;
+    if (before == null || before === s.userTeamId || setting("moveTogether") === false) return;
+    const to = teamOf(s, s.userTeamId);
+    if (!to || to.national) return;
+    const cid = careerId(s);
+    const byPid = new Map(allEntries().map((e) => [Number(pidOf(e, cid)), e]));
+    const steps = LIFE.comeAlong(s, before, to, [...byPid.keys()], Number(safe("roster size", () => ctx.game.get("league", "ROSTER_MAX"), 0)) || 0);
+    const release = league("completeTransfer");
+    for (const x of steps) {
+      const out = x.out != null ? playerOf(s, x.out) : null;
+      if (out && typeof release === "function") safe("make room", () => release(s, out, to, null, 0, null, null, null));
+      const e = byPid.get(x.pid);
+      if (moveFriend(s, e, playerOf(s, x.pid), to)) sendYou(e, true);
+    }
+    if (steps.length) pushView();
+  }
+  ctx.events.on("game:day-advanced", ({ state: s }) => safe("move together", () => moveTogether(s)));
+  ctx.events.on("game:career-loaded", ({ state: s }) => safe("move together", () => moveTogether(s)));
+  ctx.events.on("club-offers:moved", ({ state: s }) => safe("move together", () => moveTogether(s))); // a manager's new job
+
   /**
    * host: a friend's player to another club of the career, or back to the host's. Then they play for that club: with
    * the host when it is the host's, against the host when the two clubs meet (career-play.js). A free move on the
@@ -1845,14 +1891,7 @@ module.exports = function activate(ctx) {
     if (!p || !to || to.national) return { ok: false, error: "stranger" };
     if (host.match) return { ok: false, error: "busy" };
     if (p.teamId === to.id) return { ok: true };
-    const from = teamOf(s, p.teamId);
-    const move = league("completeTransfer");
-    if (typeof move !== "function") return { ok: false, error: "game" };
-    const seasons = Math.max(1, Number(p.contractSeasons) || 1);
-    safe("friend's club", () => move(s, p, from, to, 0, seasons, Number(p.wage) || 0, ctx.career.rand(`coop-club:${e.id}:${to.id}`)));
-    if (p.teamId !== to.id) return { ok: false, error: "game" };
-    ctx.career.remember({ type: "coop.club", text: `${p.name} moved to ${to.name} (co-op)`, players: [p.id], teams: [to.id] });
-    log.info(`co-op: ${p.name} plays for ${to.name} now`);
+    if (!moveFriend(s, e, p, to)) return { ok: false, error: "game" };
     try {
       ctx.game.save();
     } catch (err) {

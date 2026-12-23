@@ -392,8 +392,9 @@ test("ranked together: the match gets our ranked board (with the ranks ranked ha
   const rank = { i: 15, div: 2, de: "Champion I · Div III", en: "Champion I · Div III", icon: "champion-1" };
   const opp = { i: 14, div: 0, de: "Diamond III", en: "Diamond III", icon: "diamond-3" };
   let done = null;
+  const diffs = [];
   const deps = {
-    mainFn: () => (player) => ({ name: player.name }),
+    mainFn: () => (player, team, points, club, home, diff) => (diffs.push(diff), { name: player.name }),
     topAnchor: () => null,
     teamOf: () => ({ id: 10, name: "Club" }),
     awayClub: () => ({ id: 20, name: "Other" }),
@@ -404,6 +405,7 @@ test("ranked together: the match gets our ranked board (with the ranks ranked ha
   };
   const r = co.play(state, d, deps);
   assert.equal(r.ok, true);
+  assert.ok(diffs.length === 2 && diffs.every((x) => x.rlcRanked === true), "the bots are built as ranked ones: no strength settings on top");
   assert.equal(boards.length, 1, "the board goes out (playMatch, which sends it for ranked's own fixtures, never runs here)");
   assert.equal(boards[0].beforeStart, true, "before the coop start, which hands it on to the friend");
   assert.deepEqual([boards[0].m.mode, boards[0].m.rank, boards[0].m.opp], [2, rank, opp]);

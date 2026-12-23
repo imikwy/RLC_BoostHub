@@ -16,6 +16,8 @@ bool flag(const Json& o, const char* key, bool def) {
 }
 }  // namespace
 
+bool shows(Where w, bool match, bool practice) { return match || (practice && w == Where::All); }
+
 float scaleOf(const std::string& size) {
 	if (size == "small") return 0.85f;
 	if (size == "large") return 1.2f;
@@ -117,6 +119,7 @@ Json scoreEvent(const Score& s, bool start) {
 	if (s.ot) p.set("ot", true);
 	if (s.ended) p.set("ended", true);
 	if (start) p.set("start", true);
+	if (s.guest) p.set("guest", true);
 	return p;
 }
 

@@ -329,7 +329,7 @@ module.exports = function bakkes(ctx, api) {
     } else if (ev.event === "stream-score") {
       // the score of the hub's match while the user streams (the Social Hub's chat reacts to it); the user's team first
       const n = (x) => Math.max(0, Math.min(99, Math.round(Number(x) || 0)));
-      ctx.events.emit("bm:stream-score", { my: n(ev.my), their: n(ev.their), ot: !!ev.ot, ended: !!ev.ended, start: !!ev.start });
+      ctx.events.emit("bm:stream-score", { my: n(ev.my), their: n(ev.their), ot: !!ev.ot, ended: !!ev.ended, start: !!ev.start, guest: !!ev.guest });
     } else if (ev.event === "coop-result") {
       // the co-op match this game hosted has ended (the coop plugin counts it): passed on as it came
       const n = (x) => Math.max(0, Math.min(99, Math.round(Number(x) || 0)));

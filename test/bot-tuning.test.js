@@ -569,6 +569,30 @@ test("bot-tuning: a manager career only gets steadier bots, no chemistry", () =>
   kernel.stop();
 });
 
+test("bot-tuning: co-op: a ranked match together has no strength settings, a career match lifts the AI team-mate to the opponents' steps", () => {
+  const game = fakeGame(packLadder());
+  const kernel = start(game, { chemistry: false, rival: false, dayForm: "off", nativeFirst: false, teamBots: false });
+  const points = (diff, i, slot) => game.main.run(`calls.length = 0; botTomlFor(state.players[${i}], 0, ${JSON.stringify(diff)}, "${slot}"); calls[0].points`);
+  // the defaults (team-mates 0, opponents +3) in the user's own match
+  assert.equal(points({}, 1, "t0s0"), 0);
+  assert.equal(points({}, 3, "t1s0"), 3);
+  // a ranked match together: no fixture of the career is pending, only the mark says what it is
+  game.main.run("state.pendingMatch = null");
+  assert.equal(points({}, 3, "t1s0"), 3, "without the mark it looked like a career match");
+  assert.equal(points({ rlcRanked: true }, 3, "t1s0"), 0, "the MMR decides alone");
+  assert.equal(points({ rlcRanked: true }, 1, "t0s0"), 0);
+  game.main.run("state.pendingMatch = 5");
+  // a career match with a friend: the one AI beside two people
+  assert.equal(points({ rlcCoop: true }, 1, "t0s0"), 3);
+  assert.equal(points({ rlcCoop: true }, 3, "t1s0"), 3);
+  kernel.settings.set("bot-tuning", "strengthMates", 5);
+  assert.equal(points({ rlcCoop: true }, 1, "t0s0"), 5, "more of its own stays");
+  kernel.settings.set("bot-tuning", "strengthMates", 0);
+  kernel.settings.set("bot-tuning", "coopMates", false);
+  assert.equal(points({ rlcCoop: true }, 1, "t0s0"), 0, "the setting off: as before");
+  kernel.stop();
+});
+
 test("bot-tuning: one bot per player, native level first, team players as team-mates, strength offsets", () => {
   const game = fakeGame(packLadder());
   const kernel = start(game, { chemistry: false, rival: false, strengthMates: 3, strengthOpponents: -2, dayForm: "off" });

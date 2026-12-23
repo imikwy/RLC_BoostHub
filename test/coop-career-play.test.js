@@ -13,6 +13,9 @@ test("co-op career: the friends stand in the line-up, the user first, the size k
   assert.deepEqual(CP.lineupWith([1, 5, 6], [99], 1, [1, 5, 6]), [1, 5, 6]); // not a player of the club: never added
   assert.deepEqual(CP.lineupWith([1, 5], [7, 8, 9], 1, [1, 5, 7, 8, 9]), [1, 7]); // a 2v2: two places
   assert.deepEqual(CP.lineupWith([], [7], 1, [7]), []);
+  // the AI that stays beside the two people is the stronger one, wherever the list has it
+  const rating = { 5: 61, 6: 84 };
+  assert.deepEqual(CP.lineupWith([1, 5, 6], [7], 1, [1, 5, 6, 7, 8], (id) => rating[id]), [1, 7, 6]);
 });
 
 test("co-op career: the game's length, the label", () => {
@@ -96,7 +99,7 @@ function world(o = {}) {
   }
   const main = {
     engine,
-    botCarFor: (p, team, shift, club, home, diff, seat) => ({ type: "rlbot", team, name: p.name, pid: p.id, seat, botToml: `t${team}s${seat}` }),
+    botCarFor: (p, team, shift, club, home, diff, seat) => ({ type: "rlbot", team, name: p.name, pid: p.id, seat, botToml: `t${team}s${seat}`, coop: diff.rlcCoop }),
     sendStatus: (phase, msg) => calls.status.push([phase, msg]),
     tryApplyResultFile: () => {
       if (o.applyThrows) throw new Error("the game's own bug");
@@ -192,6 +195,7 @@ test("co-op career: a match of the club with a friend of the party: played toget
   assert.deepEqual(m.friends, [{ id: "f1", name: "Zen", team: 0 }]);
   // the bots: the club's other player (5) and the three opponents; neither the user nor the friend
   assert.deepEqual(m.cars.map((c) => [c.name, c.team]), [["Mate", 0], ["Atow.", 1], ["Vatira", 1], ["Rise", 1]]);
+  assert.ok(m.cars.every((c) => c.coop === true), "built as a career match together (the AI team-mate's strength)");
   assert.match(m.label, /RLCS Open 2 · against Karmine Corp · game 1/);
   assert.ok(w.calls.tells.some((t) => t.type === "match:prepare" && t.id === "f1"));
   await until(() => w.calls.status.some(([ph]) => ph === "inmatch"));

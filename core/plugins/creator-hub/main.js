@@ -1343,7 +1343,9 @@ module.exports = function activate(ctx) {
     const my = Number(e.my) || 0;
     const their = Number(e.their) || 0;
     // the hub's match being played (set when it started): its names and its series
-    const f = fixtureOf(state, c.fixture);
+    // (a friend in a co-op match plays in the host's career: no match of this one, whatever was on here before)
+    const f = e.guest ? null : fixtureOf(state, c.fixture);
+    if (e.guest && e.start) c.match = null;
     if (e.start || !c.rl) {
       c.rl = { my, their, ot: !!e.ot, behind: false, ended: false, vars: matchVars(state, me, f, randFor(stream, "live-vars")) };
       if (e.start) {

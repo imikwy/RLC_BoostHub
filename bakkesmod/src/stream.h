@@ -25,7 +25,7 @@ struct Line {
 	std::string kind;      // "chat", "follow", "sub", "raid", "live", "end", or the moment ("goalFor", ...)
 };
 
-/** where the overlay shows */
+/** where the overlay shows (in a co-op match a friend joined too: their game calls it online, it is the hub's) */
 enum class Where { All, Matches };
 
 struct Profile {
@@ -45,6 +45,10 @@ struct Profile {
 
 constexpr int kMaxLines = 30;
 constexpr int kTextMax = 160;  // bytes of a chat line the plugin keeps (cut at a whole character)
+
+/** does the overlay show here? `match`: in a match of the hub's (offline, or a co-op match joined as a friend, which
+ *  Rocket League calls online); `practice`: in free play or training. Any other online match: neither */
+bool shows(Where w, bool match, bool practice);
 
 /** reads a "stream" command; `on: false` (or none) gives a profile that is off. false and `why` when it is not an
  *  object at all; unknown values fall back to the defaults (and `why` says which). */
@@ -69,7 +73,8 @@ std::string cut(const std::string& utf8, size_t maxBytes);
 struct Score {
 	int my = 0, their = 0;
 	bool ot = false, ended = false;
-	bool operator==(const Score& o) const { return my == o.my && their == o.their && ot == o.ot && ended == o.ended; }
+	bool guest = false;  // a friend in a co-op match: no match of their own career
+	bool operator==(const Score& o) const { return my == o.my && their == o.their && ot == o.ot && ended == o.ended && guest == o.guest; }
 	bool operator!=(const Score& o) const { return !(*this == o); }
 };
 /** the "stream-score" event's payload */

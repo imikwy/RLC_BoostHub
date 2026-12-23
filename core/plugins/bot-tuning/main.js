@@ -85,6 +85,7 @@ module.exports = function activate(ctx) {
       oneBot: on("oneBot"),
       mates: pts("strengthMates"),
       opponents: pts("strengthOpponents"),
+      coopMates: on("coopMates"),
       teamBots: on("teamBots"),
       rules: {
         noBump: on("noBump"),
@@ -314,7 +315,12 @@ module.exports = function activate(ctx) {
     return (state.players || []).filter((p) => p && p.teamId === player.teamId && !p.retired).map((p) => p.id);
   }
 
-  function plan(player, slot, cfg) {
+  /**
+   * `diff`: the difficulty the bot is built with. The co-op starts mark it, because their matches have no pending
+   * fixture that says what they are: rlcRanked (a ranked match together: the MMR decides, like every ranked match),
+   * rlcCoop (a career match together).
+   */
+  function plan(player, slot, cfg, diff) {
     const state = ctx.game.state();
     if (!player) return null;
     const team = Number((/^t(\d+)/.exec(String(slot || "")) || [])[1]);
@@ -322,15 +328,17 @@ module.exports = function activate(ctx) {
     const mate = team === 0 && !(fx && fx.spectating);
     // the strength settings are for the user's matches: not a match of two other clubs he watches, and not ranked / 6Mans / Road Cups
     // (the ranked / road-to-pro plugins bring their own MMR-calibrated strength)
-    const isRankedLike = !!(fx && (fx.rlcRanked || fx.rlcSixMans || fx.rlcRoadCup));
-    const own = !(fx && (fx.spectating || isRankedLike));
+    const isRankedLike = !!(fx && (fx.rlcRanked || fx.rlcSixMans || fx.rlcRoadCup)) || !!(diff && diff.rlcRanked);
+    const own = !(fx && fx.spectating) && !isRankedLike;
+    // the one AI beside two people carries more than one of two AIs: it gets what the opponents get on top
+    const mateSteps = diff && diff.rlcCoop && cfg.coopMates ? Math.max(cfg.mates, cfg.opponents) : cfg.mates;
     const out = {
       name: player.name || String(player.id),
       team,
       mate,
       s: cfg.steady ? cfg.amount : 0,
       rating: 0, // bot-scale points (chemistry, the rival)
-      steps: !own ? 0 : mate ? cfg.mates : team === 1 ? cfg.opponents : 0, // points of the strength settings (tuning.withSteps)
+      steps: !own ? 0 : mate ? mateSteps : team === 1 ? cfg.opponents : 0, // points of the strength settings (tuning.withSteps)
       form: 0,
       note: "",
       fixed: null, // a bot-scale rating that replaces the game's (a preset that ignores the player's strength)
@@ -659,6 +667,8 @@ module.exports = function activate(ctx) {
       rules: cfg.rules,
       chat: { amount: p.noChat ? "off" : cfg.chatAmount, lang, opponents: p.noChat ? false : cfg.chatOpponents, where: cfg.chatWhere, box: p.noChat ? null : chatBox(cfg), ranked: !p.noChat && Boolean(p.timeline), tier: p.humanRank != null ? p.humanRank : (p.tier != null ? p.tier : 19) },
       ready: { box: readyBox(cfg) },
+      // an arena with other boost pads than the usual: the learned bots get the field they know (relay/pads.py)
+      pads: p.ownPads ? "own" : "usual",
       log: logFile(),
       perf: { level: cfg.light, label: `${p.name}${p.slot ? ` (${p.slot})` : ""}` },
     };
@@ -924,7 +934,7 @@ module.exports = function activate(ctx) {
     let relayed = "";
     if (p && p.relay) {
       try {
-        relayed = chain(tomlPath, cfg, { ...p, hold: 0, humanRank: null, tier: est.rank.i });
+        relayed = chain(tomlPath, cfg, { ...p, hold: 0, humanRank: null, tier: est.rank.i, ownPads: true });
       } catch (e) {
         warnOnce("brain relay", e);
       }
@@ -1067,7 +1077,7 @@ module.exports = function activate(ctx) {
       try {
         cfg = config();
         sayLight(cfg);
-        p = plan(player, slot, cfg);
+        p = plan(player, slot, cfg, difficulty);
         if (p) ensureWrapped();
       } catch (e) {
         warnOnce("plan", e);

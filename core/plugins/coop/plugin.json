@@ -138,6 +138,19 @@
       }
     },
     {
+      "key": "moveTogether",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Freunde wechseln mit",
+        "en": "Friends come along"
+      },
+      "description": {
+        "de": "Wechselst du den Club, kommen die Freunde mit, die mit dir im selben Club spielten. Ist der neue Kader voll, geht dafür der schwächste andere Spieler. Aus: sie bleiben, wo sie sind (umstellen geht im Co-op-Tab).",
+        "en": "When you change clubs, the friends who played at your club come with you. If the new squad is full, its weakest other player leaves. Off: they stay where they are (you can move them in the Co-op tab)."
+      }
+    },
+    {
       "key": "lanLobby",
       "type": "boolean",
       "default": false,

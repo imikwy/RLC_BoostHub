@@ -10,6 +10,7 @@
  *   cleanFace(img)            a party picture as it may travel: a small data URL (jpeg, png, webp), or null
  *   trainPlayer(p, xp, bar)   a friend's training XP onto their player, with the game's numbers (xpBar)
  *   room(day, date, cap)      the day's training record of a friend, and what is left of their limit
+ *   comeAlong(state, ...)     the host changed clubs: which friends move with them, and who makes room
  */
 
 /** a friend, for the party's calendar */
@@ -85,4 +86,31 @@ function room(day, date, cap) {
   return { day: d, left: Math.max(0, cap - (Number(d.xp) || 0)) };
 }
 
-module.exports = { READY, FACE_MAX, readyOf, waiting, cleanFace, trainPlayer, room };
+/**
+ * The host moved to the club `to`: the friends (their players' ids) who were at the old club go with them. A squad has
+ * `max` places (0: no limit): when it is full, its weakest other player leaves, never the host or a friend.
+ * @param {any} state @param {number} before the host's old club @param {any} to the new one
+ * @param {number[]} friends @param {number} max
+ * @returns {{ pid: number, out: number | null }[]} one step per friend, in order
+ */
+function comeAlong(state, before, to, friends, max) {
+  const players = (state && state.players) || [];
+  const of = (id) => players.find((p) => p && Number(p.id) === Number(id)) || null;
+  const people = new Set([state.userPlayerId, ...friends].map(Number));
+  let size = (to.playerIds || []).length;
+  const spare = (to.playerIds || [])
+    .map(of)
+    .filter((p) => p && !people.has(Number(p.id)))
+    .sort((a, b) => (Number(a.rating) || 0) - (Number(b.rating) || 0));
+  const steps = [];
+  for (const pid of friends) {
+    const p = of(pid);
+    if (!p || p.retired || p.teamId !== before) continue;
+    const out = max && size >= max ? spare.shift() || null : null;
+    if (!out) size++;
+    steps.push({ pid: Number(pid), out: out ? out.id : null });
+  }
+  return steps;
+}
+
+module.exports = { READY, FACE_MAX, readyOf, waiting, cleanFace, trainPlayer, room, comeAlong };
