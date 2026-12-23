@@ -36,6 +36,8 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 **The menu inside Rocket League, for supporters and testers** *(released in v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; ranked and Kick Off matches played from it and back; a real controller in the hands, other screen sizes, a career series and a real co-op match from it not yet)*
 - **A menu of its own, right in the game** (plugin "Hub in the game", Settings → Rocket League & bots): Rocket League's menu goes away and ours shows over a lit arena with your car on a platform. It is not the hub's window drawn into the game: every screen is new, glass panels left and right with the car between them.
 - **Two clicks to a match:** "Play" slides the menu away and shows what you can play: the next match, ranked, training, with friends. "Quick match" is one key.
+- **Free play while you search:** press "Free play" (Square / X) during a ranked search and drive in the arena you stand in. The search runs along on the screen and takes its time for it, the match found brings you back by itself, a key held does it earlier.
+- **Small sounds for every step:** moving, selecting, going back, with controller, keyboard and mouse, and a calm one while you search. Volume and both switches are in the settings.
 - **Moving around:** no tab lists. Back leads to the menu; holding L2 (Q) brings the whole menu in from the left on any page, R2 (E) the friends from the right, Options (F10) the settings. The key hints follow what you hold: keyboard, Xbox or PlayStation. A controller connected later works in the menu at once, without starting the game again.
 - **The car drives, it does not slide:** Press "Play" and your car drives off with its boost and drives in at the kickoff spot; the same when a career opens, a match starts, ranked finds a match or you win. Every menu (career, team, garage ...) has one place of its own in the arena, with its own angle and light; it stays still while you go through the buttons and pages, and between two menus the picture blinks for a moment. The arena changes every time one is loaded, or stays the one you choose. The title screen can be skipped with one key or switched off.
 - **The friends' panel has three tabs instead of seven:** Friends (real people first), Chats (every conversation) and News (what waits for you, mail, Y). Co-op and commentary only show when something waits there.
@@ -1026,6 +1028,7 @@ Installs with automatic updates on (and **Beta versions too**) get it by themsel
 - **One code for the whole career**, and "With friends" in the main menu to join.
 - **A real chat** with the people of your career and with everybody at your club.
 - **Friends, Chats, News:** three clear tabs instead of seven.
+- **Free play while you search a ranked match,** and small clicks for every step in the menu.
 
 **For everybody**
 - **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.**
