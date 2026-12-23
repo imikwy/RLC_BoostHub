@@ -166,12 +166,8 @@ module.exports = function activate(ctx) {
 
   let code = "";
   async function copy(x) {
-    try {
-      await navigator.clipboard.writeText(x);
-      ctx.ui.toast(L("Code kopiert", "Code copied"), "ok");
-    } catch (e) {
-      ctx.ui.toast(L("Kopieren ging nicht", "Copying failed"), "error");
-    }
+    const r = await T().clip(x).catch(() => null);
+    ctx.ui.toast(r && r.ok ? L("Code kopiert", "Code copied") : L("Kopieren ging nicht", "Copying failed"), r && r.ok ? "ok" : "error");
   }
   function inviteView(v, pg) {
     const all = (v.people || []).slice().sort((a, b) => Number(b.online) - Number(a.online));
@@ -211,6 +207,15 @@ module.exports = function activate(ctx) {
     else ctx.ui.toast(t(ERR[r && r.error] || L("Das ist kein BoostHub-Code.", "That is not a BoostHub code.")), "error");
     friends.load();
   }
+  /** the code a friend sent is mostly in the clipboard already: nobody types it with a controller */
+  async function enterCode() {
+    const type = () => ig.tools.write({ type: "text", label: L("Code eingeben", "Enter a code"), about: L("Er beginnt mit BH", "It starts with BH"), max: 48, value: "", hold: "BH-XXXX-XXXX-…", set: redeem });
+    const r = await T().clip().catch(() => null);
+    if (!r || !r.ok) return type();
+    const pick = await ctx.ui.choice({ title: L("Diesen Code nehmen?", "Use this code?"), text: r.code, options: [{ label: L("Ja, beitreten", "Yes, join"), value: "use", kind: "primary" }, { label: L("Einen anderen eintippen", "Type another one"), value: "type" }, { label: L("Abbrechen", "Cancel"), value: null }] });
+    if (pick === "use") redeem(r.code);
+    else if (pick === "type") type();
+  }
   const friends = ig.own("over.friends", {
     over: true,
     place: "menu",
@@ -224,7 +229,7 @@ module.exports = function activate(ctx) {
       const self = v.self || { name: "", waiting: 0 };
       const line = (c) => (c.mine && !c.online ? t(L("Dein Leben bei {c} · {n} ist nicht da", "Your life at {c} · {n} is not here"), { c: c.mine.club, n: c.name }) : c.online && c.open ? [c.home && c.home.club, c.home && ig.date(c.home.date)].filter(Boolean).join("  ·  ") : c.online ? t(L("Gerade nicht in dieser Karriere", "Not in this career right now")) : t(L("Offline", "Offline")));
       const cards = (v.careers || []).map((c, i) => ig.card({ key: "fr/" + c.id, i, first: !i, on: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name || "?" }), lines: [line(c)], side: c.mine || (c.online && c.open) ? [ig.tag(c.mine ? L("Weiter", "Continue") : L("Beitreten", "Join"))] : "", run: () => (c.mine || (c.online && c.open) ? enter(c) : ctx.ui.toast(t(L("{n} muss diese Karriere erst öffnen.", "{n} has to open this career first."), { n: c.name || "?" }))) }));
-      cards.push(ig.card({ key: "fr/code", i: cards.length, first: !cards.length, art: ctx.icon("plus", 78), title: L("Code eingeben", "Enter a code"), lines: [t(self.waiting ? L("Wartet auf Antwort …", "Waiting for an answer …") : L("Von einem Freund, der eine Karriere hat", "From a friend who has a career"))], side: "", run: () => ig.tools.write({ type: "text", label: L("Code eingeben", "Enter a code"), about: L("Er beginnt mit BH", "It starts with BH"), max: 48, value: "", hold: "BH-XXXX-XXXX-…", set: redeem }) }));
+      cards.push(ig.card({ key: "fr/code", i: cards.length, first: !cards.length, art: ctx.icon("plus", 78), title: L("Code eingeben", "Enter a code"), lines: [t(self.waiting ? L("Wartet auf Antwort …", "Waiting for an answer …") : L("Von einem Freund, der eine Karriere hat", "From a friend who has a career"))], side: "", run: () => enterCode() }));
       return {
         left: { title: L("Karrieren deiner Freunde", "Your friends' careers"), nodes: ig.scroll("fr/list", h("div", { class: ["g-cards", cards.length > 3 && "g-tight"] }, cards)) },
         right: { title: L("Du", "You"), nodes: [h("div", { class: "g-cards g-rows" }, ig.row({ key: "fr/name", art: ctx.icon("user", 32), title: self.name || t(L("Noch kein Name", "No name yet")), sub: L("So heisst du in ihrer Karriere", "Your name in their career"), side: ctx.icon("edit", 22), run: () => ig.tools.write({ type: "text", label: L("Dein Name", "Your name"), max: 24, value: self.name || "", set: async (n) => { const r = await T().coop("setName", { name: n }).catch(() => null); if (!r || !r.ok) ctx.ui.toast(t(ERR.name), "error"); friends.load(); } }) })), h("div", { class: "g-panel g-glass" }, ig.line(L("Du bekommst einen eigenen Spielstand mit eigenem Vertrag, eigenem Geld und eigenem Weg. Die Welt und der Kalender sind für alle gleich.", "You get a save of your own with your own contract, money and path. The world and the calendar are the same for everybody."))) ] },
@@ -564,7 +569,7 @@ module.exports = function activate(ctx) {
         row: (c) => ({ art: crest(ig.logo(team(c.id)), c.name), title: c.name, sub: c.friends.length ? t(L("Mit {n}", "With {n}"), { n: c.friends.map((f) => f.name).join(", ") }) : c.room ? "" : t(L("Kader voll", "Squad full")), side: h("b", { class: "tg-ovr" }, String(c.strength || "–")), off: !c.here && !c.room }),
         detail: (c) => h("div", { class: "g-panel g-glass tg-card" }, h("div", { class: "tg-top" }, h("span", { class: "tg-crest" }, crest(ig.logo(team(c.id)), c.name)), h("div", null, h("b", null, c.name), h("span", null, c.friends.length ? t(L("Mit {n}", "With {n}"), { n: c.friends.map((f) => f.name).join(", ") }) : t(L("Ihr trefft euch als Gegner", "You meet as rivals")))), h("strong", null, String(c.strength || "–"))), h("div", { class: "g-cards g-rows" }, c.squad.map((p, i) => ig.row({ i, cls: "tg-p", art: face(p, 44, c.friends.some((f) => f.pid === p.id) ? "here" : ""), title: p.name, side: String(p.rating) })))),
       });
-      return { left: { title: L("Vereine", "Clubs"), nodes: ig.scroll("begin/list", ld.list) }, right: { nodes: ld.detail }, bar: { say: [t(L("Später wechselst du wie jeder andere Spieler", "Later you move like any other player"))], cta: { key: "begin/go", icon: "check", title: L("Hier unterschreiben", "Sign here"), run: () => ld.at() && sign(ld.at()) } } };
+      return { left: { title: L("Vereine", "Clubs"), nodes: ig.scroll("begin/list", ld.list) }, right: { nodes: ld.detail }, bar: { say: [t(L("Wechseln geht später auch", "You can move later"))], cta: { key: "begin/go", icon: "check", title: L("Hier unterschreiben", "Sign here"), run: () => ld.at() && sign(ld.at()) } } };
     },
   });
   let began = false;

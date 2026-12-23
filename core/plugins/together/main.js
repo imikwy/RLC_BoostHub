@@ -1025,6 +1025,18 @@ module.exports = function activate(ctx) {
     log.info(`a copy of the career with ${store.get(s).host} to go on alone: ${id}`);
     return { ok: true, name };
   });
+  /**
+   * The clipboard, for the career's code: the page inside Rocket League never has the focus a browser asks for.
+   * With a text: put there. Without: the code that lies there, and nothing else of what does.
+   */
+  ctx.actions.register("clip", (/** @type {any} */ q) => {
+    const e = /** @type {any} */ (globalThis).__rlcIngameHost;
+    const c = e && e.electron && e.electron.clipboard;
+    if (!c) return { ok: false };
+    if (q && typeof q.text === "string") return c.writeText(q.text.slice(0, 200)), { ok: true };
+    const m = /\bBH-[A-Z0-9]{4}(?:-[A-Z0-9]{1,4}){4,9}\b/i.exec(String(c.readText() || "").slice(0, 2000));
+    return { ok: !!m, code: m ? m[0].toUpperCase() : "" };
+  });
   /** co-op's own things, for the pages here: the career's code, entering one, our name */
   ctx.actions.register("coop", (/** @type {any} */ q) => {
     const c = coop();
