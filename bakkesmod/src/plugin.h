@@ -542,6 +542,7 @@ private:
 	std::vector<BcLine> bcPending_;           // our lines on their way to the chat feed (game thread)
 	int bcSeen_ = 0;                          // the game's chat lines logged (the first few)
 	void coopChatToFriends(const std::string& name, const std::string& text, int team, bool teamOnly);  // co-op host
+	int coopChatToFriends(PriWrapper sender, const std::string& text, int team, bool teamOnly);
 
 	// ------------------------------------------------------------ report_game.cpp: the match report (heatmap, stats)
 	void reportTick(int64_t now);  // a sample of the user's car every 0.2 s of a running round

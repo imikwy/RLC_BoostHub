@@ -9,6 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**After beta.74: Quick Chat in ranked** *(not released yet; tests and the plugin's self test (995) pass; not yet played in Rocket League)*
+- **Fix: no Quick Chat box in a ranked 2v2 with a friend** (quindub). A co-op match is started in its own way, and that one never sent the Quick Chat settings to Rocket League. The host now has the same box as in every other ranked match, and the friends in the match see the host's lines.
+- **Fix: Quick Chat could be missing after "search again" from the end screen.** The next match's settings arrived while the last match was still up and were cleared with it. They now wait for their match.
+
 **Road to Pro 2.0** *(slipz, pull request #16; released in v0.2.0-beta.74; tests pass (1243); installed from the ZIP and played in Rocket League: a 6Mans series over two games, cut off by a crash and gone on at 0-1, started with Rocket League closed, a 1v1 cup match; a tryout together and an RLCS Open only simulated)*
 - **A page of its own.** Road to Pro is a section in the menu with six pages: Overview (what to do next and why, your day, what is coming), Discord, 6Mans, Team, Cups & RLCS and Career. All in the hub's own look, in German and English. A result opens where it came from: a cup its rounds and payout, a player the series you share, a rival every meeting.
 - **From solo queue to a club.** Ranked, 6Mans in six ranks with a monthly table, small cups up to the RLCS, your own team with a market for the third player, trials, contracts, sponsors. Only Ranked changes MMR; 6Mans has its own points.

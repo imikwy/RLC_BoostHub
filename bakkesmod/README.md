@@ -401,6 +401,12 @@ do. Team-mates' calls ("I got it!", "Defending...", "Centering!") go on the team
 ("Nice shot!", "What a save!") and opponents' lines on the match channel. The channel values come from the game's
 own `EChatChannel` enum. Only in an offline match, never online. Where the chat feed sits is the game's own.
 
+The player's own Quick Chat (`quick_chat.h`, `quick_chat.inl`: 1-4 or the D-pad) needs the `quick` part of a ranked
+match's `game-menu` command: `token` (32 hex digits, one per match or series), `slots` (16 phrase ids), `teams` (four
+groups, true: team only) and `file` (false: what is said is not written to the match's file; co-op). The settings go
+when their match is left. Settings that arrive while the last match is still up stay for the next one. In co-op the
+host gets them (its match is an offline one here) and the friends get the host's lines through `ChatMessage_TA`.
+
 ## Co-op
 
 A friend plays in the user's ranked match (core plugin `coop`; the pure part is `coop.h`, the game side

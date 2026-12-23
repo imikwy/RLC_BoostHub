@@ -601,7 +601,7 @@ module.exports = function activate(ctx) {
     log.info(`co-op: our own ranked ${b.mode}v${b.mode} ${run.id} from ${hostName || "the host"}'s queue: hosted here with ${cars.length} bots${friends.length ? `, with ${friends.map((f) => f.name).join(", ")}` : ""}`);
     pushView();
     ctx.events.emit("coop:q", { phase: "starting", name: hostName });
-    coopMenu(b.mode, false, "ranked");
+    coopMenu(b.mode, false, "ranked", "", null, true);
     const r = await M.hostMatch(run, {
       lanLobby: setting("lanLobby") === true,
       freeplay: freeplayAfter(),
@@ -698,30 +698,26 @@ module.exports = function activate(ctx) {
   }
 
   /** our menu in Rocket League for a co-op match (pause and end screen), on every PC: the friends' plugins never got
-   *  its settings (only the host had the end menu). canSearch: the host searches again from the end screen. */
-  function coopMenu(mode, canSearch, kind, label, match) {
-    // the user's "our menu in Rocket League" setting (car-presets) is honoured: off, nothing is sent
+   *  its settings (only the host had the end menu). canSearch: the host searches again from the end screen.
+   *  hosting: the match runs in our own game, where Rocket League shows no quick chat of its own: ours, as in every
+   *  other ranked match (it was missing here). A friend's game is an online match: ours stays out of it. */
+  function coopMenu(mode, canSearch, kind, label, match, hosting) {
     const bm = bmSvc();
-    if (bm && typeof bm.gameMenuOn === "function" && !safe("game menu setting", () => bm.gameMenuOn(), true)) return;
     const de = lang() === "de";
     const career = kind === "career";
+    // the user's "our menu in Rocket League" setting (car-presets) is honoured: off, only the quick chat is sent
+    const menuOn = !(bm && typeof bm.gameMenuOn === "function") || safe("game menu setting", () => bm.gameMenuOn(), true);
     // search again from the game: ranked only, and only with ranked's "next match in the game" on
     const rk = ctx.services.has("ranked") ? safe("ranked", () => ctx.services.get("ranked"), null) : null;
     const nextOn = !!(rk && typeof rk.nextOn === "function" && safe("ranked nextOn", () => rk.nextOn(), false));
+    const quick = hosting && !career && rk && typeof rk.quickChat === "function" ? safe("ranked quickChat", () => rk.quickChat(require("crypto").randomBytes(16).toString("hex")), null) : null;
     // the names with clan tags (clan-tag plugin) when the match brought them; the queue's own matches bring none
-    const clans = !career && !!match && !!match.playerName && ctx.services.has("clan-tag");
+    const clans = menuOn && !career && !!match && !!match.playerName && ctx.services.has("clan-tag");
+    const clan = clans ? { playerName: match.playerName, clanNames: match.clanNames, clanScored: match.clanScored, clanChat: ctx.services.get("clan-tag").chatEnabled() } : null;
+    const cmd = M.menuCommand({ on: menuOn, mode, career, label, canSearch: canSearch && nextOn, quick, clan, lang: de ? "de" : "en" });
+    if (!cmd) return;
     if (clans) bmSend({cmd:"team-names",blue:match.blueName || (de?"Blau":"Blue"),orange:match.orangeName || "Orange"});
-    bmSend({
-      cmd: "game-menu",
-      ...(clans ? {playerName:match.playerName, clanNames:match.clanNames, clanScored:match.clanScored,
-        clanChat:ctx.services.get("clan-tag").chatEnabled()} : {}),
-      on: true,
-      title: career ? String(label || "Co-op").slice(0, 60) : `Ranked ${mode}v${mode} · Co-op`,
-      kind: career ? "career" : "ranked",
-      matchKind: career ? "career" : "ranked",
-      canSearch: !career && !!canSearch && nextOn,
-      lang: de ? "de" : "en",
-    });
+    bmSend(cmd);
   }
 
   /** a mate's rank in the party's mode, from ranked (useMateInfo): { mmr, tier, div } or nothing */
@@ -1406,7 +1402,7 @@ module.exports = function activate(ctx) {
       ctx.events.emit("coop:stage", { match: run.id, stage: st, msg: (info && info.msg) || "" });
     };
     await freshPlugin();
-    coopMenu(run.mode, true, run.kind, run.label,run);
+    coopMenu(run.mode, true, run.kind, run.label, run, true);
     // the link: these friends' game data goes to our Rocket League (we host this one, whoever made the code)
     if (link) for (const f of run.friends) link.openHost(String(f.id).slice(0, 12));
     const r = await M.hostMatch(run, {
