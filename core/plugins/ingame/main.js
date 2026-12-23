@@ -47,6 +47,10 @@ module.exports = function activate(ctx) {
     return !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "";
   };
   ctx.actions.register("state", () => ({ active: !!host, tester: ctx.settings.get("tester") === true, needs: needs() }), { duringMatch: true });
+  // the access code for early versions unlocks the menu too: nobody types a code twice
+  ctx.events.on("core:access", (/** @type {any} */ a) => {
+    if (a && a.ok && ctx.settings.get("tester") !== true) ctx.settings.set("tester", true);
+  });
   const offCode = ctx.settings.onChange((/** @type {any} */ e) => {
     if (!e || e.key !== "code" || !String(e.value || "").trim()) return;
     const ok = isCode(e.value);

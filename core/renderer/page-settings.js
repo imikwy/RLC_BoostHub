@@ -1,5 +1,7 @@
 "use strict";
 
+const { openAccessCard } = require("./access-card");
+
 /**
  * The one settings page: the core's settings and every plugin's, drawn from their declarations.
  */
@@ -211,6 +213,7 @@ function settingRow(RLC, owner, s) {
         class: "rlc-btn small",
         onclick: async (e) => {
           const b = e.currentTarget;
+          if (s.card === "access") return void openAccessCard(RLC);
           // a button with "confirm" asks first, in the menu's own dialog
           if (s.confirm && !(await RLC.ui.kit.confirm({ title: s.confirm.title || s.label, text: s.confirm.text, yes: s.confirm.yes, danger: true }))) return;
           b.disabled = true;

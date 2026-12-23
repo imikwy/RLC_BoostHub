@@ -84,6 +84,7 @@ module.exports = function activate(ctx) {
       return pick ? put(page, x, s.options[pick - 1].value) : null;
     }
     if (s.type === "action") {
+      if (s.card === "access") return RLC.accessCard();
       if (s.confirm && !(await ctx.ui.choice({ title: s.confirm.title || s.label, text: s.confirm.text, options: [{ label: s.confirm.yes || L("Ja", "Yes"), value: 1, kind: "danger" }, { label: L("Abbrechen", "Cancel"), value: 0 }] }))) return;
       return page.do(async () => {
         const r = await RLC.invoke(x.owner, s.action || s.key);

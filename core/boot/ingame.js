@@ -88,7 +88,7 @@ const PAGE = `(() => {
   document.documentElement.classList.add("rlc-ingame");
 })()`;
 
-/** is the menu in Rocket League the one to use? Yes for a tester who did not choose the window (read before the kernel is up; BOOSTHUB_INGAME=1/0 decides for a test) @param {string} dataDir */
+/** is the menu in Rocket League the one to use? Yes for a tester (or whoever has a valid access code: updates/access.json, self-update.js) who did not choose the window (read before the kernel is up; BOOSTHUB_INGAME=1/0 decides for a test) @param {string} dataDir */
 function wanted(dataDir) {
   if (process.env.BOOSTHUB_INGAME === "1") return true;
   if (process.env.BOOSTHUB_INGAME === "0") return false;
@@ -101,7 +101,8 @@ function wanted(dataDir) {
   };
   const off = (read("plugins.json").enabled || {}).ingame === false;
   const set = (read("settings.json").values || {}).ingame || {};
-  return !off && set.tester === true && set.menu !== "window";
+  const invited = set.tester === true || read(path.join("updates", "access.json")).ok === true;
+  return !off && invited && set.menu !== "window";
 }
 
 /** a page size for the game's screen: its shape, never above 2560 wide (more pixels cost time, not looks) @param {number} w @param {number} h */

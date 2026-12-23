@@ -355,6 +355,7 @@ function start(boot, globals, plugins) {
   }
 
   // BoostHub's own updates: the notice at the bottom left (update-pill.js)
+  RLC.accessCard = () => require("./access-card").openAccessCard(RLC);
   try {
     setupUpdatePill(RLC, shell, events);
   } catch (e) {

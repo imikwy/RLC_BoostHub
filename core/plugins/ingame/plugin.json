@@ -87,7 +87,7 @@
       "key": "code",
       "type": "text",
       "default": "",
-      "showIf": { "key": "tester", "is": false },
+      "hidden": true,
       "label": {
         "de": "Supporter-Code",
         "en": "Supporter code"
