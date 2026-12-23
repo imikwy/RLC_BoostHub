@@ -5,7 +5,7 @@
 /**
  * Builds the release ZIP that players download: dist/RLC-BoostHub-v<version>.zip
  *
- *   node scripts/make-release.js [--dry-run] [--allow-dirty-dll]
+ *   node scripts/make-release.js [--dry-run] [--allow-dirty-dll] [--access]
  *
  * The ZIP holds one folder, RLC-BoostHub-v<version>/, with Install.bat, installer/, core/ and the documents, the
  * same layout as the repository, so Install.bat works from it as it does from a checkout: unpack, double-click
@@ -24,6 +24,10 @@
  * (system, assets, installer, one per built-in plugin; core/boot/update-package.js). Upload them to the same GitHub
  * release: installed BoostHubs then fetch only the parts that changed. The ZIP gets core/release-files.json, the
  * list of every file of the release, so a later update can remove files a release no longer has.
+ *
+ * --access builds a release for people with an access code: dist/access/ holds the same update, sealed
+ * (core/boot/access.js) for every code that is on (scripts/access-codes.js). Upload only the files of that folder; the
+ * ZIP then goes to dist/private/ and stays with you, an open one would give everything away.
  *
  * No dependencies: the ZIP is written with Node's zlib.
  */
@@ -232,7 +236,7 @@ function writeZip(files, target) {
   fs.renameSync(tmp, target);
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes("--dry-run");
   const { version, problems, warnings } = preflight({ allowDirtyDll: args.includes("--allow-dirty-dll") });
@@ -263,6 +267,22 @@ function main() {
   console.log(`Built ${path.relative(ROOT, target)} (${files.length} files, ${mb} MB)`);
   console.log(`SHA-256 ${sha}`);
   console.log(`Update: ${upd.packages} package(s) and ${updatePkg.MANIFEST_NAME} in dist/update (${(upd.bytes / 1048576).toFixed(1)} MB)`);
+  if (args.includes("--access")) {
+    const codes = require("./access-codes").active();
+    if (!codes.length) {
+      console.log("x no access code is on (node scripts/access-codes.js new <name>)");
+      process.exit(1);
+    }
+    const out = path.join(ROOT, "dist", "access");
+    const n = await sealUpdate(version, path.join(ROOT, "dist", "update"), out, codes);
+    fs.rmSync(path.join(ROOT, "dist", "update"), { recursive: true, force: true });
+    const priv = path.join(ROOT, "dist", "private", path.basename(target));
+    fs.mkdirSync(path.dirname(priv), { recursive: true });
+    fs.renameSync(target, priv);
+    console.log(`Sealed: ${n} file(s) in dist/access, for ${codes.length} code(s). The open ZIP is in dist/private: do not upload it.`);
+    console.log(`Tag: ${tag}   (attach every file of dist/access to the GitHub release, nothing else)`);
+    return;
+  }
   console.log(`Tag: ${tag}   (git tag ${tag} && git push origin ${tag}, then attach the ZIP and every file of dist/update to the GitHub release)`);
 }
 
@@ -316,6 +336,33 @@ function writeUpdate(version, files, folder, dir) {
   return { packages: packages.length, bytes };
 }
 
-if (require.main === module) main();
+/**
+ * The update of `from`, sealed into `to` for these codes. The packages' names say nothing about what is in them.
+ * @param {string} version @param {string} from @param {string} to @param {string[]} codes @returns {Promise<number>} files written
+ */
+async function sealUpdate(version, from, to, codes) {
+  const access = require("../core/boot/access");
+  const key = crypto.randomBytes(32);
+  const manifest = readJson(path.join(from, updatePkg.MANIFEST_NAME));
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.mkdirSync(to, { recursive: true });
+  let n = 0;
+  for (const p of manifest.packages) {
+    const file = `access-${String(++n).padStart(2, "0")}.bin`;
+    const sealed = access.seal(key, fs.readFileSync(path.join(from, p.file)), `${version}/${file}`);
+    fs.writeFileSync(path.join(to, file), sealed);
+    p.file = file;
+    p.size = sealed.length; // what is downloaded; sha256 stays the open package's
+  }
+  fs.writeFileSync(path.join(to, access.MANIFEST_BIN), access.seal(key, Buffer.from(JSON.stringify(manifest), "utf8"), `${version}/${access.MANIFEST_BIN}`));
+  fs.writeFileSync(path.join(to, access.HEADER_NAME), JSON.stringify(await access.header(version, key, codes), null, 1));
+  return n + 2;
+}
 
-module.exports = { preflight, releaseFiles, writeZip, crc32, zipData, releaseName, releaseFileList, writeUpdate, INSTALL_NEEDS };
+if (require.main === module)
+  main().catch((e) => {
+    console.log(e);
+    process.exit(1);
+  });
+
+module.exports = { preflight, releaseFiles, writeZip, crc32, zipData, releaseName, releaseFileList, writeUpdate, sealUpdate, INSTALL_NEEDS };
