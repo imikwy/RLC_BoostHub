@@ -539,7 +539,7 @@ module.exports = function activate(ctx) {
     const d = v.day || {};
     const list = (v.people || []).filter((p) => p.online).slice(0, 6);
     const more = (v.people || []).filter((p) => p.online).length - list.length;
-    return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), t(L(" fertig für heute", " done for today"))));
+    return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), d.mine && !d.until && waitsFor(V()) ? " " + waitsFor(V()) : t(L(" fertig für heute", " done for today"))));
   };
   ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, V().coming, T().ahead]) : "");
   RLC.ingame = Object.assign(RLC.ingame || {}, { club: () => ig.club() });
