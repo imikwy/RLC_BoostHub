@@ -1018,11 +1018,23 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
-## [0.3.0-beta.5] – The menu inside Rocket League, clearer everywhere (2026-12-23)
+## [0.3.0-beta.5] – A career you decide together, and a clearer menu (2026-12-23)
 
 For supporters and testers, like 0.3.0-beta.4: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
 
+**A career together: you decide things together now** (host and friends need this version)
+- **Team meeting before every match:** everybody says how to play it, press high, keep the ball or counter-attack. Every club has its own way of playing: the right answer makes the whole team stronger, and a team that agrees plays even better. The locker room says whether the plan worked.
+- **One goal for all of you:** choose it together (wins, a streak or trainings), see how far you are, and everybody gets a bonus and new followers for it. The next one is bigger.
+- **Moving clubs together:** when one of you signs somewhere else, the other one is asked whether they come along.
+- **You and your friend:** matches, wins, goals and assists side by side. Round numbers make the news and Y.
+- **Training camp:** at the club, by the sea or overseas. Everybody chips in, the squad comes back closer and stronger. If the money does not come together, everybody gets theirs back.
+- **Your day together on the home screen:** who is here, what they are doing, and what is still to do today.
+- **A friend is in your career right now:** that is the first entry of the main menu.
+- **A team-mate's stream chat** shows in your Rocket League while you play together, when you are not live yourself.
+- All of it works with the club's other players too when you are on your own.
+
 **New**
+- **PR campaigns** (Wealth → Luxury → PR): an agency brings you new followers for some weeks, in three sizes.
 - **Y is rebuilt in the menu's own look:** a timeline like on Twitter. Your places on the left, the posts in the middle, search, rivals and open 1v1s on the right.
 - **Free play from Training works inside Rocket League:** choose an arena, the menu makes room and you drive. Hold the key and you are back.
 - **Every message in one place,** bottom right, in one look.
