@@ -171,6 +171,7 @@ module.exports = function activate(ctx) {
   function sync() {
     const c = ig.career();
     const win = safe(dialog, false);
+    if (!c && ig.level) ig.level("root"); // the next career starts at its first page, not where the last one was left
     let front = "";
     if (ig.wantFront) front = ig.wantFront({ career: c, page: shell.page, win }) || "";
     // a page this menu draws itself

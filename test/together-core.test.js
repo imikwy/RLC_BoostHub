@@ -178,3 +178,11 @@ test("heads of parcels alone cost nothing: a few at a time, only the real sizes"
   assert.ok(!p.in.has("small"));
   p.stop();
 });
+
+test("the host's own match holds the day, also when the host says they are done", () => {
+  const { look } = require("../core/plugins/together/clock");
+  const p = (id, o) => ({ id, name: id, online: true, done: true, doneAt: 0, ...o });
+  assert.deepEqual(((d) => [d.go, d.why])(look([p("host", { host: true, match: true }), p("a")], { now: 9e9 })), [false, "match"]);
+  assert.equal(look([p("host", { host: true }), p("a")], { now: 9e9 }).go, true);
+  assert.equal(look([p("host", { host: true }), p("a", { done: false, match: true })], { now: 9e9 }).go, true, "a friend's match: the world plays it in the end");
+});

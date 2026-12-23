@@ -69,6 +69,15 @@ module.exports = function activate(ctx) {
     return c.training ? c.training.phase : c.trained === v.date ? "done" : "open";
   };
 
+  /** whom the day waits for ("" = nobody) */
+  function waitsFor(v) {
+    const list = (v.people || []).filter((p) => p.online && !p.me && (!p.done || (p.host && p.match)));
+    if (!list.length) return "";
+    if (list.length > 2) return t(L("Wartet auf {n} Leute", "Waiting for {n} people"), { n: list.length });
+    const n = list.map((p) => p.name).join(" & ");
+    return list.length === 1 && (list[0].match || list[0].doing === "match") ? t(L("{n} hat noch ein Match", "{n} still has a match"), { n }) : t(L("Wartet auf {n}", "Waiting for {n}"), { n });
+  }
+
   function dayBar(v) {
     const co = T().company();
     const st = today(v);
@@ -78,7 +87,7 @@ module.exports = function activate(ctx) {
       const d = v.day || {};
       const n = left(d.until);
       return {
-        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
         cta: d.mine ? { key: "club/undo", icon: "refresh", title: L("Doch noch nicht", "Not yet after all"), first: true, run: () => T().done(false) } : { key: "club/done", icon: "check", title: L("Tag beenden", "End the day"), first: st !== "open", run: () => endDay() },
         more: st === "open" ? [ig.btn2("club/train", "dumbbell", L("Teamtraining", "Team training"), () => page.open("train"))] : [],
       };
@@ -495,9 +504,9 @@ module.exports = function activate(ctx) {
     const d = v.day || {};
     const n = left(d.until);
     return {
-      main: T().ahead ? { title: L("Anhalten", "Stop"), icon: "pause", busy: true, sub: waitsFor(v), run: () => T().goAhead(false) } : { title: L("Zum Match", "To the match"), icon: "forward", sub: t(L("Gemeinsam mit {n}", "Together with {n}"), { n: others(v) }), run: () => T().goAhead(true) },
+      main: T().ahead ? { title: L("Anhalten", "Stop"), icon: "pause", busy: true, sub: waitsFor(v) || t(L("Der nächste Tag", "The next day")), run: () => T().goAhead(false) } : { title: L("Zum Match", "To the match"), icon: "forward", sub: t(L("Gemeinsam mit {n}", "Together with {n}"), { n: others(v) }), run: () => T().goAhead(true) },
       more: T().ahead ? [] : [d.mine ? ig.btn2("play/day", "refresh", L("Doch nicht", "Not yet"), () => T().done(false)) : ig.btn2("play/day", "calendar", L("Tag beenden", "End the day"), () => endDay())],
-      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
     };
   };
   /** in a career together: a cup match of the club that somebody else is entered for (not mine to play) */
@@ -509,11 +518,6 @@ module.exports = function activate(ctx) {
   const others = (v) => {
     const list = (v.people || []).filter((p) => p.online && !p.me).map((p) => p.name);
     return list.length > 2 ? t(L("{n} Leuten", "{n} people"), { n: list.length }) : list.join(t(L(" und ", " and ")));
-  };
-  const waitsFor = (v) => {
-    const list = (v.people || []).filter((p) => p.online && !p.done);
-    if (!list.length) return t(L("Der nächste Tag", "The next day"));
-    return list.length > 2 ? t(L("Wartet auf {n} Leute", "Waiting for {n} people"), { n: list.length }) : t(L("Wartet auf {n}", "Waiting for {n}"), { n: list.map((p) => p.name).join(", ") });
   };
   /** who plays today's match with you, and who is ready */
   /** the club's match of today is a cup somebody else plays */

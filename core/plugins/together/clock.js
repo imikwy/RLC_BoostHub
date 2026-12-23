@@ -37,8 +37,8 @@ function look(people, o) {
   const list = waiting.map((p) => ({ id: p.id, name: p.name, doing: p.doing || "" }));
   const base = { here: here.length, done: done.length, waiting: list, until: /** @type {number|null} */ (null) };
   if (!here.length || !done.length) return { ...base, go: false, why: "nobody" };
-  // the host's own match cannot be played by the world: it is their career's
-  if (here.some((p) => p.host && p.match && !p.done)) return { ...base, go: false, why: "match" };
+  // the host's own match cannot be played by the world (the game stops at it), whoever says they are done
+  if (here.some((p) => p.host && p.match)) return { ...base, go: false, why: "match" };
   if (!waiting.length) return { ...base, go: true, why: "all" };
   if (busy.length) return { ...base, go: false, why: "busy" };
   const wait = o.countdown === undefined ? COUNTDOWN_MS : o.countdown;

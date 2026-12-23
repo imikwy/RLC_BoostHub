@@ -22,6 +22,8 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Setup inside Rocket League is one page of the menu** and only shows by itself when something is missing.
 - **Fix: with many people or after a long break, messages between two hubs could get lost** without a word (too big for one packet).
 - **Fix: after a restart of the hub, a co-op lobby that still waited for friends stayed open** in Rocket League.
+- **Two full reviews of it, everything found is fixed:** a move or a new contract is never lost when the host is away, a day that did not pass keeps who was done, broken data from another hub never gets into your save, a ranked party is left alone, the countdowns run evenly, and joining can be cancelled with Back.
+- **You see whom the day waits for,** and who still has a match.
 - **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
 - **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
 - **Fix: in a match with friends the bots could have the names of the last career opponents,** and the host the Epic name instead of the career's.

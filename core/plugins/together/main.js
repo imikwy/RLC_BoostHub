@@ -740,6 +740,7 @@ module.exports = function activate(ctx) {
     member = null;
     memberLink = "";
     lastNews = null;
+    meDone = ""; // whoever comes back has the day before them again, as the host sees it
     introduced.clear();
     readyFor.clear();
     open = { at: 0, pids: new Set() };
