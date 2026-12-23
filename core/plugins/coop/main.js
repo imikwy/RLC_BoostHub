@@ -2029,6 +2029,7 @@ module.exports = function activate(ctx) {
     const to = teamOf(s, q && q.teamId);
     if (!p || !to || to.national) return { ok: false, error: "stranger" };
     if (host.match) return { ok: false, error: "busy" };
+    if ((teamOf(s, s.userTeamId) || {}).rlcFreeAgent) return { ok: false, error: "road" };
     if (p.teamId === to.id) return { ok: true };
     if (!moveFriend(s, e, p, to)) return { ok: false, error: "game" };
     try {
@@ -2090,7 +2091,8 @@ module.exports = function activate(ctx) {
       inCareer: !!cid,
       careerName: cid ? careerName(s) : "",
       // the clubs a friend's player can be moved to (the host's league: its region's clubs)
-      clubs: cid ? clubChoices(s) : [],
+      // (on the Road to Pro the friend is in the user's own team: road-to-pro/duo.js)
+      clubs: cid && !(teamOf(s, s.userTeamId) || {}).rlcFreeAgent ? clubChoices(s) : [],
       max: MAX_FRIENDS,
       // everyone we are paired with, whoever made the code: each can be invited and can invite us
       mates: allEntries().map((e) => {

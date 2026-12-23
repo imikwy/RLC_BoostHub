@@ -139,6 +139,7 @@ module.exports = function activate(ctx) {
       (r) => {
         const before = JSON.stringify(headerParty());
         v = r;
+        if (ctx.coopRoad) ctx.coopRoad.update(r);
         if (api) api.refresh();
         else if (ui.sideOpen && ui.sideTab === TAB) ui.refreshSide();
         else if (menuDlg) menuDlg.update();
@@ -256,6 +257,9 @@ module.exports = function activate(ctx) {
     if (v.party) box.append(partyCard(v.party, api));
     if (v.result) box.append(resultCard(v.result, api));
 
+    // ---- Road to Pro together: the way to the road of a friend's career
+    if (ctx.coopRoad) for (const x of v.mates || []) if (x.road) box.append(ctx.coopRoad.card(x));
+
     // ---- the host side: invite (only with a career open)
     if (v.inCareer) {
       if (shownCode) {
@@ -339,7 +343,7 @@ module.exports = function activate(ctx) {
       box.append(h("div", { class: "sx-sec" }, t("Freunde", "Friends"), h("i", null, `${mates.length}`)));
       box.append(h("div", { class: "sx-list" }, mates.map((x) => mateRow(x, api))));
     }
-    for (const x of mates) if (x.path) box.append(pathCard(x));
+    for (const x of mates) if (x.path && !x.road) box.append(pathCard(x));
 
     // your name in a friend's career: without a career of your own, pick one before (or after) entering a code
     if (!v.inCareer) {
@@ -763,6 +767,8 @@ module.exports = function activate(ctx) {
   });
 
   ctx.on("changed", () => load());
+  // who is there when the hub starts: the header's faces, an open invite, the road of a friend's career
+  setTimeout(() => load(), 1200);
   ctx.on("message", () => load());
 
   // ---- a new career with friends from its first day: a block in the game's start step (the new-career setup)

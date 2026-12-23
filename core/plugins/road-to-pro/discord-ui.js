@@ -133,6 +133,8 @@ module.exports = function discordPage(ctx) {
     };
 
     const openDm = async (name) => {
+      // a friend from co-op: their messages are typed, on the page for the two of you
+      if (road.friendOf(name)) return ctx.ui.select(road.TAB.duo);
       activeServer = "dm";
       activeDm = name;
       dmFreeTalkOpen = false;

@@ -463,11 +463,13 @@ function offers(r, state, d) {
   const out = [];
   if (d.offer) {
     const o = d.offer;
+    // friends from co-op sign with the user (duo.js)
+    const along = (r.humans || []).filter((n) => r.stack.includes(n));
     out.push({
-      id: "club", name: o.club, kind: o.buyout ? T("Vertrag für das ganze Team", "Contract for the whole team") : T("Dein eigener Vertrag", "Your own contract"), until: o.expires,
+      id: "club", name: o.club, kind: o.buyout ? T("Vertrag für das ganze Team", "Contract for the whole team") : along.length ? T("Ein Vertrag für jeden von euch", "A contract for each of you") : T("Dein eigener Vertrag", "Your own contract"), until: o.expires,
       role: say(o.role === "starter" ? "Starter" : "Reserve"), term: T(o.seasons === 1 ? "1 Saison" : `${o.seasons} Saisons`, o.seasons === 1 ? "1 season" : `${o.seasons} seasons`),
       sure: T(`$${o.wage} pro Woche`, `$${o.wage} a week`), bonus: null, orgless: ORGLESS_NO,
-      who: o.buyout ? (o.roster || []).map((id) => state.players.find((p) => p.id === id)?.name).filter(Boolean).join(", ") : T("Nur du", "Only you"),
+      who: o.buyout ? (o.roster || []).map((id) => state.players.find((p) => p.id === id)?.name).filter(Boolean).join(", ") : along.length ? [r.name, ...along].join(", ") : T("Nur du", "Only you"),
       duty: T("Alle laufenden Anmeldungen werden abgemeldet.", "All open entries are withdrawn."),
       actions: [{ action: "sign", label: T("Unterschreiben", "Sign"), main: true, ask: true }, ...(o.buyout ? [{ action: "personal", label: T("Nur für dich anfragen", "Ask for yourself only") }] : []), { action: "refuse", label: T("Ablehnen", "Decline") }],
     });

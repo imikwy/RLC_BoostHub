@@ -86,10 +86,10 @@ function series(r, pids, x) {
   d.recaps.unshift(recap);
   d.recaps.splice(RECAPS);
   if (x.won) {
-    moment(r, "win", "win", { x: x.opp || x.title });
+    moment(r, "win", "win", { x: x.opp });
     if (WINS.includes(d.wins)) moment(r, "wins:" + d.wins, "wins", { n: d.wins });
     if (STREAKS.includes(d.streak) && d.streak === d.top) moment(r, "streak:" + d.streak, "streak", { n: d.streak });
-    if (reversed(x.games || [], true)) moment(r, "reverse:" + x.id, "reverse", { x: x.opp || x.title });
+    if (reversed(x.games || [], true)) moment(r, "reverse:" + x.id, "reverse", { x: x.opp });
     if (x.org) moment(r, "org", "org", { x: x.opp });
   }
   return recap;
@@ -157,6 +157,20 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   /** may the roster change now? Not in the middle of a cup */
   const locked = (r) => Object.values(r.entries || {}).some((en) => en.resume || en.fixtureId != null || en.rounds?.length);
 
+  const levelOf = (r) => ({ 1: Math.round(r.mmr1 || 1150), 2: Math.round(r.mmr2 || r.mmr || 1450), 3: Math.round(r.mmr3 || r.mmr || 1450) });
+  /** two friends start on the same level: whoever joins has the ratings the user has now */
+  function level(state, r, p) {
+    const mmr = levelOf(r), x = r.duo.people[p.id], sig = Object.values(mmr).join();
+    if (x.level === sig) return;
+    x.level = sig;
+    safe("same level", () => ranked()?.levelFriend?.(state, p.id, mmr));
+    const now = { mmr1: mmr[1], mmr2: mmr[2], mmr3: mmr[3], peakMmr: Math.max(mmr[2], mmr[3]) };
+    if (r.mateStats?.[p.name]) Object.assign(r.mateStats[p.name], now);
+    const c = r.contacts.find((y) => y.playerId === p.id);
+    if (c) Object.assign(c, now, { mmr: mmr[2] });
+    p.roadRated = false; // the rating follows (main.js syncStackToFaTeam)
+  }
+
   function join(state, r, p) {
     if (r.club || r.stack.includes(p.name) || r.stack.length >= 2) return false;
     if (low(p.name) === low(r.name) || r.stack.some((n) => low(n) === low(p.name))) return false;
@@ -166,13 +180,12 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     const meta = ((r.friendMeta ||= {})[p.name] ||= { since: r.day, chem: 70, talks: 0 });
     meta.removed = false;
     if (!known) {
-      // two friends start on the same level: whoever joins has the ratings the user has now
-      const mmr = { 1: r.mmr1 || 1150, 2: r.mmr2 || r.mmr || 1450, 3: r.mmr3 || r.mmr || 1450 };
-      safe("same level", () => ranked()?.levelFriend?.(state, p.id, mmr));
+      const mmr = levelOf(r);
       r.contacts = r.contacts.filter((c) => low(c.name) !== low(p.name));
       r.contacts.push({ id: "p:" + p.id, playerId: p.id, name: p.name, mmr: mmr[2], mmr1: mmr[1], mmr2: mmr[2], mmr3: mmr[3], peakMmr: mmr[2], type: "loyal", pro: false });
       (r.mateStats ||= {})[p.name] = { mmr1: mmr[1], mmr2: mmr[2], mmr3: mmr[3], peakMmr: mmr[2], sixRank: r.six?.rank || null, form: 0, trend: "steady", commitment: "locked", sessions: [] };
       d.people[p.id] = { name: p.name, since: r.day, series: 0, wins: 0, stats: num() };
+      level(state, r, p);
       if (r.six) (r.six.ranks ||= {})["p:" + p.id] = r.six.rank;
     }
     const contact = r.contacts.find((c) => c.name === p.name);
@@ -201,7 +214,9 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     const list = people(state);
     r.humans = list.map((p) => p.name);
     if (!list.length) return false;
-    ensure(r);
+    const d = ensure(r);
+    // until somebody has played, the friend starts where the user starts, also when that is chosen later (Ranked's start)
+    if (!d.series && !d.rw && !d.rl && !r.rankedGamesPlayed) for (const p of list) if (r.stack.includes(p.name) && d.people[p.id]) level(state, r, p);
     const fa = faTeam(state);
     if (!fa || r.club || locked(r)) return false;
     let changed = false;

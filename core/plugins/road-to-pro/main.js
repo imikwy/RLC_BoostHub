@@ -3227,7 +3227,7 @@ module.exports = function activate(ctx) {
 
   function afterSixMansResult(state, r, rec, fixtureId = null) {
     if (!rec) return;
-    duo.onSeries(state, r, rec.players.filter((p) => p.side === "blue" && !p.isUser), { kind: "six", id: rec.id, fixtureId, title: `RL6Mans · Rank ${rec.rank}`, won: rec.won, score: String(rec.score).split("-").map(Number), games: liveGames });
+    duo.onSeries(state, r, rec.players.filter((p) => p.side === "blue" && !p.isUser), { kind: "six", id: rec.id, fixtureId, title: "6Mans", stage: `Rank ${rec.rank}`, won: rec.won, score: String(rec.score).split("-").map(Number), games: liveGames });
     Career.meet(r, rec.players.filter((p) => !p.isUser).map((p) => p.name));
     const partner = rec.players.find((x) => x.side === "blue" && x.name === r.life?.tryout?.name);
     if (Recruit.played(r, "sixmans", partner ? [partner.name] : [], { won: rec.won, note: rec.score, mine: rec.delta, his: partner?.win ? 26 : -22 })) tryoutNews(state, r);
