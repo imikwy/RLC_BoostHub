@@ -4,11 +4,15 @@
  * The look of the hub inside Rocket League (html.rlc-ingame): navy glass over the arena, one coral accent. Every
  * style sheet of the core and of the plugins goes through `recolour`, so all pages wear it without a second set of
  * styles: gold becomes coral, graphite becomes navy glass, grey text gets a cool tint. Medals, trophies, ranks and
- * coins keep their own gold. The normal window never uses any of this.
+ * coins keep their own gold, and the apps in the game (Y, Road to Pro's Discord) keep their whole look. The normal
+ * window never uses any of this.
  */
 
 /** rules about things that are really made of gold (or have a colour of their own) stay as they are */
 const KEEP = /medal|trophy|podium|\bcup|coin|star|rank|\bpos|place|gold|laurel|crown|tier|emblem|title-|confetti|xb-|ps-/i;
+/** apps with a window of their own look like themselves, not like the menu: Y (the game's xs-*, xm-* ... and our ys-*) and
+ *  the Discord client of Road to Pro (rtp-*) */
+const APP = /\.(?:xs|xm|xc|xa|ys|rtp)(?:-|\b)/;
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
 
@@ -93,7 +97,8 @@ function value(value, prop) {
 function recolour(css) {
   // selector { declarations }: at-rules only open a block, their inner rules are matched by themselves
   return css.replace(/([^{}]*)\{([^{}]*)\}/g, (all, sel, body) => {
-    if (KEEP.test(String(sel).replace(/\/\*[\s\S]*?\*\//g, "").replace(/rlc-gold/g, ""))) return all;
+    const name = String(sel).replace(/\/\*[\s\S]*?\*\//g, "");
+    if (APP.test(name) || KEEP.test(name.replace(/rlc-gold/g, ""))) return all;
     const next = body.replace(/([\w-]+)(\s*:\s*)((?:\([^()]*(?:\([^()]*\)[^()]*)*\)|[^;(])+)/g, (/** @type {string} */ m, /** @type {string} */ prop, /** @type {string} */ sep, /** @type {string} */ v) => (/#|rgb/i.test(v) ? prop + sep + value(v, prop.toLowerCase()) : m));
     return `${sel}{${next}}`;
   });
@@ -103,7 +108,7 @@ function recolour(css) {
 function repaintRules(rules) {
   for (const r of rules) {
     if (r.cssRules && r.cssRules.length) repaintRules(r.cssRules);
-    if (!r.style || (r.selectorText && KEEP.test(r.selectorText))) continue;
+    if (!r.style || (r.selectorText && (KEEP.test(r.selectorText) || APP.test(r.selectorText)))) continue;
     for (const prop of [...r.style]) {
       const old = r.style.getPropertyValue(prop);
       const next = /#|rgb/i.test(old) ? value(old, prop.toLowerCase()) : old;
@@ -201,4 +206,4 @@ h1, h2, h3, .rlc-subhead-title { font-stretch: 84%; letter-spacing: 0; }
 :host(.lite) .rlc-host > *, :host(.lite) .rlc-side-panel.in { animation: none !important; }
 `;
 
-module.exports = { recolour, repaint, active, CSS, shift, read, KEEP };
+module.exports = { recolour, repaint, active, CSS, shift, read, KEEP, APP };
