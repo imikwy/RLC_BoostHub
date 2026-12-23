@@ -2,7 +2,7 @@
   "id": "wellbeing",
   "name": "Spieler-Zustand",
   "title": { "de": "Spieler-Zustand", "en": "Player condition" },
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": {
     "de": "Körper, Kopf und Belastung jedes Spielers deines Clubs: müde nach vielen Spielen, Burnout nach Wochen am Limit, Teamchemie aus gemeinsamen Spielen. Ruhetag, Physio, Sportpsychologe und Kurzurlaub helfen.",
     "en": "Body, head and load of every player of your club: tired after many games, burnout after weeks at the limit, a low head pulls the team down, chemistry grows from games played together. Rest day, physio, sports psychologist and short holiday help."

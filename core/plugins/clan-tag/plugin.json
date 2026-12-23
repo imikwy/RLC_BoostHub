@@ -2,7 +2,7 @@
   "id": "clan-tag",
   "name": "Clan-tag",
   "title": { "de": "Clan-Kürzel", "en": "Clan-tag" },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": {
     "en": "Create a clan in the Garage and wear its tag in Ranked.",
     "de": "Erstelle einen Clan in der Garage und trage sein Kürzel in Ranked."

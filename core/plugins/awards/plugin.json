@@ -2,7 +2,7 @@
   "id": "awards",
   "name": "Awards",
   "title": { "de": "Awards", "en": "Awards" },
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": {
     "de": "Auszeichnungen am Saisonende: eine Zeremonie, Wheel d'Or, Super Wheel d'Or, goldene Titel, ewige Ranglisten und News zu den Gewinnern.",
     "en": "End-of-season awards: a ceremony, Wheel d'Or, Super Wheel d'Or, golden titles, all-time rankings, news and posts about the winners."

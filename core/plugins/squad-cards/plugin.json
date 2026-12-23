@@ -2,7 +2,7 @@
   "id": "squad-cards",
   "name": "Spielerkarten",
   "title": { "de": "Spielerkarten", "en": "Player cards" },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": {
     "de": "Team → Kader → Aufstellung mit Spielerkarten wie in einem Sammelkartenspiel: Stufen PRO, ELITE und SIGNATURE, Form und Moral als runde Anzeigen, Chemie-Linien auf einer Arena und die Match-Stärke gegen den nächsten Gegner.",
     "en": "Team → Squad → Line up with trading-card style player cards: PRO, ELITE and SIGNATURE tiers, form and morale as round gauges, chemistry links on an arena floor and the match strength against the next opponent."

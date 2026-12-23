@@ -2,7 +2,7 @@
   "id": "editor",
   "name": "Editor",
   "title": { "de": "Editor", "en": "Editor" },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": {
     "de": "Ändere Spieler und Teams deiner Karriere: Rating, Potenzial, Alter, Form, Moral und Follower jedes Spielers, deine Chemie mit jedem Mitspieler, das Budget der Teams und dein Geld. Benenne Clubs um, gib ihnen ein Logo und Farben, verschiebe Spieler, erstelle und lösche Clubs, mitten in der Karriere. Unter Einstellungen → Editor.",
     "en": "Change the players and teams of your career: every player's rating, potential, age, form, morale and followers, your chemistry with each team-mate, the teams' budgets and your money. Rename clubs, give them a logo and colours, move players, create and delete clubs, in the middle of a career. Under Settings → Editor."

@@ -2,7 +2,7 @@
   "id": "coop",
   "name": "Co-op",
   "title": { "de": "Co-op", "en": "Co-op" },
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": {
     "de": "Mit Freunden in deiner Karriere spielen: einmal einen Code schicken, ab dann seht ihr euch online und spielt Ranked zusammen. Du bist der Host: deine Karriere ist die eine Wahrheit, dein PC startet die Bots.",
     "en": "Play your career with friends: send a code once, from then on you see each other online and play ranked together. You are the host: your career is the one truth, your PC runs the bots."

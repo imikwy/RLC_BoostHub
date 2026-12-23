@@ -2,7 +2,7 @@
   "id": "ewc",
   "name": "Esports World Cup",
   "title": { "de": "Esports World Cup", "en": "Esports World Cup" },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": {
     "de": "Die 3v3 Esports World Cup zwischen Major 2 und LCQ: 15 eingeladene Clubs, eigener LCQ, zwei GSL-Gruppen, Playoffs und 1'000'000 $ Preisgeld.",
     "en": "The 3v3 Esports World Cup between Major 2 and the LCQ: 15 invited clubs, an EWC Last Chance Qualifier, two GSL groups of 8, playoffs with a third place match, a $1,000,000 prize pool. Your matches are real match days."

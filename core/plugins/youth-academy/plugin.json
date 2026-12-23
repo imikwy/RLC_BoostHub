@@ -2,7 +2,7 @@
   "id": "youth-academy",
   "name": "Nachwuchs-Akademie",
   "title": { "de": "Nachwuchs-Akademie", "en": "Youth academy" },
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": {
     "de": "Eine Nachwuchs-Akademie bauen, Talente finden lassen, Woche für Woche entwickeln, unter Vertrag nehmen und ausleihen.",
     "en": "Build a youth academy, let your scouts find prospects, develop them week by week, sign them and loan graduates out through the staff's loan manager."

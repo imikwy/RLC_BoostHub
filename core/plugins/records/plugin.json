@@ -2,7 +2,7 @@
   "id": "records",
   "name": "Rekorde",
   "title": { "de": "Rekorde", "en": "Records" },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": {
     "de": "Das Rekordbuch der Karriere: Spiel-, Match-, Saison-, Karriere- und Team-Rekorde mit Top 10 und einer Meldung, wenn ein Rekord fällt.",
     "en": "The record book of the career: game, match, season, career and team records with a top ten each, and a popup when a record is broken."

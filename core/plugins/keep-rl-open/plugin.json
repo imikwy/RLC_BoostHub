@@ -2,7 +2,7 @@
   "id": "keep-rl-open",
   "name": "Rocket League offen lassen",
   "title": { "de": "Rocket League offen lassen", "en": "Keep Rocket League open" },
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": {
     "de": "Rocket League bleibt nach einer Serie und nach dem Training offen; das nächste Match oder Training startet im schon offenen Spiel.",
     "en": "Rocket League stays open after a series and after training; the next match or drill starts in the game that is already open."
