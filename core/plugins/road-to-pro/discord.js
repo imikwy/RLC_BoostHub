@@ -149,6 +149,9 @@ function forget(feed) {
 }
 
 function post(r, channel, text, from = "BoostHub News", extra = {}) {
+  // a friend from co-op speaks for themselves: the scene never writes in their name (`real`: their own line)
+  if (r.humans?.length && !extra.real && r.humans.includes(from)) return;
+  if (extra.real) extra = { ...extra, real: undefined };
   r.feed ||= [];
   r.unread ||= {};
   r.unreadCh ||= {};
@@ -904,7 +907,7 @@ function dailySocialTick(r, members = [], events = []) {
 
   // 4. Outgrowing a Loyal Day-One Friend dilemma
   if (!r.dilemma && r.stack.length === 2 && !r.club && rand() < 0.08) {
-    const loyal = (r.contacts || []).find((c) => r.stack.includes(c.name) && (r.mmr || 1500) - c.mmr >= 130);
+    const loyal = (r.contacts || []).find((c) => r.stack.includes(c.name) && !r.humans?.includes(c.name) && (r.mmr || 1500) - c.mmr >= 130);
     if (loyal) {
       r.dilemma = { kind: "outgrow", mate: loyal.name, mateMmr: loyal.mmr, date: r.day, expires: addDays(r.day, 10) };
       post(r, "@" + loyal.name, `hey man ngl i know ive been struggling to keep up with ur mmr lately (${loyal.mmr} vs ur ${r.mmr}). if u wanna look for a higher rated 3rd for d-tier i totally get it, no hard feelings`, loyal.name);
@@ -913,7 +916,7 @@ function dailySocialTick(r, members = [], events = []) {
 
   // 5. Interactive Poaching (when enabled)
   if (r.poachingEnabled && !r.poach && r.stack.length === 2 && !r.club && r.bestTierIdx >= 0 && rand() < 0.06) {
-    const strongMate = (r.contacts || []).find((c) => r.stack.includes(c.name) && c.mmr >= (r.mmr || 1450) - 20);
+    const strongMate = (r.contacts || []).find((c) => r.stack.includes(c.name) && !r.humans?.includes(c.name) && c.mmr >= (r.mmr || 1450) - 20);
     if (strongMate) {
       const suitor = World.seriousTeamName(`poach:${r.day}:${strongMate.name}`);
       r.poach = { mate: strongMate.name, suitor, date: r.day, expires: addDays(r.day, 7) };

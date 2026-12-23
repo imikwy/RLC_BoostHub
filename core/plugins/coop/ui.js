@@ -797,6 +797,8 @@ module.exports = function activate(ctx) {
         })
         .catch(() => (asking = false));
     }
+    // Road to Pro has no club to share: the friend is the first mate of the user's own team (road-to-pro/duo.js)
+    const onRoad = () => document.documentElement.getAttribute("data-rlc-road-to-pro") === "1";
     function startBlock() {
       const list = (start && start.list) || [];
       const rows = list.length
@@ -811,8 +813,12 @@ module.exports = function activate(ctx) {
         ? `<div class="rlc-coop-code">${esc(tx("Code für einen neuen Mitspieler:", "Code for a new teammate:"))}<code>${esc(start.code)}</code><button type="button" data-rlc-coop-copy="${esc(start.code)}">${esc(tx("Kopieren", "Copy"))}</button></div>`
         : `<div class="rlc-coop-code"><button type="button" data-rlc-coop-code="1">${esc(tx("Code für einen neuen Mitspieler", "Code for a new teammate"))}</button><span>${esc(tx("Er gibt ihn in seinem Hub ein (Tab → Co-op).", "They enter it in their hub (Tab → Co-op)."))}</span></div>`;
       return (
-        `<div class="rlc-coop-start"><div class="rlc-coop-head"><b>${esc(tx("Mit Freunden spielen", "Play with friends"))}</b><span>${esc(
-          list.length
+        `<div class="rlc-coop-start"><div class="rlc-coop-head"><b>${esc(onRoad() ? tx("Zusammen Profi werden", "Turn pro together") : tx("Mit Freunden spielen", "Play with friends"))}</b><span>${esc(
+          onRoad()
+            ? list.length
+              ? tx("Bis zu zwei Freunde starten mit dir ohne Verein, auf deinem Rang und in deinem Team: Cups, 6Mans, Probetraining und Vertrag erlebt ihr gemeinsam.", "Up to two friends start with you: no club, your rank, your team. Cups, 6Mans, trials and the contract are yours together.")
+              : tx("Noch niemand verbunden: mach einen Code, dann geht dein Freund den Weg vom ersten Tag an mit dir.", "Nobody linked yet: make a code and your friend walks the road with you from day one.")
+            : list.length
             ? tx("Wen du hier wählst, ist vom ersten Tag an Spieler in deinem Team und wird in die Karriere-Party eingeladen.", "Whoever you pick here is a player of your team from day one and gets invited into the career party.")
             : tx("Noch niemand verbunden: mach einen Code, dann spielt ihr diese Karriere zusammen.", "Nobody linked yet: make a code, then you play this career together.")
         )}</span></div>${rows}${code}</div>`
@@ -823,8 +829,6 @@ module.exports = function activate(ctx) {
         const html = next(...args);
         if (typeof html !== "string") return html;
         try {
-          // Road to Pro starts alone (a free agent has no team to share)
-          if (document.documentElement.getAttribute("data-rlc-road-to-pro") === "1") return html;
           loadStart(false);
           const go = html.indexOf('data-action="pre-start"');
           const at = go > 0 ? html.lastIndexOf("<button", go) : -1;
@@ -859,7 +863,6 @@ module.exports = function activate(ctx) {
           return;
         }
         if (el.closest('[data-action="pre-start"]')) {
-          if (document.documentElement.getAttribute("data-rlc-road-to-pro") === "1") return;
           ctx.invoke("planCareer", { ids: [...picks] }).catch(() => {});
         }
       },

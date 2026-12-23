@@ -31,6 +31,8 @@ const Handles = require("./handles");
 const Emblems = require("./emblems");
 const Dialogue = require("./dialogue");
 const ExtendedPool = require("./extended-pool");
+const duoModule = require("./duo");
+const { makeDuo, gamesOf } = duoModule;
 
 let RankedRating = null;
 try {
@@ -128,6 +130,29 @@ module.exports = function activate(ctx) {
     return Number(eff ? safe("effRating", () => eff(p), p.rating) : p.rating) || 0;
   };
   const rankedSvc = () => (ctx.services.has("ranked") ? ctx.services.get("ranked") : null);
+
+  // a friend on the same road (co-op): in the team, in the matches, with a word in what comes next (duo.js)
+  const duo = makeDuo({
+    ctx, log, safe, faTeam, userOf: user, ranked: rankedSvc,
+    dataOf: (state) => (isPlayerCareer(state) ? data(state) : null),
+    cardOf: (state, r, en) => entryCardInfo(state, r, en),
+    setUp: (state, r) => {
+      syncStackToFaTeam(state, r, []);
+      loseCore(state, r);
+      syncBadge(state, r);
+    },
+  });
+  /** an action of the window; the friends of the road see what it changed */
+  const action = (name, run, opts) =>
+    ctx.actions.register(
+      name,
+      (q) => {
+        const out = run(q);
+        Promise.resolve(out).then(() => duo.changed(), () => {});
+        return out;
+      },
+      opts
+    );
 
   function inbox(state, title, body, extra) {
     const push = league("pushInbox");
@@ -466,7 +491,9 @@ module.exports = function activate(ctx) {
     if (!r || !u) return ERR("road");
     if (!state.freeAgency) return ERR("contract", "Your contract is still running.");
     const from = team(state, state.freeAgency.from) || team(state, u.teamId) || state.teams.find((x) => !x.national && !x.duelSide);
+    const along = duo.people(state).filter((p) => p.teamId === from.id);
     const fa = freeTeam(state, u, from);
+    for (const p of along) leaveWith(state, p, from, fa);
     state.freeAgency = null;
     for (const en of Object.values(r.entries)) Life.note(r, "Withdrawn on transfer · " + en.event.title, en.event.id);
     r.entries = {};
@@ -486,9 +513,21 @@ module.exports = function activate(ctx) {
     d.cool[from.id] = L.addDays(state.currentDate, COOL_DAYS);
     remember(state, d, "start", { from: from.name });
     Pro.floor(r);
+    duo.sync(state, r);
     syncBadge(state, r);
     safe("save", () => ctx.game.save());
     return { ok: true, teamId: fa.id };
+  }
+  /** a friend walks the road with the user: out of the club, onto the free agent's side */
+  function leaveWith(state, p, from, fa) {
+    for (const club of state.teams)
+      if (club !== fa && !club.national && !club.duelSide && club.playerIds?.includes(p.id)) {
+        club.playerIds = club.playerIds.filter((x) => x !== p.id);
+        if (Array.isArray(club.lineup)) club.lineup = club.lineup.filter((x) => x !== p.id);
+      }
+    p.teamId = fa.id;
+    p.contractSeasons = 9;
+    p.wage = 0;
   }
 
   function startNew(state, fresh, opts = null) {
@@ -500,7 +539,9 @@ module.exports = function activate(ctx) {
     const cfg = opts || pendingSetupOpts || {};
     pendingSetupOpts = null;
 
-    const { id } = freeTeam(state, u, from);
+    const along = duo.people(state).filter((p) => p.teamId === from.id);
+    const fa0 = freeTeam(state, u, from), { id } = fa0;
+    for (const p of along) leaveWith(state, p, from, fa0);
     if (fresh && Number.isInteger(Number(cfg.age)) && Number(cfg.age) >= 13 && Number(cfg.age) <= 15) {
       u.age = Number(cfg.age);
     }
@@ -528,6 +569,8 @@ module.exports = function activate(ctx) {
     Career.season(scene, Number(state.season) || 1);
     rlcsDay(state, scene);
     d.scene = scene;
+    Life.init(scene);
+    duo.sync(state, scene);
     Object.assign(d, { active: true, teamId: id, since: state.currentDate, invite: null, trial: null, offer: null, cool: {}, signed: null });
 
     if (fresh) remember(state, d, "start-new", {});
@@ -601,6 +644,7 @@ module.exports = function activate(ctx) {
           const u = user(state);
           u.contractSeasons = 9;
           u.wage = 0;
+          for (const p of duo.people(state)) if (p.teamId === state.userTeamId) p.contractSeasons = 9;
         }
         return r;
       },
@@ -728,7 +772,10 @@ module.exports = function activate(ctx) {
     const roster=o.buyout && Career.buyout(state,r);
     if(o.buyout && (!roster || roster.join()!==o.roster?.join() || club.playerIds.length+3>7))
       return {ok:false,why:"roster",message:"Roster changed or a release is missing. Request a personal deal."};
-    if(club.playerIds.length>=7 || club.rlcFreeAgent || club.national || club.duelSide) return ERR("club");
+    // the friends of the team sign with the user; a club that filled up since lets its weakest reserve go for them
+    const together=r?duo.mates(state,r):[], along=together.filter(p=>!roster?.includes(p.id));
+    const cuts=roomFor(state,club,1+along.length);
+    if(club.playerIds.length>=7 || !cuts || club.rlcFreeAgent || club.national || club.duelSide) return ERR("club");
     const previousAgency=state.freeAgency;
     const before={userTeamId:state.userTeamId,careerRole:state.careerRole,user:{...user(state)},from:[...fa.playerIds],
       to:[...club.playerIds],fromLine:fa.lineup?.slice(),toLine:club.lineup?.slice()};
@@ -773,8 +820,24 @@ module.exports = function activate(ctx) {
     } else if (fa) {
       // Release orgless stack bots back to Free Agent when user signs solo to a real club
       for (const p of state.players || []) {
-        if (p && !p.isUser && p.teamId === fa.id) p.teamId = -1;
+        if (p && !p.isUser && p.teamId === fa.id && !along.includes(p)) p.teamId = -1;
       }
+    }
+
+    for (const x of cuts) {
+      x.teamId = -1;
+      club.playerIds = club.playerIds.filter((id) => id !== x.id);
+      if (Array.isArray(club.lineup)) club.lineup = club.lineup.filter((id) => id !== x.id);
+    }
+    for (const mate of along) {
+      mate.teamId = club.id;
+      mate.contractSeasons = Math.max(1, Number(o.seasons) || 1);
+      mate.wage = Math.max(0, Math.round(Number(o.wage) || 0));
+      if (!club.playerIds.includes(mate.id)) club.playerIds.push(mate.id);
+    }
+    if (r && together.length) {
+      duoModule.moment(r, "sign:" + club.id + ":" + state.currentDate, "sign", { x: club.name });
+      Discord.post(r, "news", `${club.name} sign ${[r.name, ...together.map((p) => p.name)].join(" & ")} together.`, "BoostHub News");
     }
 
     state.teams = state.teams.filter((x) => x !== fa);
@@ -795,7 +858,7 @@ module.exports = function activate(ctx) {
       r.life.sponsor=null;
       r.life.rotation=o.role==="starter"?"Starter":"Reserve";
       r.orgSigned=null; r.orgPickupOffers=[];
-      r.formerStack=r.stack.slice();
+      r.formerStack=r.stack.filter((n)=>!duo.isHuman(state,n));
       r.stack=[];
       r.cup2v2Partner=null;
       r.officialTeam = true;
@@ -829,8 +892,15 @@ module.exports = function activate(ctx) {
       teams: [club.id],
       data: { via, role: o.role, buyout: Boolean(o.buyout) },
     });
-    ctx.ui.push("signed", { club: club.name, role: o.role });
+    ctx.ui.push("signed", { club: club.name, role: o.role, with: together.map((p) => p.name) });
     return { ok: true, club: club.name };
+  }
+  /** who has to go so that `n` new players fit into a club's seven places: [] = nobody, null = no way */
+  function roomFor(state, club, n) {
+    const over = club.playerIds.length + n - 7;
+    if (over <= 0) return [];
+    const out = club.playerIds.map((id) => player(state, id)).filter((p) => p && !p.rlcCoop && !p.isUser).sort((a, b) => ratingOf(a) - ratingOf(b)).slice(0, over);
+    return out.length === over && club.playerIds.length - over >= 1 ? out : null;
   }
 
   // ------------------------------------------------------------------ Scouting, Clubs & Daily Tick
@@ -845,8 +915,11 @@ module.exports = function activate(ctx) {
   function clubs(state) {
     const fa = faTeam(state);
     const auto = league("autoLineup");
+    // friends sign together: a club without room for all of them does not call
+    const scene = fa && isPlayerCareer(state) ? data(state).scene : null;
+    const most = 7 - (scene ? duo.mates(state, scene).length : 0);
     return (state.teams || [])
-      .filter((x) => x && !x.rlcFreeAgent && !x.national && !x.duelSide && Array.isArray(x.playerIds) && x.playerIds.length > 0 && x.playerIds.length < 7 && (!fa || x.region === fa.region))
+      .filter((x) => x && !x.rlcFreeAgent && !x.national && !x.duelSide && Array.isArray(x.playerIds) && x.playerIds.length > 0 && x.playerIds.length < most && (!fa || x.region === fa.region))
       .map((x) => {
         const ids = auto ? safe("autoLineup", () => auto(state, x), x.playerIds) : x.playerIds;
         const ratings = (ids || x.playerIds).map((id) => player(state, id)).filter(Boolean).map(ratingOf);
@@ -923,6 +996,7 @@ module.exports = function activate(ctx) {
     }
     if (d.scene) {
       Career.season(d.scene, Number(state.season) || 1);
+      duo.sync(state, d.scene);
       if (!d.scene.rlcs && d.scene.world?.EU) rlcsDay(state, d.scene);
       const ext = getExtendedPool(state, d.scene.region);
       if (d.scene.world && ext.teams.length && (!Array.isArray(d.scene.world.extendedTeams) || !d.scene.world.extendedTeams.length)) {
@@ -960,7 +1034,7 @@ module.exports = function activate(ctx) {
 
     // Unassign any former stack players no longer in r.stack
     for (const p of state.players || []) {
-      if (p && !p.isUser && p.id !== u.id && p.teamId === fa.id && !stackLow.has(String(p.name || "").toLowerCase())) {
+      if (p && !p.isUser && !p.rlcCoop && p.id !== u.id && p.teamId === fa.id && !stackLow.has(String(p.name || "").toLowerCase())) {
         p.teamId = -1;
       }
     }
@@ -1000,11 +1074,14 @@ module.exports = function activate(ctx) {
         state.players.push(p);
       } else if (p.teamId === -1) {
         p.teamId = fa.id;
-        p.rlcDiscordFriend = true;
+        if (!p.rlcCoop) p.rlcDiscordFriend = true;
       }
       if (p.teamId === fa.id) {
-        p.rating = estRating;
-        if (p.ratingExact != null) p.ratingExact = estRating;
+        // a friend's own training stays: their rating follows the MMR up, never down. On the first day it is the MMR's
+        const own = p.rlcCoop && p.roadRated ? Math.max(Number(p.rating) || 0, estRating) : estRating;
+        if (p.rlcCoop) p.roadRated = true;
+        p.rating = own;
+        if (p.ratingExact != null) p.ratingExact = own;
         p.form = Math.max(-5, Math.min(5, Math.round((ms.form || 0) / 2)));
         p.morale = Math.max(40, Math.min(98, Math.round((r.friendMeta?.[nm]?.chem || r.chem || 60) + 15)));
         const contact=r.contacts.find(c=>c.name===nm); if(contact) contact.playerId=p.id;
@@ -1099,6 +1176,7 @@ module.exports = function activate(ctx) {
         r.processedDay = day;
       }
       ctx.ui.push("sceneDay", { date: today });
+      duo.changed();
     }
 
     if (!onRoad(state)) return;
@@ -1233,6 +1311,7 @@ module.exports = function activate(ctx) {
       Life.day(r,state,members,events);
       Board.closeSplit(r,data(state),today);
       if(stackBefore!==r.stack.join("|")) syncStackToFaTeam(state,r,members);
+      duo.sync(state,r);
       loseCore(state,r);
       // somebody of the community who became a player of the save keeps his rank and his row
       for (const m of local) if (m.playerId != null && r.six.ranks?.["n:" + m.name.toLowerCase()]) SixMans.linkPlayer(r.six, m.name, m.playerId);
@@ -1248,7 +1327,8 @@ module.exports = function activate(ctx) {
           Standing.gainStanding(r.standing, { layer: ["A", "S"].includes(resetInfo.rank) ? "d_tier" : "sixmans_mid", points: 35, currentDate: today });
         }
       }
-      const sixUpsetNews = SixMans.dailyBotTick(r.six, local, today);
+      // nobody plays 6Mans for a person while they are away
+      const sixUpsetNews = SixMans.dailyBotTick(r.six, local.filter((m) => !r.humans?.includes(m.name)), today);
       tryoutDay(state, r, today);
       for(const match of r.six.todaySeries||[]) if(match.date===today) for(const p of match.players) {
         if(p.isUser || !r.stack.includes(p.name)) continue;
@@ -1332,6 +1412,7 @@ module.exports = function activate(ctx) {
         stage: "Stand-in Cup",
         date: today,
         expires: L.addDays(today, INVITE_DAYS),
+        ...(r && duo.mates(state, r).length ? { along: duo.mates(state, r).map((p) => p.name) } : {}),
       };
       const stream = visibility >= STREAM_SEEN;
       if (stream) d.invite.stream = true;
@@ -1470,6 +1551,7 @@ module.exports = function activate(ctx) {
       };
     });
     Career.meet(r, [...(en.roster || []), ...oppPlayersSnap].map((p) => p.name));
+    duo.onSeries(state, r, en.roster, { kind: "cup", id: eventId + "/" + en.rounds.length, fixtureId: en.fixtureId, title: e.title, stage: stageName, opp: opp.name, org: Boolean(opp.org), won: Boolean(won), score: [myGoals, oppGoals], games: liveGames });
     en.rounds.push({
       stage: stageName, roundId:eventId+"/"+en.rounds.length,
       mode: roundMode,
@@ -1573,6 +1655,7 @@ module.exports = function activate(ctx) {
     }
     if(prizeShare) Life.credit(r,eventId,prizeShare,e.title);
     if (champion) r.cupWins = (r.cupWins || 0) + 1;
+    duo.onCup(state, r, en.roster, { id: eventId, title: e.title, champion, place, money: prizeShare });
     news.cup(state, r, e, { champion, place, upset: en.upset || null }, buildAllMembers(state, r));
 
     // Update standing & tier records (an Open counts as rlcs_open, Lv. 5; its playoffs as main_event, Lv. 7)
@@ -2091,7 +2174,9 @@ module.exports = function activate(ctx) {
     const mmr = Math.round(Number(typeof info === "object" ? info?.mmr : 1500) || 1500);
     const peakMmr = Math.round(Number(typeof info === "object" ? info?.peakMmr : mmr + 65) || mmr + 65);
     const want = calibratedBotRating(mmr, mode, state);
-    const existing = (state.players || []).find((p) => p && !p.retired && !p.isUser && p.name.toLowerCase() === name.toLowerCase());
+    const pid = typeof info === "object" ? info?.playerId ?? null : null;
+    const same = (p) => p && !p.retired && !p.isUser && p.name.toLowerCase() === name.toLowerCase();
+    const existing = (state.players || []).find((p) => pid != null && p?.id === pid && same(p)) || (state.players || []).find(same);
     const id = existing ? existing.id : 1850000 + (Math.abs(L.seeded(`rbot:${name}:${teamId}`)() * 800000) | 0) + ghostsArr.length;
 
     botsMap[id] = Math.round(want * 10) / 10;
@@ -2544,6 +2629,18 @@ module.exports = function activate(ctx) {
     })
   );
 
+  // a series together that never got going: its fixture goes at once, so the next try is not blocked for minutes
+  ctx.events.on("coop:road-ended", ({ fixtureId }) =>
+    safe("road series together ended", () => {
+      const state = ctx.game.state();
+      const fx = roadFixtures(state).find((f) => f.id === fixtureId);
+      if (!fx || fx.played || state.pendingMatch === fx.id || !purgeRoadFixtures(state, true)) return;
+      ctx.ui.push("roadMatchFailed", { ok: false, together: true });
+      duo.changed();
+      safe("save", () => ctx.game.save());
+    })
+  );
+
   if (ctx.hooks.has("engine:advance")) {
     ctx.hooks.before("engine:advance", (state) => safe("road purge before advance", () => (isPlayerCareer(state) && roadFixtures(state).length ? purgeRoadFixtures(state, false) : 0)));
   }
@@ -2696,7 +2793,9 @@ module.exports = function activate(ctx) {
     const auto = league("autoLineup");
     if (!fa || !club) return { ok: false, why: "club" };
     const squad=[...new Set([...(auto?safe("autoLineup",()=>auto(state,club),[])||[]:[]),...club.playerIds])].filter(id=>id!==state.userPlayerId);
-    const mates=tr.step===1?squad.slice(-2):squad.slice(0,2);
+    // a friend of the team who is here plays the trial beside you, with one of the club's
+    const friends=d.scene?duo.mates(state,d.scene).filter(p=>duo.here(p.id)).map(p=>p.id):[];
+    const mates=[...friends,...(tr.step===1?squad.slice(-2):squad.slice(0,2))].slice(0,2);
     const sparring = clubs(state)
       .filter((c) => c.team.id !== club.id)
       .sort((a, b) => Math.abs(a.bar - tr.bar) - Math.abs(b.bar - tr.bar))[0];
@@ -2826,7 +2925,7 @@ module.exports = function activate(ctx) {
       const modeMmr = Math.round(Number(lm?.["mmr" + size] || rp?.mmr || r["mmr" + size] || r.mmr || 1450));
       const modePeak = Math.max(modeMmr, Math.round(Number(lm?.["peak" + size] || lm?.peakMmr || modeMmr + 65)));
       homeSidePlayers.push({ name: rp?.name || "Mate", isUser: false, mmr: modeMmr });
-      homeLineup.push(makeTempBot(state, { ...rp, mmr: modeMmr, peakMmr: modePeak, portraitFile: lm?.portraitFile || null }, size, myTeamId, ghosts, bots, tiers, meta));
+      homeLineup.push(makeTempBot(state, { ...rp, playerId: rp?.id ?? null, mmr: modeMmr, peakMmr: modePeak, portraitFile: lm?.portraitFile || null }, size, myTeamId, ghosts, bots, tiers, meta));
     }
     const awayLineup = [];
     const awaySidePlayers = [];
@@ -3070,6 +3169,8 @@ module.exports = function activate(ctx) {
 
   let lastLive = null;
   let lastRoadFx = null;
+  /** the games of the series that is being counted right now, as won or lost (a comeback is told in duo.js) */
+  let liveGames = [];
   function finishLiveMatch(state, fx) {
     // CRITICAL FIX (#10): NEVER remove `fx` or clear `syntheticPlayers` synchronously inside `league:applyUserResult`!
     // Defer fixture cleanup to a microtask after tryApplyResultFile finishes reading the result object!
@@ -3080,8 +3181,10 @@ module.exports = function activate(ctx) {
     const d = data(state);
     const r = d.scene;
     const won = (Number(fx.homeWins) || 0) > (Number(fx.awayWins) || 0);
+    liveGames = gamesOf(fx.games);
 
     if (fx.rlcTrial && d.trial && d.trial.id === fx.rlcTrial.id && d.trial.fixtureId===fx.id) {
+      if (r) duo.onSeries(state, r, (fx.lineups?.[fx.homeId] || []).map((id) => ({ id })), { kind: "trial", id: "trial:" + fx.id, fixtureId: fx.id, title: fx.rlcTrial.club, won, score: [Number(fx.homeWins) || 0, Number(fx.awayWins) || 0], games: [] });
       const res = trialResult(state, d, { won, diff: (fx.homeGoals || 0) - (fx.awayGoals || 0) });
       lastLive = { at: Date.now(), r: res };
       ctx.ui.push("trial", res);
@@ -3097,11 +3200,12 @@ module.exports = function activate(ctx) {
         multiplier: r.pacing.sixMansMultiplier,
         date: state.currentDate,
       });
-      afterSixMansResult(state, r, rec);
+      afterSixMansResult(state, r, rec, fx.id);
       lastLive = { at: Date.now(), r: { ok: true, sixMans: rec } };
       ctx.ui.push("roadMatchDone", { kind: "sixmans", fixtureId: fx.id, sixMans: rec });
     }
 
+    liveGames = [];
     const later = typeof queueMicrotask === "function" ? queueMicrotask : (f) => Promise.resolve().then(f);
     later(() =>
       safe("purgeRoadFixtures", () => {
@@ -3121,8 +3225,9 @@ module.exports = function activate(ctx) {
     if (t.done) Life.note(r, `Tryout with ${t.name} finished`);
   }
 
-  function afterSixMansResult(state, r, rec) {
+  function afterSixMansResult(state, r, rec, fixtureId = null) {
     if (!rec) return;
+    duo.onSeries(state, r, rec.players.filter((p) => p.side === "blue" && !p.isUser), { kind: "six", id: rec.id, fixtureId, title: `RL6Mans · Rank ${rec.rank}`, won: rec.won, score: String(rec.score).split("-").map(Number), games: liveGames });
     Career.meet(r, rec.players.filter((p) => !p.isUser).map((p) => p.name));
     const partner = rec.players.find((x) => x.side === "blue" && x.name === r.life?.tryout?.name);
     if (Recruit.played(r, "sixmans", partner ? [partner.name] : [], { won: rec.won, note: rec.score, mine: rec.delta, his: partner?.win ? 26 : -22 })) tryoutNews(state, r);
@@ -3259,6 +3364,7 @@ module.exports = function activate(ctx) {
     tickStackMates(state,r,buildAllMembers(state,r));
     Life.played(r,"Ranked",info.won,(info.mates||[]).map(p=>({...p,id:p.playerId})));
     Career.meet(r, (info.mates || []).map((p) => p.name));
+    duo.onRanked(state, r, info.mates, info.won);
     Standing.recordRankedGame(r.pacing, state.currentDate);
     if (Recruit.played(r, "ranked", (info.mates || []).map((p) => p.name), { won: info.won, mine: info.delta })) {
       // only what your games together did to his rating, not his own evenings
@@ -3435,6 +3541,7 @@ module.exports = function activate(ctx) {
         ...page,
         six: r.six ? six : null,
         board: Board.build(r, state, d, events, st, members),
+        duo: safe("duo view", () => duo.view(state, r), null),
         rankedRanks,
         teamRanks: teamRanks(r, members),
         pro: { done: r.proGraduated || null, active: Pro.active(r), goals: r.club && !r.proGraduated ? Pro.goals(r, teamRanks(r, members), me2(state)) : null },
@@ -3539,8 +3646,8 @@ module.exports = function activate(ctx) {
   const ERR = (why, message) => ({ ok: false, why, ...(message ? { message } : {}) });
 
   ctx.actions.register("view", () => view(ctx.game.state()), { duringMatch: true });
-  ctx.actions.register("cancelLive", () => cancelLiveRoad(ctx.game.state()), { duringMatch: true });
-  ctx.actions.register("accept", () => {
+  action("cancelLive", () => cancelLiveRoad(ctx.game.state()), { duringMatch: true });
+  action("accept", () => {
     const state = ctx.game.state();
     if (!onRoad(state)) return ERR("road");
     const d = data(state);
@@ -3551,7 +3658,7 @@ module.exports = function activate(ctx) {
     safe("save", () => ctx.game.save());
     return { ok: true };
   });
-  ctx.actions.register("decline", () => {
+  action("decline", () => {
     const state = ctx.game.state();
     if (!onRoad(state)) return ERR("road");
     const d = data(state);
@@ -3564,7 +3671,7 @@ module.exports = function activate(ctx) {
     safe("save", () => ctx.game.save());
     return { ok: true };
   });
-  ctx.actions.register("play", (q) => {
+  action("play", (q) => {
     const state = ctx.game.state();
     if (!onRoad(state)) return ERR("road");
     if (ctx.game.matchRunning()) return ERR("match");
@@ -3577,7 +3684,7 @@ module.exports = function activate(ctx) {
     safe("save", () => ctx.game.save());
     return res;
   });
-  ctx.actions.register("sign", () => {
+  action("sign", () => {
     const state = ctx.game.state();
     if (!onRoad(state)) return ERR("road");
     if (ctx.game.matchRunning()) return ERR("match");
@@ -3587,8 +3694,8 @@ module.exports = function activate(ctx) {
     if (res.ok) safe("save", () => ctx.game.save());
     return res;
   });
-  ctx.actions.register("goFree", () => (ctx.game.matchRunning() ? ERR("match") : goFree(ctx.game.state())));
-  ctx.actions.register("personal",()=>{
+  action("goFree", () => (ctx.game.matchRunning() ? ERR("match") : goFree(ctx.game.state())));
+  action("personal",()=>{
     const state=ctx.game.state(),d=data(state);
     if(!onRoad(state)||!d.offer?.buyout || d.offer.expires<state.currentDate) return ERR("offer");
     d.offer.buyout=false;
@@ -3598,7 +3705,7 @@ module.exports = function activate(ctx) {
     ctx.game.save();
     return {ok:true};
   });
-  ctx.actions.register("refuse", () => {
+  action("refuse", () => {
     const state = ctx.game.state();
     if (!onRoad(state)) return ERR("road");
     const d = data(state);
@@ -3615,7 +3722,12 @@ module.exports = function activate(ctx) {
     SixMans.queueLobby(
       r.six,
       members.filter((m) => m.region === r.region.toLowerCase() && !r.life?.busy?.includes(m.playerId)),
-      { day: state.currentDate, id: state.userPlayerId, playerId: state.userPlayerId, name: r.name, mmr: r.mmr, peakMmr: r.peakMmr, club: r.club || r.teamName, partner },
+      { day: state.currentDate, id: state.userPlayerId, playerId: state.userPlayerId, name: r.name, mmr: r.mmr, peakMmr: r.peakMmr, club: r.club || r.teamName, partner,
+        // friends who are here queue with you, whatever their rank: the lobby is the user's
+        along: duo.mates(state, r).filter((p) => duo.here(p.id)).slice(0, partner ? 1 : 2).map((p) => {
+          const st = r.mateStats?.[p.name] || {};
+          return { id: "p:" + p.id, playerId: p.id, name: p.name, mmr: Math.round(st.mmr3 || r.mmr3 || r.mmr), peakMmr: Math.round(st.peakMmr || st.mmr3 || r.mmr) };
+        }) },
       `${state.currentDate}:${r.six.wins + r.six.losses}:${r.six.playedToday}`
     );
 
@@ -3632,6 +3744,17 @@ module.exports = function activate(ctx) {
   function joinFriendsInRanked(state, r, names, mode, members) {
     const rk = rankedSvc();
     if (!rk || typeof rk.joinDiscordParty !== "function") return { ok: false, why: "ranked" };
+    // a real friend is asked in their own hub; the others join at once
+    const all = (Array.isArray(names) ? names : [names]).filter(Boolean);
+    const friends = duo.people(state).filter((p) => all.some((n) => String(n).toLowerCase() === p.name.toLowerCase()));
+    if (friends.length) {
+      const bots = all.filter((n) => !friends.some((p) => p.name.toLowerCase() === String(n).toLowerCase()));
+      const party = bots.length ? joinFriendsInRanked(state, r, bots, 3, members) : null;
+      if (party && !party.ok) return party;
+      const asked = friends.filter((p) => duo.svc()?.invite(p.id, bots.length || friends.length > 1 ? 3 : mode)?.ok);
+      if (!asked.length) return { ok: false, why: "offline" };
+      return { ok: true, joined: [...asked.map((p) => p.name), ...(party?.joined || [])], mode: bots.length || friends.length > 1 ? 3 : mode, asked: true };
+    }
     const known = (nm) => [...(members || []), ...(r.contacts || []), ...[...r.friends, ...r.stack].map((name) => ({ name }))].some((x) => x?.name?.toLowerCase() === String(nm).toLowerCase());
     const list = (Array.isArray(names) ? names : [names]).filter((nm) => nm && known(nm)).map((nm) => {
       return (
@@ -3644,7 +3767,7 @@ module.exports = function activate(ctx) {
   }
 
   // Road to Pro 2.0 Scene, Discord, Tournament & 6Mans Actions
-  ctx.actions.register("discord", (q) => {
+  action("discord", (q) => {
     const state = ctx.game.state();
     const r = ensureScene(state);
     if (!r) return ERR("road");
@@ -3654,8 +3777,22 @@ module.exports = function activate(ctx) {
       (q?.type==="removeFriend" && r.stack.includes(q.name)) || (q?.type==="resolveOutgrow" && q.choice==="peaceful");
     if(r.club && changesTeam) return ERR("club","A club contract is active.");
     if(changesTeam && Object.values(r.entries).some(en=>en.resume || en.fixtureId!=null || en.rounds.length)) return ERR("locked","Finish the current cup before changing the roster.");
+    // what is written to a friend goes to the friend, not to the scene's own answers
+    const toFriend = q && ["dm", "freeTalk"].includes(q.type) && duo.isHuman(state, q.to);
+    if (toFriend && !["q2s", "q3s"].includes(q.action)) return duo.say(state, r, q.text);
+    if (toFriend || (q?.type === "askPlans" && duo.isHuman(state, q.name))) q = { type: "partyRanked", names: [q.to || q.name], mode: q.action === "q3s" ? 3 : 2 };
+    if (q && q.type === "groupPost" && duo.mates(state, r).length) {
+      const both = ["q2s", "q3s"].includes(q.kind);
+      if (!both && r.stack.every((n) => duo.isHuman(state, n))) return duo.say(state, r, q.text);
+      duo.tellChat(state, r, q.text);
+    }
     if (q && q.type === "partyRanked") {
       const partyRes = joinFriendsInRanked(state, r, q.names || [q.name], Number(q.mode) === 3 ? 3 : 2, members);
+      if (partyRes?.why === "offline") return ERR("offline", "Your friend is not online right now.");
+      if (partyRes && partyRes.ok && partyRes.asked) {
+        safe("save", () => ctx.game.save());
+        return { ok: true, joined: partyRes.joined, mode: partyRes.mode, message: `${partyRes.joined.join(" & ")}: invited to your ${partyRes.mode}v${partyRes.mode} Ranked Party.` };
+      }
       if (partyRes && partyRes.ok) {
         const who = (partyRes.joined || []).join(" & ");
         const ch = (q.names && q.names.length > 1) || q.channel === "group:stack" ? "group:stack" : "@" + (partyRes.joined[0] || q.name);
@@ -3670,6 +3807,7 @@ module.exports = function activate(ctx) {
     if (Pro.active(r) && (q?.type === "postLft" || q?.channel === "lft")) return ERR("club", "A club contract is active.");
     const previousName=r.teamName,previousCrest=r.crest;
     if(q?.type==="acceptOrgOffer" && (r.club||r.orgSigned || (r.runCore && Life.unit(r.stack.map(name=>Career.findPlayer(state,r,name)||{name}))!==r.runCore))) return ERR("roster","Roster has changed since this offer.");
+    if (["removeStack", "removeFriend"].includes(q?.type)) duo.takenOut(state, r, q.name);
     const res = Discord.handleAction(r, q || {}, members, events);
     if(res.ok && q.type==="acceptOrgOffer") {
       Object.assign(r.orgSigned,{previousName,previousCrest,until:L.addDays(r.day,126),
@@ -3708,7 +3846,7 @@ module.exports = function activate(ctx) {
   });
 
   /** the milestone was shown */
-  ctx.actions.register("proSeen", () => {
+  action("proSeen", () => {
     const r = ensureScene(ctx.game.state());
     if (!r?.proGraduated) return ERR("stale");
     r.proGraduated.seen = true;
@@ -3716,8 +3854,76 @@ module.exports = function activate(ctx) {
     return { ok: true };
   });
 
+  // ---- a friend on the same road (duo.js)
+  action("duo", (q) => {
+    const state = ctx.game.state(), r = ensureScene(state);
+    if (!r) return ERR("road");
+    const save = () => safe("save", () => ctx.game.matchRunning() || ctx.game.save());
+    if (q.type === "say") {
+      const res = duo.say(state, r, q.text);
+      if (res.ok) save();
+      return res;
+    }
+    if (q.type === "read") {
+      if (r.duo) r.duo.unread = 0;
+      return { ok: true };
+    }
+    if (q.type === "invite") {
+      const res = safe("career invite", () => duo.svc()?.careerInvite(Number(q.pid)), null);
+      if (res?.ok || res?.error === "inParty") return { ok: true };
+      return ERR("invite", { offline: "Your friend is not online right now.", partyFull: "The party is full.", theirParty: "You are in your friend's party right now. Leave it first." }[res?.error] || "The invite did not go out.");
+    }
+    if (q.type === "bring") {
+      if (ctx.game.matchRunning()) return ERR("match");
+      const res = duo.bring(state, r, q.pid, q.out);
+      if (res.ok) save();
+      return res;
+    }
+    if (q.type === "answer") {
+      const x = duo.takeAsk(q.key);
+      if (!x) return ERR("stale", "That suggestion is over.");
+      if (!q.yes) return duo.answer(x, false), { ok: true };
+      const done = doAsked(state, r, x);
+      duo.answer(x, Boolean(done?.ok));
+      return done;
+    }
+    return ERR("invalid");
+  }, { duringMatch: true });
+  /** what a friend suggested, done the way the user's own button does it. { ok, open? }: the page to go to */
+  function doAsked(state, r, x) {
+    if (ctx.game.matchRunning()) return ERR("match");
+    freshen(state);
+    if (x.what === "enter") {
+      const e = World.generateCalendar(r, state.currentDate).find((y) => y.id === x.id);
+      const res = registerForEvent(r, e);
+      if (res.ok) (syncBadge(state, r), safe("save", () => ctx.game.save()));
+      return res.ok ? { ok: true, open: "cups", event: x.id } : res;
+    }
+    if (x.what === "cup") {
+      const en = r.entries[x.id];
+      if (!en) return ERR("stale", "That suggestion is over.");
+      const res = playLiveCup(state, r, x.id);
+      return res.ok ? { ...res, open: "cups", event: x.id } : res;
+    }
+    if (x.what === "six") {
+      if (r.six.lobby?.fixtureId != null) return ERR("match");
+      if (!r.six.lobby) {
+        const lim = SixMans.dailyLimit(r.six, state.currentDate, r.pacing?.mode === "fast");
+        if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} Bo5 matches/day). Advance to the next day to queue again.`);
+        sixLobby(state, r, buildAllMembers(state, r));
+        safe("save", () => ctx.game.save());
+      }
+      return { ok: true, open: "sixmans" };
+    }
+    if (x.what === "ranked") {
+      const res = joinFriendsInRanked(state, r, [x.name], x.mode === 3 ? 3 : 2, []);
+      return res.ok ? { ok: true, open: "ranked" } : ERR("party", "Could not form Ranked party right now (finish any active queue first).");
+    }
+    return { ok: true, open: "day" };
+  }
+
   // a tryout (recruit.js): choose the way, play or simulate the next game, decide
-  ctx.actions.register("tryout", (q) => {
+  action("tryout", (q) => {
     const state = ctx.game.state(), r = ensureScene(state), t = r?.life?.tryout;
     if (!r) return ERR("road");
     if (!t) return ERR("stale", "This tryout is over.");
@@ -3786,7 +3992,7 @@ module.exports = function activate(ctx) {
     return ERR("invalid");
   });
 
-  ctx.actions.register("plan",q=>{
+  action("plan",q=>{
     const state=ctx.game.state(),r=ensureScene(state);
     if(!r || ctx.game.matchRunning()) return ERR("unavailable");
     if(["replace","invite"].includes(q.type) && Object.values(r.entries).some(en=>en.resume || en.fixtureId!=null || en.rounds.length))
@@ -3807,7 +4013,7 @@ module.exports = function activate(ctx) {
     return result;
   });
 
-  ctx.actions.register("cup", (q) => {
+  action("cup", (q) => {
     const state = ctx.game.state();
     const r = ensureScene(state);
     if (!r) return ERR("road");
@@ -3835,7 +4041,7 @@ module.exports = function activate(ctx) {
     return ERR("invalid");
   });
 
-  ctx.actions.register("sixmans", (q) => {
+  action("sixmans", (q) => {
     const state = ctx.game.state();
     const r = ensureScene(state);
     if (!r) return ERR("road");
@@ -3874,7 +4080,7 @@ module.exports = function activate(ctx) {
     return ERR("invalid");
   });
 
-  ctx.actions.register("settings", (q) => {
+  action("settings", (q) => {
     const state = ctx.game.state();
     const r = ensureScene(state);
     if (!r) return ERR("road");
@@ -3920,6 +4126,8 @@ module.exports = function activate(ctx) {
     },
     armNew: (state, opts) => safe("armNew", () => armNew(state, opts), { ok: false }),
     startNew: (state, opts) => safe("startNew", () => startNew(state, false, opts), { ok: false }),
+    /** is this player a friend who walks this career's road? (the coop plugin routes their chat here) */
+    withFriend: (pid) => safe("withFriend", () => { const s = ctx.game.state(); return isPlayerCareer(s) && Boolean(data(s).scene) && duo.people(s).some((p) => p.id === Number(pid)); }, false),
     onRoad: (state) => safe("onRoad", () => onRoad(state || ctx.game.state()), false),
     /** what happened on the road, newest first ([{ kind, date, club? }]: invite, trial-passed, trial-failed, signed …) */
     history: (state) => safe("history", () => (isPlayerCareer(state || ctx.game.state()) ? data(state || ctx.game.state()).history.map((x) => ({ ...x })) : []), []),
@@ -3953,5 +4161,5 @@ module.exports = function activate(ctx) {
     menuReport: (state, fx) => safe("menuReport", () => buildSixMansMenuReport(state || ctx.game.state(), fx), null),
   });
 
-  return { startNew, onRoad, daily, sign, cleanStartClubLeak, registerForEvent, simulateCupRound, resolveCupRound, syncStackToFaTeam, tickStackMates };
+  return { startNew, onRoad, daily, sign, cleanStartClubLeak, registerForEvent, simulateCupRound, resolveCupRound, syncStackToFaTeam, tickStackMates, duo };
 };
