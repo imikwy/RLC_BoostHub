@@ -3154,6 +3154,7 @@ test("ranked: the next match from inside Rocket League: the offer after a result
   const r = await inv("play", { how: "rl" });
   const fx = game.state().fixtures.find(f=>f.id===r.fixtureId);
   kernel.services.provide("career-portrait","player-photos",{forPlayer:name=>name==="Me"?"data:image/jpeg;base64,/9j/2Q==":null});
+  kernel.services.provide("board-picture","car-presets",require("../core/plugins/car-presets/board-picture").boardPictures({win:()=>null}));
   const initial = svc().menuReport(game.state(),fx);
   assert.match(initial.avatar,/^bh-user-[0-9a-f]+\.jpg$/);
   assert.ok(fs.existsSync(path.join(root,"board",initial.avatar)));
@@ -3385,4 +3386,60 @@ test("ranked: a co-op friend with a career of their own is on the leaderboard, b
   } finally {
     kernel.stop();
   }
+});
+
+test("ranked: a rematch as a showmatch: when a pro wants one", () => {
+  const { rematchChance: c } = W;
+  assert.equal(c([2, 0], true, -50), 0, "two duels are not enough");
+  assert.equal(c([3, 0], true, -20), 1, "bad blood and a loss: always");
+  assert.ok(c([2, 1], true, 0) > 0.3, "he lost and is behind");
+  assert.ok(c([2, 2], true, 0) > 0.3 && c([2, 2], false, 0) > 0.3, "level: a decider");
+  assert.ok(c([1, 3], true, 0) < 0.1 && c([3, 1], false, 0) < 0.1 && c([0, 3], false, 0) < 0.1, "nothing to prove");
+  assert.ok(c([0, 3], false, -40) > c([0, 3], false, 0), "he may rub it in");
+});
+
+test("ranked: a few 1v1 duels against the same pro end in a challenge, not on a match day, once", async () => {
+  const game = fakeGame(playerCareer());
+  const { kernel, inv } = boot(game, { placements: 1, quickSims: 30 });
+  await inv("start", { tier: 15 });
+  const box = () => game.state().rlcCore.plugins.ranked.data || game.state().rlcCore.plugins.ranked;
+  const asked = [];
+  kernel.services.provide("rivals", "test", { challenge: (o) => (asked.push(plain(o)), { ok: true, id: "rv1" }) });
+  const pro = game.state().players.find((p) => p.id > 1 && p.teamId !== game.state().userTeamId && !p.retired);
+  const duel = async (n) => {
+    for (let k = 0; k < n; k++) {
+      await inv("queue", { mode: 1 });
+      const p = box().pending;
+      box().me.today.sims = 0; // the day's cap of quick sims is not the point here
+      Object.assign(p.opps[0], { key: "p" + pro.id, kind: "p", id: pro.id, name: pro.name });
+      assert.ok((await inv("play", { how: "sim" })).ok);
+    }
+  };
+  // level after four, whoever won which: the rest is the seeded draw, so play until he asks
+  await duel(2);
+  assert.equal(box().rivalQueue.length, 0, "never after two");
+  for (let k = 0; k < 40 && !box().rivalQueue.length; k++) await duel(1);
+  const q = plain(box().rivalQueue);
+  assert.equal(q.length, 1);
+  assert.equal(q[0].pid, pro.id);
+  assert.deepEqual(q[0].duels, plain(box().me.h2h["p" + pro.id]));
+  const n = q[0].duels[0] + q[0].duels[1];
+  await duel(2);
+  assert.equal(box().asked[pro.id], n, "two more duels: he does not ask again");
+  assert.equal(box().rivalQueue.length, 1);
+
+  const s = game.state();
+  const next = (date) => {
+    game.run(`state.currentDate = '${date}'`);
+    kernel.events.emit("game:day-advanced", { state: game.state() });
+  };
+  const d1 = W.addDays(s.currentDate, 1);
+  game.run(`state.fixtures.push({ id: 9901, date: '${d1}', played: false, homeId: state.userTeamId, awayId: ${pro.teamId} })`);
+  next(d1);
+  assert.equal(asked.length, 0, "a match day: he waits");
+  next(W.addDays(d1, 1));
+  assert.deepEqual(asked, [{ from: pro.id, to: s.userPlayerId, format: "1v1", why: "ranked", duels: q[0].duels }]);
+  next(W.addDays(d1, 2));
+  assert.equal(asked.length, 1);
+  kernel.stop();
 });

@@ -13,9 +13,10 @@ bot leaves them at once when the play changes.
 
 import math
 
-from vec import (BOOST_PER_SECOND, FIELD_X, FIELD_Y, GOAL_HALF_WIDTH, Vec, ahead, clamp, clamp01, own_goal, ramp,
+from vec import (BOOST_PER_SECOND, FIELD_X, FIELD_Y, GOAL_HALF_WIDTH, GOAL_HEIGHT, Vec, ahead, clamp, clamp01, own_goal, ramp,
                  side, their_goal)
-from world import JUMP_REACH_Z, eta, goal_bound, intercept
+from motion import first_aerial
+from world import JUMP_REACH_Z, Intercept, eta, goal_bound, intercept
 
 CHALLENGE = "CHALLENGE"
 SHOOT = "SHOOT"
@@ -34,6 +35,9 @@ KICKOFF = "KICKOFF"            # not sampled: the kickoff role is fixed (kickoff
 
 ACTIONS = (CHALLENGE, SHOOT, CLEAR, SAVE, PASS, DRIBBLE, AERIAL, AIR_DRIBBLE, DEMO_CHASE, GET_BOOST, ROTATE_BACK,
            SHADOW_DEFEND, POSITION_PASS)
+AIR_HIT = 1900.0              # about how fast a ball leaves an aerial's hit
+GROUND_HIT = 2100.0           # and a strike on the ground
+TAKEOFF = 0.15                # an aerial starts with this share of the boost's push to spare
 POSITIONAL = frozenset((ROTATE_BACK, SHADOW_DEFEND, POSITION_PASS))
 # actions that go for the ball: two team-mates must not both hold one (the team blackboard)
 BALL = frozenset((CHALLENGE, SHOOT, CLEAR, SAVE, PASS, DRIBBLE, AERIAL, AIR_DRIBBLE))
@@ -74,22 +78,23 @@ class Situation:
         self.mates = world.mates(me)
         self.opps = world.opponents(me)
         self.human_margin = human_margin
+        self.eager = float(profile.skill("eager", 0.0))      # 1: goes for every ball (Bronze), 0: waits for its turn
         ball = world.ball
         self.ball = ball
         # where I meet the ball on the ground (or with a plain jump): a bouncing ball is played where it comes down,
         # not ignored while it is up; and where I could meet it in the air (AERIAL)
         self.mine = intercept(me, world, JUMP_REACH_Z)
-        self.air = intercept(me, world, self.aerial_height) if self.aerial_height > JUMP_REACH_Z else self.mine
+        self.air = self.aerial_intercept()
         self.my_dt = self.mine.dt if self.mine.slack >= 0.0 else self.mine.dt + 0.3
         self.mate_dt = {c.index: intercept(c, world, JUMP_REACH_Z).dt for c in self.mates}
         self.opp_int = {c.index: intercept(c, world, JUMP_REACH_Z) for c in self.opps}
         self.first_mate = min(self.mate_dt.values(), default=math.inf)
-        self.first_opp = min((i.dt for i in self.opp_int.values()), default=math.inf)
-        self.first_opp_car = min(self.opps, key=lambda c: self.opp_int[c.index].dt, default=None)
+        self.first_opp = min((self.opp_int[c.index].dt + asleep(c) for c in self.opps), default=math.inf)
+        self.first_opp_car = min(self.opps, key=lambda c: self.opp_int[c.index].dt + asleep(c), default=None)
         # an aerial is in play: when could the opponents get there in the air
         self.first_opp_air = self.first_opp
         if self.air.pos.z > JUMP_REACH_Z:
-            self.first_opp_air = min([self.first_opp] + [intercept(c, world).dt for c in self.opps])
+            self.first_opp_air = min([self.first_opp] + [intercept(c, world).dt + asleep(c) for c in self.opps])
         # the first man: the one of the team who gets to the ball first (about: a tie counts for both)
         self.first_man = self.my_dt <= self.first_mate + 0.15
         self.shot = goal_bound(world.path, self.team)
@@ -116,6 +121,22 @@ class Situation:
         self.human = next((c for c in self.mates if c.human), None)
         self.pad, self.pad_time = best_pad(me, world, self.team)
 
+    def aerial_intercept(self):
+        """Where I meet the ball in the air: going up now (or in the air already) by what boost really gives, else
+        the quick estimate of driving under it first."""
+        me, world = self.me, self.world
+        if self.aerial_height <= JUMP_REACH_Z:
+            return self.mine
+        m = first_aerial(me, world, lambda p: aerial_line(p, self.team), self.aerial_height,
+                         low=JUMP_REACH_Z if me.on_ground else 200.0,
+                         margin=TAKEOFF if me.on_ground else -0.3) if me.boost > 5.0 or not me.on_ground else None
+        if m is not None:
+            return Intercept(m.t, m.pos, None, m.t - self.now, m.slack)
+        it = intercept(me, world, self.aerial_height)
+        if not me.on_ground and it.pos.z > JUMP_REACH_Z:
+            return Intercept(it.t, it.pos, it.vel, it.dt, min(it.slack, -0.5))     # driving there is no help now
+        return it
+
     def ball_toward_goal(self):
         vy = ahead(self.team, self.ball.vel.y)
         return vy < -400.0
@@ -129,11 +150,34 @@ class Situation:
         return ramp(self.my_dt - self.first_opp, 0.45, -0.6)
 
 
+def asleep(car):
+    """What an opponent who stands still needs longer (seconds): after a second nobody expects a flying start."""
+    return clamp(1.5 * (car.still - 0.6), 0.0, 3.0)
+
+
 def shot_direction(ball_pos, team):
     """Where a shot from ball_pos should go: towards their goal, at the near side of the far post."""
     goal = their_goal(team)
     x = clamp(ball_pos.x * 0.15, -GOAL_HALF_WIDTH + 250.0, GOAL_HALF_WIDTH - 250.0)
     return (Vec(x, goal.y, 0.0) - ball_pos).flat().normal()
+
+
+def aerial_direction(ball_pos, team):
+    """An aerial goes at their goal, deep in our own half away from ours."""
+    return shot_direction(ball_pos, team) if ahead(team, ball_pos.y) > -1500.0 else clear_direction(ball_pos, team)
+
+
+def push(want, vel, speed):
+    """Where to hit a moving ball so that it leaves along `want`: the hit adds to the way it already has."""
+    return (want * speed - vel).normal(want)
+
+
+def aerial_line(point, team):
+    """The direction of an aerial's hit for a point of the ball's path."""
+    want = aerial_direction(point.pos, team)
+    goal = GOAL_HEIGHT * 0.5 - point.pos.z if ahead(team, point.pos.y) > -1500.0 else 300.0
+    dist = max(800.0, (their_goal(team) - point.pos).flat().length())
+    return push(Vec(want.x, want.y, clamp(goal / dist, -0.5, 0.3)).normal(want), point.vel, AIR_HIT)
 
 
 def clear_direction(ball_pos, team):
@@ -183,7 +227,8 @@ def _challenge(s):
         return 0.0
     opp_close = ramp(s.first_opp, 2.5, 0.4)
     # contested: about level (from 0.8 s before them to 1 s after); clearly first is a shot, not a 50/50
-    even = 1.0 - ramp(abs(s.my_dt - s.first_opp - 0.1), 0.3, 0.9)
+    behind = s.my_dt - s.first_opp - 0.1
+    even = 1.0 - ramp(abs(behind), 0.3, 0.9 + (1.2 * s.eager if behind > 0.0 else 0.0))
     if s.last_man and s.mates:
         role = 0.5 if not s.goalside else 0.75      # the last man challenges only when he must
     else:
@@ -304,7 +349,7 @@ def _boost(s):
 
 def _rotate(s):
     v = 22.0
-    v += 38.0 * ramp(s.past_ball, 0.0, 900.0)      # past the ball: out of the play
+    v += 38.0 * (1.0 - 0.6 * s.eager) * ramp(s.past_ball, 0.0, 900.0)      # past the ball: out of the play
     if s.first_mate + 0.25 < s.my_dt:
         v += 20.0                                   # a team-mate plays it: back to cover
     if s.danger > 0.5 and s.my_dt > 1.2:
@@ -344,6 +389,17 @@ SCORERS = {
 }
 
 
+# How much each action counts next to the others, alone (1v1) and with team-mates; 1 where nothing is named. Tried with
+# scripts/brain-drills/tune.py (40 matches each, 1v1): challenging, shooting or saving more, rotating or getting boost
+# less. None was clearly better, so nothing is named yet.
+WEIGHT_SOLO = {}
+WEIGHT_TEAM = {}
+
+
+def weight(action, s):
+    return (WEIGHT_TEAM if s.mates else WEIGHT_SOLO).get(action, 1.0)
+
+
 # ---------------------------------------------------------------- feasibility (for the continuity C)
 
 
@@ -360,6 +416,9 @@ def aerial_boost_need(me, it):
 def feasible(action, s, memo):
     """How possible the committed action still is, 0..1 (1 = as planned). `memo`: what the action remembered when it
     started (the pad, the demo's target ...)."""
+    if action == AERIAL and not s.me.on_ground:
+        # on its way up: only whether it still gets there (a late change of mind helps nobody)
+        return ramp(s.air.slack, -0.6, -0.3)
     if action == AERIAL or action == AIR_DRIBBLE:
         if s.air.pos.z <= JUMP_REACH_Z * 0.7 and s.me.on_ground:
             return 0.0                              # the ball came down: a ground touch, choose again
@@ -373,7 +432,7 @@ def feasible(action, s, memo):
         high = 1.0 if s.mine.pos.z <= JUMP_REACH_Z + 80.0 else 0.0
         return min(lead, late, high)
     if action == CHALLENGE:
-        late = ramp(s.my_dt - s.first_opp, 1.0, 0.4)     # beaten by far: no point
+        late = ramp(s.my_dt - s.first_opp, 1.0 + 1.2 * s.eager, 0.4 + 1.2 * s.eager)     # beaten by far: no point
         high = 1.0 if s.mine.pos.z <= JUMP_REACH_Z + 80.0 else 0.0
         return min(late, high)
     if action == CLEAR:

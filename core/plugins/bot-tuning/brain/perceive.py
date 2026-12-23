@@ -13,7 +13,8 @@ import math
 import random
 from collections import deque
 
-from vec import Vec
+from vec import BALL_RADIUS, Vec, clamp
+from world import Slice, World
 
 
 class ReactionBuffer:
@@ -60,6 +61,23 @@ class AimNoise:
         v = self.rng.gauss(0.0, self.sigma)
         cap = 2.5 * self.sigma
         return max(-cap, min(cap, v))
+
+
+def misread(world, off):
+    """The world as somebody sees it who misjudges the ball: `off` (Vec, uu a second) further off the longer ahead,
+    nothing off right now. So the error goes away as the ball comes, the way it does for a person. In full for a fast
+    ball (1200 and more), hardly any for one that lies still."""
+    if off is None:
+        return world
+    off = off * clamp(world.ball.vel.length() / 1200.0, 0.1, 1.0)
+    now = world.time
+    path = []
+    for s in world.path:
+        dt = max(0.0, s.t - now)
+        z = s.pos.z + off.z * dt if s.pos.z > 150.0 else s.pos.z          # a rolling ball stays on the ground
+        path.append(Slice(s.t, Vec(s.pos.x + off.x * dt, s.pos.y + off.y * dt, max(BALL_RADIUS, z)), s.vel))
+    return World(time=now, cars=world.cars, ball=world.ball, path=path, pads=world.pads, kickoff=world.kickoff,
+                 phase=world.phase, frame=world.frame, scores=world.scores, touch=world.touch)
 
 
 def turn(direction, angle):

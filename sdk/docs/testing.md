@@ -99,6 +99,7 @@ test("the overview shows the count and goes to a team page", async () => {
 | `page` | the open tab id (after `ctx.ui.select`, a sub-page `open`, ...) |
 | `setSnapshot(data)` | change what `ctx.snapshot()` gives |
 | `toasts`, `overlays`, `notes`, `logs` | what your plugin showed |
+| `push(name, data)` | send the window what the main part pushes (`ctx.ui.push`) to `ctx.on(name)` |
 | `restore()` | always call it at the end |
 
 `ctx.ui.choice` and `kit.confirm` answer with the first option, or with `opts.choose(def)`.

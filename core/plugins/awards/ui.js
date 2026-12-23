@@ -990,7 +990,7 @@ const PAGE_CSS = `
 /* seasons: the list in one card (rows), the winners of the chosen season beside it */
 .aw-md { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start; }
 .aw-list-card { padding: 8px 10px; }
-.aw-list { overflow: auto; display: flex; flex-direction: column; scrollbar-width: thin; }
+.aw-list { overflow: auto; display: flex; flex-direction: column; }
 .aw-season { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 16px; border: 0; border-top: 1px solid rgba(255,255,255,.05); border-radius: 12px; background: none; text-align: left; color: var(--rlc-text); transition: background var(--rlc-speed); }
 .aw-season:first-child { border-top-color: transparent; }
 .aw-season:hover, .aw-season.gp-focus, .aw-season:focus-visible { background: var(--rlc-gold-soft); }
@@ -998,7 +998,7 @@ const PAGE_CSS = `
 .aw-season-n { font-weight: 700; font-size: 16px; }
 .aw-season-y { color: var(--rlc-text-dim); font-family: var(--rlc-font-num); font-size: 14px; }
 .aw-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--rlc-gold); box-shadow: 0 0 10px rgba(229,180,83,.6); }
-.aw-detail { overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 18px; scrollbar-width: thin; }
+.aw-detail { overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 18px; }
 .aw-detail-head { display: flex; align-items: baseline; gap: 14px; }
 .aw-detail-head h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
 
@@ -1041,7 +1041,7 @@ const PAGE_CSS = `
 .aw-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
 .aw-cols > :only-child { grid-column: 1 / -1; }
 .aw-table { padding: 8px 22px 10px; }
-.aw-rows { overflow: auto; scrollbar-width: thin; }
+.aw-rows { overflow: auto; }
 .aw-rank, .aw-race { display: grid; grid-template-columns: 64px minmax(150px, 1.1fr) minmax(0, 2fr) 100px; align-items: center; gap: 14px; padding: 8px 8px; border-top: 1px solid rgba(255,255,255,.05); font-size: 16px; }
 .aw-rows > :first-child { border-top: 0; }
 .aw-rank.head, .aw-race.head { padding: 12px 8px; border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); color: var(--rlc-text-faint); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }

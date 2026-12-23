@@ -5,15 +5,19 @@ the pitch, as people agree on it ("left goes"). The second "cheats" up a little 
 to goal. Every car of the team works this out from the same positions, so they agree without talking.
 
 How the taker goes depends on the tier (tiers.json "kickoffs"), one kind per player (seeded by the profile):
-    slow       throttle first, boost a moment later, a flip into the ball at the end (Bronze)
+    slow       throttle first, boost a good moment later, no flip (Bronze, some up to Gold)
     straight   boost from the start, a flip into the ball at the end
     flip       boost, a front flip for speed early on, then the flip into the ball
-    speedflip  boost and a diagonal flip with a cancel right at the start, then the flip into the ball (Champion up)
+    speedflip  boost, a diagonal flip with a cancel after SPEEDFLIP_AT, then the flip into the ball (Champion up).
+               Right from standing still the flip only costs time (scripts/brain-drills: 2.39 s against 2.15 s)
 The start itself comes as late as the profile's reaction: the car sees the countdown end that much later.
 """
 
 from control import Controls, diagonal_flip, dodge, drive
 from vec import FIELD_Y, Vec, side
+
+SPEEDFLIP_AT = 0.35
+SLOW_BOOST_AT = 0.8
 
 
 def role(world, me):
@@ -78,11 +82,11 @@ class Kickoff:
         speed = max(1.0, me.forward_speed)
         dist = me.pos.dist2d(ball)
         # the last flip into the ball, about a quarter second before contact
-        if dist / speed < 0.28 and dist < 900.0 and me.on_ground:
+        if self.kind != "slow" and dist / speed < 0.28 and dist < 900.0 and me.on_ground:
             self.seq = dodge((1.0, 0.0), jump_time=0.05)
             return self.seq.tick(me)
         if not self.flipped_early and me.on_ground:
-            if self.kind == "speedflip" and t > 0.08:
+            if self.kind == "speedflip" and t > SPEEDFLIP_AT:
                 self.flipped_early = True
                 self.seq = diagonal_flip(right=me.pos.x * side(me.team) < 0.0)
                 return self.seq.tick(me)
@@ -90,6 +94,6 @@ class Kickoff:
                 self.flipped_early = True
                 self.seq = dodge((1.0, 0.0), jump_time=0.05)
                 return self.seq.tick(me)
-        c = drive(me, ball, 2300.0, boost_ok=not (self.kind == "slow" and t < 0.35))
+        c = drive(me, ball, 2300.0, boost_ok=not (self.kind == "slow" and t < SLOW_BOOST_AT))
         c.throttle = 1.0
         return c

@@ -27,14 +27,14 @@ const ACTION_NAME = /^[A-Za-z][\w.-]{0,63}$/;
  *   scope?: "global"|"save", options?: { value: any, label?: any }[],
  *   min?: number, max?: number, step?: number, section?: string,
  *   requiresRestart?: boolean, hidden?: boolean, secret?: boolean, action?: string, button?: any, confirm?: any,
- *   lockedBy?: { plugin: string, key: string, is?: any, whenValue?: any, note?: any }
+ *   lockedBy?: { plugin: string, key: string, is?: any, whenValue?: any, unless?: { key: string, is?: any }, note?: any }
  * }} SettingDef
  * secret: a text the window never gets back (an API key): it shows a password field and only whether a value is set
  * action: (type "action") the plugin's action the button calls (default: the key); button: the button's label;
  *   confirm: { title, text, yes } the page asks first (for a button that changes something for good)
  * lockedBy: another plugin's setting overrides this one: while that plugin runs and its setting `key` is `is` (default
  *   true), and (with `whenValue`) this setting has that value, the page shows it dimmed and not changeable, with `note`
- *   beside it. The value stays as it is (switching the other setting off makes it count again).
+ *   beside it; not while that plugin's setting `unless.key` is `unless.is` (default true). The value stays as it is (switching the other setting off makes it count again).
  */
 
 /** what the window sees instead of a secret that is set */
@@ -161,6 +161,8 @@ class SettingsRegistry {
       if (d.scope === "save" && !(state || this.getState())) return {};
       const want = by.is === undefined ? true : by.is;
       if (this.get(by.plugin, by.key, state) !== want) return {};
+      const but = by.unless;
+      if (but && this.defs.get(by.plugin).has(but.key) && this.get(by.plugin, but.key, state) === (but.is === undefined ? true : but.is)) return {};
       if (by.whenValue !== undefined && this.get(owner, d.key, state) !== by.whenValue) return {};
       return { locked: true, lockNote: by.note || null };
     } catch (e) {

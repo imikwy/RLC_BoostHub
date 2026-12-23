@@ -43,7 +43,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Settings search.** Find any setting by name, description, plugin or choice, in German or English.
 - ✅ **A clear word when RL Career Hub is too old.** On a game older than BoostHub is made for (0.2.0-beta.38), a notice at every start says what is missing and what to do (update RL Career Hub, then "Repair or update RLC BoostHub"); features that need the newer game say so instead of failing quietly.
 - 📋 **Plugin browser.** Find, install and update plugins right in the game.
-- 📋 **Save backups** with restore in the menu.
+- 🛠️ **Save backups.** The game's own backups, one at every season start and your own, in one list; restoring makes a new save, also for a deleted career.
 
 ## 🎮 Menu & Controls
 - ✅ **New menu** in the graphite-and-gold look:
@@ -242,7 +242,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - With the reasons, head-to-head and the last meeting.
   - Matches against your rival's team: pressure on match day, a win lifts you clearly, a loss hits harder.
 - ✅ **1v1 challenges.** Challenge pros and teammates, or they challenge you (on Y too: "@zen come 1v1"). They answer by personality, relation, strength and fame. Followers, head, fans and the relation are at stake; the winner teases on Y.
-- 📋 **Rematches from ranked.** Lose or win a 1s duel a few times and the other one asks for a rematch as a showmatch.
+- 🛠️ **Rematches from ranked.** After a few 1s duels against the same pro they may ask for a showmatch, with your record against each other in the challenge.
 - 🛠️ **Showmatches in Rocket League.** Play the 1v1 yourself against the pro's bot, or simulate it. Pick one game or best of 3, 5 or 7 and 1 to 10 minutes a game before it starts. Never counts for standings or season stats.
 - 📋 **More challenges.** 2v2 challenges; money at stake; your opponent drives their real car preset.
 - 📋 **Creator showmatches.** A host invites you to a 1v1 against a pro, with money at stake. Bo1, Bo3 or Bo5 depending on series length.
@@ -345,11 +345,13 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - **Bots & ranks**: the 11 bots strongest first with their own level and the rank each plays at (an estimate), and how far the strongest (GalactusV2) is above a Supersonic Legend.
   - **Quick test**: a Kick Off match 1v1, 2v2 or 3v3 (Bo1) with the preset as it is, saved or not; then save it and assign it. Built in: one preset per rank tier and one "as in the game".
   - **Sharing**: every preset is a file in `Documents\RL Career Core\bot-presets` (send it, drop the ones you get in), or a short code through the clipboard (Copy code / Paste a code).
-- 🛠️ **BoostHub Brain** (off, opt-in). Our own bot, without machine learning and without a GPU, as one more bot to choose next to Nexto and the community bots: it plays every rank from Bronze to SSL like a person of that rank, and each player in their own style. Idea and design by **Mr Figg [DUCK]**. *(not tested in Rocket League yet)*
+- 🛠️ **BoostHub Brain** (off, opt-in). Our own bot, without machine learning and without a GPU, as one more bot to choose next to Nexto and the community bots: each player plays in their own style. Experimental: it is set for every rank, but in Rocket League it reaches about Gold level at most so far, so it suits the lower ranks. Idea and design by **Mr Figg [DUCK]**.
   - A decision brain weighs 13 plays 20 times a second (shoot, clear, save, challenge, pass, dribble, aerial, air dribble, demo, boost, rotate back, shadow, support) by the field, the player's style and the team-mates. A play it has started it finishes while it is still possible (an aerial is kept until the boost or the time runs out) and drops at once when not; it never goes for a ball a team-mate (or you) already goes for.
   - Weaker means later, more human choices and a less precise aim, steadily: Bronze sees the play about 330 ms late and sometimes takes the corner boost instead of rotating, SSL 70 ms and methodical. No random freezes or whiffs.
   - Styles from the players' playstyles in the game (aggressive, mechanical, positional, boost-greedy, playmaker), the same every match. Half-flips, dribbles, flicks, air roll and air dribbles only at the ranks that use them; kickoffs by rank (slow, straight, flip, speed flip), "left goes".
   - Settings → Bots → BoostHub Brain: off, only in bot presets, team-mates, opponents or everybody; human decisions, reaction time and aim error in %; styles on or off. Our relay's team rules and quick chat work with it as with any bot. Runs on the game's Python, nothing to download; light enough for six of them.
+  - As a bot system for a whole career: **BH_BrainV1**, next to the hub's V1, V2 and V3 (new career, save editing, Kick Off, career settings). Experimental; V3 stays the default.
+- 🛠️ **Original bots.** One switch (Settings → Bots → "V1 to V3 as in the original") turns off everything BoostHub changes about the hub's own bots.
 - ✅ **Mates by team chemistry.** With good chemistry your teammate bots play cleaner and sharper with you, with bad chemistry sloppier. Against your rival, the opponent gives everything.
 - ✅ **Rocket League stays open** after series and training; the next match starts in the already open game, and the game comes to the front for the next drill. The drill's loading screen is in the BoostHub look.
   - a match of another team size (a 1v1 or 2v2 ranked game after a 3v3 series) restarts Rocket League first, so it never loads into the old lobby.

@@ -186,12 +186,22 @@ class HookRegistry {
     const handler = handlers[index];
     let nextCalled = false;
     let nextResult;
+    /** what the game's own function threw below us (boxed: any value can be thrown) @type {{ error: any }|null} */
+    let below = null;
     const next = (/** @type {any[]} */ ...nextArgs) => {
       nextCalled = true;
-      nextResult = this._run(id, point, index + 1, self, nextArgs.length ? nextArgs : args);
+      try {
+        nextResult = this._run(id, point, index + 1, self, nextArgs.length ? nextArgs : args);
+      } catch (e) {
+        below = { error: e };
+        throw e;
+      }
       return nextResult;
     };
     const fail = (/** @type {any} */ e) => {
+      // the game's function itself failed and the handler only let it through: the game gets its error as without us
+      // (never "undefined" as if all was well), and the log does not blame the plugin
+      if (below && below.error === e) throw e;
       if (this.log) this.log.error(`hook "${id}" handler of "${handler.owner}" failed, skipped:`, e);
       return nextCalled ? nextResult : this._run(id, point, index + 1, self, args);
     };

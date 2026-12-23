@@ -699,3 +699,18 @@ test("rivals: a showmatch series that was decided but not counted (the hub stopp
   assert.equal(game.state().fixtures.some((f) => f.rlcShow), false);
   kernel.stop();
 });
+
+test("rivals: a challenge after ranked duels says how they stand, and the setting switches it off", async () => {
+  const game = fakeGame(playerCareer());
+  const { kernel, svc, posts } = boot(game);
+  kernel.settings.set("rivals", "npcChallenges", false, game.state());
+  assert.deepEqual(svc.challenge({ from: 9, to: 1, why: "ranked", duels: [2, 1] }), { ok: false, error: "off" });
+  assert.ok(svc.challenge({ from: 8, to: 1, why: "y" }).ok, "one on Y was made in front of everyone: it stands");
+  kernel.settings.set("rivals", "npcChallenges", true, game.state());
+  assert.ok(svc.challenge({ from: 9, to: 1, why: "ranked", duels: [2, 1] }).ok);
+  assert.deepEqual(D(game).notes.at(-1).duels || D(game).notes[0].duels, [2, 1]);
+  const v = await kernel.invoke("rivals", "view");
+  assert.deepEqual(v.open.map((c) => [c.other.id, c.duels]).sort((a, b) => b[0] - a[0]), [[9, [2, 1]], [8, null]].map((x) => JSON.parse(JSON.stringify(x))));
+  assert.ok(posts().some((p) => p.kind === "challenge" && p.author === 9));
+  kernel.stop();
+});

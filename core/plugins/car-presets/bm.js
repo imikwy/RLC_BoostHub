@@ -23,6 +23,7 @@ const matchBinds = require("./match-binds");
 const rlKeys = require("./rl-keys");
 const notices = require("./notices");
 const board = require("./board");
+const { boardPictures } = require("./board-picture");
 
 /** commands that belong to one match (payload.match): sent again when Rocket League restarted before it */
 const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu"]);
@@ -205,7 +206,10 @@ module.exports = function bakkes(ctx, api) {
 
   // the setup wizard looks at the install and starts it now (same rules: only while Rocket League is closed)
   const bmPluginState = () => ({ ...installed(), dir: bmDir(), enabled: enabled(), shipped: fs.existsSync(DLL_SRC), alive: !!status().alive, last: lastInstall });
+  // your career picture as a file Rocket League can load (ranked's end screen uses it too)
+  const pictures = boardPictures({ win: () => ctx.game.get("main", "win"), warn: (m, e) => log.warn(m, e) });
   if (ctx.services && typeof ctx.services.provide === "function") {
+    ctx.services.provide("board-picture", pictures);
     ctx.services.provide("bm-plugin", {
       state: bmPluginState,
       /** the user's "our menu in Rocket League" setting (co-op sends the menu itself and must honour it) */
@@ -390,6 +394,14 @@ module.exports = function bakkes(ctx, api) {
       publish(state);
     } catch (e) {
       log.warn("presets from Rocket League:", e);
+    }
+    try {
+      // ready before the first match
+      const f = files();
+      const img = f && userPicture(state);
+      if (img) pictures.file(boardDir(f), img);
+    } catch (e) {
+      log.warn("your picture for Rocket League:", e);
     }
   });
 
@@ -615,7 +627,17 @@ module.exports = function bakkes(ctx, api) {
    * League" setting). Off when the setting "gameMenu" is off.
    */
   let menuSent = "";
+  /** the user's picture in the career: a data URL, a file or null */
+  function userPicture(st) {
+    const me = st && Array.isArray(st.players) ? st.players.find((x) => x && x.id === st.userPlayerId) : null;
+    const name = me && typeof me.name === "string" ? me.name.trim() : "";
+    const own = ctx.services && typeof ctx.services.has === "function" && ctx.services.has("career-portrait") ? ctx.services.get("career-portrait") : null;
+    return (st && st.profile && st.profile.avatar) || (st && st.social && st.social.avatar) || (me && (me.avatar || me.photo)) || (own && name ? own.forPlayer(name) : null) || null;
+  }
+  const boardDir = (f) => path.join(f.root || f.dir || (f.inbox ? path.dirname(f.inbox) : ""), "board");
+  let lastMenu = 0;
   function sendGameMenu(f, st, fixtureId, clans) {
+    const match = ++lastMenu;
     const id = Number(fixtureId);
     const fx = st && Array.isArray(st.fixtures) && Number.isFinite(id) ? st.fixtures.find((x) => x && x.id === id) : null;
     const ev = fx && Array.isArray(st.events) ? st.events.find((e) => e && e.id === fx.eventId) : null;
@@ -638,43 +660,9 @@ module.exports = function bakkes(ctx, api) {
     const playerName = mePlayer && typeof mePlayer.name === "string" ? mePlayer.name.trim().slice(0, 32) : "";
     let playerAvatar = "";
     try {
-      const portraitSvc = ctx.services && typeof ctx.services.has === "function" && ctx.services.has("career-portrait") ? ctx.services.get("career-portrait") : null;
-      const img =
-        (st && st.profile && st.profile.avatar) ||
-        (st && st.social && st.social.avatar) ||
-        (mePlayer && (mePlayer.avatar || mePlayer.photo)) ||
-        (portraitSvc && playerName ? portraitSvc.forPlayer(playerName) : null);
-      let bytes = null;
-      let ext = ".png";
-      if (typeof img === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(img) && img.length < 6000000) {
-        bytes = Buffer.from(img.slice(img.indexOf(",") + 1), "base64");
-        if (/^data:image\/jpe?g/i.test(img)) ext = ".jpg";
-      } else if (typeof img === "string" && (img.startsWith("file://") || fs.existsSync(img))) {
-        const cleanPath = img.startsWith("file://") ? require("url").fileURLToPath(img.split("?")[0]) : img;
-        if (fs.existsSync(cleanPath)) {
-          bytes = fs.readFileSync(cleanPath);
-          if (/\.jpe?g$/i.test(cleanPath)) ext = ".jpg";
-        }
-      }
-      if (bytes && bytes.length > 0 && bytes.length < 6000000) {
-        try {
-          const { nativeImage } = require("electron");
-          const ni = nativeImage && nativeImage.createFromBuffer(bytes);
-          if (ni && !ni.isEmpty()) {
-            bytes = ni.resize({ width: 128, height: 128 }).toPNG();
-            ext = ".png";
-          }
-        } catch (e) {
-          /* outside Electron (tests): keep original bytes */
-        }
-        const hash = require("crypto").createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-        playerAvatar = `bh-user-${hash}${ext}`;
-        const baseDir = f.root || f.dir || (f.inbox ? path.dirname(f.inbox) : "");
-        const bdir = path.join(baseDir, "board");
-        fs.mkdirSync(bdir, { recursive: true });
-        const dst = path.join(bdir, playerAvatar);
-        if (!fs.existsSync(dst)) fs.writeFileSync(dst, bytes);
-      }
+      const img = userPicture(st);
+      // not ready yet (a WebP the hub's window turns into a PNG): the menu goes out again with it
+      if (img) playerAvatar = pictures.file(boardDir(f), img, () => { if (match === lastMenu) sendGameMenu(f, st, fixtureId, clans); });
     } catch (e) {
       /* avatar export is optional */
     }

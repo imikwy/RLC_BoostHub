@@ -3226,7 +3226,7 @@ button.rk-av.ask { border: 2px dashed rgba(240,199,104,.8); color: var(--rlc-gol
 .rk-lb-streak { position: absolute; right: 2%; top: -10%; width: 42%; height: 130%; pointer-events: none; background: radial-gradient(ellipse 60% 6% at 60% 55%, rgba(255,214,120,.95), rgba(240,170,60,.5) 40%, transparent 70%); transform: rotate(-17deg); filter: blur(1px); opacity: .9; }
 .rk-lb-streak::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 25% at 70% 55%, rgba(240,170,60,.22), transparent 70%); }
 .rk-lb-table { display: grid; padding: 8px 22px 10px; border-radius: 20px; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.07); }
-.rk-lb-rows { display: grid; max-height: calc(100vh - 620px); min-height: 180px; overflow-y: auto; scrollbar-width: thin; }
+.rk-lb-rows { display: grid; max-height: calc(100vh - 620px); min-height: 180px; overflow-y: auto; }
 .rk-lb .rk-row { grid-template-columns: 70px 90px 90px minmax(0, 1fr) 140px 110px 90px; gap: 10px; padding: 7px 8px; border-top: 1px solid rgba(255,255,255,.05); font-size: 16px; }
 .rk-lb .rk-row.head { padding: 12px 8px; font-size: 13px; letter-spacing: .08em; border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
 .rk-lb .rk-row > span:nth-child(-n+3), .rk-lb .rk-row > span:nth-child(n+6) { text-align: center; justify-self: center; }

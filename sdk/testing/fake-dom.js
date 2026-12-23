@@ -71,6 +71,10 @@ class FakeClassList {
 }
 
 class FakeElement extends FakeNode {
+  /** a shadow root is a plain element here */
+  attachShadow() {
+    return (this.shadowRoot = new FakeElement("shadow-root"));
+  }
   /** @param {string} tag */
   constructor(tag) {
     super();
@@ -279,6 +283,7 @@ function install() {
   const document = {
     body,
     documentElement: new FakeElement("html"),
+    head: new FakeElement("head"),
     /** @param {string} tag */
     createElement: (tag) => new FakeElement(tag),
     /** @param {string} _ns @param {string} tag */

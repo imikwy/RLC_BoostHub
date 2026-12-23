@@ -37,6 +37,12 @@ if (!process.env.PYTHONIOENCODING) process.env.PYTHONIOENCODING = "utf-8:replace
  * user's team-mates or the opponents replaces the settings above for that side: the bot (auto or one of the eleven),
  * the strength (the player's own plus an offset, or a fixed rank that ignores the player), steadiness or handicaps set
  * by hand, team play and quick chat. The page's quick test arms a preset for the next Kick Off match only.
+ *
+ * BH_BrainV1 (brain.js SYSTEMS): BoostHub Brain as a fourth bot system, added to the hub's own list (league.js
+ * BOT_SYSTEMS), so it is offered wherever V1 to V3 are. Without this plugin the hub plays its default for such a career.
+ *
+ * Original bots (setting "originalBots"): V1 to V3 exactly as RL Career Hub makes them, nothing of the above. Only the
+ * quick test of a preset and BH_BrainV1 still go through us, and ranked keeps its relay as a mere observer.
  */
 
 const fs = require("fs");
@@ -613,6 +619,58 @@ module.exports = function activate(ctx) {
     log.warn(`${what}: ${(e && e.message) || e}`);
   }
 
+  // ---------------------------------------------------------------- the bot system of the match
+
+  /** the Brain's entry (brain.js SYSTEMS) when the match plays on it, else null. `difficulty`: as the hub hands it to
+   *  its bots (with botSystem); without one, the career open now */
+  function brainSystem(difficulty) {
+    let id = difficulty && typeof difficulty === "object" ? difficulty.botSystem : null;
+    if (!id) {
+      try {
+        const of = fromLeague("botSystemOf");
+        const state = ctx.game.state();
+        const sys = of && state ? of(state) : null;
+        id = sys ? sys.id : null;
+      } catch (e) {
+        id = null;
+      }
+    }
+    return BR.systemOf(id);
+  }
+  /** V1 to V3 exactly as the hub makes them: the setting, unless the match is on the Brain or a preset's quick test */
+  function originalBots(difficulty) {
+    return ctx.settings.get("originalBots") === true && !testNow() && !brainSystem(difficulty);
+  }
+  /** our bot systems in the hub's own list, so every screen of the hub (and the save) takes them */
+  const added = [];
+  function addSystems() {
+    const list = ctx.game.get("league", "BOT_SYSTEMS");
+    if (!Array.isArray(list) || Object.isFrozen(list)) {
+      log.warn(`BOT_SYSTEMS not found: ${BR.SYSTEMS.map((s) => s.name).join(", ")} cannot be chosen`);
+      return;
+    }
+    for (const s of BR.SYSTEMS) {
+      if (list.some((x) => x && x.id === s.id)) continue;
+      const entry = {
+        id: s.id,
+        name: s.name,
+        // read when it is shown, like the hub's own: the language can change
+        get blurb() {
+          return ctx.t(s.blurb);
+        },
+      };
+      list.push(entry);
+      added.push({ list, entry });
+    }
+  }
+  function removeSystems() {
+    for (const { list, entry } of added.splice(0)) {
+      const i = list.indexOf(entry);
+      if (i >= 0) list.splice(i, 1);
+    }
+  }
+  addSystems();
+
   // ---------------------------------------------------------------- our relay in front of the bot
 
   /** does this bot need our relay: a steady hold, a rule or quick chat for it */
@@ -696,6 +754,7 @@ module.exports = function activate(ctx) {
     ctx.hooks.around("main:botCarFor", (next, player, team, points, club, isHome, difficulty, ...rest) => {
       const car = next(player, team, points, club, isHome, difficulty, ...rest);
       if (!car || typeof car !== "object" || car.type !== "rlbot") return car;
+      if (originalBots(difficulty)) return car;
       // BoostHub Brain where it is switched on (opt-in): before every other replacement
       try {
         const own = brainCar(car, player, points, difficulty);
@@ -864,8 +923,10 @@ module.exports = function activate(ctx) {
       return "";
     }
   }
-  /** does the Brain play this player: the setting's side, or a bot preset that picks it (setting not "off") */
-  function brainWanted(cfg, p, team) {
+  /** does the Brain play this player: the career's bot system, the setting's side, or a bot preset that picks it (setting not "off") */
+  function brainWanted(cfg, p, team, system) {
+    // chosen for the career: everybody, except where a preset names another bot
+    if (system) return !(p && p.bot !== "auto");
     const mode = cfg.brain.mode;
     if (mode === "off") return false;
     if (p && p.brainPreset) return true;
@@ -897,13 +958,18 @@ module.exports = function activate(ctx) {
   function brainCar(car, player, points, difficulty) {
     const p = player && player.id != null ? plans.get(String(player.id)) || null : null;
     const cfg = (p && p.cfg) || config();
-    if (!brainWanted(cfg, p, car.team)) {
+    const system = brainSystem(difficulty);
+    const script = (system && system.script) || BR.SCRIPT;
+    if (!brainWanted(cfg, p, car.team, system)) {
       if (p && p.brainPreset) log.info(`brain: ${car.name}: a preset picks BoostHub Brain, but it is off (Settings → Bots)`);
       return null;
     }
     const python = pythonExe();
     const dir = brainDir();
-    if (!python || !dir || !fs.existsSync(BR.SCRIPT)) return null;
+    if (!python || !dir || !fs.existsSync(script)) {
+      if (system) warnOnce("brain", new Error(`${system.name} cannot start (no Python or no files): the players' own bots play`));
+      return null;
+    }
     let rating = p && Number.isFinite(p.brainRating) ? p.brainRating : null;
     if (rating == null) {
       const botRating = ctx.game.get("league", "botRating");
@@ -928,7 +994,7 @@ module.exports = function activate(ctx) {
     fs.writeFileSync(profilePath, JSON.stringify(profile, null, 1), "utf8");
     const tomlPath = path.join(dir, `${slot}.bot.toml`);
     const loadout = typeof car.botToml === "string" ? loadoutOf(car.botToml) : null;
-    fs.writeFileSync(tomlPath, BR.tomlFor({ python, profile: profilePath, name: car.name, agentId: `boosthub/brain/${slot}`, loadout }), "utf8");
+    fs.writeFileSync(tomlPath, BR.tomlFor({ python, script, profile: profilePath, name: car.name, agentId: `boosthub/brain/${slot}`, loadout }), "utf8");
     // our relay in front, like for every bot: team rules, quick chat, light bots; no hold and no human shaping
     // (the Brain has its own steady delay and aim)
     let relayed = "";
@@ -939,7 +1005,7 @@ module.exports = function activate(ctx) {
         warnOnce("brain relay", e);
       }
     }
-    log.info(`brain: ${car.name} plays as ${BR.NAME} (${est.rank.id}, ${profile.style}${p && p.brainPreset ? ", preset" : ""}${relayed ? ", relay" : ""})`);
+    log.info(`brain: ${car.name} plays as ${system ? system.name : BR.NAME} (${est.rank.id}, ${profile.style}${p && p.brainPreset ? ", preset" : ""}${relayed ? ", relay" : ""})`);
     return { ...car, botToml: tomlPath, brain: true };
   }
 
@@ -1069,9 +1135,33 @@ module.exports = function activate(ctx) {
     });
   }
 
+  /**
+   * An original bot in ranked: ranked reads the match (goals, saves, quick chat) through the relay of the single
+   * opponent marked for it. The relay then only watches: no rule, no chat, no hold, nothing thinned out.
+   */
+  function watchOnly(tomlPath, player, slot, cfg) {
+    const p = plan(player, slot, cfg);
+    if (!p || !p.timeline) return;
+    const rules = { ...cfg.rules, noBump: false, yieldBall: false, boostDiscipline: false, passHelp: false, teamwork: false };
+    chain(tomlPath, { ...cfg, rules, chatAmount: "off", chatOpponents: false, light: "off", waitBots: false }, { name: p.name, slot, timeline: p.timeline });
+  }
+  let originalSaid = null;
+
   if (ctx.hooks.has("main:botTomlFor")) {
     ensureWrapped() || log.warn("setup/player-bots.js was not found yet: tried again at the first match");
     ctx.hooks.around("main:botTomlFor", (next, player, points, difficulty, slot, ...rest) => {
+      if (originalBots(difficulty)) {
+        const toml = next(player, points, difficulty, slot, ...rest);
+        try {
+          const match = (ctx.game.state() || {}).pendingMatch;
+          if (originalSaid !== match) log.info("original bots: this match's bots play as RL Career Hub makes them");
+          originalSaid = match;
+          watchOnly(toml, player, slot, config());
+        } catch (e) {
+          warnOnce("original bots", e);
+        }
+        return toml;
+      }
       let p = null;
       let cfg = null;
       try {
@@ -1084,8 +1174,10 @@ module.exports = function activate(ctx) {
         p = null;
       }
       if (!p) return next(player, points, difficulty, slot, ...rest);
+      const system = brainSystem(difficulty);
       // one bot per player: the player's own bot all match, not a new one of its group at every kickoff
-      let diff = difficulty;
+      // (the Brain's system too: the hub does not know it, and this bot is only the stand-in if the Brain cannot start)
+      let diff = system && difficulty && typeof difficulty === "object" ? { ...difficulty, botSystem: "players" } : difficulty;
       // light bots too: the idle bots of a switching group would each sit in memory all match
       if ((cfg.oneBot || cfg.light !== "off" || p.bot !== "auto") && diff && typeof diff === "object" && diff.botSystem === "switching") diff = { ...diff, botSystem: "players" };
       // a bot chosen by a preset: the "classic" system plays only Nexto or Ripple, the player system any of them
@@ -1166,6 +1258,7 @@ module.exports = function activate(ctx) {
     const state = ctx.game.state();
     const cfg = config();
     if (!state || state.kickoff || !ctx.career.isPlayer(state)) return { show: false };
+    if (originalBots(null)) return { show: false }; // chemistry does not move the original bots
     const user = ctx.career.player();
     const id = payload && payload.fixtureId;
     const fx = (state.fixtures || []).find((f) => f && f.id === id) || null;
@@ -1263,7 +1356,8 @@ module.exports = function activate(ctx) {
       community: communityView(),
       communityOn: ctx.settings.get("communityBots") !== false,
       difficultyNow: s && s.difficulty ? String(s.difficulty) : null,
-      brain: { mode: config().brain.mode, name: BR.NAME },
+      brain: { mode: config().brain.mode, name: BR.NAME, system: (brainSystem(null) || { name: null }).name },
+      original: originalBots(null),
     };
   });
 
@@ -1400,6 +1494,7 @@ module.exports = function activate(ctx) {
       if (timer) clearTimeout(timer);
       flush();
       unwrap();
+      removeSystems();
       current = null;
     },
   };

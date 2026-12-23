@@ -203,7 +203,8 @@ void RLCareerCore::drawCareerPortrait(CanvasWrapper canvas) {
 		GetWindowThreadProcessId(window, &pid);
 		RECT client{};
 		PortraitBox found{};
-		if (window && pid == GetCurrentProcessId() && GetClientRect(window, &client) &&
+		POINT origin{};
+		if (window && pid == GetCurrentProcessId() && GetClientRect(window, &client) && ClientToScreen(window, &origin) &&
 		    client.right == size.X && client.bottom == size.Y && size.Y >= 360) {
 			const int unit = std::min(size.Y, size.X * 9 / 16);
 			if (unit >= 360) {
@@ -211,7 +212,9 @@ void RLCareerCore::drawCareerPortrait(CanvasWrapper canvas) {
 				const int top = size.Y / 2 - unit * 40 / 100;
 				const int width = unit * 24 / 100;
 				const int height = unit * 80 / 100;
-				HDC dc = GetDC(window);
+				// the screen, not the window: the window's own DC keeps an old frame for a game that draws with flips
+				// (checked 2026-12-22: ten reads in 7 s, all the same picture), so the box was missing or an old one
+				HDC dc = GetDC(nullptr);
 				if (dc) {
 					HDC mem = CreateCompatibleDC(dc);
 					BITMAPINFO info{};
@@ -220,7 +223,7 @@ void RLCareerCore::drawCareerPortrait(CanvasWrapper canvas) {
 					HBITMAP bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
 					if (bmp && mem) {
 						auto old = SelectObject(mem, bmp);
-						if (BitBlt(mem, 0, 0, width, height, dc, left, top, SRCCOPY)) {
+						if (BitBlt(mem, 0, 0, width, height, dc, origin.x + left, origin.y + top, SRCCOPY)) {
 							GdiFlush();
 							found = findPortrait(static_cast<uint32_t*>(bits), width, height, unit * 32 / 1000, unit * 59 / 1000);
 							if (found.side) {
@@ -232,7 +235,7 @@ void RLCareerCore::drawCareerPortrait(CanvasWrapper canvas) {
 					}
 					if (bmp) DeleteObject(bmp);
 					if (mem) DeleteDC(mem);
-					ReleaseDC(window, dc);
+					ReleaseDC(nullptr, dc);
 				}
 			}
 		}

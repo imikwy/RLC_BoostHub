@@ -167,8 +167,8 @@
         "en": "Bot system"
       },
       "description": {
-        "de": "V1: jeder Spieler ist Nexto, schwächer für schwächere Spieler. V2: jeder Spieler spielt als eigener Bot mit seinen PlayStyles. V3: wie V2, bei jedem Anstoss übernimmt ein anderer Bot seines PlayStyles (braucht mehr Arbeitsspeicher). Gilt ab dem nächsten Spiel.",
-        "en": "V1: every player is Nexto, weaker for weaker players. V2: every player plays as a bot of their own, with their PlayStyles. V3: as V2, a different bot of their PlayStyle takes the car at each kickoff (needs more memory). Applies from the next match."
+        "de": "V1: jeder Spieler ist Nexto, schwächer für schwächere Spieler. V2: jeder Spieler spielt als eigener Bot mit seinen PlayStyles. V3: wie V2, bei jedem Anstoss übernimmt ein anderer Bot seines PlayStyles (braucht mehr Arbeitsspeicher). BH_BrainV1: experimentell, jeder Spieler ist BoostHub Brain, unser eigener Bot (braucht das Plugin Bots). Gilt ab dem nächsten Spiel.",
+        "en": "V1: every player is Nexto, weaker for weaker players. V2: every player plays as a bot of their own, with their PlayStyles. V3: as V2, a different bot of their PlayStyle takes the car at each kickoff (needs more memory). BH_BrainV1: experimental, every player is BoostHub Brain, our own bot (needs the Bots plugin). Applies from the next match."
       },
       "options": [
         {
@@ -191,6 +191,13 @@
             "de": "V3 (wechselnde Bots)",
             "en": "V3 (switching bots)"
           }
+        },
+        {
+          "value": "bh-brain-v1",
+          "label": {
+            "de": "BH_BrainV1 (experimentell)",
+            "en": "BH_BrainV1 (experimental)"
+          }
         }
       ],
       "lockedBy": {
@@ -198,6 +205,10 @@
         "key": "oneBot",
         "is": true,
         "whenValue": "switching",
+        "unless": {
+          "key": "originalBots",
+          "is": true
+        },
         "note": {
           "de": "Bots → «Ein Bot pro Spieler» ist an: V3 wechselt die Bots nicht, jeder Spieler behält seinen Bot das ganze Match (wie V2). Zum Ändern dort ausschalten.",
           "en": "Bots → \"One bot per player\" is on: V3 does not switch bots, every player keeps his bot all match (like V2). Switch it off there to change this."

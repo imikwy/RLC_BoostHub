@@ -63,7 +63,8 @@
   ],
   "provides": [
     "car-locker",
-    "bm-plugin"
+    "bm-plugin",
+    "board-picture"
   ],
   "careers": [
     "player",

@@ -120,7 +120,7 @@ class Brain:
         out = {}
         parts = {}
         for a in A.ACTIONS:
-            base = A.s_base(a, s)
+            base = min(100.0, A.s_base(a, s) * A.weight(a, s))
             if base < MIN_S and not (cur is not None and cur.action == a):
                 continue
             w = A.w_trait(a, self.profile.traits)

@@ -23,6 +23,7 @@ from plays import Executor
 from world import car_of, from_packet
 
 LIVE = ("active", "kickoff", "countdown")
+STILL = 150.0              # slower than this (uu/s): the car stands
 
 
 class Pilot:
@@ -41,6 +42,7 @@ class Pilot:
         self.kickoff = True
         self.log = log
         self.failed = set()
+        self.stood = {}                # car index -> since when it stands still
         self.last = Controls()
 
     def fail(self, where, exc):
@@ -58,6 +60,15 @@ class Pilot:
             if abs(b.location.x) + abs(b.location.y) > 30.0 or abs(b.velocity.x) + abs(b.velocity.y) > 30.0:
                 self.kickoff = False
         return phase
+
+    def standing(self, world):
+        """How long every car has been standing still: a person sees that nobody is coming."""
+        for c in world.cars:
+            if world.kickoff or c.speed > STILL or not c.on_ground:
+                self.stood.pop(c.index, None)
+                c.still = 0.0
+            else:
+                c.still = max(0.0, world.time - self.stood.setdefault(c.index, world.time))
 
     def message(self, index, team, content):
         """A team-mate's match message (its claim on the blackboard)."""
@@ -92,10 +103,13 @@ class Pilot:
                 # my own touch I feel at once, the others' I see late
                 if me.touch >= 0.0 and (seen.touch is None or me.touch > seen.touch[1]):
                     seen.touch = (self.index, me.touch)
+                self.standing(seen)
                 self.seen = seen
                 choice = self.brain.step(seen, now=now)
                 if choice is not None and self.brain.situation is not None and not seen.kickoff:
                     live = seen if old is packet else from_packet(packet, self.pads, prediction, self.kickoff)
+                    for c in live.cars:
+                        c.still = next((o.still for o in seen.cars if o.index == c.index), 0.0) if c.speed <= STILL else 0.0
                     self.exe.plan(choice, self.brain.situation, live)
                 if choice is not None and self.sender.due(choice.action, choice.c, now):
                     hold = choice.c if choice.action not in ("ROTATE_BACK", "SHADOW_DEFEND", "POSITION_PASS") else 0.0

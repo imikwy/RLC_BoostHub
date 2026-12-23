@@ -16,7 +16,7 @@ Controls (Controls below) are plain numbers; bot.py turns them into RLBot's Cont
 
 import math
 
-from vec import (AIR_BOOST_ACCEL, BOOST_ACCEL, DRIVE_SPEED, GRAVITY, JUMP_SPEED, MAX_SPEED, Vec, clamp, throttle_accel,
+from vec import (AIR_BOOST_ACCEL, BOOST_ACCEL, DRIVE_SPEED, GRAVITY, JUMP_SPEED, MAX_SPEED, Vec, clamp, speed_for, throttle_accel,
                  wrap)
 
 TICK = 1.0 / 120.0
@@ -77,14 +77,21 @@ def speed_controls(car, want, boost_ok=True, ang=0.0):
     return throttle, boost
 
 
-def drive(car, target, want_speed, boost_ok=True, powerslide=False):
-    """Drive towards `target` at `want_speed`."""
+def drive(car, target, want_speed, boost_ok=True, powerslide=False, brake=True):
+    """Drive towards `target` at `want_speed`. `brake`: slow down for a curve that leads right to it (not for a target
+    that moves out of the way: a demo)."""
     c = Controls()
     c.steer, ang = steer_to(car, target)
     # sharp turn: slow down so the car can make it
     a = abs(ang)
     if a > 0.6:
         want_speed = min(want_speed, max(500.0, MAX_SPEED * (1.0 - a / math.pi) * 1.1))
+    if brake and a > 0.15:
+        # the curve that leads to the target: faster than it allows, the car circles round it for ever
+        dist = car.pos.dist2d(target)
+        curve = dist / (2.0 * math.sin(min(a, math.pi / 2.0)))
+        if curve < 1200.0:
+            want_speed = min(want_speed, max(300.0, speed_for(curve) * 0.95))
     c.throttle, c.boost = speed_controls(car, want_speed, boost_ok, ang)
     if powerslide and a > 1.5 and car.forward_speed > 600.0 and car.on_ground:
         c.handbrake = True
@@ -125,6 +132,12 @@ class Sequence:
     def tick(self, car, dt=TICK):
         t = self.t
         self.t += dt
+        if t == 0.0 and self.after is not None and hasattr(self.after, "nose"):
+            ahead = car.ori.forward.flat().normal()
+            self.after.nose = -ahead if self.after.turned else ahead
+        if t > 0.35 and car.on_ground:
+            self.t = max(self.t, self.length)       # back on its wheels: the rest is for the air
+            return Controls(throttle=1.0)
         for until, values in self.steps:
             if t < until:
                 c = Controls(**values)
@@ -143,45 +156,66 @@ def dodge(direction=(1.0, 0.0), jump_time=0.08, throttle=1.0):
         (jump_time, {"jump": True, "throttle": throttle}),
         (jump_time + 0.05, {"throttle": throttle}),
         (jump_time + 0.12, {"jump": True, "pitch": -fx, "yaw": fy, "throttle": throttle}),
-        (jump_time + 0.75, {"pitch": -fx * 0.2, "throttle": throttle}),
+        # the stick stays with the flip: let go of it, the car stops short and lands on its tail
+        (jump_time + 0.75, {"pitch": -fx, "throttle": throttle}),
     ])
+
+
+def air_dodge(direction=(1.0, 0.0)):
+    """The flip into a ball in the air."""
+    n = math.hypot(*direction) or 1.0
+    fx, fy = direction[0] / n, direction[1] / n
+    return Sequence("air dodge", [(0.05, {"jump": True, "pitch": -fx, "yaw": fy, "throttle": 1.0}),
+                                  (0.5, {"pitch": -fx, "throttle": 1.0})])
 
 
 def jump(hold=0.2):
     return Sequence("jump", [(hold, {"jump": True}), (hold + 0.1, {})])
 
 
+def level(turned=False, boost=False):
+    """For the end of a flip: wheels down and the nose where the car looked before it (`turned`: the other way), until
+    it lands. (car, t) -> Controls."""
+    air = AirControl()
+
+    def tick(car, _t):
+        c = air.tick(car, tick.nose, Vec(0.0, 0.0, 1.0))
+        c.throttle, c.boost = 1.0, boost
+        return c.clamped()
+    tick.nose = None
+    tick.turned = turned
+    return tick
+
+
 def half_flip():
-    """Back-flip, cancel it at its height and roll upright: the car turns round fast without driving a circle."""
+    """Back-flip, stop it on its back and roll upright: the car turns round fast without driving a circle."""
     return Sequence("half-flip", [
-        (0.07, {"jump": True, "throttle": -1.0}),
-        (0.11, {"throttle": -1.0}),
-        (0.19, {"jump": True, "pitch": 1.0, "throttle": -1.0}),
-        (0.45, {"pitch": -1.0, "throttle": 1.0}),
-        (0.95, {"pitch": -1.0, "roll": 1.0, "throttle": 1.0, "boost": False}),
-    ])
+        (0.06, {"jump": True, "throttle": -1.0}),
+        (0.10, {"throttle": -1.0}),
+        (0.13, {"jump": True, "pitch": 1.0, "throttle": -1.0}),
+        (0.30, {"pitch": 1.0, "throttle": -1.0}),
+    ], length=1.5, after=level(turned=True))
 
 
 def diagonal_flip(right=True):
-    """A diagonal flip with a cancel, the kickoff's fast start (a simple speed flip)."""
+    """A diagonal flip with a cancel, the kickoff's fast start (a speed flip)."""
     s = 1.0 if right else -1.0
     return Sequence("speedflip", [
-        (0.06, {"jump": True, "throttle": 1.0, "boost": True, "yaw": s * 0.3}),
-        (0.09, {"throttle": 1.0, "boost": True}),
-        (0.15, {"jump": True, "pitch": -1.0, "yaw": s, "throttle": 1.0, "boost": True}),
-        (0.55, {"pitch": 1.0, "roll": -s, "throttle": 1.0, "boost": True}),
-        (0.85, {"throttle": 1.0, "boost": True}),
-    ])
+        (0.05, {"jump": True, "throttle": 1.0, "boost": True}),
+        (0.08, {"throttle": 1.0, "boost": True}),
+        (0.11, {"jump": True, "pitch": -1.0, "yaw": s, "throttle": 1.0, "boost": True}),
+        (0.74, {"pitch": 1.0, "throttle": 1.0, "boost": True}),
+    ], length=1.4, after=level(boost=True))
 
 
 def flick(direction=(1.0, 0.0)):
-    """From a dribble: a jump that lifts the ball, a short wait, then the flip into it."""
+    """From a dribble: a full jump that lifts the ball, then at once the flip into it."""
     fx, fy = direction
     return Sequence("flick", [
-        (0.12, {"jump": True, "throttle": 1.0}),
+        (0.2, {"jump": True, "throttle": 1.0}),
         (0.22, {"throttle": 1.0}),
-        (0.3, {"jump": True, "pitch": -fx, "yaw": fy}),
-        (0.9, {}),
+        (0.27, {"jump": True, "pitch": -fx, "yaw": fy}),
+        (0.92, {"pitch": -fx}),
     ])
 
 
@@ -230,16 +264,20 @@ def aerial_need(car, target, time_left):
     return (target - drift) * (2.0 / (t * t))
 
 
-def aerial(car, target, time_left, air, roll_ok=False, soft=False):
+def aerial(car, target, time_left, air, roll_ok=False, soft=False, face=None):
     """Controls in the air towards `target` at `time_left`: nose along the acceleration needed, boost while the nose
-    points there and more push is needed. `soft`: a light touch (an air dribble), less boost near the ball."""
+    points there and more push is needed. `soft`: a light touch (an air dribble), less boost near the ball. `face`: the
+    ball: while no push is needed, and at the touch, the nose points at it (it is hit with the nose, not the roof)."""
     need = aerial_need(car, target, time_left)
     mag = need.length()
     if mag < 1.0:
         direction = (target - car.pos).normal(car.ori.forward)
     else:
         direction = need / mag
-    c = air.tick(car, direction, Vec(0.0, 0.0, 1.0) if roll_ok else None)
+    nose = direction
+    if face is not None and (mag < 260.0 or time_left < 0.25 or (time_left < 0.5 and mag < 700.0)):
+        nose = (face - car.pos).normal(direction)
+    c = air.tick(car, nose, Vec(0.0, 0.0, 1.0) if roll_ok else None)
     facing = car.ori.forward.dot(direction)
     limit = 120.0 if soft else 60.0
     c.boost = facing > 0.85 and mag > limit and car.boost > 0.0

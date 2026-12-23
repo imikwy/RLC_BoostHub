@@ -18,7 +18,7 @@ PATH_HORIZON = 5.0
 
 class Car:
     __slots__ = ("index", "team", "bot", "name", "pos", "vel", "ang", "ori", "boost", "on_ground", "demolished",
-                 "jumped", "flipped", "supersonic", "touch", "spawn_id")
+                 "jumped", "flipped", "supersonic", "touch", "spawn_id", "still")
 
     def __init__(self, index, team, pos=None, vel=None, ang=None, rot=(0.0, 0.0, 0.0), boost=33.0, on_ground=True,
                  demolished=False, jumped=False, flipped=False, bot=True, name="", touch=-1.0, spawn_id=0):
@@ -33,6 +33,7 @@ class Car:
         self.supersonic = self.vel.length() >= 2200.0
         self.touch = touch
         self.spawn_id = spawn_id
+        self.still = 0.0          # seconds it has been standing still (pilot.py)
 
     @property
     def human(self):
