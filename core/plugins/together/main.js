@@ -618,7 +618,7 @@ module.exports = function activate(ctx) {
     const run = (onPitch = { id: `t${Date.now() % 1e8}`, team, people: new Map(list.map((f) => [f.id, f.pid])), orange: x.orange });
     const label = ctx.t({ de: "Mannschaftstraining", en: "Team training" });
     log.info(`training on the pitch: ${x.mode}v${x.mode} with ${list.map((f) => f.name).join(", ")}`);
-    Promise.resolve(c.startMatch({ id: run.id, mode: x.mode, friends: list.map((f) => ({ id: f.id, name: f.name, team: x.orange.includes(f.pid) ? 1 : 0 })), cars: cars.map((/** @type {any} */ q) => ({ ...q, name: String(q.name || "Bot").slice(0, 32) })), seconds: 180, pids: cars.map((/** @type {any} */ q) => Number(q.pid)).filter((/** @type {number} */ n) => n > 0), kind: "career", label })).then(
+    Promise.resolve(c.startMatch({ id: run.id, mode: x.mode, friends: list.map((f) => ({ id: f.id, name: f.name, team: x.orange.includes(f.pid) ? 1 : 0 })), cars: cars.map((/** @type {any} */ q) => ({ ...q, name: String(q.name || "Bot").slice(0, 32) })), blueName: ctx.t({ de: "Blau", en: "Blue" }), orangeName: "Orange", seconds: 180, pids: cars.map((/** @type {any} */ q) => Number(q.pid)).filter((/** @type {number} */ n) => n > 0), kind: "career", label })).then(
       (/** @type {any} */ r) => {
         if (r && r.ok) return;
         if (onPitch === run) onPitch = null;

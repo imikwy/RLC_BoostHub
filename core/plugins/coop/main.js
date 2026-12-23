@@ -843,7 +843,7 @@ module.exports = function activate(ctx) {
     // the names with clan tags (clan-tag plugin) when the match brought them; the queue's own matches bring none
     const clans = menuOn && !career && !!match && !!match.playerName && ctx.services.has("clan-tag");
     const clan = clans ? { playerName: match.playerName, clanNames: match.clanNames, clanScored: match.clanScored, clanChat: ctx.services.get("clan-tag").chatEnabled() } : null;
-    const cmd = M.menuCommand({ on: menuOn, mode, career, label, canSearch: canSearch && nextOn, quick, clan, lang: de ? "de" : "en" });
+    const cmd = M.menuCommand({ on: menuOn, mode, career, label, canSearch: canSearch && nextOn, quick, clan, lang: de ? "de" : "en", me: nameNow() });
     if (!cmd) return;
     if (clans) bmSend({cmd:"team-names",blue:match.blueName || (de?"Blau":"Blue"),orange:match.orangeName || "Orange"});
     bmSend(cmd);
@@ -1541,6 +1541,11 @@ module.exports = function activate(ctx) {
       ctx.events.emit("coop:stage", { match: run.id, stage: st, msg: (info && info.msg) || "" });
     };
     await freshPlugin();
+    // the bots of this match by their names: our plugin still holds the ones of the last career match for a while, and
+    // put them on these (a training match had the last opponents in it)
+    const named = (team) => run.cars.filter((c) => Number(c.team) === team).map((c) => String(c.name || "").replace(/[;"]/g, " ").trim()).filter(Boolean);
+    bmSend({ cmd: "bot-names", match: run.num, mine: named(0), theirs: named(1) });
+    if (run.blueName && run.orangeName) bmSend({ cmd: "team-names", blue: run.blueName, orange: run.orangeName });
     coopMenu(run.mode, true, run.kind, run.label, run, true);
     // the link: these friends' game data goes to our Rocket League (we host this one, whoever made the code)
     if (link) for (const f of run.friends) link.openHost(String(f.id).slice(0, 12));
