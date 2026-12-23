@@ -527,6 +527,7 @@ module.exports = function activate(ctx) {
     return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), t(L(" fertig für heute", " done for today"))));
   };
   ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, V().coming, T().ahead]) : "");
+  RLC.ingame = Object.assign(RLC.ingame || {}, { club: () => ig.club() });
   /** whose career this is, when it is not mine; "" else */
   ig.guestOf = () => (V().on && V().role === "member" ? V().host || "Host" : "");
   ig.club = (part) => {

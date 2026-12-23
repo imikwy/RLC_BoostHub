@@ -21,12 +21,29 @@ module.exports = function activate(ctx) {
   const take = (x) => {
     if (!x) return v;
     results(v, x);
+    back(x);
     v = x;
     at = Date.now();
     pictures();
     say();
     return v;
   };
+  /** the world went on without me: what I missed, in one card */
+  let told = 0;
+  function back(x) {
+    const n = x.news;
+    if (!n || n.at === told) return;
+    told = n.at;
+    if (!(n.days >= 3)) return;
+    ctx.ui.notify({
+      kicker: x.host ? ctx.t(L("Karriere mit {n}", "Career with {n}"), { n: x.host }) : L("Gemeinsame Karriere", "Career together"),
+      title: ctx.t(L("{n} Tage sind vergangen", "{n} days have passed"), { n: n.days }),
+      text: n.won + n.lost ? ctx.t(L("{c}: {w} Siege, {l} Niederlagen", "{c}: {w} won, {l} lost"), { c: n.club, w: n.won, l: n.lost }) : L("Dein Verein hatte kein Match", "Your club had no match"),
+      timeout: 14000,
+      action: RLC.ingame && RLC.ingame.club ? { label: L("Vereinsheim", "Clubhouse"), run: () => RLC.ingame.club() } : undefined,
+    });
+  }
+
   /** a friend at another club has just played: a word about it (only what happens while we look, not what we missed) */
   function results(was, now) {
     if (!was.on || !now.on || was.date !== now.date || !was.people) return;

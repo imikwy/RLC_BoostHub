@@ -529,7 +529,8 @@ module.exports = function activate(ctx) {
   let lastNews = /** @type {any} */ (null);
   function news(/** @type {any} */ r) {
     if (!r) return;
-    lastNews = { at: Date.now(), days: r.days, season: r.season, matches: (r.matches || []).slice(-3).map((/** @type {any} */ m) => ({ id: m.fixture.id, us: m.us, them: m.them, won: m.won, you: m.you })) };
+    const won = (r.matches || []).filter((/** @type {any} */ m) => m.won).length;
+    lastNews = { at: Date.now(), days: r.days, season: r.season, won, lost: (r.matches || []).length - won, club: (W.byId(state().teams, state().userTeamId) || {}).name || "", matches: (r.matches || []).slice(-3).map((/** @type {any} */ m) => ({ id: m.fixture.id, us: m.us, them: m.them, won: m.won, you: m.you })) };
   }
 
   // ------------------------------------------------------------------ the club: training and locker room
