@@ -38,7 +38,7 @@ module.exports = function activate(ctx) {
     const id = safe(() => RLC.career.ident(), null) || {};
     const mine = team(c, c.userTeamId);
     const next = list(c.fixtures)
-      .filter((f) => f && !f.played && (f.homeId === c.userTeamId || f.awayId === c.userTeamId))
+      .filter((f) => f && !f.played && (f.homeId === c.userTeamId || f.awayId === c.userTeamId) && !(ctx.ig.theirs && ctx.ig.theirs(f, c)))
       .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
     const other = next ? team(c, next.homeId === c.userTeamId ? next.awayId : next.homeId) : null;
     const days = next ? Math.max(0, Math.round((Date.parse(next.date) - Date.parse(c.currentDate)) / 864e5)) : null;

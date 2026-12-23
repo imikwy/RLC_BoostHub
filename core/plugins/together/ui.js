@@ -102,7 +102,8 @@ module.exports = function activate(ctx) {
     if (typeof next === "function") Promise.resolve(next()).then(() => setTimeout(step, 350));
   });
   ctx.on("trained", (r) => {
-    if (r && r.xp > 0) ctx.ui.toast(ctx.t(L("Gemeinsames Training: +{n} XP", "Training together: +{n} XP"), { n: r.xp }), "success");
+    // the session's own page says it
+    if (r && r.xp > 0 && !document.querySelector('.ig-screen[data-screen="tab/over.training"]')) ctx.ui.toast(ctx.t(L("Gemeinsames Training: +{n} XP", "Training together: +{n} XP"), { n: r.xp }), "success");
   });
 
   RLC.together = {

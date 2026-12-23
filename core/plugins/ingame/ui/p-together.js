@@ -265,10 +265,11 @@ module.exports = function activate(ctx) {
       const tr = v.club && v.club.training;
       if (!tr) return { left: { nodes: ig.empty("dumbbell", L("Kein Training", "No training"), L("Heute hat noch niemand gerufen.", "Nobody has called today yet.")) } };
       const asked = tr.asked.includes(v.me) && !tr.in.includes(v.me) && !tr.no.includes(v.me);
-      const squad = [...tr.in, ...tr.squad];
+      const open = tr.phase === "call" ? tr.asked.filter((id) => !tr.in.includes(id) && !tr.no.includes(id)) : [];
+      const squad = [...tr.in, ...open, ...tr.squad];
       const people = h("div", { class: "tg-faces big" }, squad.map((id, i) => {
         const p = byId(id);
-        return h("div", { style: { "--i": i }, class: tr.in.includes(id) ? "human" : "" }, face(p, 104, tr.in.includes(id) ? "here" : ""), h("b", null, p.name), h("small", { "data-got": String(id) }, tr.phase !== "call" ? String(Math.round(tr.got[id] || 0)) : ""));
+        return h("div", { style: { "--i": i }, class: tr.in.includes(id) ? "human" : "" }, face(p, 104, tr.in.includes(id) ? "here" : open.includes(id) ? "off" : ""), h("b", null, p.name), h("small", { "data-got": String(id) }, tr.phase !== "call" ? String(Math.round(tr.got[id] || 0)) : ""));
       }));
       const goal = h("div", { class: "g-panel g-glass tg-goal" }, h("span", { class: "g-k" }, t(tr.phase === "done" ? L("Geschafft", "Done") : L("Euer Ziel", "Your goal"))), h("div", { class: "tg-pct" }, runTo("goal", pct((tr.sum || 0) / Math.max(1, tr.goal || 1))), h("em", null, "%")), h("i", { class: "g-track", style: { "--p": pct((tr.sum || 0) / Math.max(1, tr.goal || 1)) } }, h("i")));
       if (tr.phase === "call") {
@@ -300,6 +301,8 @@ module.exports = function activate(ctx) {
 
   const CHEER = { pass: L("Super Pass", "Great pass"), save: L("Starke Parade", "Great save"), goal: L("Was für ein Tor", "What a goal"), calm: L("Kopf hoch", "Chin up"), gg: L("Gut gespielt", "Well played") };
   let pick = 0;
+  /** "2 goals · 1 assist · 3 saves" */
+  const did = (r) => [[r.g, L("Tor", "goal"), L("Tore", "goals")], [r.a, L("Vorlage", "assist"), L("Vorlagen", "assists")], [r.s, L("Parade", "save"), L("Paraden", "saves")]].map(([n, one, many]) => n + " " + t(n === 1 ? one : many)).join("  ·  ");
   const locker = ig.own("over.locker", {
     over: true,
     place: "won",
@@ -324,7 +327,7 @@ module.exports = function activate(ctx) {
         const words = k.cheers.filter((c) => c.to === r.id).slice(-1)[0];
         return h("button", { class: ["g-row tg-lr", k.potm === r.id && "potm", voted === r.id && "on"], style: { "--i": i }, "data-focus-key": "lk/" + r.id, "data-focus-default": i === (r.id === v.me ? 1 : 0) ? "1" : null, onfocus: () => (pick = r.id), onmouseenter: () => (pick = r.id), onclick: () => can && r.id !== v.me && !voted && T().do({ what: "vote", pid: r.id }) },
           h("span", { class: "g-art" }, face({ ...p, id: r.id, name: r.name, me: r.id === v.me }, 60, "")),
-          h("span", { class: "g-txt" }, h("b", null, r.name), h("small", null, words ? `${byId(words.by).name}: ${t(CHEER[words.what])}` : t(L("{g} Tore · {a} Vorlagen · {s} Paraden", "{g} goals · {a} assists · {s} saves"), { g: r.g, a: r.a, s: r.s }))),
+          h("span", { class: "g-txt" }, h("b", null, r.name), h("small", null, words ? `${byId(words.by).name}: ${t(CHEER[words.what])}` : did(r))),
           h("span", { class: "g-end" }, got ? h("em", { class: "tg-votes" }, ctx.icon("star", 18), String(got)) : null, h("span", { class: ["tg-mark", r.mark >= 7.5 ? "a" : r.mark >= 6 ? "b" : "c"] }, runTo("mark" + k.id + r.id, r.mark, 1))));
       });
       const potm = k.closed && k.potm ? k.rows.find((r) => r.id === k.potm) : null;
@@ -355,7 +358,7 @@ module.exports = function activate(ctx) {
   ig.shared = (today, own) => {
     const v = V();
     if (!v.on) return null;
-    const m = today ? v.match : null;
+    const m = today || (v.match && v.match.theirs) ? v.match : null;
     if (m && !m.theirs && m.who.length > 1) {
       const ready = m.who.filter((p) => p.ready && p.pid !== m.lead).length;
       const lead = (m.who.find((p) => p.pid === m.lead) || {}).name || m.leadName;
@@ -378,6 +381,12 @@ module.exports = function activate(ctx) {
       say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-left": String(d.left) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
     };
   };
+  /** in a career together: a cup match of the club that somebody else is entered for (not mine to play) */
+  ig.theirs = (f, c) => {
+    const l = f.rlcEvent && f.rlcEvent.owner && f.rlcEvent.lineups;
+    const v = V();
+    return !!(l && v.on && v.together && !(l[c.userTeamId] || []).map(Number).includes(Number(c.userPlayerId)));
+  };
   const others = (v) => {
     const list = (v.people || []).filter((p) => p.online && !p.me).map((p) => p.name);
     return list.length > 2 ? t(L("{n} Leuten", "{n} people"), { n: list.length }) : list.join(t(L(" und ", " and ")));
@@ -388,6 +397,8 @@ module.exports = function activate(ctx) {
     return list.length > 2 ? t(L("Wartet auf {n} Leute", "Waiting for {n} people"), { n: list.length }) : t(L("Wartet auf {n}", "Waiting for {n}"), { n: list.map((p) => p.name).join(", ") });
   };
   /** who plays today's match with you, and who is ready */
+  /** the club's match of today is a cup somebody else plays */
+  ig.notMine = () => !!(V().on && V().match && V().match.theirs);
   ig.withYou = () => {
     const m = V().on && V().match;
     if (!m || m.theirs || m.who.length < 2) return null;
@@ -453,6 +464,9 @@ module.exports = function activate(ctx) {
       T().on(() => (safe(happen, null), ig.sync()));
     }
     if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
+    // a locker room that opened while the final score was on the screen
+    const k = V().on && V().club && V().club.locker;
+    if (k && !k.closed && k.id !== roomFor) safe(happen, null);
     // the clocks
     for (const el of document.querySelectorAll("#ig .tg-count")) {
       const n = left(Number(el.dataset.left));

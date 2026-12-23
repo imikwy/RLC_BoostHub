@@ -188,7 +188,8 @@ function locker(f, team, o) {
 /** a school mark for a player of a match, 4.0 to 10.0 */
 function markOf(/** @type {any} */ r, /** @type {number} */ games, /** @type {boolean} */ won) {
   const per = (r.g * 1.15 + r.a * 0.75 + r.s * 0.55 + r.sh * 0.12) / games;
-  return round1(clamp(5.3 + per * 0.95 + (won ? 0.6 : 0), 4, 10));
+  // the first good things count most: a 10 is a match people talk about for years
+  return round1(clamp(5.2 + 4 * (1 - Math.exp(-per / 3.2)) + (won ? 0.6 : 0), 4, 10));
 }
 
 /** @returns {boolean} everybody has voted */

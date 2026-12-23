@@ -279,7 +279,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ top right: who, when, how much; friends, settings
 
   /** things in the window's header that have another place here: the home screen, and Rocket League itself */
-  const HEADER_OF_THE_WINDOW = /^(career-ui\.|keep-rl-open\.|road-to-pro\.)/;
+  const HEADER_OF_THE_WINDOW = /^(career-ui\.|keep-rl-open\.|road-to-pro\.|coop\.)/;
   let rightSig = "";
   function drawRight(c) {
     const f = c ? ig.facts() : null;

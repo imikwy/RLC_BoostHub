@@ -566,7 +566,7 @@ module.exports = function activate(ctx) {
       for (const team of [f.homeId, f.awayId]) {
         const line = W.lineOf(f, team);
         const us = line.filter((id) => all.has(id));
-        if (!us.length) continue;
+        if (!us.length || line.length < 2) continue; // a cup of one has no locker room
         const k = C.locker(f, team, { people: us.filter((id) => /** @type {any} */ (all.get(id)).online), now: Date.now(), name: nameOf });
         if (rooms.has(team)) emptyRoom(team);
         rooms.set(team, k);
@@ -700,10 +700,20 @@ module.exports = function activate(ctx) {
   }
 
   let ticks = 0;
+  let lastMark = "";
   const timer = setInterval(() => safe("together", () => {
     const s = state();
     if (!isPlayer(s)) return;
     ticks++;
+    // a match played or simulated says so in different ways (or not at all): the career itself does
+    const mark = `${s.currentDate} ${s.pendingMatch} ${s.userTeamId} ${(s.fixtures || []).reduce((/** @type {number} */ n, /** @type {any} */ f) => n + (f && f.played ? 1 : 0), 0)}`;
+    if (mark !== lastMark) {
+      lastMark = mark;
+      open.at = 0;
+      if (host) changed();
+      if (member) tellPlayed();
+      push();
+    }
     if (host) {
       for (const [team, t] of sessions) if (t.phase === "call" && Date.now() > t.until) C.start(t, Date.now()), host.share(), push(), team;
       for (const [team, k] of [...rooms]) if (Date.now() > k.until) k.closed ? (rooms.delete(team), host.share(), push()) : emptyRoom(team);

@@ -23,7 +23,7 @@ module.exports = function activate(ctx) {
   function day() {
     const d = safe(() => career().home(), null);
     const s = safe(() => career().state(), {});
-    return { d, s, over: !!safe(() => career().seasonOver(), false), choices: (d && d.choices) || [], busy: !!(s.next || s.running) };
+    return { d, s, over: !!safe(() => career().seasonOver(), false), choices: (ig.notMine && ig.notMine() ? null : d && d.choices) || [], busy: !!(s.next || s.running) };
   }
 
   const brand = (f) => h("div", { class: "g-brand" }, crest(f.crest, f.club), h("div", null, h("b", null, f.name), h("span", null, f.club)));
