@@ -232,10 +232,14 @@ module.exports = function activate(ctx) {
     }
     const state = ctx.game.state();
     if (state && state.pendingMatch != null) return; // a match is being started right now: the game opens it its way
-    ctx.log.info("Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)");
     let ok = false;
     opening = "launching";
     rlTick();
+    // after an update of BoostHub its plugin goes in now, while the game is closed. The hub's own look at it comes some
+    // seconds later: then Rocket League ran already, and the plugin had to be swapped in the running game
+    const bm = ctx.services && ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
+    if (bm && bm.installNow) await Promise.race([Promise.resolve().then(() => bm.installNow()).catch((/** @type {any} */ e) => ctx.log.warn("Rocket League with the hub: BoostHub's plugin:", e)), new Promise((r) => setTimeout(r, 5000))]);
+    ctx.log.info("Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)");
     try {
       const said = (/** @type {string} */ msg, /** @type {string} */ phase) => {
         ctx.log.info(`Rocket League with the hub: ${msg}`);

@@ -56,6 +56,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: the car editor's live look did nothing on the car** (also in the hub's own garage). It went through BakkesMod's item mod, which Rocket League did not take in our tests; now it goes through the game's own functions, at once and without a respawn. Your own car comes back when you leave the editor.
 
 **Fixes, December 23** *(planned for v0.3.0-beta.2; Node tests pass)*
+- **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.** The hub swapped its BakkesMod plugin in the running game, and BakkesMod went on reading a table of letters that had gone with the old one. The plugin now goes in before the game opens, the table stays, and what an older version left behind is repaired (checked in Rocket League with the old plugin and the match that crashed).
 - **Fix: generated player names could spell something rude.** Ranked and Road to Pro's Discord put gamer tags together from syllables, and a few came out as words nobody should meet in the queue. They are no longer made, and players in existing careers who have one get another name.
 - **Fix: after a second match in a row, the end screen in Rocket League showed the first one's score and players.**
 **Co-op: series and clubs, after v0.3.0-beta.1** *(not released yet; all Node tests pass; the club moves tried with RL Career Hub's own engine on copies of real careers, nothing of it in Rocket League yet; only the host needs it)*

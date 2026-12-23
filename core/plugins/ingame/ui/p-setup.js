@@ -99,7 +99,7 @@ module.exports = function activate(ctx) {
         left: { nodes: ig.scroll("su/list", ld.list) },
         right: { nodes: ig.scroll("su/detail", ld.detail) },
         bar: {
-          say: [open.length ? t(L("Du kannst trotzdem loslegen", "You can start anyway")) : t(L("Dein PC hat alles, was es braucht", "Your PC has everything it needs"))],
+          say: [open.length ? t(L("Los geht es auch so", "You can start anyway")) : t(L("Dein PC hat alles, was es braucht", "Your PC has everything it needs"))],
           cta: S().restartNeeded()
             ? { key: "su/restart", icon: "refresh", title: L("Neu starten", "Restart"), first: true, run: () => S().done().then(() => RLC.invoke("core", "app.restart")).catch(() => {}) }
             : f

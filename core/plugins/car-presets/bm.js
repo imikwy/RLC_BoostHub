@@ -149,6 +149,8 @@ module.exports = function bakkes(ctx, api) {
   }
 
   let installing = false;
+  /** since when the plugin in Rocket League answers: one that has just started is not swapped yet (it still has calls waiting) */
+  let aliveSince = 0;
   /** the last install attempt, for the setup wizard: { ok, changed, why, at } */
   let lastInstall = null;
   async function ensureInstalled() {
@@ -163,6 +165,13 @@ module.exports = function bakkes(ctx, api) {
     if (!needed) return;
     const f = files();
     const live = f ? link.readStatus(f) : { alive: false };
+    if (!live.alive) aliveSince = 0;
+    else if (!aliveSince) aliveSince = Date.now();
+    if (want && live.alive && Date.now() - aliveSince < 8000) {
+      const again = setTimeout(() => ensureInstalled(), 9000);
+      if (again.unref) again.unref();
+      return sayOnce("BakkesMod plugin: the new version goes in in a moment (Rocket League has just started)");
+    }
     if (live.alive || (want && (await rlRunning()) === true)) {
       // Rocket League runs (and with Keep RL Open it never closes): swap the DLL now, in the menu, never in a match
       if (!want) return sayOnce("BakkesMod plugin: waiting until Rocket League is closed to remove it");

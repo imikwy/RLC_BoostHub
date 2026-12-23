@@ -20,6 +20,7 @@
 #include "imgui_internal.h"
 
 #include "plugin.h"
+#include "fonts.h"
 #include "ui_kit.h"
 
 #include <algorithm>
@@ -75,6 +76,10 @@ void RLCareerCore::Render() {
 	if (!ed_.open && !igOn_ && !notice_.on && !chatOn && nm_.stage == nextmatch::Stage::Off && gms_.shown == gamemenu::Shown::Closed && !(board_.on && boardLive_.show) && !(stream_.on && streamShow_) && !(casterOn_ && casterShow_)) return;
 	float screen = ImGui::GetIO().DisplaySize.y > 0 ? ImGui::GetIO().DisplaySize.y / 1080.f : 1.f;
 	uiScale_ = std::max(0.75f, std::min(2.2f, screen)) * std::max(0.7f, std::min(2.f, uiScaleSetting_));
+	if (!fontsHealed_) {
+		fontsHealed_ = true;
+		if (const int n = healFonts()) logLine("fonts: " + std::to_string(n) + " of an older version of the plugin repaired");
+	}
 	loadFonts();
 	if (igOn_ && !ed_.open) return renderIngame();  // the hub over the game: everything else is part of its page
 	noticeStacked_ = 0.f;  // the notices of this frame stack from their spot on

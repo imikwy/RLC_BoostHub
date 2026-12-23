@@ -3,6 +3,7 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "fonts.h"
 
 #include <windows.h>
 #include <Xinput.h>
@@ -256,7 +257,7 @@ void RLCareerCore::loadFonts() {
 		}
 		fontScale_ = uiScale_;  // the notices size their text from it (notice_ui.h)
 		float px = std::round(21.f * uiScale_);
-		static const ImWchar ranges[] = {0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x205E, 0x2122, 0x2122, 0x2190, 0x21FF, 0x25A0, 0x25FF, 0x2713, 0x2717, 0};
+		static const ImWchar* const ranges = keepRanges({0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x205E, 0x2122, 0x2122, 0x2190, 0x21FF, 0x25A0, 0x25FF, 0x2713, 0x2717});
 		GuiManagerWrapper gui = gameWrapper->GetGUIManager();
 		if (gui.memory_address) {
 			if (fs::exists(dir / L"segoeui.ttf", ec)) {

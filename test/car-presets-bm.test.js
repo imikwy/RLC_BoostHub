@@ -663,3 +663,27 @@ test("bm install: hot swap while Rocket League runs: unload, new DLL in, load ag
   assert.deepEqual(sent, ["plugin unload rlcareercore", "plugin load rlcareercore"]);
   assert.equal(fs.readFileSync(path.join(bm, "plugins", install.DLL), "utf8"), "newer");
 });
+
+// ------------------------------------------------------------------ the plugin swapped while Rocket League runs
+
+test("our plugin: glyph ranges for a font never live in the DLL (BakkesMod reads them after the DLL is gone)", () => {
+  const dir = path.join(__dirname, "../bakkesmod/src");
+  let loads = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".cpp"))) {
+    const s = fs.readFileSync(path.join(dir, f), "utf8");
+    if (!s.includes(".LoadFont(")) continue;
+    loads++;
+    assert.doesNotMatch(s, /ImWchar\s+\w+\[\]/, `${f}: a table of its own; use keepRanges (fonts.h)`);
+    assert.match(s, /keepRanges\(\{/, f);
+  }
+  assert.ok(loads >= 3);
+  assert.match(fs.readFileSync(path.join(dir, "editor.cpp"), "utf8"), /healFonts\(\)[\s\S]*?loadFonts\(\);/, "the fonts of an older version are repaired before the first one of ours");
+});
+
+test("after an update our plugin goes in before the hub opens Rocket League, not into the running game", () => {
+  const s = fs.readFileSync(path.join(__dirname, "../core/plugins/keep-rl-open/main.js"), "utf8");
+  const from = s.indexOf("async function openWithHub");
+  const put = s.indexOf("bm.installNow()", from);
+  const go = s.indexOf("ok = await open(", from);
+  assert.ok(from > 0 && put > from && go > put);
+});

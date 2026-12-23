@@ -388,7 +388,9 @@ module.exports = function activate(ctx) {
         return {
           left: { title: L("Dabei", "In it"), nodes: people },
           right: { nodes: [goal, tr.in.includes(v.me) ? drill(v, tr) : ig.btn2("train/late", "check", L("Noch mitmachen", "Join in"), () => T().do({ what: "come", yes: true }))] },
-          bar: { say: [t(L("Freies Spiel und Drills zählen auch mit", "Free play and drills count too"))], cta: tr.by === v.me || tr.in.length === 1 ? { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) } : { key: "train/back", icon: "back", title: L("Zurück", "Back"), run: () => ig.leaveOver() }, more: [ig.btn2("train/pitch", "play", L("Auf den Platz", "On the pitch"), () => pitch(tr))] },
+          bar: tr.by === v.me || tr.in.length === 1
+            ? { say: [t(L("Drills zählen auch mit", "Drills count too"))], cta: { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) }, more: [ig.btn2("train/pitch", "play", L("Auf den Platz", "On the pitch"), () => pitch(tr))] }
+            : { say: [t(L("Drills zählen auch mit", "Drills count too"))], cta: { key: "train/pitch", icon: "play", title: L("Auf den Platz", "On the pitch"), run: () => pitch(tr) } },
         };
       const r = tr.result || {};
       const up = (r.up || []).filter((x) => x.a === v.me || x.b === v.me);

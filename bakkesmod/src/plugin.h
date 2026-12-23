@@ -825,6 +825,7 @@ private:
 	ImFont* fontBig_ = nullptr;
 	ImFont* fontSmall_ = nullptr;
 	bool fontsQueued_ = false;
+	bool fontsHealed_ = false;  // fonts.h: once per load, before the first font of ours
 	struct Pad {
 		bool connected = false;
 		unsigned short buttons = 0, prev = 0;

@@ -12,6 +12,7 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "fonts.h"
 #include "bakkesmod/wrappers/includes.h"
 #include "bakkesmod/wrappers/GuiManagerWrapper.h"
 #include "gamemenu_draw.h"
@@ -160,7 +161,7 @@ void RLCareerCore::loadMenuFonts(float s) {
 	// sizes the menu draws them, so the big titles stay sharp
 	fs::path dir = box_.dir() / L"fonts";
 	std::error_code ec;
-	static const ImWchar ranges[] = {0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x205E, 0};
+	static const ImWchar* const ranges = keepRanges({0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x205E});
 	const wchar_t* files[3] = {L"seguisb.ttf", L"segoeui.ttf", L"seguibli.ttf"};
 	const char* paths[3] = {"../rlcareercore/fonts/seguisb.ttf", "../rlcareercore/fonts/segoeui.ttf", "../rlcareercore/fonts/seguibli.ttf"};
 	const float px[3] = {34.f, 22.f, 92.f};
@@ -224,7 +225,7 @@ void RLCareerCore::renderGameMenu() {
         auto gui = gameWrapper->GetGUIManager();
         if (gui.memory_address) {
             static const char* names[] = {"space-grotesk", "manrope", "unbounded", "ibm-plex-mono"};
-            static const ImWchar ranges[] = {0x0020,0x00ff,0x2010,0x205e,0};
+            static const ImWchar* const ranges = keepRanges({0x0020,0x00ff,0x2010,0x205e});
             for (int i=0; i<4; ++i) {
                 std::string key = std::string("bh-") + names[i];
                 if (!gmDesignQueued_) {
