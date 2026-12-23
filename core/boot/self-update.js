@@ -15,12 +15,17 @@
  * The setup wizard holds the first check until it is closed, so the player decides before anything is fetched.
  * Never on a developer install (updates come from git there).
  *
+ * Some releases are for people with an access code only: they are sealed (access.js). A player enters the code once
+ * (settings, "Early access"; kept in <data>/rlc-core/updates/access.json), and from then on the updater takes these
+ * releases too when they are newer than the public one. Without a code they do not exist for it.
+ *
  * The window hears every change as the push "core:selfUpdate" (the state below) and asks with "selfUpdate.state".
  */
 
 const fs = require("fs");
 const path = require("path");
 const pkg = require("./update-package");
+const access = require("./access");
 const semver = require("../kernel/semver");
 const { devInstall } = require("./apply-update");
 
@@ -34,7 +39,7 @@ const EVERY_MS = 6 * 60 * 60 * 1000;
  *   phase: "idle"|"off"|"dev"|"checking"|"none"|"available"|"downloading"|"ready"|"error",
  *   current: string, version: string|null, name: string|null, notes: string|null, url: string|null,
  *   parts: string[], bytes: number, done: number, files: number, error: string|null, checkedAt: string|null,
- *   auto: boolean, applied: any
+ *   auto: boolean, applied: any, sealed: boolean
  * }} UpdateState
  */
 
@@ -59,8 +64,11 @@ class SelfUpdater {
     this.held = false;
     this.timer = null;
     this.busy = null;
-    /** the release the last check found: { release, manifest, plan } */
+    /** the release the last check found: { release, manifest, plan, key }; key: only for a sealed one */
     this.found = null;
+    /** the player's access code: { code, ok, at }; ok null: there was no release yet to try it on */
+    this.code = readJson(path.join(this.dir, "access.json"));
+    if (!this.code || !access.looksRight(this.code.code)) this.code = null;
     /** @type {UpdateState} */
     this.state = {
       phase: "idle",
@@ -77,6 +85,7 @@ class SelfUpdater {
       checkedAt: null,
       auto: this.auto(),
       applied: null,
+      sealed: false,
     };
   }
 
@@ -97,6 +106,8 @@ class SelfUpdater {
     });
     k.registerAction("core", "selfUpdate.download", () => this.download());
     k.registerAction("core", "selfUpdate.restart", () => this.restart());
+    k.registerAction("core", "selfUpdate.code", (p) => this.setCode(p && p.code));
+    k.registerAction("core", "selfUpdate.forget", () => this.forgetCode());
     k.registerAction("core", "selfUpdate.hold", (p) => this.hold(!!(p && p.on)), { duringMatch: true });
     k.registerAction("core", "selfUpdate.seen", () => this.seen(), { duringMatch: true });
 
@@ -156,7 +167,84 @@ class SelfUpdater {
   }
 
   view() {
-    return { ...this.state, auto: this.auto(), betas: this.betas() };
+    return { ...this.state, auto: this.auto(), betas: this.betas(), access: this.code ? { code: access.masked(this.code.code), ok: this.code.ok } : null };
+  }
+
+  /** does this install have a code that opened a release (other parts of BoostHub may ask) */
+  hasAccess() {
+    return !!(this.code && this.code.ok);
+  }
+
+  /** @param {any} code @param {boolean | null} ok */
+  keepCode(code, ok) {
+    this.code = { code: access.clean(code), ok, at: new Date().toISOString() };
+    fs.mkdirSync(this.dir, { recursive: true });
+    fs.writeFileSync(path.join(this.dir, "access.json"), JSON.stringify(this.code, null, 1));
+  }
+
+  /**
+   * The player enters a code: tried on the newest sealed releases, kept when it opens one (or when there is none yet),
+   * and its update is fetched at once.
+   * @param {any} code @returns {Promise<{ ok: boolean, why: ""|"format"|"wrong"|"none"|"net", state: any }>}
+   */
+  async setCode(code) {
+    const say = (/** @type {boolean} */ ok, /** @type {any} */ why) => ({ ok, why, state: this.view() });
+    if (!access.looksRight(code)) return say(false, "format");
+    let list;
+    try {
+      list = sealedReleases(await this.get(RELEASES_URL, { json: true }), null).slice(0, 5);
+      let opened = false;
+      for (const r of list) {
+        if (await access.open(await this.header(r), code)) {
+          opened = true;
+          break;
+        }
+      }
+      if (list.length && !opened) return say(false, "wrong");
+    } catch (e) {
+      this.log.warn(`updates: the access code could not be tried: ${(e && /** @type {any} */ (e).message) || e}`);
+      return say(false, "net");
+    }
+    this.keepCode(code, list.length ? true : null);
+    this.log.info(`updates: access code kept${list.length ? "" : " (no release to try it on yet)"}`);
+    this.kernel.events.emit("core:access", { ok: this.hasAccess() });
+    if (list.length && !this.dev) {
+      // fetched right away, also with automatic updates off: that is what the player asked for
+      this.check({ manual: true })
+        .then(() => (this.state.phase === "available" ? this.download() : null))
+        .catch(() => {});
+    } else this.set({});
+    return say(true, list.length ? "" : "none");
+  }
+
+  /** the code is taken out again: only public releases from now on, what is installed stays */
+  forgetCode() {
+    this.code = null;
+    fs.rmSync(path.join(this.dir, "access.json"), { force: true });
+    this.kernel.events.emit("core:access", { ok: false });
+    this.set({});
+    return this.view();
+  }
+
+  /** a sealed release's readable header, which has to be about that release @param {any} r */
+  async header(r) {
+    const head = await this.get(r.headerUrl, { json: true });
+    return head && head.version === r.version ? head : null;
+  }
+
+  /** The newest sealed release above `floor` that the player's code opens; null: none. @param {any} releases @param {string} floor */
+  async pickSealed(releases, floor) {
+    if (!this.code) return null;
+    for (const r of sealedReleases(releases, floor).slice(0, 5)) {
+      const key = await access.open(await this.header(r), this.code.code);
+      if (!key) continue;
+      const url = r.assets[access.MANIFEST_BIN];
+      const raw = url && access.unseal(key, await this.get(url), `${r.version}/${access.MANIFEST_BIN}`);
+      if (!raw) throw new Error("the release's sealed manifest does not open");
+      if (!this.code.ok) this.keepCode(this.code.code, true);
+      return { release: r, manifest: JSON.parse(raw.toString("utf8")), key };
+    }
+    return null;
   }
 
   /** @param {Partial<UpdateState>} patch */
@@ -181,18 +269,25 @@ class SelfUpdater {
       this.set({ phase: "checking", error: null });
       try {
         const releases = await this.get(RELEASES_URL, { json: true });
-        const pick = pickRelease(releases, this.kernel.version, this.betas());
+        const open = pickRelease(releases, this.kernel.version, this.betas());
+        // a sealed release that does not load must not keep a public one away
+        const sealed = await this.pickSealed(releases, open ? open.version : this.kernel.version).catch((e) => {
+          if (!open) throw e;
+          this.log.warn(`updates: the release for the access code: ${(e && e.message) || e}`);
+          return null;
+        });
+        const pick = sealed ? sealed.release : open;
         if (!pick) {
           this.found = null;
           this.set({ phase: "none", version: null, checkedAt: new Date().toISOString() });
           this.log.info(`updates: BoostHub ${this.kernel.version} is the newest`);
           return this.view();
         }
-        const manifest = await this.get(pick.manifestUrl, { json: true });
+        const manifest = sealed ? sealed.manifest : await this.get(pick.manifestUrl, { json: true });
         if (!manifest || manifest.version !== pick.version || !Array.isArray(manifest.packages)) throw new Error("the release's update manifest does not fit");
         const installed = readJson(path.join(this.installRoot, pkg.RELEASE_FILES));
         const plan = pkg.plan(manifest, (rel) => this.localSha(rel), installed && Array.isArray(installed.files) ? installed.files : null);
-        this.found = { release: pick, manifest, plan };
+        this.found = { release: pick, manifest, plan, key: sealed ? sealed.key : null };
         const parts = plan.packages.map((p) => p.name || p.id);
         if (!plan.write.length && !plan.remove.length) {
           // the files are already those of that release (e.g. installed from its ZIP under another version number)
@@ -202,6 +297,7 @@ class SelfUpdater {
         this.set({
           phase: "available",
           version: pick.version,
+          sealed: !!sealed,
           name: pick.name,
           notes: pick.notes,
           url: pick.url,
@@ -234,7 +330,7 @@ class SelfUpdater {
     if (this.dev) throw new Error("developer install: updates come from git");
     if (!this.found) throw new Error("no update found: check first");
     if (this.busy) return this.busy;
-    const { release, manifest, plan } = this.found;
+    const { release, manifest, plan, key } = this.found;
     this.busy = (async () => {
       const staged = path.join(this.dir, "staged");
       try {
@@ -246,13 +342,14 @@ class SelfUpdater {
         for (const p of plan.packages) {
           const url = release.assets[p.file];
           if (!url) throw new Error(`the release has no ${p.file}`);
-          const buf = await this.get(url, {
+          const raw = await this.get(url, {
             onProgress: (n) => {
               const done = before + n;
               if (done - this.state.done > 64 * 1024 || done >= plan.bytes) this.set({ done: Math.min(done, plan.bytes) });
             },
           });
-          if (pkg.sha256(buf) !== p.sha256) throw new Error(`${p.file} arrived damaged`);
+          const buf = key ? access.unseal(key, raw, `${manifest.version}/${p.file}`) : raw;
+          if (!buf || pkg.sha256(buf) !== p.sha256) throw new Error(`${p.file} arrived damaged`);
           const unpacked = pkg.unpack(buf);
           for (const f of unpacked.files) {
             const w = wanted.get(f.path);
@@ -263,7 +360,7 @@ class SelfUpdater {
             fs.writeFileSync(dest, f.data);
             wanted.delete(f.path);
           }
-          before += Number(p.size) || buf.length;
+          before += Number(p.size) || raw.length;
           this.set({ done: Math.min(before, plan.bytes) });
         }
         if (wanted.size) throw new Error(`missing in the packages: ${[...wanted.keys()].slice(0, 3).join(", ")}`);
@@ -340,6 +437,25 @@ function pickRelease(releases, current, betas) {
   return best;
 }
 
+/**
+ * The sealed releases above `floor` (null: all of them), newest first. Betas or not: whoever has a code wants them.
+ * @param {any} releases GitHub's list @param {string | null} floor
+ */
+function sealedReleases(releases, floor) {
+  const out = [];
+  for (const r of Array.isArray(releases) ? releases : []) {
+    if (!r || r.draft) continue;
+    const version = String(r.tag_name || "").replace(/^v/, "");
+    if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) continue;
+    if (floor && !(semver.compare(version, floor) > 0)) continue;
+    const assets = {};
+    for (const a of r.assets || []) if (a && a.name && a.browser_download_url) assets[a.name] = a.browser_download_url;
+    if (!assets[access.HEADER_NAME] || !assets[access.MANIFEST_BIN]) continue;
+    out.push({ version, name: r.name || `v${version}`, notes: typeof r.body === "string" ? r.body.slice(0, 4000) : null, url: r.html_url || null, assets, headerUrl: assets[access.HEADER_NAME] });
+  }
+  return out.sort((a, b) => semver.compare(b.version, a.version));
+}
+
 /** what "Check now" says @param {any} s */
 function toastFor(s) {
   if (s.phase === "dev") return { de: "Entwickler-Installation: Updates kommen über git.", en: "Developer install: updates come through git." };
@@ -410,4 +526,4 @@ function readJson(file) {
   }
 }
 
-module.exports = { SelfUpdater, pickRelease, toastFor, httpGet, RELEASES_URL };
+module.exports = { SelfUpdater, pickRelease, sealedReleases, toastFor, httpGet, RELEASES_URL };

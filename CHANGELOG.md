@@ -953,6 +953,13 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
+## [0.3.0-beta.2] – Early versions with an access code (2026-12-23)
+
+Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**.
+
+**New**
+- **Early access:** Settings → Updates → **Enter a code**. Whoever has an access code gets versions that are not there for everybody yet, and from then on they come like any other update. Without a code nothing changes.
+
 ## [0.3.0-beta.1] – Club editor, save backups, co-op and bots (2026-12-23)
 
 Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugin choices stay).
