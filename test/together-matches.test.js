@@ -161,3 +161,21 @@ test("a hundred people and a long absence: every message still fits one packet o
   assert.equal(data.readUInt32LE(0), 38);
   assert.ok(fits("p:head", { x: "0123456789", kind, meta, n: 999, len: 9999999, size: 620, sum: "0123456789abcdef" }));
 });
+
+test("crests and photos: a member asks for what is missing, the host sends only what its world uses", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const ART = require("../core/plugins/together/art");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "bh-art-"));
+  const other = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "bh-art-"));
+  const [a, b, c] = ["a", "b", "c"].map((x) => x.repeat(20));
+  for (const k of [a, b, c]) fs.writeFileSync(path.join(dir, k + ".png"), "png " + k);
+  const s = { teams: [{ logo: "custom:" + a }, { logo: "Vitality.png" }], players: [{ customPhoto: b }, {}] };
+  assert.deepEqual(ART.missing(s, dir), []);
+  const need = ART.missing(s, other);
+  assert.deepEqual(need, [a, b]);
+  const art = ART.read(s, dir, [...need, c, "../../secret"]);
+  assert.deepEqual(Object.keys(art), [a, b], "a picture nobody uses stays here");
+  assert.deepEqual(ART.clean(s, { ...art, [c]: art[a], [b]: "javascript:1" }), { [a]: art[a] });
+  for (const d of [dir, other]) fs.rmSync(d, { recursive: true });
+});

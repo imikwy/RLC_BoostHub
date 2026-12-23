@@ -7,6 +7,7 @@
  *   delta.js    what changed since           clock.js    the shared calendar
  *   parcel.js   big things over the line     club.js     training, locker room, bonds
  *   matches.js  everybody's own matches in the one world
+ *   art.js      crests and photos somebody made
  *
  * The one whose career it is hosts: their save is the world. A friend who joins gets a save of their own that holds the
  * same world and their own life in it; it lies beside their other saves and opens like them. When nobody else is here
@@ -21,6 +22,8 @@ const W = require("./world");
 const D = require("./delta");
 const C = require("./club");
 const M = require("./matches");
+const ART = require("./art");
+const path = require("path");
 const { Host, Member } = require("./session");
 const { Parcels } = require("./parcel");
 const fs = require("fs");
@@ -101,6 +104,7 @@ module.exports = function activate(ctx) {
       if (visit && id === visit.id && type.startsWith("s:")) return void visit.member.got(type, body);
       if (!host || !mineHere(id)) return;
       if (type === "c:do") return void doing(host.people.get(id), body);
+      if (type === "w:art") return void sendArt(id, body);
       host.got(id, type, body);
     });
   });
@@ -360,6 +364,35 @@ module.exports = function activate(ctx) {
     return { ok: true };
   }
 
+  // ---- crests and photos that were made on the host's PC (art.js)
+  const artDir = () => {
+    const f = ctx.game.get("main", "saveFilePath");
+    return typeof f === "function" ? path.join(path.dirname(f("x")), "..", "custom-art") : null;
+  };
+  function sendArt(/** @type {string} */ id, /** @type {any} */ b) {
+    const dir = artDir();
+    const art = dir ? ART.read(state(), dir, b && b.need) : {};
+    if (Object.keys(art).length) line(id).send("art", D.pack(art), {});
+  }
+  let artAt = 0;
+  function askArt() {
+    const dir = artDir();
+    if (!member || !member.shared || !dir || Date.now() - artAt < 20000) return;
+    artAt = Date.now();
+    const need = ART.missing(state(), dir);
+    if (need.length) tell(memberLink, "w:art", { need });
+  }
+  function takeArt(/** @type {Buffer} */ data) {
+    const art = ART.clean(state(), D.unpack(data));
+    const w = ctx.game.get("main", "worlds");
+    const store = typeof w === "function" ? w() : null;
+    if (!Object.keys(art).length || !store || typeof store.materialize !== "function") return;
+    store.materialize(art);
+    log.info(`${Object.keys(art).length} picture(s) of this career came along`);
+    artAt = 0;
+    ctx.ui.push("world", { days: 0 });
+  }
+
   let checkTimer = /** @type {any} */ (null);
   /** something in the world may be new: soon, and once for several things */
   function changed() {
@@ -417,6 +450,7 @@ module.exports = function activate(ctx) {
     if (visit && visit.id === id && kind === "world") return void settleIn(data, meta);
     if (host && kind === "match" && mineHere(id)) return void played(id, data);
     if (!member || id !== memberLink || !isPlayer(state())) return;
+    if (kind === "art") return void takeArt(data);
     tellPlayed(); // a match that ended just now: the world that comes does not know it yet
     living = true;
     try {
@@ -799,7 +833,7 @@ module.exports = function activate(ctx) {
     seat();
     if (host && ticks % 5 === 0) introduce();
     if (member) {
-      if (ticks % 3 === 0) member.me(now()), tellPlayed(), lateWorld();
+      if (ticks % 3 === 0) member.me(now()), tellPlayed(), lateWorld(), askArt();
       const c = member.shared && member.shared.club;
       if (c && c.training && c.training.phase === "done" && c.training.in.includes(member.pid) && c.training.date === s.currentDate) reward(c.training);
     }
