@@ -441,10 +441,12 @@ function makeCareerPlay(api) {
         const bm = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
         if (bm && typeof bm.sendBoard === "function") bm.sendBoard(fx.id);
       });
-      // the same for its length: "from the next game on" also in the middle of a series
+      // the same for its length: "from the next game on" also in the middle of a series. A match under 5 minutes is
+      // no setting of the game: our own kickoff has to start with that clock, or it puts it back to 5:00
+      let short = 0;
       safe("match length", () => {
         const cs = ctx.services.has("career-settings") ? ctx.services.get("career-settings") : null;
-        if (cs && typeof cs.beforeGame === "function") cs.beforeGame(fx.id);
+        if (cs && typeof cs.beforeGame === "function") short = Number(cs.beforeGame(fx.id)) || 0;
       });
       const done = waitFor(run);
       clearTimeout(lobbyTimer);
@@ -455,7 +457,7 @@ function makeCareerPlay(api) {
         mode: Math.max(2, Math.min(3, size || ready.length + 1)),
         friends: ready.map((f) => ({ id: f.id, name: f.name, team: f.team === 1 ? 1 : 0 })),
         cars,
-        seconds: secondsOf(fx.matchLength),
+        seconds: short || secondsOf(fx.matchLength),
         pids,
         kind: "career",
         label,

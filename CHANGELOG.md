@@ -26,7 +26,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **You see whom the day waits for,** and who still has a match.
 - **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
 - **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
-- **Fix: a new match length changed in the middle of a series was not used in a match with friends.** It counts from the next game now, as it does alone.
+- **Fix: a match length under 5 minutes did nothing in a match with friends:** the kickoff put the clock back to 5:00. It counts now, also when you change it in the middle of a series.
 - **Fix: in a match with friends the bots could have the names of the last career opponents,** and the host the Epic name instead of the career's.
 - **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
 
