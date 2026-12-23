@@ -1262,11 +1262,19 @@ function poisson(lambda, rand) {
 }
 
 /**
- * One ranked game simulated: the skills of both sides today (MMR scale, the match form already in them) and the
- * luck of the game. Returns { won, score: [mine, theirs], ot }.
+ * How much a skill gap means in the quick simulation of the user's games: ten to one per SIM_POINTS career rating
+ * points between the sides. Steeper than the ladder's Elo scale (which made a 99 lose one game in four to an 85); at
+ * an even match nothing changes, so nobody but the clearly better player climbs higher than before.
+ */
+const SIM_POINTS = 14.7;
+const simChance = (mySkill, oppSkill, mode) => 1 / (1 + Math.pow(10, (oppSkill - mySkill) / (SIM_POINTS * R.perPoint(mode))));
+
+/**
+ * One ranked game simulated: the skills of both sides today (compact MMR scale, the match form already in them) and
+ * the luck of the game. Returns { won, score: [mine, theirs], ot }.
  */
 function simulateGame(mySkill, oppSkill, mode, rand) {
-  const p = R.expected(mySkill, oppSkill, mode);
+  const p = simChance(mySkill, oppSkill, mode);
   const won = rand() < p;
   const lam = mode === 1 ? 2.1 : mode === 2 ? 2.6 : 3.0;
   const w = Math.min(9, 1 + poisson(lam * 0.8, rand));
@@ -1731,6 +1739,7 @@ module.exports = {
   creatorMmr,
   withCreator,
   simulateGame,
+  simChance,
   fameTier,
   dailyFame,
   milestoneFame,

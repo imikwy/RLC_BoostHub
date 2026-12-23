@@ -536,6 +536,39 @@ test("bm main: a ranked match together (no fixture, no playMatch) still gets our
   }
 });
 
+test("bm main: RL Career+'s own scoreboard goes off when ours is sent, the rest of its file stays", () => {
+  const provided = {};
+  const g = hubWithBakkes({}, { provide: (n, s) => (provided[n] = s), has: () => false, get: () => null });
+  try {
+    fs.writeFileSync(path.join(g.bm, "plugins", install.DLL), "dll");
+    const dir = path.join(g.bm, "data", "rlcareermode", "cp_broadcast");
+    const file = path.join(dir, "meta.json");
+    const read = () => JSON.parse(fs.readFileSync(file, "utf8"));
+    // not installed: nothing is made
+    assert.equal(provided["bm-plugin"].sendRankedBoard({ mode: 2 }), true);
+    assert.equal(fs.existsSync(dir), false);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ enabled: true, postGameEnabled: true, ver: 1, header: "RLCS" }));
+    assert.equal(provided["bm-plugin"].sendRankedBoard({ mode: 2 }), true);
+    assert.equal(read().enabled, false);
+    assert.equal(read().postGameEnabled, false);
+    assert.equal(read().header, "RLCS");
+    assert.ok(read().ver > 1, "its plugin sees a new version");
+    // the player name it left behind (its plugin renames the player to it) goes too, also with its scoreboard off
+    const nameFile = path.join(g.bm, "data", "rlcareermode", "career_name.txt");
+    assert.equal(fs.existsSync(nameFile), false, "never made by us");
+    fs.writeFileSync(nameFile, "Old Name\n");
+    assert.equal(provided["bm-plugin"].sendRankedBoard({ mode: 2 }), true);
+    assert.equal(fs.readFileSync(nameFile, "utf8").trim(), "");
+    // a broken file never stops our board
+    fs.writeFileSync(file, "{");
+    assert.equal(provided["bm-plugin"].sendRankedBoard({ mode: 2 }), true);
+    assert.equal(fs.readFileSync(file, "utf8"), "{");
+  } finally {
+    g.inst.deactivate();
+  }
+});
+
 test("bm main: the menu in Rocket League names the match: a showmatch is not Kick Off, a Kick Off match still is", () => {
   const g = hubWithBakkes();
   try {

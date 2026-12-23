@@ -36,3 +36,26 @@ test("sim goals: 'game' and anything odd leave the model alone", () => {
   assert.equal(G.scale(bad, "real"), bad);
   assert.deepEqual(G.MODES, ["real", "game"]);
 });
+
+test("sim goals: the favourite wins as often as with the game's own goals, and at least what the ratings say", () => {
+  const win = (r) => G.winChance(r.home, r.away, r.share);
+  const before = { home: 3.9, away: 2.4, share: 0.62, gap: 0.3 };
+  const scaled = G.scale(before, "real");
+  assert.ok(win(scaled) < win(before) - 0.005, "fewer goals alone: more luck");
+  const kept = G.fair(before, scaled, null);
+  assert.ok(Math.abs(win(kept) - win(before)) < 0.005);
+  assert.ok(Math.abs(kept.home + kept.away - (scaled.home + scaled.away)) < 1e-9, "the goals stay as few");
+  // a 99 against an 85 who are nearly level on the game's bot scale
+  const level = { home: 3.2, away: 3.1, share: 0.51, gap: 0.01 };
+  const up = G.fair(level, G.scale(level, "real"), 14);
+  assert.ok(win(up) > 0.88 && win(up) < 0.92, String(win(up)));
+  const down = G.fair(level, G.scale(level, "real"), -14);
+  assert.ok(win(down) > 0.08 && win(down) < 0.12, String(win(down)));
+  // a favourite the game sees clearer than the ratings stays the game's
+  const clear = { home: 5, away: 1.3, share: 0.8, gap: 1 };
+  assert.ok(Math.abs(win(G.fair(clear, G.scale(clear, "real"), 2)) - win(clear)) < 0.005);
+  // even stays even, the game's own mode stays untouched
+  const even = { home: 3.152, away: 3.152, share: 0.5 };
+  assert.ok(Math.abs(win(G.fair(even, G.scale(even, "real"), 0)) - 0.5) < 0.005);
+  assert.equal(G.fair(even, G.scale(even, "game"), 14), even);
+});

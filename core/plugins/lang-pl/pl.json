@@ -9572,6 +9572,7 @@
   "RL Career Hub {version} is installed. Update BoostHub to it from the BoostHub menu.": "RL Career Hub {version} jest zainstalowany. Zaktualizuj do niego BoostHub z menu BoostHub.",
   "RL Career Hub {version} is too old": "RL Career Hub {version} jest zbyt stary",
   "RL Career's score line": "Linijka wyniku RL Career",
+  "RL Career+ (another mod) loads its BakkesMod plugin here too. BoostHub switches its scoreboard off before its own matches. If you no longer use RL Career+: start its newest version once and close it again, then its plugin no longer loads.": "RL Career+ (inny mod) ładuje tu także swoją wtyczkę BakkesMod. BoostHub wyłącza jej tablicę wyników przed swoimi meczami. Jeśli nie używasz już RL Career+: uruchom raz jego najnowszą wersję i zamknij ją, wtedy jego wtyczka nie będzie się już ładować.",
   "RL pros (inactive/legends)": "Profesjonaliści RL (nieaktywni/legendy)",
   "RLBot is missing in RL Career Hub (Setup).": "Brakuje RLBot w RL Career Hub (Setup).",
   "RLC Awards": "RLC Awards",

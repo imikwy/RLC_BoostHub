@@ -194,9 +194,18 @@ void RLCareerCore::boardCountdown() {
 }
 
 void RLCareerCore::hubScorebug(bool hide) {
-	if (hide == scorebugHidden_ && scorebugChecked_) return;
+	if (hide == scorebugHidden_ && scorebugChecked_ && !hide) return;
 	CVarWrapper cv = cvarManager->getCvar(kHubScorebug);
 	if (cv.IsNull()) return;  // the hub's plugin is not (yet) loaded
+	if (hide && scorebugHidden_ && scorebugChecked_) {
+		// another plugin turned it on again under our board (RL Career+ does when its own HUD goes off or it is
+		// unloaded): two score lines at once, so off it goes
+		if (cv.getStringValue() != "0") {
+			cv.setValue(std::string("0"));
+			logLine("board: another plugin turned the hub's score line on again, it is off");
+		}
+		return;
+	}
 	const fs::path keep = box_.dir() / L"scorebug-was.txt";
 	if (!scorebugChecked_) {
 		// Rocket League closed while our board was on: BakkesMod saved the score line as off, put it back

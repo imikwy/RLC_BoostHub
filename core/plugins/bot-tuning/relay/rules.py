@@ -49,6 +49,9 @@ YIELD_RELEASE = 0.3        # and until the reason has been gone this long
 BOT_MARGIN = 0.35          # a bot team-mate must be this clearly first (s) before another bot yields to it
 MARGINS = {"early": 0.1, "normal": 0.25, "late": 0.45}   # the same for the human, the user's setting
 
+CROWD_MARGIN = 0.25        # co-op, two people on the team: each must be this much more clearly first
+CROWD_THREAT = -2000.0     # ... and with the ball this deep in our half, only to one who is behind the ball
+
 BUMP_DISTANCE = 230.0      # centres closer than this: the cars touch
 BUMP_HORIZON = 0.75
 BUMP_CLOSING = 300.0       # only when closing at least this fast (uu/s)
@@ -130,6 +133,22 @@ class World:
             if c.human and not c.demolished:
                 return c
         return None
+
+
+# ---------------------------------------------------------------- the field
+
+
+def odd_field(pads, goals):
+    """What is not standard about a field, or "" (pads: (x, y, big), goals: (x, y)). The strong bots know one field
+    only: 34 boost pads, 6 of them big, the goals at y +-5120. An empty list says nothing."""
+    out = []
+    if pads:
+        big = sum(1 for p in pads if p[2])
+        if len(pads) != 34 or big != 6:
+            out.append(f"{len(pads)} boost pads, {big} big")
+    if goals and any(abs(abs(g[1]) - 5120.0) > 150.0 or abs(g[0]) > 150.0 for g in goals):
+        out.append("goals at y " + ", ".join(str(round(g[1])) for g in goals))
+    return "; ".join(out)
 
 
 # ---------------------------------------------------------------- geometry
@@ -329,8 +348,9 @@ class Rules:
         path = path if path is not None else ball_path(world.ball)
         st = self._st(index)
         mates = [c for c in world.cars if c.team == me.team and c.index != me.index and not c.demolished]
-        human = world.human()
-        human_mate = human if human is not None and human.team == me.team else None
+        # the person on my team; of several (co-op) the one nearest to the ball
+        people = [c for c in mates if c.human]
+        human_mate = min(people, key=lambda c: math.hypot(c.x - world.ball[0], c.y - world.ball[1])) if people else None
         times = {c.index: intercept(c, path) for c in mates + [me]}
         out = None
         if me.grounded:
@@ -351,6 +371,10 @@ class Rules:
             return None
         t_me, _ = times[me.index]
         first, t_first, why = None, math.inf, None
+        # co-op: with two people on the team there was nearly always one of them "first", so the one bot spent the
+        # match driving back to the support spot without boost ("our bot plays ten times worse")
+        crowd = sum(1 for c in mates if c.human) > 1
+        deep = ahead(me.team, world.ball[1])
         for c in mates:
             if c.human and not self.cfg.yield_ball:
                 continue
@@ -358,6 +382,10 @@ class Rules:
                 continue
             t, at = times[c.index]
             margin = self.cfg.margin if c.human else BOT_MARGIN
+            if crowd and c.human:
+                margin += CROWD_MARGIN
+                if deep < CROWD_THREAT and ahead(me.team, c.y) > deep:
+                    continue               # the ball is at our goal and that person is on the wrong side of it
             committing = toward(c, at[0], at[1]) > 300.0 or math.hypot(c.x - at[0], c.y - at[1]) < 800.0
             if t + margin <= t_me and committing and t < t_first:
                 first, t_first, why = c, t, at

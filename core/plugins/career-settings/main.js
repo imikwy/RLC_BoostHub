@@ -246,6 +246,28 @@ module.exports = function activate(ctx) {
         return "real";
       }
     };
+    // the career ratings behind the cars the model gets (simCars: a line-up's cars on the bot scale)
+    /** @type {WeakMap<any, { avg: number, n: number }>} */
+    const ratingOf = new WeakMap();
+    if (ctx.hooks.has("league:simCars")) {
+      ctx.hooks.after("league:simCars", (/** @type {any} */ cars, /** @type {any[]} */ args) => {
+        try {
+          const [state, ids] = args;
+          if (!Array.isArray(cars) || !Array.isArray(ids) || !state) return cars;
+          const rs = ids.map((x) => Number((x && typeof x === "object" ? x : (state.players || []).find((/** @type {any} */ p) => p && p.id === x) || {}).rating)).filter((r) => r > 0);
+          if (rs.length && rs.length === ids.length) ratingOf.set(cars, { avg: rs.reduce((a, b) => a + b, 0) / rs.length, n: rs.length });
+        } catch (e) {
+          // the game's own odds then
+        }
+        return cars;
+      });
+    } else log.warn("simulated games: the line-ups' ratings are not known, the favourite is only the game's");
+    /** the rating points the first side is ahead, or null (not known, or a side is short) */
+    const gapOf = (/** @type {any} */ a, /** @type {any} */ b) => {
+      const x = a && typeof a === "object" ? ratingOf.get(a) : null;
+      const y = b && typeof b === "object" ? ratingOf.get(b) : null;
+      return x && y && x.n === y.n ? x.avg - y.avg : null;
+    };
     let said = false;
     const wrapped = function (/** @type {any[]} */ ...args) {
       const m = mode();
@@ -253,7 +275,8 @@ module.exports = function activate(ctx) {
         said = true;
         log.info(m === "game" ? "simulated games: the game's own goals" : `simulated games: goals like the RLCS (the game's rates x${simGoals.FACTOR.toFixed(2)})`);
       }
-      return simGoals.scale(original.apply(this, args), m);
+      const r = original.apply(this, args);
+      return simGoals.fair(r, simGoals.scale(r, m), gapOf(args[0], args[1]));
     };
     wrapped.__boosthubGoals = true;
     simModel.rates = wrapped;

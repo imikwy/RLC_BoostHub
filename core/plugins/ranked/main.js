@@ -1355,7 +1355,8 @@ module.exports = function activate(ctx) {
       if (row) {
         const r = W.randomOf(row);
         const team = W.randomSkill(r.ceiling, W.ageOf(r.born, state.currentDate), r.prime);
-        return mode === 1 ? W.soloOf(team) + r.soloOff : team;
+        // on the world's scale like everybody else (without it an unknown player beat better pros in 3v3, whose top is narrow)
+        return mode === 1 ? W.soloOf(team) + r.soloOff : W.toWorld(w, mode, team);
       }
     }
     return e.mmr;
@@ -1366,10 +1367,12 @@ module.exports = function activate(ctx) {
     const p = d.pending;
     const u = userOf(state);
     const pp = R.perPoint(p.mode);
-    const skill = (e) => entrySkill(state, w, e, p.mode) + (Number(e.form) || 0) * pp;
+    // compared on the compact scale, where a rating point is worth the same everywhere (the world's top is stretched)
+    const flat = (v) => W.fromWorld(w, p.mode, v);
+    const skill = (e) => flat(entrySkill(state, w, e, p.mode)) + (Number(e.form) || 0) * pp;
     // a pro mate plays with his chemistry with the user, as his bot does in Rocket League (bot-tuning)
     const mateSkill = (e) => skill(e) + (e.kind === "p" && u ? W.chemForm(chemOf(u.id, e.id)) * pp : 0);
-    const mine = R.avg([userSkill(state, u, p.mode) + (Number(p.myForm) || 0) * pp, ...p.mates.map(mateSkill)]);
+    const mine = R.avg([flat(userSkill(state, u, p.mode)) + (Number(p.myForm) || 0) * pp, ...p.mates.map(mateSkill)]);
     const theirs = R.avg(p.opps.map(skill));
     const rand = ctx.career.rand(`ranked:sim:${p.id}:${state.currentDate}`);
     return W.simulateGame(mine, theirs, p.mode, rand);
@@ -2267,7 +2270,7 @@ module.exports = function activate(ctx) {
       const p = playerOf(state, id);
       if (!p) return 0;
       const base = id === u.id ? userSkill(state, u, s.mode) : W.toWorld(world(state, d), s.mode, R.skillOfRating(effRating(p), s.mode));
-      return base + (id !== u.id && mine.includes(id) ? W.chemForm(chemOf(u.id, id)) * R.perPoint(s.mode) : 0);
+      return W.fromWorld(world(state, d), s.mode, base) + (id !== u.id && mine.includes(id) ? W.chemForm(chemOf(u.id, id)) * R.perPoint(s.mode) : 0);
     };
     const rand = ctx.career.rand(`ranked:scrim-sim:${s.id}:${state.currentDate}`);
     const r = W.simulateSeries(R.avg(mine.map(skillOf)), R.avg(theirs.map(skillOf)), s.mode, s.bestOf, rand);

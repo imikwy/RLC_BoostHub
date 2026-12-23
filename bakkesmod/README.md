@@ -459,6 +459,9 @@ score line (`rlcareer_scorebug`) off too, so only Rocket League's scorebug is le
   (`board::kNativeW` / `kNativeH`, shares of the screen height). A HUD scaled above 100 % can show at the edges.
 - **Live**: score, clock (`+m:ss` in overtime) and the game's team names and colours come from the server every
   200 ms (`boardTick`). The hub's names, colours and logos win; without them (ranked, Kick Off) the game's.
+- **The hub's score line stays off** while the board shows, also when another plugin turns `rlcareer_scorebug` on again
+  (RL Career+'s does when its own HUD goes off or it is unloaded). The core switches RL Career+'s own HUD off in its
+  `cp_broadcast\meta.json` before each board (`bm.js` `quietCareerPlus`).
 - **When**: only in the offline match the profile was sent for, from its start until the match ends (the
   podium shows no board), never online, in freeplay or training. A profile no match came for goes after 20
   minutes; leaving the match drops it after 8 s. Our window is opened for it like for the notices (no input taken).

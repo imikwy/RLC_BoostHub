@@ -27,7 +27,14 @@ function saveCopy() {
 }
 const saved = saveCopy();
 const needSave = { skip: saved ? false : "player save not found" };
-const fresh = () => JSON.parse(JSON.stringify(saved));
+/** a copy of the save in which the user holds no goal record yet (a holder's own better one is not news again) */
+function fresh() {
+  const s = JSON.parse(JSON.stringify(saved));
+  for (const f of s.fixtures) for (const g of f.games || []) for (const l of [...(g.homeLines || []), ...(g.awayLines || [])]) if (l.id === s.userPlayerId) l.goals = Math.min(l.goals || 0, 1);
+  const own = s.rlcCore && s.rlcCore.plugins; // the book the career has kept so far knows them too
+  if (own) delete own.records;
+  return s;
+}
 
 /** a played 3-1 series of the user's team in which the user's player scores `goals` in game one */
 function addMatch(s, goals) {

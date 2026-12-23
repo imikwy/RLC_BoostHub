@@ -191,6 +191,46 @@ class Yield(unittest.TestCase):
         self.assertIsNone(rules.decide(world(cars, ball, live=False), 1))
 
 
+class TwoPeople(unittest.TestCase):
+    """Co-op: two people and one bot on a team."""
+
+    def cars(self, a_y, b_y, me_y, me_speed=1400.0, yaw=UP):
+        return [car(0, human=True, x=-200.0, y=a_y, yaw=yaw, speed=1400.0),
+                car(1, human=True, x=1500.0, y=b_y, yaw=yaw, speed=1400.0),
+                car(2, x=300.0, y=me_y, yaw=yaw, speed=me_speed)]
+
+    def test_a_person_only_a_little_ahead_does_not_take_the_ball_from_the_bot(self):
+        ball = (0.0, 2500.0, R.BALL_RADIUS, 0.0, 0.0, 0.0)
+        two = self.cars(900.0, -3000.0, 400.0)
+        times = {c.index: R.intercept(c, R.ball_path(ball))[0] for c in two}
+        lead = times[2] - times[0]
+        self.assertTrue(0.25 < lead < 0.25 + R.CROWD_MARGIN, f"the scene: {lead}")
+        self.assertIsNotNone(R.Rules().decide(world([two[0], two[2]], ball), 2), "one person: as before")
+        self.assertIsNone(R.Rules().decide(world(two, ball), 2))
+
+    def test_a_person_clearly_first_still_gets_the_ball(self):
+        ball = (0.0, 2500.0, R.BALL_RADIUS, 0.0, 0.0, 0.0)
+        self.assertIsNotNone(R.Rules().decide(world(self.cars(1700.0, -3000.0, -500.0), ball), 2))
+
+    def test_the_bot_defends_when_the_people_are_on_the_wrong_side_of_the_ball(self):
+        ball = (0.0, -3500.0, R.BALL_RADIUS, 0.0, 0.0, 0.0)
+        cars = self.cars(-2800.0, 1000.0, -5000.0)
+        cars[0] = car(0, human=True, y=-2800.0, yaw=DOWN, speed=1400.0)
+        self.assertIsNone(R.Rules().decide(world(cars, ball), 2))
+
+
+class Field(unittest.TestCase):
+    PADS = [(0.0, 0.0, i < 6) for i in range(34)]
+
+    def test_the_standard_field_and_an_empty_answer_say_nothing(self):
+        self.assertEqual(R.odd_field(self.PADS, [(0.0, -5120.0), (0.0, 5120.0)]), "")
+        self.assertEqual(R.odd_field([], []), "")
+
+    def test_other_pads_or_goals_are_named(self):
+        self.assertIn("20 boost pads", R.odd_field(self.PADS[:20], []))
+        self.assertIn("goals", R.odd_field(self.PADS, [(0.0, -4200.0), (0.0, 4200.0)]))
+
+
 class NoBump(unittest.TestCase):
     def test_steers_away_from_a_mate_it_would_hit(self):
         me = car(1, y=0.0, speed=1500.0)
