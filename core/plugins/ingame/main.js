@@ -22,8 +22,12 @@ const isCode = (/** @type {any} */ v) => require("crypto").createHash("sha256").
 /** after the last whistle Rocket League has its own moment (the winners' cars): the menu comes after it */
 const PODIUM_MS = 8500;
 
-/** Rocket League got this long to open and to answer before the panel offers the normal window */
+/** Rocket League got this long to open and to answer before the panel says that it does not */
 const STUCK_MS = 150 * 1000;
+/** nothing opens it at all (the bots are not installed yet, Epic did not start it): no need to wait that long */
+const CLOSED_MS = 40 * 1000;
+/** the player closed Rocket League: the hub in it ends too (it may be closed for a moment to be opened again) */
+const LEFT_MS = 12 * 1000;
 
 /** @param {any} ctx */
 module.exports = function activate(ctx) {
@@ -91,14 +95,25 @@ module.exports = function activate(ctx) {
     return !!(r && typeof r.nextHolds === "function" && r.nextHolds());
   }
 
+  const rlWindow = () => (ctx.services.has("rl-window") ? ctx.services.get("rl-window") : null);
   let quietSince = Date.now(); // no answer from Rocket League since
+  let seen = false; // the menu was there once
+  let closedSince = 0; // it is surely not running since
   function tick() {
     const link = bm();
     const now = Date.now();
     const s = (link && typeof link.status === "function" && link.status()) || {};
-    if (s.alive) quietSince = 0;
+    const rl = rlWindow();
+    const closed = !s.alive && !!rl && typeof rl.closed === "function" && rl.closed();
+    if (s.alive) (seen = true), (quietSince = 0);
     else if (!quietSince) quietSince = now;
-    if (typeof host.tell === "function") host.tell(s.alive ? "on" : now - quietSince > STUCK_MS ? "stuck" : "");
+    closedSince = closed ? closedSince || now : 0;
+    if (seen && closed && now - closedSince >= LEFT_MS && !busy(s)) {
+      ctx.log.info("Rocket League was closed: the hub in it ends too");
+      seen = false;
+      return host.electron.app.quit();
+    }
+    if (typeof host.tell === "function") host.tell(!s.alive && now - quietSince > (closed ? CLOSED_MS : STUCK_MS));
     if (!link || typeof link.status !== "function") return;
     // a match of ours is on: the plugin keeps the menu's "match found" up until the game stands (ingameCurtain)
     const st = ctx.game.state();
@@ -124,8 +139,10 @@ module.exports = function activate(ctx) {
     askedAt = Date.now();
   };
   host.on.open = () => {
-    const rl = ctx.services.has("rl-window") ? ctx.services.get("rl-window") : null;
+    const rl = rlWindow();
+    if (quietSince) quietSince = Date.now(); // it gets its time again
     if (rl && typeof rl.open === "function") rl.open();
+    if (rl && typeof rl.toGame === "function" && !quietSince) rl.toGame("BoostHub was started again");
   };
   // this menu lives in Rocket League: it opens with the hub, whatever "Open with the hub" says
   const opening = setTimeout(() => host.on.open && host.on.open(), 4000);

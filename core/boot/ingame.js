@@ -6,8 +6,8 @@
  * change of the page goes to our BakkesMod plugin, which draws it over the game (bakkesmod/src/ingame.h), and the
  * plugin sends the mouse, the keys and the controller back.
  *
- * Only when the player chose it (Settings -> Menu in the game; for testers, unlocked by their code). A small window of its own
- * (the panel) stays on the desktop: it says where the hub is and brings the normal window back.
+ * For testers, unlocked by their code: then it is the menu, unless they chose the window (a setting, in the game too).
+ * Nothing shows on the desktop. Only when Rocket League does not come up, a small window (the panel) says so.
  */
 
 const fs = require("fs");
@@ -85,7 +85,7 @@ const PAGE = `(() => {
   document.documentElement.classList.add("rlc-ingame");
 })()`;
 
-/** did the player choose the menu in Rocket League? (read before the kernel is up; BOOSTHUB_INGAME=1/0 decides for a test) @param {string} dataDir */
+/** is the menu in Rocket League the one to use? Yes for a tester who did not choose the window (read before the kernel is up; BOOSTHUB_INGAME=1/0 decides for a test) @param {string} dataDir */
 function wanted(dataDir) {
   if (process.env.BOOSTHUB_INGAME === "1") return true;
   if (process.env.BOOSTHUB_INGAME === "0") return false;
@@ -98,7 +98,7 @@ function wanted(dataDir) {
   };
   const off = (read("plugins.json").enabled || {}).ingame === false;
   const set = (read("settings.json").values || {}).ingame || {};
-  return !off && set.tester === true && set.menu === "ingame";
+  return !off && set.tester === true && set.menu !== "window";
 }
 
 /** a page size for the game's screen: its shape, never above 2560 wide (more pixels cost time, not looks) @param {number} w @param {number} h */
@@ -109,21 +109,21 @@ function pageSize(w, h) {
 }
 
 /**
- * the panel's page: no scripts, its two buttons are links the panel catches
- * @param {string} lang @param {string} [how] "on": the menu shows; "stuck": Rocket League runs without our plugin, or
- *   did not open; anything else: on its way
+ * the panel's page (Rocket League runs without our plugin, or did not open): no scripts, its two buttons are links the
+ * panel catches
+ * @param {string} lang
  */
-function panelPage(lang, how) {
+function panelPage(lang) {
   const de = lang === "de";
   const T = de
-    ? { h: "BoostHub läuft in Rocket League", p: "Der Hub zeigt sich direkt im Spiel, sobald Rocket League offen ist. Dieses Fenster kannst du minimieren.", s: "Rocket League antwortet nicht. Vielleicht läuft es ohne BakkesMod, oder BakkesMod wartet nach einem Update von Rocket League noch auf seine neue Version. Bis dahin geht alles auch im normalen Fenster.", on: "Das Menü ist im Spiel zu sehen.", a: "Rocket League öffnen", b: "Wieder als normales Fenster", c: "Dieses Fenster zu schliessen beendet den Hub." }
-    : { h: "BoostHub runs in Rocket League", p: "The hub shows right in the game as soon as Rocket League is open. You can minimise this window.", s: "Rocket League does not answer. It may run without BakkesMod, or BakkesMod is waiting for its new version after a Rocket League update. Until then everything works in the normal window too.", on: "The menu shows in the game.", a: "Open Rocket League", b: "Back to the normal window", c: "Closing this window quits the hub." };
+    ? { h: "Rocket League fehlt noch", s: "Rocket League antwortet nicht. Vielleicht läuft es ohne BakkesMod, oder BakkesMod wartet nach einem Update von Rocket League noch auf seine neue Version. Dieses Fenster geht von selbst zu, sobald das Menü im Spiel da ist.", a: "Rocket League öffnen", b: "Altes Menü im eigenen Fenster", c: "Dieses Fenster zu schliessen beendet den Hub." }
+    : { h: "Rocket League is still missing", s: "Rocket League does not answer. It may run without BakkesMod, or BakkesMod is waiting for its new version after a Rocket League update. This window closes by itself as soon as the menu is there in the game.", a: "Open Rocket League", b: "Old menu in its own window", c: "Closing this window quits the hub." };
   return `<!doctype html><meta charset="utf-8"><title>BoostHub</title><style>
 body{margin:0;padding:26px 28px;background:#101722;color:#eef3f9;font:14px/1.5 "Segoe UI",sans-serif;user-select:none}
 h1{margin:0 0 8px;font-size:20px;font-weight:650}p{margin:0 0 18px;color:#b9c6d5}small{color:#8fa0b3}
 a{display:block;margin:0 0 10px;padding:11px 14px;border-radius:7px;background:#223145;color:#fff;text-decoration:none;text-align:center;font-weight:600}
-a:first-of-type{background:#c6453a}.stuck a:first-of-type{background:#223145}.stuck a:last-of-type{background:#c6453a}a:hover{filter:brightness(1.12)}a:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>
-<body class="${how === "stuck" ? "stuck" : ""}"><h1>${T.h}</h1><p>${how === "stuck" ? T.s : how === "on" ? `${T.on} ${T.p.split(". ").slice(1).join(". ")}` : T.p}</p><a href="boosthub:open">${T.a}</a><a href="boosthub:window">${T.b}</a><small>${T.c}</small>`;
+a:first-of-type{background:#c6453a}a:hover{filter:brightness(1.12)}a:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>
+<body><h1>${T.h}</h1><p>${T.s}</p><a href="boosthub:open">${T.a}</a><a href="boosthub:window">${T.b}</a><small>${T.c}</small>`;
 }
 
 class Ingame {
@@ -134,9 +134,7 @@ class Ingame {
     this.log = o.logger;
     this.language = o.language || (() => "en");
     /** @type {any} */ this.panel = null;
-    /** what the panel says (tell) */
-    this.how = "";
-    /** the "ingame" plugin listens: the hub wants to be seen (the game's own show / focus), a button of the panel */
+    /** the "ingame" plugin listens: the hub wants to be seen (the game's own show / focus, a second start), a button of the panel */
     /** @type {{ show: Function | null, open: Function | null, window: Function | null }} */ this.on = { show: null, open: null, window: null };
     /** @type {any} */ this.win = null;
     /** @type {any} */ this.view = null; // the plugin's connection for the pictures
@@ -192,7 +190,7 @@ class Ingame {
     if (f) f();
   }
 
-  /** the small window on the desktop */
+  /** the small window on the desktop, only while Rocket League does not answer */
   openPanel() {
     const { BrowserWindow, app } = this.electron;
     const p = new BrowserWindow({ width: 420, height: 350, useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: "#101722", title: "BoostHub", webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
@@ -207,18 +205,28 @@ class Ingame {
       this.panel = null;
       app.quit();
     });
-    this.drawPanel();
+    p.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(panelPage(this.language()))).catch(() => {});
   }
 
-  drawPanel() {
-    if (this.panel) this.panel.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(panelPage(this.language(), this.how))).catch(() => {});
+  /** Rocket League does not answer (the panel says so), or it does (the panel goes, the hub stays) @param {boolean} stuck */
+  tell(stuck) {
+    if (stuck === !!this.panel || (stuck && process.env.BOOSTHUB_INGAME === "1")) return;
+    if (stuck) return this.openPanel();
+    const p = this.panel;
+    this.panel = null;
+    p.removeAllListeners("closed");
+    p.destroy();
   }
 
-  /** the panel says how it goes @param {""|"on"|"stuck"} how */
-  tell(how) {
-    if (how === this.how) return;
-    this.how = how;
-    this.drawPanel();
+  /**
+   * One hub at a time: nothing shows until Rocket League is up, so BoostHub is easily started twice. The second one
+   * ends and the first brings Rocket League. @returns {boolean} false: this is the second one
+   */
+  alone() {
+    const { app } = this.electron;
+    if (!app.requestSingleInstanceLock()) return false;
+    app.on("second-instance", () => this.call("open"));
+    return true;
   }
 
   listen() {
@@ -266,7 +274,6 @@ class Ingame {
   /** @param {any} win */
   take(win) {
     this.win = win;
-    if (!this.panel && process.env.BOOSTHUB_INGAME !== "1") setImmediate(() => this.openPanel());
     const wc = win.webContents;
     wc.setFrameRate(60);
     this.zoom();

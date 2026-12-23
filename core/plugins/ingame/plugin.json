@@ -91,28 +91,28 @@
       "key": "menu",
       "showIf": { "key": "tester" },
       "type": "select",
-      "default": "window",
+      "default": "ingame",
       "label": {
         "de": "Menü",
         "en": "Menu"
       },
       "description": {
-        "de": "Das bisherige Menü im eigenen Fenster oder das neue direkt in Rocket League (braucht BakkesMod). Gilt nach dem Neustart des Hubs.",
-        "en": "The menu you know in its own window, or the new one right inside Rocket League (needs BakkesMod). Takes effect after the hub restarts."
+        "de": "Direkt in Rocket League (braucht BakkesMod) oder das alte Menü in einem eigenen Fenster. Deine Wahl bleibt gespeichert.",
+        "en": "Right inside Rocket League (needs BakkesMod), or the old menu in a window of its own. Your choice is kept."
       },
       "options": [
         {
-          "value": "window",
+          "value": "ingame",
           "label": {
-            "de": "Eigenes Fenster",
-            "en": "Own window"
+            "de": "In Rocket League",
+            "en": "In Rocket League"
           }
         },
         {
-          "value": "ingame",
+          "value": "window",
           "label": {
-            "de": "In Rocket League (neu)",
-            "en": "In Rocket League (new)"
+            "de": "Eigenes Fenster (alt)",
+            "en": "Own window (old)"
           }
         }
       ],

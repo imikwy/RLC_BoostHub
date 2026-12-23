@@ -3,7 +3,7 @@
 /**
  * For testers, in the hub's own window: the answer to their code, and an entry in the menu behind the picture that
  * switches to the menu inside Rocket League (the same as its setting, but it asks and restarts the hub at once). The way
- * back is in that menu (ui/home.js, toWindow) and on the small panel (core/boot/ingame.js).
+ * back is in that menu: its settings and its game menu (ui/home.js, toWindow).
  */
 module.exports = function activate(ctx) {
   if (document.documentElement.classList.contains("rlc-ingame")) return;
@@ -23,7 +23,7 @@ module.exports = function activate(ctx) {
     }
     const ok = await ctx.ui.choice({
       title: L("Zum Menü in Rocket League wechseln?", "Switch to the menu in Rocket League?"),
-      text: L("Der Hub startet kurz neu, öffnet Rocket League und zeigt sich dort. Auf dem Desktop bleibt ein kleines Fenster, mit dem du jederzeit zurückkommst.", "The hub restarts for a moment, opens Rocket League and shows there. A small window stays on the desktop: it brings you back at any time."),
+      text: L("Der Hub startet kurz neu, öffnet Rocket League und zeigt sich dort. Zurück geht es jederzeit in den Einstellungen im Spiel.", "The hub restarts for a moment, opens Rocket League and shows there. The settings in the game bring you back at any time."),
       options: [{ label: L("Wechseln", "Switch"), value: true, kind: "primary" }, { label: L("Hier bleiben", "Stay here"), value: false }],
     });
     if (!ok) return false;
@@ -37,8 +37,10 @@ module.exports = function activate(ctx) {
   look();
   ctx.on("code", (m) => {
     look();
-    ctx.ui.toast(m && m.ok ? L("Freigeschaltet: das Menü in Rocket League steht jetzt in den Einstellungen.", "Unlocked: the menu in Rocket League is in the settings now.") : L("Dieser Code stimmt nicht.", "That code is not right."), m && m.ok ? "ok" : "error");
+    ctx.ui.toast(m && m.ok ? L("Freigeschaltet: das Menü in Rocket League.", "Unlocked: the menu in Rocket League.") : L("Dieser Code stimmt nicht.", "That code is not right."), m && m.ok ? "ok" : "error");
     ctx.ui.refresh();
+    // it is the menu from now on: at once, or the window stays the player's choice
+    if (m && m.ok) toGame().then((went) => (went ? null : RLC.settings.set("ingame", "menu", "window"))).catch((e) => ctx.ui.toast(e.message, "error"));
   });
   ctx.ui.addMenuItem({ id: "ingame.switch", title: L("Menü in Rocket League", "Menu in Rocket League"), icon: "globe", order: 25, visible: () => tester, run: () => void toGame().catch((e) => ctx.ui.toast(e.message, "error")) });
 };

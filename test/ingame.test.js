@@ -10,7 +10,7 @@ const I = require("../core/boot/ingame.js");
 const S = require("../core/plugins/ingame/scene.js");
 const activate = require("../core/plugins/ingame/main.js");
 
-test("ingame: off by default, on by the setting, off with the plugin", () => {
+test("ingame: for testers the menu unless they chose the window, off with the plugin", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-ingame-"));
   const was = process.env.BOOSTHUB_INGAME;
   delete process.env.BOOSTHUB_INGAME;
@@ -21,6 +21,8 @@ test("ingame: off by default, on by the setting, off with the plugin", () => {
     assert.equal(I.wanted(dir), false, "the window was chosen");
     put("settings.json", { values: { ingame: { menu: "ingame" } } });
     assert.equal(I.wanted(dir), false, "for testers only");
+    put("settings.json", { values: { ingame: { tester: true } } });
+    assert.equal(I.wanted(dir), true, "the default for them");
     put("settings.json", { values: { ingame: { tester: true, menu: "ingame" } } });
     assert.equal(I.wanted(dir), true);
     put("plugins.json", { enabled: { ingame: false } });
@@ -61,11 +63,97 @@ test("ingame: the page has the screen's shape, 2560x1440 at most", () => {
 });
 
 test("ingame: the panel says it in both languages, German with ss", () => {
-  assert.match(I.panelPage("de"), /BoostHub läuft in Rocket League/);
-  assert.match(I.panelPage("en"), /Back to the normal window/);
-  assert.match(I.panelPage("de", "stuck"), /antwortet nicht.*normalen Fenster/s);
-  assert.match(I.panelPage("en", "on"), /The menu shows in the game\. You can minimise this window\./);
-  assert.ok(!["", "on", "stuck"].some((x) => I.panelPage("de", x).includes("ß")));
+  assert.match(I.panelPage("de"), /antwortet nicht.*Rocket League öffnen.*Altes Menü/s);
+  assert.match(I.panelPage("en"), /does not answer.*Open Rocket League.*Old menu/s);
+  assert.ok(!I.panelPage("de").includes("ß"));
+});
+
+test("ingame: the panel only while Rocket League does not answer; it goes without ending the hub; one hub at a time", () => {
+  let quit = 0;
+  const made = [];
+  class BrowserWindow {
+    constructor() {
+      this.on = (n, f) => (this[n] = f);
+      this.webContents = { on() {}, setWindowOpenHandler() {} };
+      made.push(this);
+    }
+    loadURL() { return Promise.resolve(); }
+    removeAllListeners(n) { this[n] = null; }
+    destroy() { this.gone = true; if (this.closed) this.closed(); }
+  }
+  let first = true;
+  const heard = {};
+  const app = { quit: () => quit++, requestSingleInstanceLock: () => first, on: (n, f) => (heard[n] = f) };
+  const was = process.env.BOOSTHUB_INGAME;
+  delete process.env.BOOSTHUB_INGAME;
+  try {
+    const g = new I.Ingame({ electron: { BrowserWindow, app }, scope: () => null, logger: { warn() {}, info() {} } });
+    g.tell(false);
+    assert.equal(made.length, 0, "nothing on the desktop");
+    g.tell(true);
+    g.tell(true);
+    assert.equal(made.length, 1);
+    g.tell(false);
+    assert.deepEqual([made[0].gone, g.panel, quit], [true, null, 0]);
+    g.tell(true);
+    made[1].closed();
+    assert.equal(quit, 1, "the player closes it: the hub ends");
+    let opened = 0;
+    g.on.open = () => opened++;
+    assert.equal(g.alone(), true);
+    heard["second-instance"]();
+    assert.equal(opened, 1);
+    first = false;
+    assert.equal(g.alone(), false);
+  } finally {
+    if (was !== undefined) process.env.BOOSTHUB_INGAME = was;
+  }
+});
+
+test("ingame: the hub ends with Rocket League, not in a match, and says it when Rocket League never came", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
+  let quit = 0;
+  const told = [];
+  const status = { alive: false, where: "menu", pid: 5, ingame: true };
+  const state = { pendingMatch: null };
+  let closed = false;
+  const services = { "bm-plugin": { status: () => status, send: () => true }, "rl-window": { closed: () => closed, open() {}, toGame() {} } };
+  const ctx = {
+    actions: { register() {} }, log: { info() {}, warn: (m, e) => assert.fail(m + e) },
+    services: { has: (n) => n in services, get: (n) => services[n] },
+    events: { emit() {} }, settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
+    game: { state: () => state, get: () => null },
+  };
+  globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit: () => quit++ } }, tell: (x) => told.at(-1) !== x && told.push(x) };
+  const pass = (s) => { for (let i = 0; i < s; i++) t.mock.timers.tick(1000); };
+  try {
+    const stop = activate(ctx);
+    pass(100);
+    assert.deepEqual(told, [false], "on its way");
+    closed = true;
+    pass(2);
+    assert.deepEqual([told, quit], [[false, true], 0], "it does not run and nobody opens it: said, the hub stays");
+    closed = false;
+    status.alive = true;
+    pass(3);
+    assert.equal(told.at(-1), false);
+    status.alive = false;
+    closed = true;
+    pass(8);
+    closed = false;
+    pass(3);
+    assert.equal(quit, 0, "closed for a moment and opened again");
+    closed = true;
+    state.pendingMatch = 1;
+    pass(30);
+    assert.equal(quit, 0, "a match waits for it");
+    state.pendingMatch = null;
+    pass(2);
+    assert.equal(quit, 1);
+    stop();
+  } finally {
+    delete globalThis.__rlcIngameHost;
+  }
 });
 
 test("ingame: our arena loads only when nothing is played", () => {

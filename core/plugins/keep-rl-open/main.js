@@ -615,6 +615,8 @@ module.exports = function activate(ctx) {
   ctx.services.provide("rl-window", {
     toGame: (/** @type {string} */ why) => svcFocus("game", String(why || "asked"), [0, 1500, 4000]),
     toHub: (/** @type {string} */ why) => svcFocus("hub", String(why || "asked"), [0, 1200]),
+    /** surely not running, and nobody opens it right now */
+    closed: () => running === false && !opening && rlNow.state === "closed",
     /** opens Rocket League the way the hub does (nothing when it is open) */
     open: () => {
       openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));
