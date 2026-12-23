@@ -160,7 +160,9 @@ module.exports = function activate(ctx) {
         ctx.ui.push("go", {});
       },
       onPeople: () => push(),
-      open: () => openPeople(),
+      open: () => safe("who still plays", () => openPeople(), open.pids),
+      // a timer of the host's: a mistake in there is a line in the log, never a window over the game
+      later: (fn, ms) => setTimeout(() => safe("the shared world", fn), ms),
       move: (st, pid, to) => move(st, pid, to),
     });
     host.open(Date.now() % 1e9);
@@ -194,6 +196,11 @@ module.exports = function activate(ctx) {
     if (isPlayer(s) && all.size > 1)
       for (const f of M.openOf(s, all)) for (const h of M.sides(s, f, all)) pids.add(h.pid);
     if (host && isPlayer(s) && M.ownDuel(s)) pids.add(Number(s.userPlayerId));
+    // a match just played is not over before its locker room is: a day that went on there would lose it from the story
+    if (host && isPlayer(s) && all.size > 1) {
+      for (const k of rooms.values()) if (!k.closed && k.until > Date.now() && k.date === s.currentDate) for (const id of k.asked) if (!k.gone.includes(id) && k.votes[id] == null) pids.add(Number(id));
+      if ((s.fixtures || []).slice(-400).some((/** @type {any} */ f) => f && f.played && !seen.has(f.id) && f.date === s.currentDate && [...all.keys()].some((id) => W.lineOf(f, f.homeId).includes(id) || W.lineOf(f, f.awayId).includes(id)))) pids.add(Number(s.userPlayerId));
+    }
     open = { at: Date.now(), pids };
     return pids;
   }
@@ -1437,7 +1444,7 @@ module.exports = function activate(ctx) {
     if (!c || !active()) return [];
     // open: their hub shows the career we have a player in; mine: a life of ours in it, to go on with (they need not be here)
     // old: linked, but their hub cannot do this (its own window, an older version): shown, so nobody waits for them
-    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met).map((/** @type {any} */ p) => ({ old: !p.together && !lifeIn(p.id), id: p.id, name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
+    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met).map((/** @type {any} */ p) => ({ old: !p.together && !lifeIn(p.id), id: p.id, who: p.who || "", name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
   }
   /** @returns {{ save: string, club: string, date: string } | null} our save in a friend's career, when it is still there */
   function lifeIn(/** @type {string} */ link) {

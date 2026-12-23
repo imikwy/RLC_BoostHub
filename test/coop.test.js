@@ -427,7 +427,7 @@ function fakeGame(state) {
      function isPlayerCareer(s) { return s.mode === "player"; }
      function saveState() { return true; }
      function usedNamesSet(s) { return new Set(s.players.map(function (p) { return p.name; })); }
-     function makePlayer(rand, used, o) { return { id: o.id, name: "Made Up", teamId: o.teamId, rating: o.rating, age: o.age, nation: o.nation, season: {}, career: {} }; }
+     function makePlayer(rand, used, o) { return { id: o.id, name: "Made Up", teamId: o.teamId, rating: o.rating, age: o.age, nation: o.nation, wage: 9000, season: {}, career: {} }; }
      function advance(s, rand, how) { s.advanced = (s.advanced || 0) + 1; return { stopped: "day" }; }
      function xpBar(s) { var p = s.players.find(function (x) { return x.id === s.userPlayerId; }); return { rating: p.rating, of: 100, max: 90 }; }`,
     sandbox
@@ -516,6 +516,7 @@ test("co-op end to end: invite, the friend enters the code, both online, the fri
     assert.equal(fv.joined[0].linked, true);
     // the friend is a real player of the host's career, on the host's team, with their own name and rating
     const mate = hostGame.state().players.find((p) => p.rlcCoop);
+    assert.equal(mate.wage, 100, "a newcomer earns what others of their strength earn, not the star's wage the game makes them with");
     assert.ok(mate);
     assert.equal(mate.name, "quindub");
     assert.equal(mate.teamId, 10);

@@ -1921,6 +1921,13 @@ module.exports = function activate(ctx) {
     if (t && Array.isArray(t.playerIds) && !p.retired && !t.playerIds.includes(p.id)) t.playerIds.push(p.id);
     return p;
   }
+  /** what somebody new earns: like others of their strength, like the host when both are as strong. makePlayer pays a
+   *  star's wage whatever the rating (9000 a week at 60, where the club's stars had 3000) */
+  function firstWage(s, host, rating) {
+    const others = s.players.filter((p) => p && !p.retired && !p.rlcCoop && Number(p.wage) > 0 && p.id !== host.id && Math.abs(Number(p.rating) - rating) <= 2).map((p) => Number(p.wage)).sort((a, b) => a - b);
+    const usual = others.length ? others[Math.floor(others.length / 2)] : 100;
+    return Math.max(100, usual, Math.abs(Number(host.rating) - rating) <= 3 ? Number(host.wage) || 0 : 0);
+  }
   /** the friend as a player of the host's career, on the host's team (once; again if the career lost them). Without
    *  `any`: only the career the code was made in (at once, as always); with it: the career open now (the first invite) */
   function ensureFriendPlayer(entry, any) {
@@ -1947,6 +1954,8 @@ module.exports = function activate(ctx) {
     p.name = peer.name; // their own name, never one the game made up
     p.teamId = host.teamId;
     p.rlcCoop = entry.id;
+    p.wage = Math.min(Number(p.wage) || 0, firstWage(s, host, rating));
+    if (host.econ) p.econ = host.econ; // the wage is on the career's scale already: the game would count it down once more
     s.players.push(p);
     inSquad(s, p);
     setPid(entry, cid, p.id);
@@ -2746,7 +2755,7 @@ module.exports = function activate(ctx) {
       return allEntries().map((e) => {
         const l = lineOf(e.id);
         const p = peerOf(e) || {};
-        return { id: e.id, mine: isMine(e), met: !!e.met, name: p.name || "", online: !!(l && l.ch.online), linked: !!(link && link.linked(e.id.slice(0, 12))), together: (p.caps || []).includes("together"), pid: cid ? pidOf(e, cid) : null, here: isMine(e) && e.careerId === cid, career: p.career || "", open: !!p.careerOpen, you: !!p.you, home: p.home || null, face: p.face || null };
+        return { id: e.id, mine: isMine(e), met: !!e.met, who: p.pub || "", name: p.name || "", online: !!(l && l.ch.online), linked: !!(link && link.linked(e.id.slice(0, 12))), together: (p.caps || []).includes("together"), pid: cid ? pidOf(e, cid) : null, here: isMine(e) && e.careerId === cid, career: p.career || "", open: !!p.careerOpen, you: !!p.you, home: p.home || null, face: p.face || null };
       });
     },
     /**

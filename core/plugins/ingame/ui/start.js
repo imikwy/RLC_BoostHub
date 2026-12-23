@@ -149,7 +149,7 @@ module.exports = function activate(ctx) {
         const on = with4.find((/** @type {any} */ x) => x.live); // (one that was never entered yet counts too)
         if (on) {
           for (const x of items) x.hero = false;
-          items.unshift({ ...on, hero: true, sub: t(L("Gerade online, geh hinein", "Online right now, join in")) });
+          items.unshift({ ...on, title: on.short, hero: true, sub: t(L("Gerade online, geh hinein", "Online right now, join in")) });
         }
         items.push(...with4.filter((/** @type {any} */ x) => x !== on));
         items.push(

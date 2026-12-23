@@ -119,8 +119,8 @@ module.exports = function activate(ctx) {
       return {
         title,
         sub: x.title,
-        left: { title: ask ? t(L("{n} plant das für euch", "{n} plans this for you"), { n: c.byName }) : L("Alle dabei", "Everybody is in"), nodes: rows },
-        right: { nodes: lead(ask ? L("Schon beisammen", "Collected so far") : c.phase === "on" ? L("Zurück am", "Back on") : L("Wirkt noch nach", "Still paying off"), ask ? [h("div", { class: "pn-now" }, h("b", null, money(c.got)), h("span", null, "/ " + money(c.cost))), track({ at: c.got, n: c.cost })] : h("div", { class: "pn-now" }, h("b", null, ig.date(c.phase === "on" ? c.until : v.rest || c.until))), ig.kv(gives(c.kind))) },
+        left: { title: ask ? t(L("{n} plant das für euch", "{n} plans this for you"), { n: c.byName }) : c.asked.some((p) => p.no) ? L("Wer dabei ist", "Who is in") : L("Alle dabei", "Everybody is in"), nodes: rows },
+        right: { nodes: lead(ask ? L("Schon beisammen", "Collected so far") : c.phase === "on" ? L("Zurück am", "Back on") : L("Wirkt noch nach", "Still paying off"), ask ? [h("div", { class: "pn-now" }, h("b", null, money(c.got)), h("span", null, "/ " + money(c.cost))), track({ at: c.got, n: c.cost })] : h("div", { class: "pn-now" }, h("b", null, ig.date(c.phase === "on" ? c.until : new Date(Date.parse(c.until) + 14 * 864e5).toISOString().slice(0, 10)))), ig.kv(gives(c.kind))) },
         bar: ask && mine && !mine.paid && !mine.no
           ? { say: [t(L("Dein Teil: {m}", "Your part: {m}"), { m: money(need) })], cta: { key: "pn/chip", icon: "coin", title: L("Dabei, ich zahle", "I am in, I pay"), first: true, run: () => act({ what: "chip", n: need }) }, more: [ig.btn2("pn/no", "close", L("Ich bleibe hier", "I stay here"), () => act({ what: "campno" }))] }
           : ask && c.open > 0 && c.asked.every((p) => p.paid || p.no)
@@ -239,10 +239,14 @@ module.exports = function activate(ctx) {
   let seenMoment = "";
   let said = null;
   let campCard = null;
+  /** @type {number | null} */ let purse = null;
   const both = (x) => (x || []).filter(Boolean).join(t(L(" und ", " and ")));
   function happen() {
     const v = P();
     if (!V().on || !v) return void ((said = null), (seenMoment = ""));
+    // paid, got back or won: the bar at the top shows it at once
+    if (purse != null && v.wallet !== purse && ctx.game.refresh) Promise.resolve(ctx.game.refresh()).catch(() => {});
+    purse = v.wallet;
     const m = v.moment;
     if (m && m.id !== seenMoment) {
       seenMoment = m.id;

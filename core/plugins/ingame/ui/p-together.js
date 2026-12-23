@@ -209,7 +209,7 @@ module.exports = function activate(ctx) {
         nodes: h("div", { class: "g-panel g-glass tg-code" }, h("b", null, code || "…"), h("p", null, t(L("Schick ihn deinen Freunden. Sie wählen im Hauptmenü „Mit Freunden“ und geben ihn ein.", "Send it to your friends. In the main menu they choose \"With friends\" and enter it.")))),
       },
       right,
-      bar: { say: [t(L("Für bis zu 100 Leute", "For up to 100 people"))], cta: { key: "club/copy", icon: "check", title: L("Code kopieren", "Copy the code"), first: true, off: !code, run: () => copy(code) }, more: [ig.btn2("club/newcode", "refresh", L("Neuer Code", "New code"), async () => {
+      bar: { say: [t(L("Für bis zu 100 Leute", "For up to 100 people"))], cta: { key: "club/copy", icon: "check", title: L("Code kopieren", "Copy the code"), first: true, off: !code, run: () => copy(code) }, more: !code ? [] : [ig.btn2("club/newcode", "refresh", L("Neuer Code", "New code"), async () => {
         const ok = await ctx.ui.choice({ title: L("Neuen Code machen?", "Make a new code?"), text: L("Der alte gilt dann nicht mehr. Wer schon dabei ist, bleibt dabei.", "The old one stops working. Who is in already stays in."), options: [{ label: L("Neuer Code", "New code"), value: true, kind: "primary" }, { label: L("Abbrechen", "Cancel"), value: false }] });
         if (!ok) return;
         const r = await T().coop("careerCodeNew").catch(() => null);
@@ -662,12 +662,15 @@ module.exports = function activate(ctx) {
    */
   ig.friendCareers = () => {
     const can = (c) => !c.old && (c.mine || (c.online && c.open));
-    return (V().careers || []).slice().sort((x, y) => Number(can(y)) - Number(can(x)) || Number(y.online) - Number(x.online)).slice(0, 2).map((c) => {
+    const list = (V().careers || []).slice().sort((x, y) => Number(can(y)) - Number(can(x)) || Number(!!y.mine) - Number(!!x.mine) || Number(y.online) - Number(x.online));
+    // paired twice with the same person (an old invite and a new one): one entry, the one that leads somewhere
+    const one = list.filter((c, i) => can(c) || !c.who || list.findIndex((x) => x.who === c.who) === i);
+    return one.slice(0, 2).map((c) => {
       const n = c.name || t(L("einem Freund", "a friend"));
       const why = can(c) ? "" : !c.online ? L("{n} ist gerade nicht da", "{n} is not here right now") : c.old ? L("{n} braucht noch das Menü im Spiel", "{n} still needs the menu in the game") : L("{n} hat sie gerade nicht offen", "{n} does not have it open right now");
       return {
-        id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n }), quiet: !can(c),
-        sub: why ? t(why, { n }) : c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"),
+        id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n }), short: t(L("Mit {n}", "With {n}"), { n }), quiet: !can(c), noted: true,
+        sub: why ? t(why, { n }) : c.mine || (c.home && c.online) ? (c.open && c.home ? [c.home.club, ig.date(c.home.date)] : [(c.mine || c.home).club, ig.date((c.mine || c.home).date)]).filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"),
         live: !!(can(c) && c.online && c.open),
         run: () => (can(c) ? enter(c) : needs(c, n)),
       };

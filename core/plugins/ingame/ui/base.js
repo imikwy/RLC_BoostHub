@@ -159,7 +159,7 @@ module.exports = function activate(ctx) {
       h(
         "button",
         {
-          class: ["ig-item", it.hero && "lead", it.quiet && "quiet", it.body && "rich"],
+          class: ["ig-item", it.hero && "lead", it.quiet && "quiet", it.noted && "noted", it.body && "rich"],
           style: { "--i": i },
           "data-focus-key": `ig/${opt.id || "menu"}/${it.id}`,
           "data-focus-default": it.on ? "1" : null,

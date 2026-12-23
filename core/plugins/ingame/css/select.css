@@ -37,3 +37,7 @@ html.rlc-ingame #toast-root { display: none !important; } /* the game's own mess
 .ig-top .shb-head-live { display: inline-flex !important; align-items: center; gap: 9px; height: 47px; padding: 0 14px !important; border-radius: 7px; border: 1.5px solid rgba(255, 122, 110, .7) !important; background: rgba(214, 52, 48, .28) !important; font-size: 17px; font-weight: 650; letter-spacing: .05em; color: #fff; }
 .ig-top .shb-head-live i { width: 11px; height: 11px; border-radius: 50%; background: #ff4b41; box-shadow: 0 0 12px #ff4b41; animation: ig-live 1.4s ease-in-out infinite; } @keyframes ig-live { 50% { opacity: .35; } }
 .ig-top .shb-head-live span { padding-left: 10px; border-left: 1.5px solid rgba(255, 190, 180, .35); font-weight: 500; letter-spacing: 0; color: #ffe1dc; }
+/* an entry of the main menu that has something to say (a friend's career: who is in it, or why it cannot be entered) */
+.ig-item.noted:not(.lead) small { display: block; margin-top: 1px; font-size: 15px; font-weight: 450; line-height: 1.2; color: rgba(255, 255, 255, .72); text-transform: none; letter-spacing: 0; }
+/* long entries in other languages: the whole list gets as wide as they need, so the light covers the row it stands on */
+.ig-screen > .ig-list:not(.g-head ~ .ig-list) { width: max-content; min-width: 330px; max-width: 470px; } .ig-screen > .ig-list:not(.g-head ~ .ig-list) .ig-item small { width: 0; min-width: 100%; }

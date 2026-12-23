@@ -233,7 +233,7 @@ function locker(f, team, o) {
   }
   const n = Math.max(1, (f.games || []).length);
   const list = [...rows.values()].map((r) => ({ ...r, mark: markOf(r, n, us > them) })).sort((x, y) => y.mark - x.mark);
-  return { id: f.id, team, opp: home ? f.awayId : f.homeId, date: f.date, us, them, won: us > them, real: (f.games || []).some((/** @type {any} */ g) => g && !g.simulated), rows: list, asked: o.people.filter((id) => rows.has(id)), votes: /** @type {Record<string, number>} */ ({}), cheers: /** @type {any[]} */ ([]), until: o.now + LOCKER_MS };
+  return { id: f.id, team, opp: home ? f.awayId : f.homeId, date: f.date, us, them, won: us > them, real: (f.games || []).some((/** @type {any} */ g) => g && !g.simulated), rows: list, asked: o.people.filter((id) => rows.has(id)), votes: /** @type {Record<string, number>} */ ({}), cheers: /** @type {any[]} */ ([]), gone: /** @type {number[]} */ ([]), until: o.now + LOCKER_MS };
 }
 
 /** a school mark for a player of a match, 4.0 to 10.0 */
