@@ -50,3 +50,10 @@
 .rlc-rtp-banner .rlc-rtp-k { margin: 0; }
 .rlc-rtp-banner b { color: #f3f3f5; font-size: 17px; }
 .rlc-rtp-banner span:last-child { color: #d6d8dc; font-size: 14px; }
+/* Hide manual Pro OVR rating slider in Road to Pro mode (players earn Evaluated Rating instead) */
+html[data-rlc-road-to-pro="1"] .pre-field:has([data-action="pre-rating"]),
+html[data-rlc-road-to-pro="1"] .pre-field:has(#pre-rating),
+html[data-rlc-road-to-pro="1"] .rlc-rtp-start .pre-rating-row { display: none !important; }
+.rlc-rtp-mmr-row { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.rlc-rtp-mmr-row input[type="range"] { width: 100%; accent-color: #efbd59; }
+.rlc-rtp-mmr-out { font-size: 13px; color: #f2cf83; font-weight: 600; font-variant-numeric: tabular-nums; }

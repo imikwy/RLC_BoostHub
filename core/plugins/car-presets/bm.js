@@ -620,12 +620,17 @@ module.exports = function bakkes(ctx, api) {
     const fx = st && Array.isArray(st.fixtures) && Number.isFinite(id) ? st.fixtures.find((x) => x && x.id === id) : null;
     const ev = fx && Array.isArray(st.events) ? st.events.find((e) => e && e.id === fx.eventId) : null;
     const ranked = !!(fx && fx.rlcRanked);
+    const sixMans = !ranked && !!(fx && fx.rlcSixMans);
+    const roadCup = !ranked && !sixMans && !!(fx && fx.rlcRoadCup);
     // a showmatch of the rivals plugin is its own fixture marked kickoff (like ranked's): not "Kick Off" in the menu
-    const show = !ranked && !!(fx && fx.rlcShow);
+    const show = !ranked && !sixMans && !roadCup && !!(fx && fx.rlcShow);
     const rk = ctx.services && typeof ctx.services.has === "function" && ctx.services.has("ranked") ? ctx.services.get("ranked") : null;
+    const rtp = ctx.services && typeof ctx.services.has === "function" && ctx.services.has("road-to-pro") ? ctx.services.get("road-to-pro") : null;
     const de = lang() === "de";
     let title = "";
     if (ranked) title = `Ranked ${Number(fx.teamSize) || 2}v${Number(fx.teamSize) || 2}`;
+    else if (sixMans) title = `RL6Mans · Rank ${fx.rlcSixMans.rank || "C"}`;
+    else if (roadCup) title = String(fx.rlcRoadCup.eventTitle || (fx.rlcRoadCup.tier === "G" ? "Community Tournament" : `${fx.rlcRoadCup.tier}-Tier Cup`)).slice(0, 60);
     else if (show) title = "Showmatch 1v1";
     else if (ev) title = String(ev.name || ev.short || "").slice(0, 60);
     else if (fx && fx.kickoff) title = "Kick Off";
@@ -673,14 +678,26 @@ module.exports = function bakkes(ctx, api) {
     } catch (e) {
       /* avatar export is optional */
     }
+    const isProRoadCup = Boolean(roadCup && (fx.rlcRoadCup.official || fx.rlcRoadCup.ewc || fx.rlcRoadCup.tier === "A" || fx.rlcRoadCup.tier === "S"));
+    const qcToken =
+      (ranked && fx.rlcRanked.timeline) ||
+      (sixMans && fx.rlcSixMans.timeline) ||
+      (roadCup && !isProRoadCup && fx.rlcRoadCup.timeline) ||
+      null;
+    // For a series (6Mans, Road cups): keep kind="ranked" so bot Quick Chat stays enabled, but only attach the full-time Ranked report card
+    // on a potential series-deciding game (match point or Bo1) so intermediate games transition cleanly to Game N+1!
+    const roadBestOf = Math.max(1, Number(fx?.bestOf) || (sixMans ? 5 : 1));
+    const canEnd = Math.max(Number(fx?.homeWins) || 0, Number(fx?.awayWins) || 0) >= Math.floor(roadBestOf / 2);
+    const sixReport = sixMans && canEnd && rtp && typeof rtp.menuReport === "function" ? rtp.menuReport(st, fx) : undefined;
+    const cupReport = roadCup && canEnd && rtp && typeof rtp.menuReport === "function" ? rtp.menuReport(st, fx) : undefined;
     const p = {
       on: ctx.settings.get("gameMenu") !== false,
       match: Number.isFinite(id) ? id : undefined,
       title,
-      kind: ranked ? "ranked" : show ? "showmatch" : ev ? "career" : fx && fx.kickoff ? "kickoff" : "match",
-      matchKind: ranked ? "ranked" : show ? "showmatch" : ev ? "career" : fx && fx.kickoff ? "kickoff" : "match",
-      quick: ranked && fx.rlcRanked.timeline ? rk?.quickChat?.(fx.rlcRanked.timeline) : undefined,
-      report: ranked && rk?.menuReport ? rk.menuReport(st, fx) : undefined,
+      kind: ranked || sixMans || (roadCup && !isProRoadCup) ? "ranked" : roadCup ? "career" : show ? "showmatch" : ev ? "career" : fx && fx.kickoff ? "kickoff" : "match",
+      matchKind: ranked || sixMans || (roadCup && !isProRoadCup) ? "ranked" : roadCup ? "career" : show ? "showmatch" : ev ? "career" : fx && fx.kickoff ? "kickoff" : "match",
+      quick: qcToken ? rk?.quickChat?.(qcToken) : undefined,
+      report: ranked && rk?.menuReport ? rk.menuReport(st, fx) : sixReport || cupReport || undefined,
       playerName: clans?.blue.gameNames[0] || playerName || undefined,
       clanNames: clans?.clanNames,
       clanScored: clans?.clanScored,
@@ -689,14 +706,24 @@ module.exports = function bakkes(ctx, api) {
       canSearch: ranked && !!(rk && typeof rk.nextOn === "function" && rk.nextOn()),
       lang: de ? "de" : "en",
     };
-    // the user's card on the end screen: the club and the season (a ranked match shows the rank there itself)
+    // the user's card on the end screen: the club and the season (a ranked or 6Mans match shows the rank there itself)
     const mine = st && Array.isArray(st.teams) ? st.teams.find((t) => t && t.id === st.userTeamId) : null;
-    if (mine && !ranked) {
+    if (sixMans) {
+      p.sub = `RL6MANS · RANK ${fx.rlcSixMans.rank || "C"} · BO${fx.bestOf || 5}`;
+      p.tag = "6M";
+    } else if (roadCup) {
+      const tierLabel = fx.rlcRoadCup.tier === "G" ? "COMMUNITY" : `${fx.rlcRoadCup.tier || "G"}-TIER`;
+      p.sub = `${tierLabel} · ${String(fx.rlcRoadCup.stage || "BRACKET").toUpperCase()}`.slice(0, 60);
+      p.tag = fx.rlcRoadCup.tier === "G" ? "CM" : String(fx.rlcRoadCup.tier || "G") + "T";
+    } else if (mine && !ranked) {
       const season = Number(st.season) || 0;
       p.sub = [season ? `${de ? "Saison" : "Season"} ${season}` : "", String(mine.name || "")].filter(Boolean).join(" \u00b7 ").toUpperCase().slice(0, 60);
       p.tag = String(mine.tag || mine.short || "").toUpperCase().slice(0, 4);
     }
-    const sig = JSON.stringify(p);
+    // Include the series game number in the dedupe signature so Game 2/3/4/5 of a Bo5 ALWAYS re-send game-menu
+    // (including Quick Chat config!) after Rocket League leaves Offline -> Menu between games (plugin.cpp wipes qc_!).
+    const gameNo = fx && Array.isArray(fx.games) ? fx.games.length + 1 : 1;
+    const sig = `${gameNo}:${JSON.stringify(p)}`;
     if (sig === menuSent) return;
     menuSent = sig;
     if (p.match != null) sendForMatch(f, "game-menu", p, p.match);

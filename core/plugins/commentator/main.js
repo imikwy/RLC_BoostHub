@@ -109,11 +109,11 @@ module.exports = function activate(ctx) {
     const myTeam = teamOf(state, teamId);
     const opponents = tObj({ de: "die Gegner", en: "the opponents" });
     if (!f) return { kind: "other", my: { name: (myTeam && myTeam.name) || user }, their: { name: opponents }, user, stakes: E.stakesOf({}) };
-    const kind = f.rlcRanked ? "ranked" : f.rlcShow ? "show" : f.rlcTrial ? "trial" : "club";
+    const kind = f.rlcRanked ? "ranked" : f.rlcShow ? "show" : f.rlcTrial ? "trial" : f.rlcSixMans ? "ranked" : f.rlcRoadCup ? "cup" : "club";
     const oppId = f.homeId === teamId ? f.awayId : f.awayId === teamId ? f.homeId : f.awayId;
-    const opp = teamOf(state, oppId);
+    const opp = f.rlcRoadCup && f.rlcRoadCup.realClubId == null ? null : f.rlcSixMans ? null : teamOf(state, oppId);
     const ev = eventOf(state, f);
-    const out = { kind, user, my: { name: (myTeam && myTeam.name) || user, id: teamId }, their: { name: (opp && opp.name) || opponents, id: oppId }, event: ev ? ev.name : null };
+    const out = { kind, user, my: { name: (myTeam && myTeam.name) || user, id: teamId }, their: { name: (opp && opp.name) || opponents, id: opp ? oppId : null }, event: ev ? ev.name : null };
     // the series so far: a decider, a series point
     const bo = Number(f.bestOf) || 1;
     const need = Math.floor(bo / 2) + 1;
@@ -144,7 +144,21 @@ module.exports = function activate(ctx) {
       out.star = star.name;
       out.starId = star.id;
     }
-    if (kind === "ranked") {
+    if (f.rlcRoadCup) {
+      const rc = f.rlcRoadCup;
+      out.my.name = rc.myTeam || user;
+      out.their.name = rc.oppTeam || opponents;
+      out.their.id = rc.realClubId ?? null;
+      out.event = rc.eventTitle || out.event;
+    }
+    if (f.rlcSixMans) {
+      const sm = f.rlcSixMans;
+      out.my.name = sm.isStacks && sm.blueName ? sm.blueName : tr("Team {name}", "Team {name}", { name: user });
+      out.their.name = sm.isStacks && sm.orangeName ? sm.orangeName : opponents;
+      out.their.id = null;
+      out.event = "RL6Mans";
+    }
+    if (kind === "ranked" && f.rlcRanked) {
       const mode = Number(f.rlcRanked.mode) || 2;
       out.my.name = mode === 1 ? user : tr("Team {name}", "Team {name}", { name: user });
       const vs = Array.isArray(f.rlcRanked.vs) ? f.rlcRanked.vs.find((x) => x && x.name) : null;
@@ -164,7 +178,9 @@ module.exports = function activate(ctx) {
         out.rivalId = them[0].id;
       }
     }
-    out.stakes = E.stakesOf({ kind, stage: f.stage || (ev && ev.stage), eventKind: ev && ev.kind, decider, seriesPoint: out.seriesPoint, rival: !!out.rival, star: !!out.star, rankUp: out.rankUp, rank: out.rank });
+    // a Road cup's fixture is of the stage "cup"; the round has its own name
+    const round = String(f.rlcRoadCup?.stage || "").toLowerCase();
+    out.stakes = E.stakesOf({ kind, stage: (round && (/^(grand )?final$/.test(round) ? "final" : round)) || f.stage || (ev && ev.stage), eventKind: ev && ev.kind, decider, seriesPoint: out.seriesPoint, rival: !!out.rival, star: !!out.star, rankUp: out.rankUp, rank: out.rank });
     return out;
   }
 
@@ -256,7 +272,7 @@ module.exports = function activate(ctx) {
         const f = fixtureOf(state, e && Array.isArray(e.args) ? e.args[0] : undefined);
         const teamId = myTeamId(state);
         // not ours: neither the user's club nor a side the game gives the user (the nation in a World Cup match)
-        if (f && !f.rlcRanked && !f.rlcShow && !f.rlcTrial && f.homeId !== teamId && f.awayId !== teamId && gameUserSide(state, f) == null) {
+        if (f && !f.rlcRanked && !f.rlcShow && !f.rlcTrial && !f.rlcRoadCup && !f.rlcSixMans && f.homeId !== teamId && f.awayId !== teamId && gameUserSide(state, f) == null) {
           live = null; // the last match's casters must not talk over this one
           return;
         }
@@ -370,7 +386,7 @@ module.exports = function activate(ctx) {
 
   function maybeInterview(state, f) {
     if (setting("interviews", state) === false) return null;
-    if (f.rlcRanked || f.rlcShow || f.rlcTrial) return null; // career matches only (a club's fixture, a tournament)
+    if (f.rlcRanked || f.rlcShow || f.rlcTrial || f.rlcSixMans || (f.rlcRoadCup && f.rlcRoadCup.tier === "G")) return null; // career matches only (a club's fixture, a tournament)
     const r = resultOf(state, f);
     if (f.homeId !== r.teamId && f.awayId !== r.teamId) return null;
     if (!(Number(f.homeWins) || Number(f.awayWins) || r.games.length)) return null; // not played

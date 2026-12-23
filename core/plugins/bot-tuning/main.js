@@ -320,9 +320,10 @@ module.exports = function activate(ctx) {
     const team = Number((/^t(\d+)/.exec(String(slot || "")) || [])[1]);
     const fx = state ? fixtureOf(state) : null;
     const mate = team === 0 && !(fx && fx.spectating);
-    // the strength settings are for the user's matches: not a match of two other clubs he watches, and not ranked
-    // (the ranked plugin brings its own strength, the MMR decides)
-    const own = !(fx && (fx.spectating || fx.rlcRanked));
+    // the strength settings are for the user's matches: not a match of two other clubs he watches, and not ranked / 6Mans / Road Cups
+    // (the ranked / road-to-pro plugins bring their own MMR-calibrated strength)
+    const isRankedLike = !!(fx && (fx.rlcRanked || fx.rlcSixMans || fx.rlcRoadCup));
+    const own = !(fx && (fx.spectating || isRankedLike));
     const out = {
       name: player.name || String(player.id),
       team,
@@ -339,11 +340,19 @@ module.exports = function activate(ctx) {
       manual: null, // handicaps set by hand (presets.js manualStrength)
       preset: "",
     };
-    // A single opponent sees both teams, including the human player.
-    const token = fx?.rlcRanked?.timeline;
-    if (token && /^[a-f0-9]{32}$/.test(token) && fx.lineups[fx.awayId][0] === player.id)
+    // Disable Quick Chat completely in RLCS / EWC pro events (both user wheel & bots); enable for Ranked, 6Mans, and Community/D/C/B cups!
+    const evObj = fx && Array.isArray(state?.events) ? state.events.find((e) => e && e.id === fx.eventId) : null;
+    const isProTourney = Boolean(
+      fx &&
+        ((fx.rlcRoadCup && (fx.rlcRoadCup.official || fx.rlcRoadCup.ewc || fx.rlcRoadCup.tier === "A" || fx.rlcRoadCup.tier === "S")) ||
+          (fx.rlcEvent && fx.rlcEvent.owner === "ewc") ||
+          (evObj && ["open", "major", "lcq", "worlds", "ewc", "qualifier"].includes(evObj.kind)))
+    );
+    out.noChat = isProTourney;
+    const token = fx?.rlcRanked?.timeline || fx?.rlcSixMans?.timeline || fx?.rlcRoadCup?.timeline;
+    if (token && /^[a-f0-9]{32}$/.test(token) && fx.lineups?.[fx.awayId]?.[0] === player.id)
       out.timeline = path.join(require("os").tmpdir(), "boosthub-" + token + ".json");
-    if (token && /^[a-f0-9]{32}$/.test(token))
+    if (!isProTourney && token && /^[a-f0-9]{32}$/.test(token))
       out.quick = path.join(os.tmpdir(), "boosthub-" + token + ".qc");
     let dayForm = cfg.dayForm;
     let chemOn = cfg.chem;
@@ -351,7 +360,7 @@ module.exports = function activate(ctx) {
     // a preset for this side (the user's team is team 0, the other team 1)
     const preset = team === 0 ? cfg.presets && cfg.presets.mates : team === 1 ? cfg.presets && cfg.presets.opponents : null;
     if (preset) {
-      const pp = P.planOf(preset, { mate, ranked: !!(fx && fx.rlcRanked), scale: scaleNow() });
+      const pp = P.planOf(preset, { mate, ranked: isRankedLike, scale: scaleNow() });
       Object.assign(out, { s: pp.s, rating: 0, steps: pp.rating, fixed: pp.fixed, bot: pp.bot, teamOnly: pp.teamOnly, manual: pp.manual });
       if (pp.bot === "nexto") out.cap = T.NEXTO_NATIVE;
       if (pp.bot === BR.ID) {
@@ -367,8 +376,8 @@ module.exports = function activate(ctx) {
       out.preset = `preset "${nm || id}"${id === "test" ? " (test)" : ""}`;
     }
     // the form of the day: once per match and player (the same at every kickoff and in every game of the series);
-    // a ranked match of the ranked plugin brings its own form
-    if (dayForm !== "off" && fx && !fx.rlcRanked && !(state && player.id === state.userPlayerId)) {
+    // a ranked / 6Mans match brings its own MMR calibration
+    if (dayForm !== "off" && fx && !isRankedLike && !(state && player.id === state.userPlayerId)) {
       const c = ctx.career.peekCondition(player);
       out.form = T.dayForm(`${fx.id}:${player.id}`, { mind: c.mind, fatigue: c.fatigue }, dayForm);
     }
@@ -648,7 +657,7 @@ module.exports = function activate(ctx) {
       hold: p.hold > 0 && p.humanRank == null ? p.hold : 0,
       human: p.humanRank != null ? { rank: p.humanRank } : null,
       rules: cfg.rules,
-      chat: { amount: cfg.chatAmount, lang, opponents: cfg.chatOpponents, where: cfg.chatWhere, box: chatBox(cfg), ranked: Boolean(p.timeline), tier: p.humanRank != null ? p.humanRank : (p.tier != null ? p.tier : 19) },
+      chat: { amount: p.noChat ? "off" : cfg.chatAmount, lang, opponents: p.noChat ? false : cfg.chatOpponents, where: cfg.chatWhere, box: p.noChat ? null : chatBox(cfg), ranked: !p.noChat && Boolean(p.timeline), tier: p.humanRank != null ? p.humanRank : (p.tier != null ? p.tier : 19) },
       ready: { box: readyBox(cfg) },
       log: logFile(),
       perf: { level: cfg.light, label: `${p.name}${p.slot ? ` (${p.slot})` : ""}` },
@@ -684,7 +693,8 @@ module.exports = function activate(ctx) {
       } catch (e) {
         warnOnce("brain", e);
       }
-      if (fixtureOf(ctx.game.state())?.rlcRanked?.timeline) return car; // keep the input relay for Quick Chat
+      const fxCur = fixtureOf(ctx.game.state());
+      if (fxCur?.rlcRanked?.timeline || fxCur?.rlcSixMans?.timeline || fxCur?.rlcRoadCup?.timeline) return car; // keep the input relay for Quick Chat
       const below = RL_BOTS_BELOW[String(ctx.settings.get("rlBots") || "off")] || 0;
       const community = ctx.settings.get("communityBots") !== false;
       if (!below && !community) return car;

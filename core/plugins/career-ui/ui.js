@@ -160,13 +160,27 @@ module.exports = function activate(ctx) {
   ui.setIdentity(() => {
     const id = readIdent();
     if (!id) return null;
+    const badge = roadOf("roadBadge");
+    if (badge && !badge.unlocked) return null;
+    if (badge && badge.unlocked) {
+      id.ovr = String(badge.ovr);
+      id.club = badge.club;
+    }
     return h(
       "div",
       { class: "cu-badge", title: id.name },
       h(
         "div",
         { class: "cu-badge-in" },
-        h("div", { class: "cu-logo" }, id.logo ? h("img", { src: id.logo, alt: id.club }) : h("span", null, clubInitials(id.club))),
+        h(
+          "div",
+          { class: "cu-logo" },
+          badge?.crest
+            ? h("span", { style: { background: badge.crest.color, color: "#fff", padding: "5px 7px", fontWeight: "700", fontSize: "12px", clipPath: "polygon(0 0,100% 0,90% 78%,50% 100%,10% 78%)" } }, badge.crest.tag)
+            : id.logo
+              ? h("img", { src: id.logo, alt: id.club })
+              : h("span", null, clubInitials(id.club))
+        ),
         h("div", { class: "cu-sep" }),
         h("div", { class: "cu-names" }, h("b", null, id.name), h("span", null, id.club))
       ),
@@ -393,6 +407,26 @@ module.exports = function activate(ctx) {
       ui.refresh();
     }, 3200);
   }
+  // the same stop for the plain "Advance", after the game has drawn the new day
+  let roadSeen = null;
+  try {
+    ctx.hooks.after("hub:render", () => {
+      const now = NE && NE.roadKey ? NE.roadKey(roadOf("roadMatchDay")) : null;
+      const stop = ctx.game.has("stopAutoAdvance") ? ctx.game.get("stopAutoAdvance") : null;
+      if (!nextRun && typeof stop === "function" && ctx.game.has("autoAdvance") && NE.roadStops(ctx.game.get("autoAdvance") === true, roadSeen, now)) {
+        roadSeen = now; // first: the redraw below comes back here
+        stop();
+        advPending = 0;
+        advNote = nextNote("road-match", 0);
+        ctx.log.info("advance: stopped on " + topDate() + ", a Road to Pro cup match is due");
+        setTimeout(() => (ctx.game.render(), ui.refresh()), 0);
+      }
+      roadSeen = now;
+    });
+  } catch (e) {
+    ctx.log.warn("advance: no stop on cup days:", e);
+  }
+
   // The season is over: the game's engine stops every advance ("season-end") and its own home shows
   // "Start next season" instead. Ours does the same, with the game's own call.
   const isSeasonOver = () => !!(NE && NE.seasonOver ? NE.seasonOver(gameState()) : gameState().seasonComplete);
@@ -457,6 +491,7 @@ module.exports = function activate(ctx) {
     const date = topDate();
     switch (reason) {
       case "match": return t(L("Angehalten: dein nächstes Spiel.", "Stopped: your next match."));
+      case "road-match": return t(L("Angehalten: Road-to-Pro Turnier-Spieltag.", "Stopped: Road to Pro tournament match day."));
       case "sim-failed": return t(L("Angehalten: dein Spiel liess sich nicht simulieren.", "Stopped: your match could not be simulated."));
       case "training": return t(L("Angehalten: Training steht an.", "Stopped: training is due.")) + (date ? " · " + date : "");
       case "decision": return t(L("Angehalten: das Spiel wartet auf eine Entscheidung.", "Stopped: the game is waiting for a decision."));
@@ -511,9 +546,11 @@ module.exports = function activate(ctx) {
         }
         const known = new Set(ids());
         const prevDate = NE.marks(snap()).date;
+        const prevRoad = NE.roadKey(roadOf("roadMatchDay"));
         await step();
         run.days++;
         const S = snap();
+        const curRoad = NE.roadKey(roadOf("roadMatchDay"));
         reason = NE.stopReason({
           start,
           now: NE.marks(S),
@@ -523,6 +560,9 @@ module.exports = function activate(ctx) {
           days: run.days,
           mode,
         });
+        if (!reason && curRoad && curRoad !== prevRoad && (mode === "both" || mode === "match")) {
+          reason = "road-match";
+        }
         // the setting says: simulate the match (the game's own series sim) and go on
         if (reason === "match" && NE.simsMatches && NE.simsMatches(mode) && !run.stop) {
           const ok = await simMyMatch(run);
@@ -679,19 +719,31 @@ module.exports = function activate(ctx) {
         )
       );
     } else if (!play && data && data.advance) {
+      const roadMatch = roadOf("roadMatchDay");
+      if (roadMatch) {
+        buttons.push(
+          h(
+            "button",
+            { class: "cu-cta", "data-focus-key": "home/road-match", onclick: () => ui.select("road-to-pro.cups") },
+            icon("trophy", 18),
+            h("span", null, t(L("Turnier spielen", "Play Cup Match")) + " · " + (roadMatch.tierLabel || (roadMatch.tier === "G" ? "Community" : roadMatch.tier + "-Tier"))),
+            icon("chevron", 18)
+          )
+        );
+      }
       buttons.push(
         h(
           "button",
-          { class: ["cu-cta", (data.advance.running || advPending) && "running"], "data-focus-key": "home/advance", onclick: pressAdvance },
+          { class: [roadMatch ? "cu-ghost" : "cu-cta", (data.advance.running || advPending) && "running"], "data-focus-key": "home/advance", onclick: pressAdvance },
           icon(data.advance.running || advPending ? "pause" : "forward", 18),
           h("span", null, advanceLabel(data.advance)),
-          icon("chevron", 18)
+          roadMatch ? null : icon("chevron", 18)
         )
       );
       buttons.push(
         h(
           "button",
-          { class: ["cu-ghost", nextRun && "running"], "data-focus-key": "home/next-event", onclick: pressNext },
+          { class: "cu-ghost", "data-focus-key": "home/next-event", onclick: pressNext },
           icon(nextRun ? "pause" : "target", 18),
           nextLabel()
         )
@@ -864,6 +916,54 @@ module.exports = function activate(ctx) {
     const t = ctx.t;
     const m = data.choices.find((x) => x.sub) || data.choices[0];
     if (!m) {
+      const roadMatch = roadOf("roadMatchDay") || roadOf("roadNextEvent");
+      if (roadMatch) {
+        const assetUrl = (rel) => {
+          try {
+            return rel && typeof ctx.ui.asset === "function" ? ctx.ui.asset(rel) : "";
+          } catch {
+            return "";
+          }
+        };
+        const tierText = roadMatch.tierLabel || (roadMatch.tier === "G" ? "Community" : `${roadMatch.tier}-Tier`);
+        const modeText = roadMatch.modeLabel || (typeof roadMatch.mode === "number" ? `${roadMatch.mode}v${roadMatch.mode}` : roadMatch.mode || "3v3");
+        const myName = roadMatch.myName || (myTeam() || {}).name || id.club || "Your Stack";
+        const oppName = roadMatch.oppName || roadMatch.opponent?.name || "TBD";
+        const myCrestSrc = !roadMatch.mySolo && id.logo ? id.logo : assetUrl(roadMatch.myRankAsset);
+        const oppCrestSrc = assetUrl(roadMatch.oppRankAsset);
+        let compBadge;
+        if (roadMatch.logoSvg) {
+          const logoEl = h("span", { style: { display: "inline-flex", width: "20px", height: "20px", flexShrink: "0", alignItems: "center", justifyContent: "center" } });
+          logoEl.innerHTML = roadMatch.logoSvg;
+          compBadge = h(
+            "span",
+            { style: { display: "inline-flex", alignItems: "center", gap: "6px" } },
+            logoEl,
+            `${tierText} · ${roundName(roadMatch.stage)}`
+          );
+        } else {
+          compBadge = `${tierText} · ${roundName(roadMatch.stage)}`;
+        }
+        return h(
+          "div",
+          { class: "cu-card featured clickable", role: "button", tabindex: "0", "data-focus-key": "home/road-match-card", onclick: () => ui.select("road-to-pro.cups") },
+          cardHead("trophy", roadMatch.today ? t(L("Turnier-Spieltag", "Tournament Match Day")) : t(L("Nächstes Turnier", "Next Tournament")), compBadge),
+          h(
+            "div",
+            { class: "cu-vs" },
+            h("div", { class: "cu-team" }, myCrestSrc ? h("div", { class: "cu-crest" }, h("img", { src: myCrestSrc })) : null, h("b", null, myName)),
+            h("span", { class: "cu-vs-x" }, "VS"),
+            h("div", { class: "cu-team" }, oppCrestSrc ? h("div", { class: "cu-crest" }, h("img", { src: oppCrestSrc })) : null, h("b", null, oppName))
+          ),
+          h(
+            "div",
+            { class: "cu-when" },
+            icon("calendar", 16),
+            roadMatch.title,
+            h("span", { class: "dim" }, `${roadMatch.today ? "" : (roadMatch.start ? formatDate(roadMatch.start) + " · " : "")}Bo${roadMatch.bestOf || 3} · ${modeText}`)
+          )
+        );
+      }
       const a = data.advance;
       if (!a) return h("div", { class: "cu-card featured" }, cardHead("star", t(L("Nächstes Spiel", "Next match"))), h("div", { class: "rlc-empty small cu-empty" }, t(L("Heute kein Spiel.", "No match today."))));
       const today = a.days.find((d) => d.today) || a.days[0];
@@ -1037,8 +1137,7 @@ module.exports = function activate(ctx) {
         art: "art/modes/agents-cars.webp",
         run: () => press(".grid-home .tile[data-action]"),
       },
-      // a plugin's home card that asks for a tile (ctx.ui.addHomeCard({ tile: { open } })): Ranked, so the most
-      // played mode is one press from Home, with your ranks on it
+      // a plugin's home card that asks for a tile (ctx.ui.addHomeCard({ tile: { open } })): Ranked, Road to Pro, etc.
       ...(ui.homeCards ? ui.homeCards() : [])
         .filter((c) => c.tile && typeof c.tile.open === "function")
         .map((c) => ({
@@ -1050,7 +1149,7 @@ module.exports = function activate(ctx) {
           art: c.tile.art || null,
           run: () => c.tile.open(),
         })),
-      {
+      !(ui.homeCards ? ui.homeCards() : []).some((c) => c.tile && c.tile.replacesInbox) && {
         key: "inbox",
         icon: "inbox",
         title: L("Posteingang", "Inbox"),
@@ -2029,6 +2128,13 @@ module.exports = function activate(ctx) {
     const mo = (de ? ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])[d.getUTCMonth()];
     return de ? `${wd}, ${d.getUTCDate()}. ${mo} ${d.getUTCFullYear()}` : `${wd}, ${d.getUTCDate()} ${mo} ${d.getUTCFullYear()}`;
   }
+  /** a field Road to Pro keeps on the player: worth nothing once that plugin is off */
+  function roadOf(key) {
+    return window.RLC?.plugins?.has("road-to-pro") ? me()?.[key] : null;
+  }
+  /** a round's name in the player's language (Road to Pro's own words) */
+  const ROUND = { "Grand Final": "Finale", Final: "Finale", Semifinals: "Halbfinale", Quarterfinals: "Viertelfinale", "Upper Quarterfinals": "Oberes Viertelfinale", "Lower Quarterfinals": "Unteres Viertelfinale", "Lower Round 1": "Untere Runde 1", "Lower Round 2": "Untere Runde 2", "Round of 16": "Achtelfinale", "Open Qualifiers": "Offene Qualifikation", "Open Bracket": "Offenes Bracket", "Swiss Stage": "Schweizer System", "Group Stage": "Gruppenphase", "Play-In": "Play-in" };
+  const roundName = (x) => ctx.t(L(ROUND[x] || x, x));
   function RLC_lang() {
     return ctx.t(L("de", "en"));
   }

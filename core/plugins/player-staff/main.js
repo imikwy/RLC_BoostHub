@@ -110,7 +110,7 @@ module.exports = function activate(ctx) {
     return (state.players || []).filter((p) => p && p.id !== u.id && p.teamId === u.teamId && u.teamId != null && u.teamId >= 0 && !p.retired);
   };
   const userSide = (state, f) => (f.homeId === state.userTeamId ? "home" : f.awayId === state.userTeamId ? "away" : null);
-  const ownSeries = (f, state) => f && !f.rlcRanked && !f.kickoff && userSide(state, f) != null;
+  const ownSeries = (f, state) => f && !f.rlcRanked && !f.rlcSixMans && !f.rlcRoadCup && !f.rlcTrial && !f.kickoff && userSide(state, f) != null;
 
   // ------------------------------------------------------------------ the feed
 

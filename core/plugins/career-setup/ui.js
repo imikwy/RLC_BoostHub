@@ -72,7 +72,58 @@ module.exports = function activate(ctx) {
 `);
 
   // the choices of the start step (sent to main.js with the game's start button)
-  const sel = { rlBots: "off", money: "normal", startMoney: 0, rosterLock: false, matchLength: 5, humanBots: true, roadToPro: false };
+  const sel = {
+    rlBots: "off",
+    money: "normal",
+    startMoney: 0,
+    rosterLock: false,
+    matchLength: 5,
+    humanBots: true,
+    roadToPro: false,
+    rtpPacing: "realistic",
+    rtpSubRegion: "UK",
+    rtpMmr1: 1170,
+    rtpMmr2: 1450,
+    rtpMmr3: 1435,
+  };
+
+  // Auto-translate MMR -> Rank + Division for the Road to Pro start sliders (matches core/plugins/ranked/rating.js)
+  const MMR_TIERS = [
+    "Bronze I", "Bronze II", "Bronze III",
+    "Silver I", "Silver II", "Silver III",
+    "Gold I", "Gold II", "Gold III",
+    "Platinum I", "Platinum II", "Platinum III",
+    "Diamond I", "Diamond II", "Diamond III",
+    "Champion I", "Champion II", "Champion III",
+    "Grand Champion I", "Grand Champion II", "Grand Champion III",
+    "Supersonic Legend",
+  ];
+  const MMR_BOUNDS = {
+    team: [0, 160, 225, 290, 350, 410, 470, 530, 590, 655, 715, 775, 835, 915, 995, 1075, 1195, 1315, 1435, 1575, 1715, 1860],
+    solo: [0, 150, 210, 270, 330, 390, 450, 510, 570, 630, 690, 750, 810, 870, 930, 990, 1050, 1110, 1170, 1230, 1290, 1350],
+  };
+  const ROMAN_DIV = ["", "I", "II", "III", "IV"];
+  function mmrLabel(mmr, mode) {
+    const b = mode === 1 ? MMR_BOUNDS.solo : MMR_BOUNDS.team;
+    const v = Math.max(0, Number(mmr) || 0);
+    let idx = 0;
+    for (let k = b.length - 1; k >= 0; k--) {
+      if (v >= b[k]) { idx = k; break; }
+    }
+    if (idx === b.length - 1) return `${v} MMR · ${MMR_TIERS[idx]}`;
+    const step = (b[idx + 1] - b[idx]) / 4;
+    const div = Math.max(1, Math.min(4, Math.floor((v - b[idx]) / step) + 1));
+    return `${v} MMR · ${MMR_TIERS[idx]} · Div ${ROMAN_DIV[div]}`;
+  }
+  const SUB_BY_REGION = {
+    eu: ["UK", "France", "CIS", "DACH", "Iberia", "Nordics"],
+    na: ["US-East", "US-West", "Canada", "Mexico"],
+    sam: ["Brazil", "Argentina", "Chile"],
+    mena: ["Saudi Arabia", "UAE", "Egypt"],
+    oce: ["Australia", "New Zealand"],
+    apac: ["Japan", "Korea", "SEA"],
+    ssa: ["South Africa", "Kenya", "Nigeria"],
+  };
 
   // Road to Pro picked on the mode step: also on <html data-rlc-road-to-pro> (play-as-pro and the styles read it)
   let rtp = false;
@@ -80,6 +131,8 @@ module.exports = function activate(ctx) {
   function setRtp(on) {
     on = !!on;
     if (on && !rtp) rtpRated = false;
+    // another mode after all: the save gets the game's own name again
+    if (!on && rtp && /^Road to Pro/.test(String(get("preSaveName") || ""))) ctx.game.set("preSaveNameAuto", true);
     rtp = on;
     sel.roadToPro = on;
     if (on) document.documentElement.setAttribute("data-rlc-road-to-pro", "1");
@@ -313,12 +366,40 @@ module.exports = function activate(ctx) {
       `</select>${note ? `<div class="pre-note">${esc(note)}</div>` : ""}</label>`
     );
   }
+  function rtpStartBlock() {
+    if (!rtp) return "";
+    const reg = regionNow();
+    const regId = String((reg && reg.id) || "eu").toLowerCase();
+    const subs = SUB_BY_REGION[regId] || SUB_BY_REGION.eu;
+    if (!subs.includes(sel.rtpSubRegion)) sel.rtpSubRegion = subs[0];
+    const slider = (key, title, mode, min, max) =>
+      `<label class="pre-field rlc-rtp-mmr-field"><span>${esc(title)}</span>` +
+      `<div class="rlc-rtp-mmr-row"><input type="range" min="${min}" max="${max}" step="5" value="${sel[key]}" data-rlc-setup="${key}" data-rlc-mmr-mode="${mode}">` +
+      `<b class="rlc-rtp-mmr-out" data-rlc-mmr-out="${key}">${esc(mmrLabel(sel[key], mode))}</b></div></label>`;
+    return (
+      `<div class="rlc-setup-block rlc-rtp-config">` +
+      `<div class="rlc-setup-head"><b>${esc(tx("Road to Pro · Startprofil", "Road to Pro · Starting Profile"))}</b><span>${esc(tx("Kein Pro-OVR am Start: Teams bewerten dich nach MMR und Ergebnissen.", "No Pro OVR at start: teams evaluate you from MMR, consistency & cups."))}</span></div>` +
+      `<div class="rlc-setup-grid"><div class="pre-col">` +
+      select("rtpPacing", tx("Tempo", "Pacing mode"), [
+        ["realistic", tx("Realistic Grind (Gesperrt · 6 Ranked/Tag · 1x)", "Realistic Grind (Locked · 6 ranked/day · 1x)")],
+        ["fast", tx("Fast Track (Alle Multiplikatoren offen)", "Fast Track (All multipliers unlocked)")],
+      ]) +
+      select("rtpSubRegion", tx("Sub-Region", "Sub-region"), subs.map((s) => [s, s])) +
+      `</div><div class="pre-col">` +
+      slider("rtpMmr1", tx("Start-MMR · 1v1", "Starting Ranked MMR · 1v1"), 1, 810, 1650) +
+      slider("rtpMmr2", tx("Start-MMR · 2v2", "Starting Ranked MMR · 2v2"), 2, 835, 2350) +
+      slider("rtpMmr3", tx("Start-MMR · 3v3", "Starting Ranked MMR · 3v3"), 3, 835, 2350) +
+      `</div></div></div>`
+    );
+  }
+
   function settingsBlock() {
     const diff = get("preDiff");
     const r = ranks && ranks[diff];
     const hint = r && r.low && r.high ? tx(`Gegner spielen hier etwa wie ${rankName(r.low)} bis ${rankName(r.high)} (Schätzung).`, `Opponents here play about like ${rankName(r.low)} to ${rankName(r.high)} (estimate).`) : "";
     const money = (n) => (n ? `${n.toLocaleString(de() ? "de-CH" : "en-US")} $` : tx("Keins", "None"));
     return (
+      rtpStartBlock() +
       `<div class="rlc-setup-block">` +
       `<div class="rlc-setup-head"><b>${esc(tx("Karriere-Einstellungen", "Career settings"))}</b><span>${esc(tx("Alles lässt sich später in den Einstellungen ändern.", "Everything can be changed later in the settings."))}</span></div>` +
       (hint ? `<div class="rlc-setup-hint">${esc(hint)}</div>` : "") +
@@ -352,7 +433,11 @@ module.exports = function activate(ctx) {
             rtpRated = true;
             ctx.game.set("preRating", RTP_RATING);
           }
-          if (get("preSaveNameAuto") !== false) ctx.game.set("preSaveName", "Road to Pro");
+          if (get("preSaveNameAuto") !== false || !get("preSaveName") || get("preSaveName") === "SK Gaming") {
+            const pName = String(get("preName") || "").trim();
+            ctx.game.set("preSaveName", pName ? `Road to Pro · ${pName}` : "Road to Pro");
+            ctx.game.set("preSaveNameAuto", false);
+          }
         } catch (e) {
           /* the game's own values */
         }
@@ -417,19 +502,48 @@ module.exports = function activate(ctx) {
     true
   );
 
-  // our selects keep their value between the game's redraws; the start button sends the choices first
+  // Live slider readout + select persistence between redraws
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    const key = el && el.getAttribute && el.getAttribute("data-rlc-setup");
+    if (!key || !key.startsWith("rtpMmr")) return;
+    const v = Number(el.value);
+    sel[key] = v;
+    const mode = Number(el.getAttribute("data-rlc-mmr-mode")) || 2;
+    const out = document.querySelector(`[data-rlc-mmr-out="${key}"]`);
+    if (out) out.textContent = mmrLabel(v, mode);
+  });
   document.addEventListener("change", (e) => {
     const el = e.target;
     const key = el && el.getAttribute && el.getAttribute("data-rlc-setup");
     if (!key) return;
     const v = el.value;
-    sel[key] = key === "startMoney" || key === "matchLength" ? Number(v) : key === "rosterLock" || key === "humanBots" || key === "roadToPro" ? v === "true" : v;
+    sel[key] =
+      ["startMoney", "matchLength", "rtpAge", "rtpMmr1", "rtpMmr2", "rtpMmr3"].includes(key)
+        ? Number(v)
+        : key === "rosterLock" || key === "humanBots" || key === "roadToPro"
+          ? v === "true"
+          : v;
   });
   document.addEventListener(
     "click",
     (e) => {
       const b = e.target && e.target.closest ? e.target.closest('[data-action="pre-start"]') : null;
       if (!b) return;
+      if (rtp) {
+        try {
+          const curName = String(get("preSaveName") || "").trim();
+          const pName = String(get("preName") || "").trim();
+          const clubObj = get("preClubNow");
+          const clubName = typeof clubObj === "function" ? clubObj()?.name : "";
+          if (!curName || get("preSaveNameAuto") !== false || (clubName && curName === clubName) || curName === "SK Gaming") {
+            ctx.game.set("preSaveName", pName ? `Road to Pro · ${pName}` : "Road to Pro");
+            ctx.game.set("preSaveNameAuto", false);
+          }
+        } catch {
+          /* ignore */
+        }
+      }
       ctx.invoke("pending", { ...sel }).catch(() => {});
     },
     true

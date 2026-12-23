@@ -231,22 +231,87 @@ const TOUR_RANKS = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Champion
 /** a ranked tier index (ranked rating.js TIERS: 0 Bronze I … 21 Supersonic Legend) as its rank group 0-7 */
 const groupOfTier = (tier) => (Number(tier) >= 21 ? 7 : Math.max(0, Math.min(6, Math.floor((Number(tier) || 0) / 3))));
 
+/** infer a numeric season order from a Rocket League title id/label (so old vs recent seasons separate cleanly) */
+function seasonNumOf(t) {
+  const id = String(t[0] || "");
+  const lbl = String(t[1] || "");
+  const m1 = /\bS(\d{1,2})\b/i.exec(lbl);
+  if (m1) return Number(m1[1]);
+  const m2 = /^S(\d{1,2})_/i.exec(id);
+  if (m2) return Number(m2[1]);
+  const m3 = /^Season(\d{1,2})/i.exec(id);
+  if (m3) return Number(m3[1]);
+  return 0;
+}
+
 /** the catalog's titles the lobby draws from (once per catalog) */
 function lobbyPools(cat) {
   const titles = (cat && cat.titles) || [];
   const ids = (re) => titles.filter((t) => re.test(t[0])).map((t) => t[0]);
   const tour = {};
+  const tourRecent = {};
+  const tourOld = {};
+  const pentathlon = {};
+  const tourRows = {};
   for (const t of titles) {
-    const m = /^AutoTour_\d+_([A-Za-z]+)_[12]$/.exec(t[0]);
-    if (m && TOUR_RANKS.includes(m[1])) (tour[m[1]] = tour[m[1]] || []).push(t[0]);
+    const m = /^AutoTour_(\d+)_([A-Za-z]+)_[12]$/.exec(t[0]);
+    if (m && TOUR_RANKS.includes(m[2])) {
+      (tour[m[2]] = tour[m[2]] || []).push(t[0]);
+      (tourRows[m[2]] = tourRows[m[2]] || []).push([Number(m[1]) || 0, t[0]]);
+    }
+    const mp = /^Pentathlon_\d+_([A-Za-z]+)_[12]$/.exec(t[0]);
+    if (mp && TOUR_RANKS.includes(mp[1])) (pentathlon[mp[1]] = pentathlon[mp[1]] || []).push(t[0]);
   }
+  for (const [rk, rows] of Object.entries(tourRows)) {
+    rows.sort((a, b) => a[0] - b[0]);
+    const cut = Math.max(1, Math.floor(rows.length * 0.55));
+    tourOld[rk] = rows.slice(0, cut).map((x) => x[1]);
+    tourRecent[rk] = rows.slice(cut).map((x) => x[1]);
+    if (!tourRecent[rk].length) tourRecent[rk] = tour[rk];
+  }
+  const gcRows = titles.filter((t) => /^(Season\d+GrandChampion|S\d+_Grand_Champion)$/i.test(t[0]));
+  const sslRows = titles.filter((t) => /^S\d+_Super[Ss]onic_Legend$/i.test(t[0]));
+  gcRows.sort((a, b) => seasonNumOf(a) - seasonNumOf(b));
+  sslRows.sort((a, b) => seasonNumOf(a) - seasonNumOf(b));
+  const splitHalf = (rows) => {
+    const list = rows.map((t) => t[0]);
+    const cut = Math.max(1, Math.floor(list.length * 0.5));
+    return { all: list, old: list.slice(0, cut), recent: list.slice(cut) };
+  };
+  const gcSplit = splitHalf(gcRows);
+  const sslSplit = splitHalf(sslRows);
+
+  const gcExtra = titles
+    .filter((t) => /Dunk.?Master|RNG.?Champ|Blizzard.?Wizard|Floor.?Destroyer/i.test(t[0] + " " + (t[1] || "")))
+    .map((t) => t[0]);
+  const sslExtra = titles
+    .filter((t) => /SSL_(Rumble|DropShot|Hoops|SnowDay)|Ice.?Titan|Tile.?Annihilator|RNGenius|Legendary.?Baller/i.test(t[0] + " " + (t[1] || "")))
+    .map((t) => t[0]);
+  const fun = titles
+    .filter(
+      (t) =>
+        (t[3] === "rocketpass" || t[3] === "community" || /^Est_|^RP_|^XP_/.test(t[0])) &&
+        !/_Creator$|Developer|Moderator|Analyst|Caster|RLCS|Coach|Staff|Admin/i.test(t[0] + " " + (t[1] || ""))
+    )
+    .map((t) => t[0]);
+
   return {
-    gc: ids(/^(Season\d+GrandChampion|S\d+_Grand_Champion)$/),
-    ssl: ids(/^S\d+_Super[Ss]onic_Legend$/),
+    gc: gcSplit.all,
+    gcOld: gcSplit.old,
+    gcRecent: gcSplit.recent.length ? gcSplit.recent : gcSplit.all,
+    ssl: sslSplit.all,
+    sslOld: sslSplit.old,
+    sslRecent: sslSplit.recent.length ? sslSplit.recent : sslSplit.all,
+    gcExtra,
+    sslExtra,
     tour,
+    tourRecent,
+    tourOld,
+    pentathlon,
     esports: titles.filter((t) => t[3] === "esports" && /Contender|Elite|Finalist/.test(t[0])).map((t) => t[0]),
     plain: ids(/^XP_/),
-    community: titles.filter((t) => t[3] === "community" && !/_Creator$/.test(t[0])).map((t) => t[0]),
+    community: titles.filter((t) => t[3] === "community" && !/_Creator$|Developer|Moderator|Analyst|Caster/i.test(t[0])).map((t) => t[0]),
+    fun,
   };
 }
 
@@ -283,45 +348,137 @@ function weighted(r, table) {
 
 /** how likely a player of a rank group shows a title at all, and what kind (weights per group 0 Bronze … 7 SSL) */
 const LOBBY = [
-  { show: 0.35, w: { plain: 55, tracker: 25, tour: 20 } },
-  { show: 0.4, w: { plain: 50, tracker: 28, tour: 22 } },
-  { show: 0.45, w: { plain: 40, tracker: 30, tour: 25, community: 5 } },
-  { show: 0.55, w: { plain: 25, tracker: 30, tour: 35, community: 10 } },
-  { show: 0.65, w: { plain: 15, tracker: 30, tour: 40, community: 10, season: 5 } },
-  { show: 0.78, w: { plain: 8, tracker: 25, tour: 32, community: 7, season: 23, esports: 5 } },
-  { show: 0.9, w: { plain: 3, tracker: 20, tour: 30, community: 5, season: 35, esports: 7 } },
-  { show: 0.96, w: { tracker: 15, tour: 25, community: 4, season: 44, esports: 12 } },
+  { show: 0.42, w: { plain: 44, fun: 20, tour: 26, pentathlon: 4, tracker: 6 } },
+  { show: 0.5, w: { plain: 38, fun: 22, tour: 28, pentathlon: 5, tracker: 7 } },
+  { show: 0.58, w: { plain: 30, fun: 22, tour: 32, pentathlon: 6, community: 4, tracker: 6 } },
+  { show: 0.66, w: { plain: 20, fun: 22, tour: 36, pentathlon: 8, community: 6, tracker: 8 } },
+  { show: 0.74, w: { plain: 12, fun: 20, tour: 40, pentathlon: 10, community: 8, tracker: 10 } },
+  { show: 0.84, w: { plain: 6, fun: 16, tour: 34, pentathlon: 10, season: 20, extra: 4, community: 5, tracker: 5 } },
+  { show: 0.91, w: { fun: 10, tour: 26, pentathlon: 8, season: 36, extra: 10, esports: 5, tracker: 5 } },
+  { show: 0.95, w: { fun: 6, tour: 28, pentathlon: 6, season: 42, extra: 6, esports: 9, tracker: 3 } },
 ];
 
 /**
- * The title a player of a ranked lobby wears: { id, text } (text "" = the title's own words) or null (none).
- * seed: the player's name; tier: his ranked tier index; pools: lobbyPools(catalog); lang for the trackers' words.
+ * The title a player of a ranked / 6Mans / cup lobby wears: { id, text } (text "" = the title's own words) or null (none).
+ * Uses Current MMR & Peak MMR when provided in `meta` ({ mmr, peakMmr }) for authentic RL title distribution:
+ *   - Peak MMR >= 2000+: Pink SSL Tournament Winner, Recent SSL, SSL Extra, Esports
+ *   - Peak SSL (>= 1860) & currently high GC3/SSL (>= 1760): Recent Season SSL / SSL Tourney
+ *   - Peak SSL (>= 1860) & currently low GC (1435..1759): Older Season SSL (authentic ex-SSL vibe!)
+ *   - Peak GC (1435..1859): Recent Season GC, Red/White GC Tourney, Dunk Master / Extra GC, Pentathlon
+ *   - Bronze..Champion: Rank-accurate Tournament Winners (including 3x Green _2!), Pentathlon, Fun/XP tags, rare no-title
  */
-function lobbyTitle(seed, tier, pools, lang) {
+function lobbyTitle(seed, tier, pools, lang, meta = null) {
   if (!pools) return null;
   const g = groupOfTier(tier);
   const r = rng(seedOf(`lobby:${seed}`));
   const row = LOBBY[g];
   if (r() >= row.show) return null;
+
+  const curMmr = meta && Number.isFinite(Number(meta.mmr)) ? Number(meta.mmr) : null;
+  const peakMmr = meta && Number.isFinite(Number(meta.peakMmr)) ? Number(meta.peakMmr) : curMmr;
+  const tIdx = Math.max(0, Math.min(21, Number(tier) || 0));
+  const sub = tIdx >= 21 ? 2 : tIdx % 3; // 0 = I, 1 = II, 2 = III
+  const effectivePeakGroup =
+    peakMmr != null
+      ? peakMmr >= 1860
+        ? 7
+        : peakMmr >= 1435
+          ? 6
+          : peakMmr >= 1075
+            ? 5
+            : peakMmr >= 835
+              ? 4
+              : g
+      : g;
+  const isHighSsl = (peakMmr != null && peakMmr >= 2000) || (curMmr != null && curMmr >= 1980);
+  const isWashedSsl = peakMmr != null && peakMmr >= 1860 && curMmr != null && curMmr < 1760;
+
   const kind = weighted(r, Object.entries(row.w));
   const de = lang === "de";
-  if (kind === "season") {
-    // a season title of a rank he reached: SSL players mostly carry SSL or GC titles, GCs red ones, Champions ours
-    if (g >= 7 && r() < 0.55 && pools.ssl.length) return { id: pickOne(r, pools.ssl), text: "" };
-    if (g >= 6 && pools.gc.length) return { id: pickOne(r, pools.gc), text: "" };
-    return { id: LOOK.purple, text: `S${1 + Math.floor(r() * 16)} CHAMPION` };
-  }
-  if (kind === "tour") {
-    // a tournament won at his rank or a bit below (the _2 versions glow brighter at the top)
-    const at = Math.max(0, g - (r() < 0.65 ? 0 : 1));
-    const list = pools.tour[TOUR_RANKS[at]] || [];
-    const top = list.filter((id) => /_2$/.test(id));
-    const id = pickOne(r, g >= 5 && top.length && r() < 0.6 ? top : list);
+
+  const pickTourFrom = (list, glowChance) => {
+    if (!list || !list.length) return null;
+    const glowing = list.filter((id) => /_2$/.test(id));
+    const id = pickOne(r, glowing.length && r() < glowChance ? glowing : list);
     return id ? { id, text: "" } : null;
+  };
+
+  if (kind === "season") {
+    // Ex-SSL sitting in low GC or GC3 wears an OLDER season SSL title!
+    if ((isWashedSsl || tIdx === 20) && pools.sslOld && pools.sslOld.length && r() < (tIdx === 20 ? 0.45 : 0.72)) {
+      return { id: pickOne(r, pools.sslOld), text: "" };
+    }
+    // Current high GC3 / SSL with SSL peak wears a RECENT season SSL title!
+    if ((effectivePeakGroup >= 7 || g >= 7) && (pools.sslRecent?.length || pools.ssl?.length)) {
+      if (g >= 7 || (curMmr != null && curMmr >= 1760) || r() < 0.55) {
+        return { id: pickOne(r, pools.sslRecent?.length ? pools.sslRecent : pools.ssl), text: "" };
+      }
+      if (pools.sslOld?.length) return { id: pickOne(r, pools.sslOld), text: "" };
+    }
+    // GC1-GC3 wears a RECENT season GC title (or occasional older GC)
+    if ((effectivePeakGroup >= 6 || g >= 6) && (pools.gcRecent?.length || pools.gc?.length)) {
+      const src = r() < 0.78 && pools.gcRecent?.length ? pools.gcRecent : pools.gc;
+      return { id: pickOne(r, src), text: "" };
+    }
+    // High Champion (C2-C3): older Grand Champion season title (S10-S19) or older GC Tournament Winner (ex-GC vibe!)
+    if (g === 5 && sub >= 1) {
+      if (pools.gcOld?.length && r() < (sub === 2 ? 0.65 : 0.45)) {
+        return { id: pickOne(r, pools.gcOld), text: "" };
+      }
+      const gcTour = pickTourFrom(pools.tourOld?.GrandChampion?.length ? pools.tourOld.GrandChampion : pools.tour.GrandChampion, 0.25);
+      if (gcTour) return gcTour;
+    }
+    // Never generate fake "S15 CHAMPION" titles (they don't exist in Rocket League): use Champion Tournament / Pentathlon instead!
+    const champGlow = g === 5 ? (sub === 2 ? 0.65 : sub === 1 ? 0.44 : 0.22) : 0.25;
+    const champTour = pickTourFrom(pools.tour.Champion, champGlow);
+    if (champTour) return champTour;
+    const champPent = pickOne(r, pools.pentathlon?.Champion);
+    return champPent ? { id: champPent, text: "" } : null;
   }
+
+  if (kind === "tour") {
+    // High SSL (2000+): Pink SSL Tournament Winner (_2) heavily featured!
+    if (isHighSsl && pools.tour.SuperSonicLegend?.length) {
+      return pickTourFrom(pools.tour.SuperSonicLegend, 0.68);
+    }
+    // GC3 (tier 20): chance of SSL Tournament Winner (ex-SSL / tournament winner)
+    if (tIdx === 20 && pools.tour.SuperSonicLegend?.length && r() < 0.35) {
+      return pickTourFrom(pools.tour.SuperSonicLegend, 0.25);
+    }
+    // D3 (tier 14): chance of recent Champion Tournament Winner (recently dropped from Champ)
+    if (tIdx === 14 && (pools.tourRecent?.Champion?.length || pools.tour.Champion?.length) && r() < 0.38) {
+      return pickTourFrom(pools.tourRecent?.Champion?.length ? pools.tourRecent.Champion : pools.tour.Champion, 0.18);
+    }
+    // C2-C3 (tier 16-17): occasional older Grand Champion Tournament Winner
+    if (g === 5 && sub >= 1 && (pools.tourOld?.GrandChampion?.length || pools.tour.GrandChampion?.length) && r() < (sub === 2 ? 0.28 : 0.16)) {
+      return pickTourFrom(pools.tourOld?.GrandChampion?.length ? pools.tourOld.GrandChampion : pools.tour.GrandChampion, 0.22);
+    }
+    const baseGroup = Math.max(g, effectivePeakGroup);
+    const at = Math.max(0, baseGroup - (r() < 0.72 ? 0 : 1));
+    const list = pools.tour[TOUR_RANKS[at]] || [];
+    // _2 is Green 3x Tournament Winner for Bronze..Champion (higher chance on C2-C3!), Red for GC, Pink for SSL!
+    const glowChance = at >= 7 ? (isHighSsl ? 0.68 : 0.35) : at >= 6 ? 0.5 : at === 5 ? (sub === 2 ? 0.65 : sub === 1 ? 0.44 : 0.22) : 0.32;
+    return pickTourFrom(list, glowChance);
+  }
+
+  if (kind === "pentathlon") {
+    const at = Math.max(0, Math.min(7, Math.max(g, effectivePeakGroup) - (r() < 0.75 ? 0 : 1)));
+    const list = (pools.pentathlon && pools.pentathlon[TOUR_RANKS[at]]) || [];
+    if (list.length) return { id: pickOne(r, list), text: "" };
+  }
+
+  if (kind === "extra") {
+    if ((g >= 7 || effectivePeakGroup >= 7) && pools.sslExtra?.length && r() < 0.45) {
+      return { id: pickOne(r, pools.sslExtra), text: "" };
+    }
+    if (pools.gcExtra?.length) return { id: pickOne(r, pools.gcExtra), text: "" };
+  }
+
   if (kind === "esports") return pools.esports.length ? { id: pickOne(r, pools.esports), text: "" } : null;
+  if (kind === "fun") return pools.fun?.length ? { id: pickOne(r, pools.fun), text: "" } : pools.community.length ? { id: pickOne(r, pools.community), text: "" } : null;
   if (kind === "community") return pools.community.length ? { id: pickOne(r, pools.community), text: "" } : null;
   if (kind === "plain") return pools.plain.length ? { id: pickOne(r, pools.plain), text: "" } : null;
+
   // a tracker in a colour that fits the rank, with a number that fits too
   const t = pickOne(r, TRACKERS.filter((x) => x.id !== "ranked")) || TRACKERS[0];
   const looks = g >= 7 ? ["gold", "pink", "ssl", "red"] : g >= 6 ? ["red", "gold", "ice", "purple"] : g >= 4 ? ["ice", "purple", "gold", "lime"] : ["lime", "ice", "tracker"];

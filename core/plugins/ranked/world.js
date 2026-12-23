@@ -604,8 +604,35 @@ function simulateDay(world, opts) {
   const perMode = opts.gamesPerDay || GAMES_PER_DAY[world.size] || GAMES_PER_DAY.normal;
   let games = 0;
   let players = 0;
+  const plans=new Map();
+  // Road to Pro: what a player wants from the evening. Just outside the top 100 of the doubles he plays doubles until he
+  // is in; before a cup or a trial he plays that mode; everybody else plays for his own mode. It ends with the goal
+  // reached, after three losses in a row or with the games he had time for.
+  const door=opts.sessions?doorTo100(world):null;
+  function evening(e,focus,limit) {
+    const own=e.kind==="p"?opts.wants?.get(e.id):null;
+    if(own) return {goal:own.goal,focus:own.focus,limit,losses:0,played:0,end:null};
+    const m=modeOf(e.row,e.off,2);
+    if(door && m && m.mmr<door.in && m.mmr>=door.near) return {goal:"top100",focus:2,limit,losses:0,played:0,end:null,target:door.in};
+    return {goal:"climb",focus,limit,losses:0,played:0,end:null};
+  }
+  function plan(e) {
+    if(!opts.sessions) return null;
+    const k=e.kind+e.id;
+    if(!plans.has(k)){
+      const sample=rng(world.seed+":"+today+":"+k);
+      const focus=sample()<.15?1:sample()<.65?2:3;
+      const limit=opts.blocked?.has(e.id) && e.kind==="p"?0:2+Math.floor(sample()*6);
+      plans.set(k,evening(e,focus,limit));
+    }
+    return plans.get(k);
+  }
   for (const mode of R.MODES) {
     const list = activeFor(world, mode, today, opts.proInfo);
+    if(opts.sessions) for(const e of list) {
+      const session=plan(e);
+      e.act*=session.focus===mode?2:.4;
+    }
     if (list.length < mode * 2) continue;
     list.sort((a, b) => b.row[b.off + base(mode)] - a.row[a.off + base(mode)]);
     const cum = [];
@@ -628,10 +655,11 @@ function simulateDay(world, opts) {
         else hi = mid;
       }
       const i = lo;
+      if(opts.sessions && plan(list[i]).limit<=0) continue;
       const from = Math.max(0, i - W);
       const to = Math.min(list.length - 1, i + W);
       const pool = [];
-      for (let k = from; k <= to; k++) if (k !== i) pool.push(k);
+      for (let k = from; k <= to; k++) if (k !== i && (!opts.sessions||plan(list[k]).limit>0)) pool.push(k);
       if (pool.length < mode * 2 - 1) continue;
       for (let k = pool.length - 1; k > 0; k--) {
         const j = Math.floor(rand() * (k + 1));
@@ -651,6 +679,17 @@ function simulateDay(world, opts) {
           const m = ms[k];
           const mmr = m.mmr + ds[k];
           setMode(e.row, e.off, mode, { mmr, u: R.afterGame(m.u), peak: Math.max(m.peak, mmr), prev: m.prev, games: m.games + 1 });
+          if(opts.sessions){
+            const session=plan(e);
+            session.losses=(team===a)===aWon?0:session.losses+1;
+            session.limit--;
+            session.played++;
+            if(session.goal==="top100" && mode===2 && mmr>=session.target) session.end="goal";
+            else if(session.losses>=3) session.end="losses";
+            else if(session.limit<=0) session.end="games";
+            if(session.end) session.limit=0;
+          }
+          if(e.kind==="p" && opts.onGame) opts.onGame(e.id,mode,team===a?aWon:!aWon,ds[k],m.mmr);
           played.add(e);
         });
       apply(a, ma, d.a);
@@ -665,6 +704,7 @@ function simulateDay(world, opts) {
     anchor(list, mode, played);
     players += played.size;
   }
+  if(opts.onEvening) for(const [k,s] of plans) if(k[0]==="p" && s.played) opts.onEvening(Number(k.slice(1)),{goal:s.goal,focus:s.focus,end:s.end||"time",target:s.target});
   // the weekly snapshot for the trend
   const dn = dayNo(today);
   if (world.week == null || dn - world.week >= 7) {
@@ -674,6 +714,15 @@ function simulateDay(world, opts) {
   lifeOfRandoms(world, today, rand);
   world.day = today;
   return { games, players };
+}
+
+/** the doubles rating of place 100, and of place 150: who stands between the two has the top 100 in reach */
+function doorTo100(world) {
+  const all=[];
+  for(const row of Object.values(world.pros)) if(row[base(2)]>0) all.push(row[base(2)]);
+  for(const row of world.rnd) if(row[RND_HEAD+base(2)]>0) all.push(row[RND_HEAD+base(2)]);
+  all.sort((a,b)=>b-a);
+  return all.length>150?{in:all[99],near:all[149]}:null;
 }
 
 /**

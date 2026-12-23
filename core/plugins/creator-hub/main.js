@@ -904,6 +904,19 @@ module.exports = function activate(ctx) {
       out.stakes = S.stakesOf({ trial: true });
       return out;
     }
+    if (f.rlcSixMans) {
+      out.ranked = true;
+      out.stakes = S.stakesOf({ ranked: true, road, decider: out.decider });
+      return out;
+    }
+    if (f.rlcRoadCup) {
+      const round = String(f.rlcRoadCup.stage || "").toLowerCase();
+      const stage = /quarter/.test(round) ? "quarter" : /semi/.test(round) ? "semi" : /final/.test(round) ? "final" : round;
+      out.final = stage === "final";
+      const rival = me.kind === "player" && facts(state).rivals.some((r) => r.name === f.rlcRoadCup.oppTeam);
+      out.stakes = S.stakesOf({ kind: f.rlcRoadCup.tier === "A" ? "open" : f.rlcRoadCup.tier === "S" ? "major" : "cup", stage, decider: out.decider, rival });
+      return out;
+    }
     const ev = f.rlcEvent && f.rlcEvent.owner === "tournaments" ? f.rlcEvent : (state.events || []).find((e) => e && e.id === f.eventId) || null;
     const stage = f.stage || (ev && ev.stage) || "";
     const opp = teamOf(state, home ? f.awayId : f.homeId);

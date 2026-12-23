@@ -14,17 +14,18 @@ KINDS = {
     "got_it": (0.6, False),
     "yours": (0.8, False),
     "take_shot": (0.8, False),
-    "nice_shot": (0.9, True),
-    "what_save": (0.8, True),
+    "nice_shot": (0.92, True),
+    "great_pass": (0.88, True),
+    "what_save": (0.85, True),
     "defending": (0.35, False),
     "centering": (0.8, False),
     "sorry": (0.9, True),
-    "thanks": (0.8, True),
+    "thanks": (0.85, True),
     "toxic_save": (1.0, True),
     "toxic_reply": (1.0, True),
 }
 
-REACTIVE_KINDS = frozenset({"nice_shot", "what_save", "sorry", "thanks"})
+REACTIVE_KINDS = frozenset({"nice_shot", "great_pass", "what_save", "sorry", "thanks"})
 
 LINES = {
     "got_it": {"en": ["I got it!", "Mine!", "Got it!"], "de": ["Hab ihn!", "Meiner!", "Ich geh!"]},
@@ -32,6 +33,8 @@ LINES = {
     "take_shot": {"en": ["Take the shot!", "Shoot!", "Go for it!"], "de": ["Schiess!", "Hau drauf!", "Mach ihn!"]},
     "nice_shot": {"en": ["Nice shot!", "Nice one!", "What a shot!", "Great shot!"],
                   "de": ["Schöner Schuss!", "Was für ein Schuss!", "Stark!", "Wow!"]},
+    "great_pass": {"en": ["Great pass!", "Nice pass!", "What a pass!"],
+                   "de": ["Super Pass!", "Schöner Pass!", "Starker Pass!"]},
     "what_save": {"en": ["What a save!", "Nice block!", "Great save!"],
                   "de": ["Was für eine Parade!", "Starker Block!", "Super gehalten!"]},
     "defending": {"en": ["Defending...", "I'll stay back.", "Got your back."],
@@ -53,7 +56,8 @@ def delay_for(kind, rng=None):
     return r.uniform(0.5, 1.0)
 
 # How much a bot talks: (share of its chances it takes, seconds between two of its lines)
-AMOUNTS = {"off": (0.0, 1e9), "few": (0.4, 25.0), "normal": (0.75, 12.0), "many": (1.0, 6.0)}
+AMOUNTS = {"off": (0.0, 1e9), "few": (0.32, 25.0), "normal": (0.88, 10.0), "many": (1.0, 5.0)}
+OPP_SHARE = {"off": 0.0, "few": 0.12, "normal": 0.24, "many": 0.55}
 URGENT_GAP = 3.0           # even a line that skips the cooldown waits this long after the last one
 
 
@@ -62,20 +66,24 @@ class Chatter:
 
     def __init__(self, lang="en", amount="normal", seed=None):
         self.lang = lang if lang in ("de", "en") else "en"
-        self.share, self.cooldown = AMOUNTS.get(amount, AMOUNTS["normal"])
+        self.amount = amount if amount in AMOUNTS else "normal"
+        self.share, self.cooldown = AMOUNTS[self.amount]
+        self.opp_share = OPP_SHARE[self.amount]
         self.rng = random.Random(seed)
         self.last_at = -1e9
         self.last_line = None
 
-    def say(self, kind, now):
-        """The line for a moment of this kind at game time `now`, or None (not now, not this time)."""
-        if self.share <= 0.0 or kind not in KINDS:
+    def say(self, kind, now, opponent=False, answer=False):
+        """The line for a moment of this kind at game time `now`, or None (not now, not this time).
+        answer: the reply that closes an exchange this car began; it does not wait after its own line."""
+        eff_share = self.opp_share if opponent else self.share
+        if eff_share <= 0.0 or kind not in KINDS:
             return None
         chance, urgent = KINDS[kind]
         gap = now - self.last_at
-        if gap < URGENT_GAP or (not urgent and gap < self.cooldown):
+        if not answer and (gap < URGENT_GAP or (not urgent and gap < self.cooldown)):
             return None
-        if self.rng.random() >= chance * self.share:
+        if self.rng.random() >= chance * eff_share:
             return None
         lines = [line for line in LINES[kind][self.lang] if line != self.last_line] or LINES[kind][self.lang]
         line = self.rng.choice(lines)

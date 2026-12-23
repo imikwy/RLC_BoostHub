@@ -493,6 +493,33 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the day
 
   let busy = false;
+  function logSession(d,date,id,mode,won,delta,before) {
+    if(d.sessionDate!==date){d.sessionDate=date; d.sessions={};}
+    const modes=(d.sessions[id] ||= {});
+    const row=(modes[mode] ||= {date,kind:"Ranked "+mode+"v"+mode,before,w:0,l:0,delta:0});
+    row[won?"w":"l"]++;
+    row.delta+=delta;
+    row.wl=row.w+"W-"+row.l+"L";
+    row.after=before+delta; // row.before is where the session began, not this match
+    row.unit="MMR";
+    row.note="MMR "+Math.round(row.before)+" → "+Math.round(row.after);
+  }
+  /**
+   * The day's end pulls everybody who played a few points towards his skill (world.js anchor). The session closes on the
+   * rating he really has then: before + delta (his games) + adjust (that pull) = after = the number on his profile.
+   */
+  function closeSessions(d,w) {
+    for(const [id,modes] of Object.entries(d.sessions||{})) for(const [mode,row] of Object.entries(modes)) {
+      const now=W.statsOf(w,"p"+id,Number(mode))?.mmr;
+      if(!Number.isFinite(now)) continue;
+      row.adjust=now-row.before-row.delta;
+      row.after=now;
+      row.note="MMR "+Math.round(row.before)+" → "+Math.round(row.after);
+      Object.assign(row,d.evenings?.[id]); // what the evening was for, and why it ended
+    }
+    delete d.evenings;
+  }
+
   function daily(state) {
     if (busy || !on(state)) return;
     busy = true;
@@ -512,8 +539,14 @@ module.exports = function activate(ctx) {
       const behind = w.day && W.isDate(w.day) ? W.daysBetween(w.day, today) : 1;
       const days = R.clamp(behind, 0, 14);
       const info = proInfoFn(state);
-      for (let k = days - 1; k >= 0; k--) W.simulateDay(w, { today: W.addDays(today, -k), proInfo: info });
+      const schedule=ctx.services.has("road-to-pro")?ctx.services.get("road-to-pro")?.reserved?.(state):null;
+      for (let k = days - 1; k >= 0; k--) W.simulateDay(w, { today: W.addDays(today, -k), proInfo: info,
+        sessions:!!schedule,blocked:schedule?new Set(schedule):null,
+        wants:schedule?ctx.services.get("road-to-pro")?.wants?.(state):null,
+        onEvening:k===0 && schedule?(id,x)=>{ (d.evenings ||= {})[id]=x; }:null,
+        onGame:k===0 && schedule?(...args)=>logSession(d,today,...args):null });
       if (behind > days) w.day = today;
+      if (schedule && days > 0 && d.sessionDate === today) closeSessions(d, w);
       commit(d, w);
       if (isPlayer(state)) userDay(state, d, w);
       if (isPlayer(state)) safe("scrims day", () => scrimsDay(state, d));
@@ -1080,6 +1113,9 @@ module.exports = function activate(ctx) {
     if (d.pending && (d.pending.started || d.pending.found)) return X.ERR(d.pending.started ? "busy" : "locked");
     // how the user plays it, chosen before the search: in Rocket League (default) or the quick sim (daily cap)
     const how = o && o.how === "sim" ? "sim" : "rl";
+    const roadSvc = ctx.services.has("road-to-pro") ? ctx.services.get("road-to-pro") : null;
+    const roadRules = roadSvc && typeof roadSvc.pacingRules === "function" ? roadSvc.pacingRules(state) : null;
+    if (roadRules && roadRules.locked && !roadRules.ok) return X.ERR("simCap");
     if (how === "sim" && simsToday(state, d) >= simCap(state)) return X.ERR("simCap");
     const u = userOf(state);
     const mm = W.userMode(d.me, mode);
@@ -1391,7 +1427,9 @@ module.exports = function activate(ctx) {
         if (!s) continue;
         const side = !mates ? oppMmr : queuedTogether && p.party.includes(e.id) ? W.sideMmr(s.mmr, teamW) : teamW;
         const dd = R.delta(side, mates ? oppMmr : teamW, mates ? !!res.won : !res.won, s.u, mode, kMul(state));
+        e.moved = dd;
         const row = e.kind === "p" ? w.pros[e.id] : W.findRandom(w, e.id);
+        if(row && e.kind==="p" && ctx.services.has("road-to-pro") && ctx.services.get("road-to-pro")?.reserved?.(state)) logSession(d,state.currentDate,e.id,mode,mates?res.won:!res.won,dd,s.mmr);
         if (row) W.setMode(row, e.kind === "p" ? 0 : W.RND_HEAD, mode, { mmr: s.mmr + dd, u: R.afterGame(s.u), peak: Math.max(s.peak, s.mmr + dd), prev: s.prev, games: s.games + 1 });
       }
     };
@@ -1456,6 +1494,18 @@ module.exports = function activate(ctx) {
     if (placed) passes(state, d, w, mode, out.before, out.after);
     // a creator in the match: their reaction first (it is the better story), the usual rare post after it
     safe("ranked creator", () => creatorAfter(state, d, p, res, u));
+    const roadSvc = ctx.services.has("road-to-pro") ? ctx.services.get("road-to-pro") : null;
+    if (roadSvc && typeof roadSvc.onRankedMatch === "function") {
+      safe("road ranked match", () =>
+        roadSvc.onRankedMatch(state, {
+          mode,
+          won: !!res.won,
+          delta: Math.round(out.delta || 0),
+          carry: Boolean(res.line && (res.line.mvp || (res.line.goals || 0) >= 3 || (res.line.score || 0) >= 850)),
+          mates: (p.mates || []).map((e) => ({ name: e.name, mmr: e.mmr, playerId: e.kind === "p" ? e.id : null, delta: Number(e.moved) || 0 })),
+        })
+      );
+    }
     safe("ranked post", () => rankedPost(state, d, p, res, out, placed && !placedNow, u));
     if (out.rewardLevel != null) {
       ctx.career.remember({ type: "ranked:reward", text: `${u.name}: season reward level ${W.REWARD.groups[out.rewardLevel]}`, players: [u.id], data: { level: out.rewardLevel, season: seasonOf(state, d, w).n } });
@@ -2909,18 +2959,22 @@ module.exports = function activate(ctx) {
     const top = topAnchor(state, w, p.mode);
     const gs = [];
     const bots = {};
-    // every player's rank (ranked tier index): the titles plugin dresses the lobby by it
+    // every player's rank (ranked tier index) + MMR/Peak meta: the titles plugin dresses the lobby by it
     const tiers = {};
+    const meta = {};
     const idOf = (e, k) => {
       const want = R.botRatingFor(e.mmr, p.mode, top, w.top) + (Number(e.form) || 0);
+      const peakEst = Math.round(Number(e.peakMmr || e.mmr) + (e.kind === "p" ? 90 : (W.hash(`pk:${e.name}`) % 160)));
       if (e.kind === "p" && playerOf(state, e.id)) {
         bots[e.id] = Math.round(want * 10) / 10;
         tiers[e.id] = R.rankOf(e.mmr, p.mode).i;
+        meta[e.id] = { mmr: Math.round(e.mmr), peakMmr: peakEst };
         return e.id;
       }
       const id = e.kind === "r" ? e.id : 2000000 + (W.hash(`${p.id}:${k}`) % 900000);
       bots[id] = Math.round(want * 10) / 10;
       tiers[id] = R.rankOf(e.mmr, p.mode).i;
+      meta[id] = { mmr: Math.round(e.mmr), peakMmr: peakEst };
       const row = e.kind === "r" ? W.findRandom(w, e.id) : null;
       gs.push({ id, name: String(e.name || "Player").slice(0, 20), rating: Math.round(R.clamp(want, 40, 99)), age: row ? Math.floor(W.ageOf(row[3], state.currentDate)) : 19 });
       return id;
@@ -2960,7 +3014,7 @@ module.exports = function activate(ctx) {
       round: 0,
       botShift: { mine: shiftOf(mates), opp: shiftOf(opps) },
       // for the scoreboard in Rocket League (car-presets board.js): your rank with its division, the opponents' average
-      rlcRanked: { id: p.id, timeline: require("crypto").randomBytes(16).toString("hex"), mode: p.mode, ghosts: gs, bots, tiers, top, done: false, rank: myRankPart(state, d, p), opp: oppRankPart(p), vs: starsIn(p.opps) },
+      rlcRanked: { id: p.id, timeline: require("crypto").randomBytes(16).toString("hex"), mode: p.mode, ghosts: gs, bots, tiers, meta, top, done: false, rank: myRankPart(state, d, p), opp: oppRankPart(p), vs: starsIn(p.opps) },
     };
     state.fixtures.push(fx);
     if (!installLive()) {
@@ -4666,6 +4720,261 @@ module.exports = function activate(ctx) {
   });
 
   ctx.services.provide("ranked", {
+    /** Real pro & semi-pro peers at matching 2v2 MMR for Road to Pro Evaluated Rating anchoring */
+    peers: (stateArg) =>
+      safe(
+        "service peers",
+        () => {
+          const state = stateArg || ctx.game.state();
+          if (!on(state)) return [];
+          const d = data(state);
+          const w = world(state, d);
+          return (state.players || [])
+            .filter((p) => p && p.id !== state.userPlayerId && p.teamId >= 0 && !p.retired && Number(p.rating) >= 58)
+            .map((p) => {
+              const s2 = W.statsOf(w, "p" + p.id, 2);
+              return s2 && Number.isFinite(s2.mmr) ? { id: p.id, rating: Number(p.rating), mmr: Math.round(s2.mmr) } : null;
+            })
+            .filter(Boolean);
+        },
+        []
+      ),
+    /** Full living ranked ladder pool (ALL global pros + subs + ALL Diamond I+ randoms) for Road to Pro Discord & 6Mans */
+    advanceRoad: daily,
+    bindStack(state,p,m) {
+      const d=data(state), w=world(state,d);
+      if(w.pros[p.id]) return;
+      const existing=w.rnd.find(row=>String(row[1]).toLowerCase()===p.name.toLowerCase());
+      if(existing) W.promoteRandom(w,existing[0],p.id);
+      else w.pros[p.id]=[1,2,3].flatMap(mode=>{
+        const mmr=m["mmr"+mode]||m.mmr||1450;
+        return [mmr,100,mode===2?Math.max(m.peakMmr||0,mmr):mmr,mmr,0];
+      });
+      commit(d,w);
+    },
+    /** one game with your party, simulated: the same queue, limits and rating changes as the button on the Ranked page */
+    simParty: (stateArg, mode) => safe("service simParty", () => {
+      const state = stateArg || ctx.game.state();
+      if (!on(state) || !isPlayer(state)) return X.ERR("career");
+      const d = data(state);
+      const q = queue(state, { mode: Number(mode) === 3 ? 3 : 2, how: "sim" });
+      if (!q || q.ok === false || !d.pending) return q || X.ERR("none");
+      d.pending.found = true;
+      return saved(resolve(state, d, { ...simulate(state, d), how: "sim" }));
+    }, X.ERR("none")),
+    /** a player's rating in a mode, or null */
+    ratingOf: (state, pid, mode) => safe("service ratingOf", () => {
+      const x = W.statsOf(world(state, data(state)), "p" + pid, Number(mode) || 2);
+      return x && Number.isFinite(x.mmr) ? Math.round(x.mmr) : null;
+    }, null),
+    roadSessions: (s,id) => {
+      const d=data(s);
+      return d.sessionDate===s.currentDate?Object.values(d.sessions?.[id]||{}).map(x=>({...x})):[];
+    },
+    /** Live top #5 anchor of a mode plus worldTop scale so Road to Pro bots match Ranked bot difficulty 1:1 */
+    topAnchor: (stateArg, mode) =>
+      safe(
+        "service topAnchor",
+        () => {
+          const state = stateArg || ctx.game.state();
+          if (!on(state)) return null;
+          const d = data(state);
+          const w = world(state, d);
+          const m = R.MODES.includes(Number(mode)) ? Number(mode) : 2;
+          return { ...topAnchor(state, w, m), top: w.top };
+        },
+        null
+      ),
+    /** Synchronized [worldPos, regionPos] lookup for the user and any external MMR against Ranked's live ladders */
+    leaderboardPositions: (stateArg) =>
+      safe(
+        "service leaderboardPositions",
+        () => {
+          const state = stateArg || ctx.game.state();
+          if (!on(state)) return null;
+          const d = data(state);
+          const w = world(state, d);
+          const showRandoms = setting("showRandoms", state) !== false;
+          const sig = [
+            state.currentDate || "",
+            w.day || "",
+            w.top || "",
+            showRandoms ? 1 : 0,
+            w.rnd?.length || 0,
+            d.me?.modes?.[1]?.mmr ?? "",
+            d.me?.modes?.[2]?.mmr ?? "",
+            d.me?.modes?.[3]?.mmr ?? "",
+          ].join("|");
+          if (w._lbSnap && w._lbSnap.sig === sig) return w._lbSnap.val;
+          const regFn = regionMap(state, w);
+          const dense = W.denseOf(w);
+          const user = {};
+          const sortedWorld = {};
+          const sortedReg = {};
+          const rankMaps = { 1: new Map(), 2: new Map(), 3: new Map() };
+          for (const mode of R.MODES) {
+            const sslMin = mode === 1 ? 1350 : 1860;
+            const userE = isPlayer(state) ? userLadderEntry(state, d, mode) : null;
+            let list = W.ladder(w, mode, { extra: userE ? [userE] : [] }).map((e) => ({ ...e, mode }));
+            if (!showRandoms) list = list.filter((e) => e.kind !== "r" || W.isReal(w, e.id));
+            const seenReg = {};
+            const sw = [];
+            const sr = {};
+            for (let i = 0; i < list.length; i++) {
+              const e = list[i];
+              const er = regFn(e);
+              const rPos = (seenReg[er] = (seenReg[er] || 0) + 1);
+              sw.push(e.mmr);
+              (sr[er] ||= []).push(e.mmr);
+              if (e.kind === "u") {
+                const wPos = i + 1 <= dense ? i + 1 : userPosition(state, d, w, mode, null);
+                const regExact = rPos <= Math.max(30, Math.round(dense * (W.REGION_SHARE[er] || 0.1))) ? rPos : userPosition(state, d, w, mode, er);
+                user[mode] = [wPos || i + 1, regExact || rPos];
+              }
+              // Only SSL entries display #World · #Region under their rank badge
+              if (e.mmr >= sslMin) {
+                rankMaps[mode].set(e.key, [i + 1, rPos, er, e.mmr]);
+              }
+            }
+            // Refine any SSL entries that sit past `dense` using the exact population curve
+            for (const [key, info] of rankMaps[mode]) {
+              const [iPos, rPos, er, mmr] = info;
+              const share = W.REGION_SHARE[er] || 0.1;
+              const rDense = Math.max(30, Math.round(dense * share));
+              const wRank = iPos <= dense ? iPos : R.position(mmr, sw, mode, { dense, top: w.top, share: 1 });
+              const rRank = rPos <= rDense ? rPos : R.position(mmr, sr[er] || [], mode, { dense: rDense, top: w.top, share });
+              rankMaps[mode].set(key, [wRank, rRank]);
+            }
+            sortedWorld[mode] = sw;
+            sortedReg[mode] = sr;
+          }
+          const val = {
+            user,
+            rankMaps,
+            top: w.top,
+            dense,
+            posFor(mode, mmr, region) {
+              const m = Number(mode);
+              const valNum = Number(mmr);
+              if (!R.MODES.includes(m) || !Number.isFinite(valNum) || valNum <= 0) return null;
+              const reg = String(region || "eu").toLowerCase();
+              const sw = sortedWorld[m] || [];
+              const sr = sortedReg[m]?.[reg] || [];
+              const share = W.REGION_SHARE[reg] || 0.1;
+              const wPos = R.position(valNum, sw, m, { dense, top: w.top, share: 1 });
+              const rPos = R.position(valNum, sr, m, { dense: Math.max(30, Math.round(dense * share)), top: w.top, share });
+              return [wPos, rPos];
+            },
+          };
+          Object.defineProperty(w, "_lbSnap", { value: { sig, val }, configurable: true, writable: true, enumerable: false });
+          return val;
+        },
+        null
+      ),
+    discordPool: (stateArg, regionArg) =>
+      safe(
+        "service discordPool",
+        () => {
+          const state = stateArg || ctx.game.state();
+          if (!on(state)) return [];
+          const d = data(state);
+          const w = world(state, d);
+          const homeReg = String(regionArg || "eu").toLowerCase();
+          const snap = ctx.services.get("ranked")?.leaderboardPositions?.(state);
+          const rankMaps = snap?.rankMaps || { 1: new Map(), 2: new Map(), 3: new Map() };
+          const out = [];
+          const teamById = new Map((state.teams || []).map((t) => [t.id, t]));
+          for (const p of state.players || []) {
+            if (!p || p.id === state.userPlayerId || p.retired) continue;
+            const tm = teamById.get(p.teamId);
+            if (tm?.national || tm?.duelSide) continue;
+            const signed = Boolean(tm && !tm.rlcFreeAgent);
+            const pReg = regionOf(state, p);
+            const s1 = W.statsOf(w, "p" + p.id, 1);
+            const s2 = W.statsOf(w, "p" + p.id, 2);
+            const s3 = W.statsOf(w, "p" + p.id, 3);
+            const mmr2 = s2 && Number.isFinite(s2.mmr) ? Math.round(s2.mmr) : Math.round(1100 + Math.max(0, (p.rating || 60) - 45) * 30);
+            const mmr3 = s3 && Number.isFinite(s3.mmr) ? Math.round(s3.mmr) : Math.round(mmr2 - 60);
+            const mmr1 = s1 && Number.isFinite(s1.mmr) ? Math.round(s1.mmr) : Math.round(Math.max(850, mmr2 * 0.64));
+            const mmr = Math.max(mmr2, mmr3);
+            const p1 = s1 && Number.isFinite(s1.peak) ? Math.round(s1.peak) : mmr1 + 25;
+            const p2 = s2 && Number.isFinite(s2.peak) ? Math.round(s2.peak) : mmr2 + 30;
+            const p3 = s3 && Number.isFinite(s3.peak) ? Math.round(s3.peak) : mmr3 + 25;
+            const peakMmr = Math.max(mmr, p2, p3);
+            const peakMode = p3 > p2 ? "3v3" : "2v2";
+            const pk = "p" + p.id;
+            out.push({
+              id: "p:" + p.id,
+              playerId: p.id,
+              ...(p.rlcDiscordFriend ? { community: true } : {}),
+              name: p.name,
+              region: pReg,
+              isHomeRegion: pReg === homeReg,
+              mmr,
+              peakMmr,
+              peakMode,
+              peak1: p1,
+              peak2: p2,
+              peak3: p3,
+              mmr1,
+              mmr2,
+              mmr3,
+              rk1: rankMaps[1].get(pk) || null,
+              rk2: rankMaps[2].get(pk) || null,
+              rk3: rankMaps[3].get(pk) || null,
+              // a pro has a club: somebody strong without one can be asked, and says yes or no for himself
+              pro: signed && (p.rating || 0) >= 72,
+              semi: (p.rating || 0) >= 60 && !(signed && p.rating >= 72),
+              club: tm?.rlcFreeAgent?null:tm?.name||null,
+              clubId: tm?.id??null,
+              clubTag: tm?.abbrev || null,
+            });
+          }
+          for (const row of w.rnd || []) {
+            if (!row) continue;
+            const rowReg = typeof row[2] === "number" ? W.REGIONS[row[2]] || "eu" : String(row[2] || "eu").toLowerCase();
+            const raw1 = Number(row[10]);
+            const raw2 = Number(row[15]);
+            const raw3 = Number(row[20]);
+            const best = Math.max(Number.isFinite(raw2) ? raw2 : -1, Number.isFinite(raw3) ? raw3 : -1, Number.isFinite(raw1) ? raw1 : -1);
+            if (best < 835) continue; // Diamond I+ only
+            const mmr2 = Number.isFinite(raw2) && raw2 > 0 ? Math.round(raw2) : 0;
+            const mmr3 = Number.isFinite(raw3) && raw3 > 0 ? Math.round(raw3) : 0;
+            const mmr1 = Number.isFinite(raw1) && raw1 > 0 ? Math.round(raw1) : 0;
+            const peak1 = Number(row[12]);
+            const peak2 = Number(row[17]);
+            const peak3 = Number(row[22]);
+            const peakMmr = Math.round(Math.max(best, Number.isFinite(peak2) ? peak2 : 0, Number.isFinite(peak3) ? peak3 : 0));
+            const rk = "r" + row[0];
+            out.push({
+              id: "r:" + row[0],
+              playerId: null,
+              name: String(row[1]),
+              region: rowReg,
+              isHomeRegion: rowReg === homeReg,
+              mmr: Math.round(best),
+              peakMmr,
+              peakMode: (Number.isFinite(peak3) ? peak3 : 0) > (Number.isFinite(peak2) ? peak2 : 0) ? "3v3" : "2v2",
+              peak1: Number.isFinite(peak1) && peak1 > 0 ? Math.round(peak1) : mmr1 ? mmr1 + 25 : 0,
+              peak2: Number.isFinite(peak2) && peak2 > 0 ? Math.round(peak2) : mmr2 ? mmr2 + 30 : 0,
+              peak3: Number.isFinite(peak3) && peak3 > 0 ? Math.round(peak3) : mmr3 ? mmr3 + 25 : 0,
+              mmr1,
+              mmr2,
+              mmr3,
+              rk1: rankMaps[1].get(rk) || null,
+              rk2: rankMaps[2].get(rk) || null,
+              rk3: rankMaps[3].get(rk) || null,
+              pro: false,
+              semi: best >= 1860,
+              club: null,
+              clubId: null,
+              clubTag: null,
+            });
+          }
+          return out;
+        },
+        []
+      ),
     quickChat: token => ({
       token, slots: quickLayout(),
       teams: [0, 1, 2, 3].map(i => (ctx.settings.get("qcTeam" + i) ?? (i ? "ALL" : "TEAM")) === "TEAM"),
@@ -4685,6 +4994,132 @@ module.exports = function activate(ctx) {
       return menuReport(state, {...p, mmr:p.userMmr, placed:fx.rlcRanked.rank?.i >= 0});
     }, null),
     nextOn: () => safe("service nextOn", () => nextOn(ctx.game.state()), false),
+    /** Ensure a Road-to-Pro Discord friend exists in state.players + ranked world + relations so they appear in Ranked Party invites! */
+    syncDiscordFriend(state, friend) {
+      return safe(
+        "syncDiscordFriend",
+        () => {
+          const s = state || ctx.game.state();
+          if (!s || !on(s) || !isPlayer(s) || !friend || !friend.name) return null;
+          const u = userOf(s);
+          if (!u) return null;
+          const d = data(s);
+          const w = world(s, d);
+          const cleanName = String(friend.name).trim();
+          let p =
+            (friend.playerId != null ? playerOf(s, Number(friend.playerId)) : null) ||
+            (s.players || []).find((x) => x && !x.retired && !x.isUser && String(x.name || "").toLowerCase() === cleanName.toLowerCase()) ||
+            null;
+          const mmr2 = Math.max(600, Math.min(2500, Math.round(Number(friend.mmr2 || friend.mmr) || 1450)));
+          const mmr3 = Math.max(600, Math.min(2500, Math.round(Number(friend.mmr3 || mmr2 - 35) || 1415)));
+          const mmr1 = Math.max(500, Math.min(2200, Math.round(Number(friend.mmr1 || Math.round(mmr2 * 0.78)) || 1120)));
+          const peak2 = Math.max(mmr2, Math.round(Number(friend.peakMmr) || mmr2 + 55));
+          const estRating = Math.round(R.clamp(R.ratingOfSkill(mmr2, 2), 48, 92));
+          if (!p) {
+            const nextPid = (s.players || []).reduce((mx, x) => Math.max(mx, Number(x && x.id) || 0), 0) + 1;
+            const make = league("makePlayer");
+            const rand = typeof ctx.career.rand === "function" ? ctx.career.rand(`discord-friend:${cleanName}:${nextPid}`) : Math.random;
+            const used = new Set((s.players || []).map((x) => x && x.name));
+            const reg = String(friend.region || regionOf(s, u) || "eu").toLowerCase();
+            p = make
+              ? safe("makePlayer", () => make(rand, used, { id: nextPid, teamId: -1, age: Number(friend.age) || 17, rating: estRating, name: cleanName }), null)
+              : null;
+            if (!p || typeof p !== "object") {
+              p = {
+                id: nextPid,
+                name: cleanName,
+                age: Number(friend.age) || 17,
+                rating: estRating,
+                ratingExact: estRating,
+                potential: Math.min(95, estRating + 8),
+                teamId: -1,
+                retired: false,
+                followers: 120,
+                titles: [],
+                season: { games: 0, goals: 0, assists: 0, saves: 0, shots: 0, mvps: 0, wins: 0, losses: 0 },
+              };
+            }
+            p.home = reg;
+            p.rlcDiscordFriend = true;
+            s.players.push(p);
+          }
+          const random=w.rnd.find(x=>String(x[1]).toLowerCase()===cleanName.toLowerCase());
+          if(random && !w.pros[p.id]) {W.promoteRandom(w,random[0],p.id);commit(d,w);}
+          if (!w.pros[p.id]) {
+            w.pros[p.id] = [
+              mmr1, 100, Math.max(mmr1, mmr1 + 40), mmr1, 10,
+              mmr2, 100, peak2, mmr2, 24,
+              mmr3, 100, Math.max(mmr3, mmr3 + 45), mmr3, 18,
+            ];
+            commit(d, w);
+          }
+          // whoever plays only one mode has no rating in the others yet, and could not be queued with
+          for (const [m, mmr, peak] of [[2, mmr2, peak2], [3, mmr3, mmr3]])
+            if (!Number.isFinite(W.statsOf(w, "p" + p.id, m)?.mmr)) {
+              W.setMode(w.pros[p.id], 0, m, { mmr, u: 100, peak, prev: mmr, games: 0 });
+              commit(d, w);
+            }
+          const curTo = score(p.id, u.id);
+          const curFrom = score(u.id, p.id);
+          if (curTo < 45) ctx.career.relate(p.id, u.id, 45 - curTo, "discord: friend");
+          if (curFrom < 40) ctx.career.relate(u.id, p.id, 40 - curFrom, "discord: friend");
+          return { ok: true, pid: p.id, name: p.name, mmr2 };
+        },
+        null
+      );
+    },
+    /** Put 1 (2v2) or 1-2 (3v3) Discord friends straight into the user's active Ranked Party! */
+    joinDiscordParty(state, friends, mode = 2) {
+      return safe(
+        "joinDiscordParty",
+        () => {
+          const s = state || ctx.game.state();
+          if (!s || !on(s) || !isPlayer(s)) return { ok: false, why: "career" };
+          const d = data(s);
+          const w = world(s, d);
+          if (d.pending) return { ok: false, why: "queued" };
+          if (d.me.party && d.me.party.since !== s.currentDate) endParty(s, d, "day");
+          const wantMode = Number(mode) === 3 ? 3 : 2;
+          const maxMates = wantMode === 3 ? 2 : 1;
+          const list = (Array.isArray(friends) ? friends : [friends]).filter(Boolean).slice(0, maxMates);
+          if (!list.length) return { ok: false, why: "empty" };
+          if (d.me.party) endParty(s, d, "user");
+          const joined = [];
+          for (const fr of list) {
+            const reg = this.syncDiscordFriend(s, fr);
+            if (!reg || reg.pid == null) continue;
+            startParty(s, d, reg.pid, "discord");
+            joined.push(reg.name);
+          }
+          if (d.me.party) d.me.party.mode = wantMode;
+          commit(d, w);
+          saveQuietly();
+          return { ok: joined.length > 0, joined, mode: wantMode, party: partyView(s, d) };
+        },
+        { ok: false, why: "error" }
+      );
+    },
+    /** Remove a Discord friend from Ranked Party & drop relation so they leave the invite list */
+    removeDiscordFriend(state, name) {
+      return safe(
+        "removeDiscordFriend",
+        () => {
+          const s = state || ctx.game.state();
+          if (!s || !on(s) || !isPlayer(s) || !name) return { ok: false };
+          const u = userOf(s);
+          const d = data(s);
+          const p = (s.players || []).find((x) => x && !x.isUser && String(x.name || "").toLowerCase() === String(name).toLowerCase());
+          if (!p || !u) return { ok: false };
+          if (mateOf(d, p.id)) dropMate(s, d, p.id, "user");
+          d.me.invites = (d.me.invites || []).filter((x) => x && x.pid !== p.id);
+          const cur = score(p.id, u.id);
+          if (cur > -10) ctx.career.relate(p.id, u.id, -15 - cur, "discord: removed friend");
+          saveQuietly();
+          return { ok: true, pid: p.id };
+        },
+        { ok: false }
+      );
+    },
     /** the user's ranked standing per mode (road-to-pro's scouts read it): [{ mode, mmr, tier, div, placement, pos, regionPos, w, l, form }] */
     standing: () =>
       safe(
@@ -4716,11 +5151,12 @@ module.exports = function activate(ctx) {
      * placements count as played (the rank shows at once), the peaks follow; the match history stays. Returns the new
      * { mmr, tier, div } or null.
      */
-    setUserMmr: (mode, mmr) =>
+    /** `of`: a career that is only being made is not the open one yet (Road to Pro's start) */
+    setUserMmr: (mode, mmr, of) =>
       safe(
         "service setUserMmr",
         () => {
-          const state = ctx.game.state();
+          const state = of || ctx.game.state();
           if (!on(state) || !isPlayer(state)) return null;
           const m = Number(mode);
           if (!R.MODES.includes(m) || !Number.isFinite(Number(mmr))) return null;

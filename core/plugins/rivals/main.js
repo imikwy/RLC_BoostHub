@@ -1138,6 +1138,12 @@ module.exports = function activate(ctx) {
   function npcChallenges(state, d) {
     const u = user(state);
     if (!u || u.retired || setting("npcChallenges", state) === false) return;
+    try {
+      const rtp = ctx.services && ctx.services.has("road-to-pro") ? ctx.services.get("road-to-pro") : null;
+      if (rtp && typeof rtp.isUnknown === "function" && rtp.isUnknown(state)) return;
+    } catch (e) {
+      /* ignore */
+    }
     const today = state.currentDate;
     d.queue = d.queue.filter((q) => q && L.isDate(q.date) && L.daysBetween(q.date, today) <= 3);
     if (matchDay(state, today)) return;

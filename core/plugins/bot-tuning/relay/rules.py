@@ -536,9 +536,44 @@ class Moments:
         self.prev = None
         self.said_going = {}      # index -> the human's touch time when "I got it" was last said
         self.defending_at = {}
+        self.touch_meta = {}      # index -> (touch_time, z, dist_to_opp_goal, grounded, air_touches)
+
+    def _track_touches(self, world):
+        bx, by, bz = world.ball[0], world.ball[1], world.ball[2]
+        for c in world.cars:
+            prev_t = self.touch_meta.get(c.index)
+            if c.touch > 0 and (prev_t is None or c.touch != prev_t[0]):
+                opp_goal_y = FIELD_Y if c.team == 0 else -FIELD_Y
+                dist = math.hypot(c.x - 0.0, c.y - opp_goal_y)
+                air_cnt = (prev_t[4] + 1) if (prev_t is not None and not c.grounded and c.touch - prev_t[0] < 2.2) else (0 if c.grounded else 1)
+                self.touch_meta[c.index] = (c.touch, max(c.z, bz), dist, c.grounded, air_cnt)
+
+    def _is_special_goal(self, car, world):
+        """Aerial, Long, Flip-Reset, or Bicycle goal detection from last touch physics."""
+        meta = self.touch_meta.get(car.index)
+        if meta is None:
+            return False
+        _, z, dist, grounded, air_cnt = meta
+        if z >= 260.0 or (not grounded and z >= 170.0):
+            return True  # Aerial / ceiling / flip-reset / bicycle goal
+        if dist >= 3600.0:
+            return True  # Long goal
+        if air_cnt >= 2:
+            return True  # Double-touch / flip-reset chain
+        return False
+
+    @staticmethod
+    def _is_epic_save(car, prev_world):
+        """Epic save: ball was very close to own goal mouth and heading in right before the save."""
+        if prev_world is None:
+            return False
+        bx, by, bz, vx, vy, _ = prev_world.ball
+        # Ball within ~620 uu of own goal line, near goal width, moving toward own goal
+        return abs(bx) < 1150.0 and ahead(car.team, by) < -FIELD_Y + 620.0 and ahead(car.team, vy) < -300.0
 
     def update(self, world, mine, opponents_talk=False, margin=MARGINS["normal"], path=None):
         prev, self.prev = self.prev, world
+        self._track_touches(world)
         out = []
         human = world.human() or next((c for c in world.cars if c.human), None)
         if prev is None or human is None:
@@ -549,12 +584,12 @@ class Moments:
         mates = [c.index for c in world.cars if c.team == human.team and not c.human]
         opps = [c.index for c in world.cars if c.team != human.team]
         key = f"{world.frame // 240}"
-        # the human scored / saved: one team-mate says so (and, if wanted, one opponent)
+        # the human scored / saved: one team-mate says so; opponents ONLY on special goals / epic saves
         if human.goals > h0.goals:
             who = speaker(mates, "g" + key)
             if who in mine:
                 out.append(("nice_shot", who))
-            if opponents_talk:
+            if opponents_talk and self._is_special_goal(human, world):
                 who = speaker(opps, "G" + key)
                 if who in mine:
                     out.append(("nice_shot", who))
@@ -562,10 +597,32 @@ class Moments:
             who = speaker(mates, "s" + key)
             if who in mine:
                 out.append(("what_save", who))
-            if opponents_talk:
+            if opponents_talk and self._is_epic_save(human, prev):
                 who = speaker(opps, "S" + key)
                 if who in mine:
                     out.append(("what_save", who))
+        # Opponent-to-opponent quick chat on opponent goals in 2v2 / 3v3 (Nice one! -> Great pass! / Thanks!)
+        if opponents_talk and len(opps) >= 2:
+            opp_scorer = None
+            opp_assister = None
+            for oid in opps:
+                oc, oc0 = world.car(oid), prev.car(oid)
+                if oc is None or oc0 is None:
+                    continue
+                if oc.goals > oc0.goals:
+                    opp_scorer = oc
+                if oc.assists > oc0.assists:
+                    opp_assister = oc
+            if opp_scorer is not None:
+                opp_mates = [oid for oid in opps if oid != opp_scorer.index]
+                praiser = opp_assister.index if (opp_assister is not None and opp_assister.index in opp_mates) else speaker(opp_mates, "og" + key)
+                if praiser is not None:
+                    if praiser in mine:
+                        out.append(("opp_nice_shot", praiser))
+                    if opp_scorer.index in mine:
+                        out.append(("opp_great_pass" if opp_assister is not None else "opp_thanks", opp_scorer.index))
+                    if opp_assister is not None and opp_assister.index in mine:
+                        out.append(("opp_thanks_2", opp_assister.index))
         for index in mine:
             me, me0 = world.car(index), prev.car(index)
             if me is None or me0 is None or me.team != human.team:

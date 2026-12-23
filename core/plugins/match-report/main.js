@@ -20,17 +20,22 @@ module.exports = function activate(ctx) {
       const u = s && Array.isArray(s.players) ? s.players.find((p) => p && p.id === s.userPlayerId) : null;
       const t = s && Array.isArray(s.teams) && u ? s.teams.find((x) => x && x.id === u.teamId) : null;
       const fixtures = s && Array.isArray(s.fixtures) ? s.fixtures : [];
+      // a 6Mans series or a Road cup leaves the career the same way; road-to-pro keeps the last one for a moment
+      const road = ctx.services && ctx.services.has("road-to-pro") ? ctx.services.get("road-to-pro") : null;
+      const recentRoad = s && s.pendingMatch == null && road && typeof road.recentLive === "function" ? road.recentLive() : null;
       const fx =
+        recentRoad ||
         (s && s.pendingMatch != null ? fixtures.find((f) => f && f.id === s.pendingMatch) : null) ||
         (fixtures.length ? fixtures[fixtures.length - 1] : null);
-      const ranked = !!(fx && fx.rlcRanked);
+      const ranked = !!(fx && (fx.rlcRanked || fx.rlcSixMans));
+      const roadCup = !ranked && !!(fx && fx.rlcRoadCup);
       // a showmatch (the rivals plugin) is two players, not the user's club: its title names the winner, as ranked's.
       // Its fixture leaves the career as soon as the series is counted, before this report arrives: rivals says so.
       const rv = ctx.services && ctx.services.has("rivals") ? ctx.services.get("rivals") : null;
       const recentShow = !!(s && s.pendingMatch == null && rv && typeof rv.recentLive === "function" && rv.recentLive());
-      const show = !ranked && (!!(fx && fx.rlcShow) || recentShow);
-      let team = (t && t.name) || null;
-      if ((ranked || show) && r && Array.isArray(r.players) && Array.isArray(r.score)) {
+      const show = !ranked && !roadCup && (!!(fx && fx.rlcShow) || recentShow);
+      let team = roadCup ? (fx.rlcRoadCup.myTeam || (u && u.name) || null) : (t && !t.rlcFreeAgent ? t.name : (u && u.name) || (t && t.name) || null);
+      if ((ranked || show || (roadCup && fx.rlcRoadCup.mySolo)) && r && Array.isArray(r.players) && Array.isArray(r.score)) {
         const winTeam = r.score[1] > r.score[0] ? 1 : 0;
         const winners = r.players
           .filter((p) => p && p.team === winTeam)
