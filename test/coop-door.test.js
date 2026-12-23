@@ -41,6 +41,16 @@ test("a career's code says that it is one; the old codes for one friend still wo
   assert.equal(CODE.decode(one.code).secret.toString("hex"), one.secret.toString("hex"));
 });
 
+test("what two keys have in common is what Node's own ECDH says", () => {
+  const a = C.newSecret();
+  const b = C.newSecret();
+  const e = require("node:crypto").createECDH("secp256k1");
+  e.setPrivateKey(a);
+  const want = e.computeSecret(Buffer.from("02" + C.hex(C.publicKey(b)), "hex")).toString("hex");
+  assert.equal(C.shared(a, C.hex(C.publicKey(b))).toString("hex"), want);
+  assert.equal(C.shared(b, C.hex(C.publicKey(a))).toString("hex"), want);
+});
+
 test("one code, many friends: each has a secret of their own with the host, also when the host is away", async () => {
   const net = relay();
   const { secret } = CODE.create(true);

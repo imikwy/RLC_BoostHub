@@ -388,6 +388,11 @@ class Member {
     Object.assign(me, this.pending.self);
   }
 
+  /** to another club: the host carries it out, the world that comes back has me there */
+  go(/** @type {number} */ teamId) {
+    this.o.tell("w:me", { doing: this.doing, teamId, ask: ++this.ask });
+  }
+
   /** my player's progress, and what I decided since the last time (compared with the world) */
   me(/** @type {string} */ doing) {
     if (doing !== undefined) this.doing = doing;

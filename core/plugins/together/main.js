@@ -29,7 +29,8 @@ module.exports = function activate(ctx) {
   const store = ctx.store.define({
     version: 1,
     // role: "member" in a save that lives in somebody else's career; link: the pairing; keep: which world it holds
-    defaults: () => ({ role: null, link: null, host: "", keep: null, book: null }),
+    // fresh: just arrived, their first club is still to be chosen
+    defaults: () => ({ role: null, link: null, host: "", keep: null, book: null, fresh: false }),
   });
   const safe = (/** @type {string} */ what, /** @type {() => any} */ run, /** @type {any} */ fallback = undefined) => {
     try {
@@ -339,7 +340,7 @@ module.exports = function activate(ctx) {
     const wage = p.wage;
     const seasons = p.contractSeasons;
     const done = ctx.game.get("league", "completeTransfer");
-    safe("a member's transfer", () => done(s, p, from, club, 0, rand, wage, seasons));
+    safe("a member's transfer", () => done(s, p, from, club, 0, Math.max(1, Number(seasons) || 1), Number(wage) || 0, rand));
     if (p.teamId !== to) {
       // the game had another view of it (a full squad ...): the friends' choice counts
       for (const t of [from]) (t.playerIds = (t.playerIds || []).filter((/** @type {number} */ x) => x !== pid)), (t.lineup = (t.lineup || []).filter((/** @type {number} */ x) => x !== pid));
@@ -433,7 +434,7 @@ module.exports = function activate(ctx) {
     s.rlcCore = s.rlcCore || { v: 1, settings: {}, plugins: {} };
     s.rlcCore.plugins = s.rlcCore.plugins || {};
     const club = W.byId(world.teams, me.teamId) || {};
-    s.rlcCore.plugins.together = { v: 1, data: { role: "member", link: v.id, host: peer.name || "", keep: { rev: Number(meta.rev) || 0, sign: String(meta.sign || ""), pid }, book: world.book || null } };
+    s.rlcCore.plugins.together = { v: 1, data: { role: "member", link: v.id, host: peer.name || "", keep: { rev: Number(meta.rev) || 0, sign: String(meta.sign || ""), pid }, book: world.book || null, fresh: true } };
     const make = ctx.game.get("main", "makeSaveId");
     const write = ctx.game.get("main", "writeSave");
     if (typeof write !== "function") return v.resolve({ ok: false, error: "save" });
@@ -798,10 +799,28 @@ module.exports = function activate(ctx) {
       squad,
       club,
       match: matchOf(s),
+      starts: safe("the first club", () => starts(s), null),
       story: bk.story.slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp != null ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm != null ? nameOf(m.data.potm) : "" } : m.data })),
       sum: C.sum(bk, me),
       news: lastNews,
     };
+  }
+
+  /** the clubs somebody new can start at: the region's, with who of us plays there @returns {any[] | null} null: they have one */
+  function starts(/** @type {any} */ s) {
+    if (!member || !store.get(s).fresh || !member.shared) return null;
+    const mine = W.byId(s.teams, s.userTeamId);
+    if (!mine) return null;
+    const all = [...folk().values()].filter((h) => h.pid !== Number(s.userPlayerId));
+    return s.teams
+      .filter((/** @type {any} */ t) => t && !t.national && Array.isArray(t.playerIds) && (mine.region == null || t.region === mine.region))
+      .map((/** @type {any} */ t) => {
+        const squad = t.playerIds.filter((/** @type {number} */ id) => id !== Number(s.userPlayerId)).map((/** @type {number} */ id) => W.byId(s.players, id)).filter(Boolean).sort((/** @type {any} */ a, /** @type {any} */ b) => b.rating - a.rating);
+        const top = squad.slice(0, 3);
+        return { id: t.id, name: t.name, here: t.id === mine.id, room: squad.length < 7, strength: top.length ? Math.round(top.reduce((/** @type {number} */ n, /** @type {any} */ p) => n + Number(p.rating), 0) / top.length) : 0, squad: squad.slice(0, 6).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, rating: Math.round(p.rating) })), friends: all.filter((h) => teamOfPlayer(h.pid) === t.id).map((h) => ({ pid: h.pid, name: h.name || nameOf(h.pid) })) };
+      })
+      .sort((/** @type {any} */ a, /** @type {any} */ b) => Number(b.here) - Number(a.here) || b.friends.length - a.friends.length || b.strength - a.strength)
+      .slice(0, 40);
   }
 
   /** today's match, when somebody plays it with me: who starts it, who is ready */
@@ -841,6 +860,19 @@ module.exports = function activate(ctx) {
     }
     return out;
   }, { duringMatch: true });
+  /** my first club in this career: where I am, or another one (the host moves me there) */
+  ctx.actions.register("begin", (/** @type {any} */ q) => {
+    const s = state();
+    if (!member || !isPlayer(s)) return { ok: false };
+    const list = starts(s) || [];
+    const to = list.find((c) => c.id === Number(q && q.team));
+    if (!to || (!to.here && !to.room)) return { ok: false, error: "full" };
+    store.get(s).fresh = false;
+    if (!to.here) member.go(to.id);
+    ctx.game.save();
+    push();
+    return { ok: true, club: to.name };
+  });
   /** co-op's own things, for the pages here: the career's code, entering one, our name */
   ctx.actions.register("coop", (/** @type {any} */ q) => {
     const c = coop();

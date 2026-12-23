@@ -34,6 +34,8 @@ const { makeGame } = require("./game");
 const CAREER = require("./career");
 
 const MAX_FRIENDS = 99;
+/** a club's squad (the game's ROSTER_MAX) */
+const ROSTER = 7;
 /** with this many pairings their states go out less often (the relays count) */
 const MANY = 15;
 /** friends in a career party: a 3v3 holds six people, the host and five (friends at the host's club fill its line-up,
@@ -1845,6 +1847,13 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ the friend in the host's career
 
+  /** their club's list has them too: the squad page, the line-up and the game's own rules go by it, not by the player's
+   *  club alone (friends were missing there until 0.3.0) */
+  function inSquad(s, p) {
+    const t = teamOf(s, p.teamId);
+    if (t && Array.isArray(t.playerIds) && !p.retired && !t.playerIds.includes(p.id)) t.playerIds.push(p.id);
+    return p;
+  }
   /** the friend as a player of the host's career, on the host's team (once; again if the career lost them). Without
    *  `any`: only the career the code was made in (at once, as always); with it: the career open now (the first invite) */
   function ensureFriendPlayer(entry, any) {
@@ -1857,7 +1866,7 @@ module.exports = function activate(ctx) {
     const have = known != null ? playerOf(s, known) : null;
     // somebody we met in a career we live in: their player is there already
     if (entry.met) return have;
-    if (have && have.rlcCoop === entry.id) return have;
+    if (have && have.rlcCoop === entry.id) return inSquad(s, have);
     const make = league("makePlayer");
     const host = userOf(s);
     if (!make || !host) return null;
@@ -1872,8 +1881,15 @@ module.exports = function activate(ctx) {
     p.teamId = host.teamId;
     p.rlcCoop = entry.id;
     s.players.push(p);
+    inSquad(s, p);
     setPid(entry, cid, p.id);
     save();
+    // the host's squad is full: they start at the club of the region with the most room (and choose for themselves)
+    const club = teamOf(s, host.teamId);
+    if (club && (club.playerIds || []).length > ROSTER) {
+      const room = clubChoices(s).slice(1).map((c) => teamOf(s, c.id)).filter((t) => t && t.playerIds.length < ROSTER).sort((a, b) => a.playerIds.length - b.playerIds.length)[0];
+      if (room) moveFriend(s, entry, p, room);
+    }
     ctx.career.remember({ type: "coop.joined", text: `${p.name} joined ${host.name}'s career (co-op)`, players: [host.id, p.id], teams: [host.teamId] });
     log.info(`co-op: ${p.name} is now a player of the career (id ${p.id}, team ${host.teamId})`);
     try {

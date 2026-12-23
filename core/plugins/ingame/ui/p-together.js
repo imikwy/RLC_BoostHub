@@ -507,12 +507,44 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ things that happen by themselves
 
+  // the first time in a friend's career: where do you play?
+  const first = ig.own("over.begin", {
+    over: true,
+    place: "team",
+    title: L("Wo fängst du an?", "Where do you start?"),
+    sub: () => t(L("Deine Karriere mit {n}", "Your career with {n}"), { n: V().host || "Host" }),
+    load: () => T().load(),
+    every: 20000,
+    sig: () => JSON.stringify(V().starts),
+    view: () => {
+      const list = V().starts || [];
+      const team = (id) => ig.team(ig.career() || {}, id);
+      const sign = async (c) => {
+        const r = await T().begin(c.id).catch(() => null);
+        if (!r || !r.ok) return ctx.ui.toast(L("Der Kader ist schon voll.", "The squad is full already."), "error");
+        ig.leaveOver();
+      };
+      const ld = ig.listDetail({
+        id: "begin",
+        items: list,
+        key: (c) => String(c.id),
+        run: (c) => (c.here || c.room) && sign(c),
+        row: (c) => ({ art: crest(ig.logo(team(c.id)), c.name), title: c.name, sub: c.friends.length ? t(L("Mit {n}", "With {n}"), { n: c.friends.map((f) => f.name).join(", ") }) : c.room ? "" : t(L("Kader voll", "Squad full")), side: h("b", { class: "tg-ovr" }, String(c.strength || "–")), off: !c.here && !c.room }),
+        detail: (c) => h("div", { class: "g-panel g-glass tg-card" }, h("div", { class: "tg-top" }, h("span", { class: "tg-crest" }, crest(ig.logo(team(c.id)), c.name)), h("div", null, h("b", null, c.name), h("span", null, c.friends.length ? t(L("Mit {n}", "With {n}"), { n: c.friends.map((f) => f.name).join(", ") }) : t(L("Ihr trefft euch als Gegner", "You meet as rivals")))), h("strong", null, String(c.strength || "–"))), h("div", { class: "g-cards g-rows" }, c.squad.map((p, i) => ig.row({ i, cls: "tg-p", art: face(p, 44, c.friends.some((f) => f.pid === p.id) ? "here" : ""), title: p.name, side: String(p.rating) })))),
+      });
+      return { left: { title: L("Vereine", "Clubs"), nodes: ig.scroll("begin/list", ld.list) }, right: { nodes: ld.detail }, bar: { say: [t(L("Später wechselst du wie jeder andere Spieler", "Later you move like any other player"))], cta: { key: "begin/go", icon: "check", title: L("Hier unterschreiben", "Sign here"), run: () => ld.at() && sign(ld.at()) } } };
+    },
+  });
+  let began = false;
+
   let calledFor = "";
   let roomFor = 0;
   const free = () => ig.career() && !ig.state.window && !(RLC.shell.overlays && RLC.shell.overlays.open) && !/^(title|match\/|win\/)/.test(ig.state.front || "");
   function happen() {
     const v = V();
     if (!v.on) return;
+    if (v.starts && !began && free() && !ig.over) (began = true), first.show();
+    if (!v.starts) began = false;
     const c = v.club || {};
     const tr = c.training;
     if (tr && tr.phase === "call" && tr.id !== calledFor && tr.asked.includes(v.me) && tr.by !== v.me) {

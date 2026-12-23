@@ -13,7 +13,6 @@
  */
 
 const { EventEmitter } = require("events");
-const nodeCrypto = require("crypto");
 const C = require("./crypto");
 const CODE = require("./code");
 const R = require("./relays");
@@ -23,11 +22,7 @@ const AGAIN_MS = 10 * 60 * 1000;
 
 /** @param {Buffer} key our secret key @param {string} pub the other side's public key (hex, x only) @param {Buffer} door the code's secret */
 function pairSecret(key, pub, door) {
-  const e = nodeCrypto.createECDH("secp256k1");
-  e.setPrivateKey(key);
-  // the shared point's x is the same whichever of the two points with this x is taken
-  const x = e.computeSecret(Buffer.from("02" + pub, "hex"));
-  return C.deriveKey(Buffer.concat([x, door]), "pair").subarray(0, 16);
+  return C.deriveKey(Buffer.concat([C.shared(key, pub), door]), "pair").subarray(0, 16);
 }
 
 class Side extends EventEmitter {
