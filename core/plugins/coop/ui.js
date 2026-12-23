@@ -1049,6 +1049,19 @@ module.exports = function activate(ctx) {
       });
       return;
     }
+    // no direct connection between the two PCs: the match goes on without (its data cannot go over the relays)
+    const far = m && (m.kind === "far" || (m.kind === "over" && m.why === "no link"));
+    if (far) {
+      ui.notify({
+        kicker: L("Co-op · Verbindung", "Co-op · Connection"),
+        icon: icon("alert", 16),
+        kind: "bad",
+        title: m.kind === "far" ? t("Keine direkte Verbindung zu {names}", "No direct connection to {names}", { names: (m.names || []).join(", ") }) : t("Keine direkte Verbindung zum Host", "No direct connection to the host"),
+        text: t("Das Match läuft, ein Bot springt ein. Oft hilft: VPN aus, BoostHub in der Firewall erlauben, UPnP im Router an.", "The match goes on, a bot steps in. This often helps: VPN off, allow BoostHub in the firewall, UPnP on in the router."),
+        timeout: 20000,
+      });
+      return void load();
+    }
     const n = m && PARTY_NEWS[m.kind];
     if (n) ui.toast(t(n[0], n[1], { name: (m && m.name) || "?" }), m.kind === "join" ? "ok" : m.kind === "declined" || m.kind === "leave" ? "error" : "");
     load();

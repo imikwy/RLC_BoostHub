@@ -1838,7 +1838,7 @@ module.exports = function activate(ctx) {
           if (!e) return null;
           const l = lineOf(id);
           const caps = (peerOf(e) || {}).caps || [];
-          return { id, entry: e, pid: pidHere(e), name: peerName(e), online: !!(l && l.ch.online), game: (host.game.get(id) || {}).state || "off", canCareer: caps.includes("career-match") };
+          return { id, entry: e, pid: pidHere(e), name: peerName(e), online: !!(l && l.ch.online), game: (host.game.get(id) || {}).state || "off", canCareer: caps.includes("career-match"), direct: !!(link && link.linked(id.slice(0, 12))) };
         })
         .filter(Boolean),
     tell,
@@ -1848,6 +1848,7 @@ module.exports = function activate(ctx) {
     eventName: (s, f) => eventLabel(s, f),
     gameStatus: () => game.pluginStatus(),
     elsewhere: (names) => ctx.ui.push("party", { kind: "elsewhere", names }),
+    far: (names) => ctx.ui.push("party", { kind: "far", names }),
     setPhase: (ph) => {
       if (P.PHASES.includes(ph)) host.phase = ph;
       partyToAll();

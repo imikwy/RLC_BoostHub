@@ -126,7 +126,7 @@ function world(o = {}) {
     playMatchRlbot: (id, f) => run("main:playMatchRlbot", () => calls.gameStart++, id, f),
     I18N: { getLanguage: () => "en" },
   };
-  const friend = { id: "f1", entry: { id: "f1" }, pid: 7, name: "Zen", online: true, game: o.game || "ready", canCareer: o.oldHub ? false : true };
+  const friend = { id: "f1", entry: { id: "f1" }, pid: 7, name: "Zen", online: true, game: o.game || "ready", canCareer: o.oldHub ? false : true, direct: o.direct };
   const ctx = {
     settings: { get: (k) => (k === "careerTogether" ? o.on !== false : undefined) },
     game: { get: (ns, n) => (ns === "main" ? main[n] : null) },
@@ -173,6 +173,8 @@ function world(o = {}) {
     setPhase: () => {},
     gameStatus: () => o.status || null,
     elsewhere: (names) => calls.elsewhere.push(names),
+    far: (names) => calls.elsewhere.push("far " + names.join()),
+    linkMs: 30,
     lobbyMs: o.lobbyMs || 60000,
     prepareMs: o.prepareMs || 200,
     pollMs: 10,
@@ -350,6 +352,15 @@ test("co-op career: a friend whose Rocket League is not ready in time: the game 
   assert.equal(w.calls.gameStart, 1, "the game's own start, once (no loop through our hook)");
   assert.ok(w.calls.status.some(([, msg]) => /waiting for Zen/.test(msg)));
   assert.ok(w.calls.tells.some((t) => t.type === "match:over" && t.body.why === "not ready"));
+});
+
+test("co-op career: no direct connection to a friend: a short wait, then the match goes on with a bot for them", async () => {
+  const w = world({ direct: false, prepareMs: 60000 });
+  await w.main.playMatchRlbot(500, w.fx);
+  assert.equal(w.calls.started.length, 0);
+  assert.equal(w.calls.gameStart, 1);
+  assert.deepEqual(w.calls.elsewhere, ["far Zen"], "the host reads why");
+  assert.ok(w.calls.tells.some((t) => t.type === "match:over" && t.body.why === "no link"), "and so does the friend");
 });
 
 test("co-op career: the co-op start fails: the game's own 'interrupted' (nothing recorded)", async () => {

@@ -15,6 +15,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **One calendar:** "End the day", or "To the match" and your days end by themselves until something waits for you. The day passes when everybody is done.
 - **Clubhouse** in the menu: who is here and what they do, team training everybody is called to, the squad and how well you know each other, and what you went through together. It works alone with the club's players too.
 - **Locker room after a match:** marks, a vote for the player of the match, a word to a mate.
+- **Somebody whose PC cannot be reached does not stop the match:** you see it before the kickoff, the match waits a moment for the connection and then goes on with a bot for them. Before, the start was given up for everybody.
 - **Ready check on match day,** and with more than three friends at a club they take turns.
 - **One code for the whole career** instead of one per friend, and "With friends" in the main menu. Newcomers choose their first club.
 - **How it goes for the others:** the last result of friends at other clubs in the clubhouse, and a short word when they have just won or lost.

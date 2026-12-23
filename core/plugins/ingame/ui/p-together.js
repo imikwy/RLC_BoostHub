@@ -527,7 +527,7 @@ module.exports = function activate(ctx) {
   ig.withYou = () => {
     const m = V().on && V().match;
     if (!m || m.theirs || m.who.length < 2) return null;
-    return h("div", { class: "g-right" }, ig.sec(L("Ihr spielt zusammen", "You play together")), h("div", { class: "tg-faces big" }, m.who.map((p, i) => h("div", { style: { "--i": i } }, face({ id: p.pid, name: p.name, me: p.me }, 104, p.pid === m.lead || p.ready ? "ready" : "here"), h("b", null, p.name), h("small", { class: "w" }, p.pid === m.lead ? t(L("startet", "starts")) : p.club !== V().team.id ? t(L("Gegner", "Opponent")) : p.ready ? t(L("bereit", "ready")) : "")))));
+    return h("div", { class: "g-right" }, ig.sec(L("Ihr spielt zusammen", "You play together")), h("div", { class: "tg-faces big" }, m.who.map((p, i) => h("div", { style: { "--i": i } }, face({ id: p.pid, name: p.name, me: p.me }, 104, p.direct === false ? "off" : p.pid === m.lead || p.ready ? "ready" : "here"), h("b", null, p.name), h("small", { class: p.direct === false ? "w bad" : "w" }, p.direct === false ? t(L("keine direkte Verbindung", "no direct connection")) : p.pid === m.lead ? t(L("startet", "starts")) : p.club !== V().team.id ? t(L("Gegner", "Opponent")) : p.ready ? t(L("bereit", "ready")) : "")))));
   };
 
   // ------------------------------------------------------------------ who is here, on the home

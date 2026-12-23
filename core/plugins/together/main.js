@@ -1104,13 +1104,22 @@ module.exports = function activate(ctx) {
       .slice(0, 40);
   }
 
+  /** do our two PCs reach each other? Only the one who starts a match and the others need it; what I cannot know is fine */
+  function direct(/** @type {number} */ pid, /** @type {number} */ lead) {
+    const s = state();
+    const me = Number(s.userPlayerId);
+    if (pid === me || (lead !== me && pid !== lead) || !coop()) return true;
+    const p = coop().peers().find((/** @type {any} */ x) => Number(x.pid) === Number(pid)) || (member && pid === hostPid() ? coop().peers().find((/** @type {any} */ x) => x.id === memberLink) : null);
+    return !p || !p.online || !!p.linked;
+  }
+
   /** today's match, when somebody plays it with me: who starts it, who is ready */
   function matchOf(/** @type {any} */ s) {
     const m = safe("today's match", () => mine(), null);
     if (!m) return null;
     const line = safe("line-up", () => league.sideLineup(s, m.fixture), []) || [];
     const all = folk();
-    const who = [m.lead, ...m.with].map((pid) => ({ pid, name: (all.get(pid) || {}).name || nameOf(pid), club: teamOfPlayer(pid), ready: readyFor.get(pid) === m.fixture.id, me: pid === Number(s.userPlayerId) }));
+    const who = [m.lead, ...m.with].map((pid) => ({ pid, name: (all.get(pid) || {}).name || nameOf(pid), club: teamOfPlayer(pid), ready: readyFor.get(pid) === m.fixture.id, me: pid === Number(s.userPlayerId), direct: direct(pid, m.lead) }));
     return { id: m.fixture.id, lead: m.lead, leadName: who[0].name, mine: m.mine, theirs: m.theirs, cup: !M.ofClubs(m.fixture), who, starts: line.map(Number), bench: !line.map(Number).includes(Number(s.userPlayerId)) };
   }
 
