@@ -28,6 +28,9 @@ const SETTINGS = {
   humanBots: [true, false],
   rlBots: ["off", "gold", "platinum", "diamond"],
   roadToPro: [false, true],
+  rtpPacing: ["realistic", "fast"],
+  rtpAge: [13, 14, 15],
+  rtpSubRegion: ["UK", "France", "CIS", "DACH", "Iberia", "Nordics", "US-East", "US-West", "Canada", "Mexico", "Brazil", "Argentina", "Chile", "Saudi Arabia", "UAE", "Egypt", "Australia", "New Zealand", "Japan", "Korea", "SEA", "South Africa", "Kenya", "Nigeria"],
 };
 const PENDING_MS = 10 * 60 * 1000;
 
@@ -38,6 +41,11 @@ function clean(q) {
     if (!q || q[k] === undefined) continue;
     const v = typeof allowed[0] === "number" ? Number(q[k]) : typeof allowed[0] === "boolean" ? q[k] === true || q[k] === "true" : String(q[k]);
     if (allowed.includes(v)) out[k] = v;
+  }
+  for (const mk of ["rtpMmr1", "rtpMmr2", "rtpMmr3"]) {
+    if (q && Number.isFinite(Number(q[mk]))) {
+      out[mk] = Math.max(0, Math.min(2800, Math.round(Number(q[mk]))));
+    }
   }
   return out;
 }
@@ -114,7 +122,14 @@ module.exports = function activate(ctx) {
         if (s.humanBots !== undefined) call("bot-ranks", "setHumanBots", [s.humanBots], "bots");
         if (s.rlBots !== undefined) call("bot-ranks", "setRlBots", [s.rlBots], "Rocket League's bots");
         // a player career that starts without a club (road-to-pro): last, once the rest of the career is set
-        if (s.roadToPro === true) call("road-to-pro", "armNew", [state], "road to pro");
+        if (s.roadToPro === true) {
+          call(
+            "road-to-pro",
+            "armNew",
+            [state, { age: s.rtpAge, pacingMode: s.rtpPacing, subRegion: s.rtpSubRegion, mmr1: s.rtpMmr1, mmr2: s.rtpMmr2, mmr3: s.rtpMmr3 }],
+            "road to pro"
+          );
+        }
         log.info(`career setup: the new career took ${done.join(", ") || "nothing"}`);
         return state;
       },

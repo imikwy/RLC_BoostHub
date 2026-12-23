@@ -270,12 +270,25 @@ class Moments(unittest.TestCase):
             said += m.update(after, mine)
         self.assertEqual(len(said), 1, "exactly one of the two relays speaks")
         self.assertEqual(said[0][0], "nice_shot")
+        # Regular ground goal: opponent stays quiet
         m = R.Moments()
         m.update(before, {3}, opponents_talk=True)
-        self.assertEqual(m.update(after, {3}, opponents_talk=True), [("nice_shot", 3)])
+        self.assertEqual(m.update(after, {3}, opponents_talk=True), [], "opponents ignore ordinary goals")
+        # Special goal (aerial touch): opponent acknowledges with nice_shot
+        aerial_before = world([car(0, human=True, z=320.0, grounded=False, touch=10.1), car(1), car(2), car(3, team=1)], live=False)
+        aerial_after = world([car(0, human=True, z=320.0, grounded=False, touch=10.1, goals=1), car(1), car(2), car(3, team=1)], live=False, t=10.5)
         m = R.Moments()
-        m.update(before, {3})
-        self.assertEqual(m.update(after, {3}), [], "opponents only when wanted")
+        m.update(aerial_before, {3}, opponents_talk=True)
+        self.assertEqual(m.update(aerial_after, {3}, opponents_talk=True), [("nice_shot", 3)])
+        m = R.Moments()
+        m.update(aerial_before, {3})
+        self.assertEqual(m.update(aerial_after, {3}), [], "opponents only when wanted")
+        # Opponent-to-opponent 2v2 goal with assist triggers banter chain
+        o_before = world([car(0, human=True), car(1), car(2, team=1), car(3, team=1)], live=False)
+        o_after = world([car(0, human=True), car(1), car(2, team=1, assists=1), car(3, team=1, goals=1)], live=False, t=10.5)
+        m = R.Moments()
+        m.update(o_before, {2, 3}, opponents_talk=True)
+        self.assertEqual(m.update(o_after, {2, 3}, opponents_talk=True), [("opp_nice_shot", 2), ("opp_great_pass", 3), ("opp_thanks_2", 2)])
 
     def test_own_goal_and_thanks(self):
         before = world([car(0, human=True), car(1)], live=False)

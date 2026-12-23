@@ -464,7 +464,8 @@ module.exports = function activate(ctx) {
     if (!ev || ev.kind !== "open" || !state || !Array.isArray(state.teams)) return null;
     const region = regionId || state.userRegion;
     if (!region) return null;
-    const teams = state.teams.filter((t) => t && t.region === region && !t.national);
+    // the team of a free agent (Road to Pro) is no club: it plays the Opens in its own scene, from the open bracket on
+    const teams = state.teams.filter((t) => t && t.region === region && !t.national && !t.rlcFreeAgent);
     const size = Number(league("EVENT_FIELD")) || FIELD;
     if (teams.length <= size) return null;
     const data = store.get(state);
@@ -513,6 +514,11 @@ module.exports = function activate(ctx) {
     try {
       if (!playedOn() || !state || !state.currentDate) return ok;
       const plan = openPlan(state, ev, null);
+      if (plan && plan.userRegion && plan.user == null) {
+        // a qualifier made for that team by a version before is called off before it begins
+        const made = qualOf(plan), svc = made && made.status === "running" ? tournaments() : null;
+        if (svc && typeof svc.dropOpenQualifier === "function" && svc.dropOpenQualifier(state, plan.key)) plan.data.quals[plan.key] = { status: "none", why: "no club" };
+      }
       if (!plan || plan.user == null || !plan.userRegion) return ok;
       let q = qualOf(plan);
       if (q && (q.status === "done" || q.status === "none")) return ok;
@@ -560,7 +566,7 @@ module.exports = function activate(ctx) {
       const plan = openPlan(state, ev, regionId);
       if (!plan) return res;
       const q = plan.userRegion ? qualOf(plan) : null;
-      const played = q && q.status === "done" ? q.through || [] : null;
+      const played = q && q.status === "done" && (q.through || []).every((id) => plan.rows.some((t) => t.id === id)) ? q.through || [] : null;
       const ids = rememberedField(plan.data.fields, plan.region, plan.key, (history) =>
         qualifierField({ teams: plan.rows, size: plan.size, slots: plan.slots, userTeamId: plan.user, key: plan.key, history, played, lost: played ? q.lost || [] : null }).ids
       );

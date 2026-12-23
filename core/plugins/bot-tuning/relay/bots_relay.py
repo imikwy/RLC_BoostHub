@@ -350,26 +350,35 @@ class Brain:
                 said.append((k, data["index"]))
         said += self.moments.update(world, self.own, self.chat_opponents, self.cfg.margin, path)
         human = world.human()
+        OPP_BANTER = {
+            "opp_nice_shot": ("nice_shot", 0.65, 1.05),
+            "opp_great_pass": ("great_pass", 1.45, 2.05),
+            "opp_thanks": ("thanks", 1.45, 2.05),
+            "opp_thanks_2": ("thanks", 2.35, 3.05),
+        }
         for kind, index in said:
             if self.quick and self.quick.order and kind in ("got_it", "take_shot", "yours", "defending"):
                 continue
             me = world.car(index)
             if me is None:
                 continue
-            if human is not None and me.team != human.team and kind not in ("nice_shot", "what_save"):
-                continue                  # opponents only acknowledge the human's play
+            is_opp = human is not None and me.team != human.team
+            banter = OPP_BANTER.get(kind)
+            if is_opp and banter is None and kind not in ("nice_shot", "what_save"):
+                continue                  # opponents only acknowledge special plays or chat with each other
+            chat_kind = banter[0] if banter else kind
             chatter = self.chatters.get(index)
             if chatter is None:
                 chatter = self.chatters[index] = C.Chatter(self.chat_lang, self.chat_amount,
                                                            seed=(os.getpid() * 7919 + index))
-            line = chatter.say(kind, world.time)
+            line = chatter.say(chat_kind, world.time, opponent=is_opp, answer=kind == "opp_thanks_2")
             if not line:
                 continue
-            team_only = G.team_only(kind, human is not None and me.team == human.team)
+            team_only = False if banter else G.team_only(chat_kind, human is not None and me.team == human.team)
             ids = {"got_it": 0, "take_shot": 1, "defending": 2, "yours": 3,
-                   "nice_shot": 4, "thanks": 5, "what_save": 7, "sorry": 12}
-            extra = {"quickId": ids[kind]} if self.quick and kind in ids else None
-            delay = C.delay_for(kind, self.chat_rng)
+                   "nice_shot": 4, "great_pass": 5, "thanks": 6, "what_save": 7, "sorry": 12}
+            extra = {"quickId": ids[chat_kind]} if self.quick and chat_kind in ids else None
+            delay = self.chat_rng.uniform(banter[1], banter[2]) if banter else C.delay_for(chat_kind, self.chat_rng)
             if delay > 0.0:
                 self.pending_chats.append((world.time + delay, index, me.name, me.team, line, team_only, extra))
             else:

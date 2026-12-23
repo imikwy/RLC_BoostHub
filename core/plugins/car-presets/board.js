@@ -145,12 +145,77 @@ function profile(state, fixtureId, opts = {}) {
   const events = state && Array.isArray(state.events) ? state.events : [];
   const ev = fx ? events.find((e) => e && e.id === fx.eventId) : null;
   const ranked = !!(fx && fx.rlcRanked);
-  const out = { design: choose(opts.setting, ranked ? "ranked" : ev ? ev.kind : opts.kind, ev ? ev.international : undefined) };
+  const sixMans = !!(fx && fx.rlcSixMans);
+  const roadCup = !!(fx && fx.rlcRoadCup);
+  const out = { design: choose(opts.setting, ranked || sixMans ? "ranked" : roadCup ? "cup" : ev ? ev.kind : opts.kind, ev ? ev.international : undefined) };
   if (design(opts.setting) === "ivory") out.ivory = true;
   if (Number.isFinite(id)) out.match = id;
   if (out.design === "off") {
     // our board draws nothing: "hubLine" says whether RL Career Hub's own score line stays (only for "hub")
     out.hubLine = design(opts.setting) === "hub";
+    return out;
+  }
+  if (sixMans) {
+    // RL6Mans (Road to Pro): Blue Team vs Orange Team (unless formed stacks), "RL6Mans" header (NEVER RLCS!)
+    // Uses Ranked's exact rank-emblem crest logic (never tries to look up club logos for Blue Team / Orange Team!)
+    const sm = fx.rlcSixMans;
+    const blueName = sm.isStacks && sm.blueName ? String(sm.blueName).slice(0, 64) : lang === "de" ? "Team Blau" : "Blue Team";
+    const orangeName = sm.isStacks && sm.orangeName ? String(sm.orangeName).slice(0, 64) : lang === "de" ? "Team Orange" : "Orange Team";
+    out.blue = { name: blueName, tag: sm.isStacks && sm.blueTag ? String(sm.blueTag).slice(0, 5) : "BLUE", color: "#2f6fe0", color2: "#12305f" };
+    out.orange = { name: orangeName, tag: sm.isStacks && sm.orangeTag ? String(sm.orangeTag).slice(0, 5) : "ORG", color: "#f08a24", color2: "#6a3608" };
+    out.event = "RL6Mans";
+    out.round = `Rank ${sm.rank || "C"}`;
+    const SIX_DEFAULT_ICON = { E: "rl/champion-1", D: "rl/champion-3", C: "rl/grand-champion-1", B: "rl/grand-champion-2", A: "rl/grand-champion-3", S: "rl/supersonic-legend" };
+    const fallbackIcon = SIX_DEFAULT_ICON[sm.rank] || "rl/grand-champion-1";
+    const me = rankOf(sm.rankInfo) || { de: "", en: "", icon: fallbackIcon };
+    const opp = rankOf(sm.oppInfo) || me;
+    for (const [side, r] of [["blue", me], ["orange", opp]]) {
+      if (!r || !r.icon) continue;
+      out[side].logo = logoName(`rank_${r.icon.replace(/\//g, "_")}.png`);
+      out[side].rankIcon = r.icon;
+    }
+    const bestOf = Math.max(1, Math.min(15, Number(fx.bestOf) || 5));
+    if (bestOf > 1) {
+      const games = Array.isArray(fx.games) ? fx.games.length : 0;
+      out.series = { game: Math.min(bestOf, games + 1), bestOf, blue: Number(fx.homeWins) || 0, orange: Number(fx.awayWins) || 0 };
+    }
+    return out;
+  }
+  if (roadCup) {
+    const rc = fx.rlcRoadCup;
+    const myName = String(rc.myTeam || "Blue Team").slice(0, 64);
+    const oppName = String(rc.oppTeam || "Orange Team").slice(0, 64);
+    const myTag = String(rc.myTag || myName.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || "BLU").slice(0, 5);
+    const oppTag = String(rc.oppTag || oppName.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || "ORG").slice(0, 5);
+    const realOpp = rc.realClubId != null ? teamPart(teamOf(state, rc.realClubId)) : null;
+    const realMine = rc.myClubId != null ? teamPart(teamOf(state, rc.myClubId)) : null;
+    out.blue = realMine && !rc.mySolo
+      ? { ...realMine, name: myName, tag: realMine.tag || myTag }
+      : { name: myName, tag: myTag, color: "#2f6fe0", color2: "#12305f" };
+    out.orange = realOpp && !rc.oppSolo
+      ? { ...realOpp, name: oppName, tag: realOpp.tag || oppTag }
+      : { name: oppName, tag: oppTag, color: "#f08a24", color2: "#6a3608" };
+    if (rc.mySolo && rc.myRankIcon) {
+      const r = rankOf({ icon: rc.myRankIcon });
+      if (r && r.icon) {
+        out.blue.logo = logoName(`rank_${r.icon.replace(/\//g, "_")}.png`);
+        out.blue.rankIcon = r.icon;
+      }
+    }
+    if (rc.oppSolo && rc.oppRankIcon) {
+      const r = rankOf({ icon: rc.oppRankIcon });
+      if (r && r.icon) {
+        out.orange.logo = logoName(`rank_${r.icon.replace(/\//g, "_")}.png`);
+        out.orange.rankIcon = r.icon;
+      }
+    }
+    out.event = String(rc.eventTitle || (rc.tier === "G" ? "Community Tournament" : `${rc.tier}-Tier Cup`)).slice(0, 60);
+    out.round = String(rc.stage || "Bracket").slice(0, 60);
+    const bestOf = Math.max(1, Math.min(15, Number(fx.bestOf) || 3));
+    if (bestOf > 1) {
+      const games = Array.isArray(fx.games) ? fx.games.length : 0;
+      out.series = { game: Math.min(bestOf, games + 1), bestOf, blue: Number(fx.homeWins) || 0, orange: Number(fx.awayWins) || 0 };
+    }
     return out;
   }
   if (ranked) {
@@ -249,6 +314,21 @@ function teamNames(state, fixtureId, opts = {}) {
   const fixtures = state && Array.isArray(state.fixtures) ? state.fixtures : [];
   const fx = Number.isFinite(id) ? fixtures.find((f) => f && f.id === id) : null;
   if (!fx || fx.rlcRanked || fx.rlcShow) return out;
+  if (fx.rlcSixMans) {
+    const sm = fx.rlcSixMans;
+    return {
+      ...out,
+      blue: sm.isStacks && sm.blueName ? String(sm.blueName).slice(0, 32) : lang === "de" ? "Team Blau" : "Blue Team",
+      orange: sm.isStacks && sm.orangeName ? String(sm.orangeName).slice(0, 32) : lang === "de" ? "Team Orange" : "Orange Team",
+    };
+  }
+  if (fx.rlcRoadCup) {
+    return {
+      ...out,
+      blue: String(fx.rlcRoadCup.myTeam || out.blue).slice(0, 32),
+      orange: String(fx.rlcRoadCup.oppTeam || out.orange).slice(0, 32),
+    };
+  }
   const homeBlue = homeIsBlue(state, fx, opts.userSideId);
   const nameOf = (teamId) => {
     const t = teamOf(state, teamId);

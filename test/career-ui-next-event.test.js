@@ -141,3 +141,14 @@ test("advance: the home offers the game's Start next season at the season end", 
   assert.ok(i > 0);
   assert.match(ui.slice(i - 200, i), /why === "drill"/);
 });
+
+test("a Road to Pro cup match stops the game's own Advance once, and pressing it again goes on", () => {
+  const { roadKey, roadStops } = require("../core/plugins/career-ui/next-event");
+  assert.equal(roadKey(null), null);
+  const cup = roadKey({ eventId: "EU:0:2:Solo Fastcup 1v1:1", stage: "Round of 16" });
+  assert.equal(roadStops(true, null, cup), true, "the day of the cup has come");
+  assert.equal(roadStops(true, cup, cup), false, "pressed again: the player lets it go");
+  assert.equal(roadStops(true, cup, roadKey({ eventId: "EU:0:2:Solo Fastcup 1v1:1", stage: "Quarterfinals" })), true);
+  assert.equal(roadStops(false, null, cup), false);
+  assert.equal(roadStops(true, null, null), false);
+});

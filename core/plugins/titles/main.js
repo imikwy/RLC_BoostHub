@@ -217,11 +217,43 @@ module.exports = function activate(ctx) {
     return data.picks;
   }
 
+  function activeLobbyCarrier(view, state, ids) {
+    const fixtures = (view && view.fixtures) || (state && state.fixtures) || [];
+    const carrier = (f) => (f && ((f.rlcRanked && !f.rlcRanked.done && f.rlcRanked) || (f.rlcSixMans && !f.rlcSixMans.done && f.rlcSixMans) || (f.rlcRoadCup && !f.rlcRoadCup.done && f.rlcRoadCup))) || null;
+    const pendingId = (state && state.pendingMatch != null ? state.pendingMatch : view && view.pendingMatch) ?? null;
+    if (pendingId != null) {
+      const pfx = fixtures.find((f) => f && f.id === pendingId);
+      const pc = carrier(pfx);
+      if (pc && pc.tiers) return { fx: pfx, c: pc };
+    }
+    for (const f of fixtures) {
+      const c = carrier(f);
+      if (c && c.tiers && Array.isArray(ids) && ids.some((id) => c.tiers[id] != null)) return { fx: f, c };
+    }
+    // exportTitles() passes team.playerIds (club rosters), NOT fx.lineups ghost IDs!
+    // Match the active unplayed Ranked / 6Mans / Road Cup fixture by its homeId/awayId or open status.
+    for (let i = fixtures.length - 1; i >= 0; i--) {
+      const f = fixtures[i];
+      const c = carrier(f);
+      if (f && !f.played && c && c.tiers && Object.keys(c.tiers).length) return { fx: f, c };
+    }
+    return null;
+  }
+
   if (ctx.hooks.has("engine:matchTitleLines")) {
     ctx.hooks.after("engine:matchTitleLines", (lines, args) => {
       const view0 = args[0] || ctx.game.state();
+      const state0 = ctx.game.state() || view0;
+      const hit = activeLobbyCarrier(view0, state0, args[1]);
+      const extraIds = hit ? Object.keys(hit.c.tiers).map(Number) : [];
+      const aliasIds = extraIds.length ? [...new Set([...(Array.isArray(args[1]) ? args[1] : []), ...extraIds])] : args[1];
+      const lookupGhost = (id) => {
+        const p = playerById(view0, id);
+        if (p) return p;
+        return hit && Array.isArray(hit.c.ghosts) ? hit.c.ghosts.find((g) => g && g.id === id) || null : null;
+      };
       // last: the plain-letter names of the bots get their titles too (logic.plainAliases)
-      const plain = (out) => logic.plainAliases(out, args[1], (id) => playerById(view0, id), game.keyOf);
+      const plain = (out) => logic.plainAliases(out, aliasIds, lookupGhost, game.keyOf);
       const out = plain(picks(lines, args));
       // the game's own export (a match about to start): Rocket League's rows hold these (sendFx)
       try {
@@ -260,26 +292,29 @@ module.exports = function activate(ctx) {
    * player's rank with the match (fixture.rlcRanked.tiers). The user and players with a title keep theirs.
    */
   function lobbyLines(lines, ids, view, state) {
-    if (!Array.isArray(lines) || !Array.isArray(ids) || !ids.length) return lines;
-    const fixtures = (view && view.fixtures) || (state && state.fixtures) || [];
-    const fx = fixtures.find((f) => f && f.rlcRanked && !f.rlcRanked.done && f.rlcRanked.tiers && ids.some((id) => f.rlcRanked.tiers[id] != null));
-    if (!fx) return lines;
-    const tiers = fx.rlcRanked.tiers;
+    if (!Array.isArray(lines)) return lines;
+    const hit = activeLobbyCarrier(view, state, ids);
+    if (!hit) return lines;
+    const c = hit.c;
+    const tiers = c.tiers;
+    const metas = c.meta || {};
+    const ghosts = Array.isArray(c.ghosts) ? c.ghosts : [];
+    const allIds = [...new Set([...(Array.isArray(ids) ? ids : []), ...Object.keys(tiers).map(Number)])];
     const out = lines.slice();
     const has = (who) => out.some((l) => typeof l === "string" && l.split("\t")[0] === who);
     let n = 0;
-    for (const id of ids) {
+    for (const id of allIds) {
       if (tiers[id] == null) continue;
-      const p = playerById(view, id);
+      const p = playerById(view, id) || ghosts.find((g) => g && g.id === id) || null;
       if (!p || p.isUser || id === (state && state.userPlayerId)) continue;
       const who = logic.lineKey(p, game.keyOf);
       if (!who || has(who)) continue;
-      const t = R.lobbyTitle(p.name, tiers[id], lobbyPools(), lang());
+      const t = R.lobbyTitle(p.name, tiers[id], lobbyPools(), lang(), metas[id] || null);
       if (!t || !t.id) continue;
       out.push(`${who}\t${t.id}\t${t.text || ""}`);
       n++;
     }
-    if (n) ctx.log.info(`ranked lobby: ${n} player(s) wear a title`);
+    if (n) ctx.log.info(`lobby titles: ${n} player(s) wear an auto-title`);
     return out;
   }
 

@@ -75,6 +75,13 @@ The 23 rank emblems (Unranked, Bronze I to Grand Champion III, Supersonic Legend
 The background of the ranked post-match screen in Rocket League is Rocket League key art, © Psyonix LLC / Epic Games,
 Inc., used as fan content. BoostHub is not affiliated with, endorsed or sponsored by Psyonix or Epic Games.
 
+### Teams and player names of Road to Pro (in `core/plugins/road-to-pro/extended-teams.json`)
+
+Names, tags and nations of real Rocket League teams and players, as facts, without pictures or logos. The profile
+pictures (`core/assets/road-to-pro/`) are drawn by `scripts/road-avatars.js`, the cup emblems by
+`core/plugins/road-to-pro/emblems.js`; both are BoostHub's own. BoostHub is not affiliated with the teams, players,
+tournaments, Psyonix or Epic Games.
+
 ### Fonts of the ranked post-match screen (in `core/assets/ranked/postmatch/`)
 
 Space Grotesk (Copyright 2020 The Space Grotesk Project Authors), Manrope (Copyright 2019 The Manrope Project

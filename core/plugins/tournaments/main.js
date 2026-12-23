@@ -1165,10 +1165,21 @@ module.exports = function activate(ctx) {
     return { status: t.status === "cancelled" ? "cancelled" : "running", through: [] };
   }
 
+  /** calls a qualifier off before it begins (the user has no club any more); true when there was one */
+  function dropOpenQualifier(state, key) {
+    const data = store.get(state);
+    const i = data.list.findIndex((t) => t && t.openQual && t.openQual.key === key && t.status === "announced");
+    if (i < 0) return false;
+    ctx.log.info(`${data.list[i].name}: called off, there is no club to play it for`);
+    data.list.splice(i, 1);
+    return true;
+  }
+
   // for other plugins: what runs and what the user hosted
   ctx.services.provide("tournaments", {
     /** an RLCS Open's played qualifier (World plus): made once per Open; see openQualifier above */
     openQualifier: (state, q) => safe("open qualifier", () => openQualifier(state, q), null),
+    dropOpenQualifier: (state, key) => safe("open qualifier drop", () => dropOpenQualifier(state, key), false),
     openQualifierResult: (state, key) => safe("open qualifier result", () => openQualifierResult(state, key), null),
     /** the career setup (career-setup): a new career's calendar and money ({ circuit, money }); unknown values stay */
     configureNew: (state, o) => {
