@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The season calendar: fuller, with other teams and other formats** *(all new tests pass; seasons played through in the tests as player and manager; not yet tried in RL Career Hub or Rocket League; the plan: [docs/plans/calendar.md](docs/plans/calendar.md) section 8)*
+- **New page: Competitions → Season calendar.** The whole season on one screen in five acts (Opening, Split 1, Split 2, Summer, Worlds): every event with its date and your place, today's line, and on top the event that counts now, with a countdown and the buttons to accept, draft or view.
+- **Special events with other teams** (tournaments 0.4.0): in the **Captains Draft** eight captains pick from the best pros in a snake draft, never a club mate; when you are a captain, you draft. **Mixed Duos** (pick a partner from another club), **All-Star Weekend** (every region's stars), **Nations Showdown**, **Next Gen Cup** (up to 18), **Generations Cup** (one rookie, one veteran), from 2028 the **Legends Cup**. Your matches are real match days with the drafted players. Prize money and titles go to the players.
+- **Formats without an upper and lower bracket:** the **gauntlet** (the winner stays on, seed 1 waits in the final), **lives** (a loss costs a life, every round is drawn again) and **region against region** on points (Atlantic Cup, Pacific Cup and others). Gauntlet and lives can be picked for your own tournaments.
+- **Midweek Series:** one-evening cups through the season with a points table; the best eight play the Midweek Finals, seeded by points.
+- **A fuller year:** 2026 has 34 events (20 before), with "Advanced" 43 (25 before). The new ones go where the calendar was empty: the longest gap shrinks from 36 to 18 days, and the free weeks stay. Running careers get them from today on, with a mail.
+- The home calendar and the big calendar show special events as light bars.
+- **Fix: your place in the season circuit's events was never kept.** The result mail did not come and the tournament did not show your place.
+- One reminder when an answer or a draft of yours is still open four days before the start.
+
 **Co-op, December 23** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; the leaderboards tried between two test hubs, nothing of it in Rocket League yet; host and friends need this version)*
 - **Fix: a co-op friend did not see the host on the leaderboards** (ale). A friend plays in a career of their own, and the host was not in it. Every hub now tells its paired friends its own ranked MMR (sealed, like everything in co-op), and the leaderboards show them at it, marked "Friend": in the list, or under it when they are below the top 100. The filter has "Friends" (them and you), and their profile shows their ranks. They take nobody's place, and the last known MMR stays while they are offline. Both hubs need this version.
 - **Fix: no Quick Chat box in a ranked 2v2 with a friend** (quindub). A co-op match is started in its own way, and that one never sent the Quick Chat settings to Rocket League. The host now has the same box as in every other ranked match, and the friends in the match see the host's lines.

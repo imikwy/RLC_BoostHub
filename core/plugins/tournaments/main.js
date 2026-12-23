@@ -2,6 +2,8 @@
 
 const T = require("./logic");
 const C = require("./circuit");
+const MIX = require("./mixed");
+const SEASON = require("./season");
 const { addDays } = require("../ewc/engine").dates;
 
 /**
@@ -17,6 +19,8 @@ const { addDays } = require("../ewc/engine").dates;
  *    four hooks make the game use it: teamSizeOf, lineupFor, sideLineup and teamStrength (no short-handed
  *    penalty for a planned 1v1/2v2). Without those game functions (or with the setting "always simulate") the
  *    tournament's matches are simulated by our own model and the window says so.
+ *  - drafted rosters (mixed.js: the Captains Draft, All-Stars, nations ...): the fixture is between the clubs that
+ *    carry the two teams, the same hooks put the drafted players in the line-ups.
  *  - money, mails, news, posts, memory, relations, condition through ctx.career (and y-social's "y-posts").
  */
 module.exports = function activate(ctx) {
@@ -99,6 +103,9 @@ module.exports = function activate(ctx) {
     semi: { de: "Halbfinal", en: "Semi-final" },
     third: { de: "Spiel um Platz 3", en: "Third place match" },
     final: { de: "Final", en: "Final" },
+    ladder: { de: "Gauntlet", en: "Gauntlet" },
+    lives: { de: "Leben", en: "Lives" },
+    clash: { de: "Duell", en: "Clash" },
   };
   const FORMAT = {
     se: { de: "K.-o.", en: "knockout" },
@@ -107,6 +114,11 @@ module.exports = function activate(ctx) {
     swiss: { de: "Swiss und Playoffs", en: "Swiss and playoffs" },
     open: { de: "Open-Qualifikation, Swiss, Playoffs", en: "open qualifier, Swiss, playoffs" },
     league: { de: "Jeder gegen jeden", en: "round robin" },
+    ladder: { de: "Gauntlet", en: "gauntlet" },
+    lives: { de: "zwei Leben, jede Runde neu ausgelost", en: "two lives, a new draw every round" },
+    lives3: { de: "drei Leben, jede Runde neu ausgelost", en: "three lives, a new draw every round" },
+    clash: { de: "Region gegen Region", en: "region against region" },
+    "groups-ladder": { de: "Gruppen und Gauntlet", en: "groups and a gauntlet" },
     qualifier: { de: "Open-Qualifikation (K.-o.)", en: "open qualifier (knockout)" },
   };
 
@@ -223,11 +235,16 @@ module.exports = function activate(ctx) {
       cands: list,
       cand: (id) => (map = map || byId()).get(id) || null,
       name: (id) => {
+        const mx = MIX.teamOf(t, id);
+        if (mx) return mx.name;
         const x = teamOf(state, id);
         return x ? x.name : "?";
       },
       card: (id) => {
         const x = teamOf(state, id);
+        const mx = MIX.teamOf(t, id);
+        // a drafted team: its own name, no club crest (the club only carries it)
+        if (mx) return { id, name: mx.name, abbrev: (mx.label || mx.name.replace(/^Team /, "")).slice(0, 3).toUpperCase(), logo: null, mixed: true, region: "", own: id === state.userTeamId, rank: null, level: mx.level, players: mx.players.map((pid) => (playerOf(state, pid) || { name: "?" }).name) };
         const c = (map = map || byId()).get(id);
         return x ? { id, name: x.name, abbrev: x.abbrev || "", logo: x.logo || null, region: x.region || "", own: id === state.userTeamId, rank: c ? c.rank : null, level: c ? c.level : null } : { id, name: "?", abbrev: "" };
       },
@@ -268,7 +285,7 @@ module.exports = function activate(ctx) {
       date,
       ordinal,
       stage: (s) => say(STAGE[s] || { de: s || "", en: s || "" }),
-      format: (cfg) => say(FORMAT[cfg.format.type] || FORMAT.se),
+      format: (cfg) => say(FORMAT[cfg.format.type === "lives" && cfg.format.lives === 3 ? "lives3" : cfg.format.type === "groups" && cfg.format.playoff === "ladder" ? "groups-ladder" : cfg.format.type] || FORMAT.se),
       canPay: (amount) => funds(state) >= amount,
       pay: (amount, note) => (amount ? career.money(amount, note, state) : true),
       // a host's money: a club or org pays from its budget; brands, coaches and creators from their own pockets
@@ -297,6 +314,8 @@ module.exports = function activate(ctx) {
         safe("push", () => ctx.ui.push("note", note), null);
       },
       prize: (teamId, amount, t, place, aiHost) => {
+        const mx = MIX.teamOf(t, teamId);
+        if (mx) return mixedPrize(state, mx, amount, t);
         if (teamId >= NATION_BASE) return; // national teams: the money goes to their federations
         const team = teamOf(state, teamId);
         if (!team || !amount) return;
@@ -333,6 +352,23 @@ module.exports = function activate(ctx) {
       },
       host,
     };
+  }
+
+  /** a drafted team's prize money: an equal share per player, to his club; the user's own player gets his in the wallet */
+  function mixedPrize(state, mx, amount, t) {
+    const share = Math.floor((amount || 0) / Math.max(1, mx.players.length));
+    if (!share) return;
+    for (const pid of mx.players) {
+      if (state.mode === "player" && pid === state.userPlayerId) {
+        ctx.career.money(share, t.name, state);
+        continue;
+      }
+      const p = playerOf(state, pid);
+      const team = p ? teamOf(state, p.teamId) : null;
+      if (!team || team.national) continue;
+      team.budget = (Number(team.budget) || 0) + share;
+      if (team.id === state.userTeamId && isManager(state)) safe("ledger", () => fn("ledgerMine") && fn("ledgerMine")(state, team, "prize", share, t.name), null);
+    }
   }
 
   /** followers for the host: a good event grows the org (and the hosting player), a flop costs a little */
@@ -482,7 +518,7 @@ module.exports = function activate(ctx) {
     if (!team || o.teamId >= NATION_BASE) return null;
     const ps = (team.playerIds || []).map((id) => playerOf(state, id)).filter((p) => p && !p.retired && p.id !== state.userPlayerId);
     ps.sort((a, b) => (Number(b.followers) || 0) - (Number(a.followers) || 0));
-    const author = ps[0];
+    const author = (o.authorId != null && playerOf(state, o.authorId)) || ps[0];
     if (!author) return null;
     const svc = ctx.services.get("y-posts");
     if (svc && typeof svc.post === "function") {
@@ -535,6 +571,7 @@ module.exports = function activate(ctx) {
   /** does a tournament play its matches with our model (no fixtures)? */
   function internal(state, t) {
     if (t.cfg.nations) return true;
+    if (t.mixed && !smallHooks) return true;
     if (t.cfg.teamSize < 3) return !smallHooks || ctx.settings.get("smallMatches", state) === "sim";
     return false;
   }
@@ -563,7 +600,9 @@ module.exports = function activate(ctx) {
           group: groupOf(t, s),
           arena: arenaOf(t.cfg),
           teamSize: t.cfg.teamSize,
-          lineups: t.cfg.teamSize < 3 ? { [s.teamA]: (t.lineups || {})[s.teamA] || [], [s.teamB]: (t.lineups || {})[s.teamB] || [] } : null,
+          mixed: t.mixed ? t.mixed.kind : undefined,
+          sides: t.mixed ? { [s.teamA]: (MIX.teamOf(t, s.teamA) || {}).name || "", [s.teamB]: (MIX.teamOf(t, s.teamB) || {}).name || "" } : undefined,
+          lineups: t.cfg.teamSize < 3 || t.mixed ? { [s.teamA]: (t.lineups || {})[s.teamA] || [], [s.teamB]: (t.lineups || {})[s.teamB] || [] } : null,
         },
       }),
     };
@@ -635,6 +674,8 @@ module.exports = function activate(ctx) {
     if (!mode || !userTeam(state)) return null;
     const c = data.circuit;
     if (c && c.season === state.season && c.mode === mode && c.version === C.PLAN_VERSION) return c;
+    // a running season planned by an older version: new events from today on, and a mail that says so
+    const upgraded = !!(c && c.season === state.season && c.version !== C.PLAN_VERSION);
     const cal = T.seasonCalendar(state, pluginEvents(state));
     const game = cal.filter((e) => e.source === "game");
     if (!game.length) return null;
@@ -662,7 +703,11 @@ module.exports = function activate(ctx) {
       made: sameSeason ? c.made || {} : {},
       results: sameSeason ? c.results || {} : {},
       partners: sameSeason && c.partners ? c.partners : C.partners(T.candidates(state, 3)),
-      mailed: sameSeason ? !!c.mailed : false,
+      points: sameSeason ? c.points || {} : {},
+      nights: sameSeason ? c.nights || 0 : 0,
+      nightMailed: sameSeason ? !!c.nightMailed : false,
+      mailed: sameSeason && !upgraded ? !!c.mailed : false,
+      upgraded,
     };
     ctx.log.info(`season circuit ${p.year} (${mode}): ${p.events.length} events, ${p.free.length} free weeks`);
     return data.circuit;
@@ -676,8 +721,9 @@ module.exports = function activate(ctx) {
     const weeks = (p.free || []).map((f) => `${date(f.startDate)} – ${date(f.endDate)}`).join(", ");
     const vars = { year: p.year, n: p.events.length, list, rlcs: say(p.year >= 2027 ? C.TEXT.rlcs2027 : C.TEXT.rlcs2026), free: weeks ? say(C.TEXT.seasonFree, { weeks }) : "" };
     let body = say(C.TEXT.seasonBody, vars);
-    if (p.debut && C.SERIES[p.debut]) body += "\n" + say(C.TEXT.debut, { name: C.SERIES[p.debut].name });
-    fxs.mail(say(C.TEXT.seasonTitle, vars), body);
+    const debut = p.debut && (C.SERIES[p.debut] || C.SPECIALS[p.debut]);
+    if (debut) body += "\n" + say(C.TEXT.debut, { name: debut.name });
+    fxs.mail(c.upgraded ? say(C.TEXT.seasonNew) : say(C.TEXT.seasonTitle, vars), body);
   }
 
   /** does the user's club have something in a period: a match, its own tournament, an event it said yes to */
@@ -715,6 +761,10 @@ module.exports = function activate(ctx) {
         region,
         results: c.results,
         partners: c.partners,
+        points: c.points || {},
+        rand: ctx.career.rand(`circuit:${ev.key}:${state.userTeamId}`),
+        regionName: (r) => (((state.regions || []).find((x) => x && x.id === r) || {}).name) || C.REGION_NAME[r] || null,
+        nationName: (n) => (((state.intl && state.intl.nations) || []).find((x) => x && (x.nation === n || x.name === n)) || {}).name || null,
         scale: e.scale,
         busyUser: (from, to) => userBusy(state, data, from, to),
       });
@@ -727,14 +777,40 @@ module.exports = function activate(ctx) {
     const fx = e.fx;
     const row = t.invites.find((r) => r.teamId === state.userTeamId);
     const vars = { name: t.name, teams: t.invites.length, prize: money(t.cfg.prize), format: fx.format(t.cfg), where: C.whereOf(say, t), date: date(t.startDate), until: date(addDays(t.startDate, -2)) };
-    if (row && row.status === "accepted") fx.mail(say(C.TEXT.qualifiedTitle, vars), say(C.TEXT.qualifiedBody, vars));
+    if (row && t.mixed) {
+      mixedMail(state, t, fx, vars);
+      fx.note({ kind: "invite", tournament: t.id, name: t.name, host: t.host.name });
+    } else if (row && ev.points) {
+      // the nights of the Midweek Series: the first of a season says how it works, the others are a short notice
+      const c = data0(state);
+      if (c && !c.nightMailed) {
+        c.nightMailed = true;
+        fx.mail(say(C.TEXT.openTitle, vars), say(C.TEXT.nightBody, Object.assign({ mode: `${t.cfg.teamSize}v${t.cfg.teamSize}` }, vars)));
+      }
+      fx.note({ kind: "invite", tournament: t.id, name: t.name, host: `${t.cfg.teamSize}v${t.cfg.teamSize} · ${date(t.startDate)}` });
+    } else if (row && row.status === "accepted") fx.mail(say(C.TEXT.qualifiedTitle, vars), say(C.TEXT.qualifiedBody, vars));
     else if (row) {
       const stake = ev.series === "club-open" ? say(ev.note === "kickoff+league" ? C.TEXT.stakeClubOpen : C.TEXT.stakeLeague) : "";
       if (ev.entry === "open") fx.mail(say(C.TEXT.openTitle, vars), say(C.TEXT.openBody, Object.assign({ stake }, vars)));
       else fx.mail(say(C.TEXT.inviteTitle, vars), say(C.TEXT.inviteBody, vars));
       fx.note({ kind: "invite", tournament: t.id, name: t.name, host: t.host.name });
     }
-    if (ev.tier === "rlcs" || ev.tier === "intl") fx.news({ headline: say(C.TEXT.newsAnnounceHead, vars), body: say(C.TEXT.newsAnnounceBody, Object.assign({}, vars, { where: C.whereOf(say, t) })) });
+    if (ev.tier === "rlcs" || ev.tier === "intl" || (ev.tier === "special" && t.cfg.lan)) fx.news({ headline: say(C.TEXT.newsAnnounceHead, vars), body: say(C.TEXT.newsAnnounceBody, Object.assign({}, vars, { where: C.whereOf(say, t) })) });
+  }
+
+  const data0 = (state) => store.get(state).circuit || null;
+  /** the user (or a player of his club) is in an event with drafted rosters: as captain, as a pick, or called up */
+  function mixedMail(state, t, fx, vars) {
+    const m = t.mixed;
+    if (!m.me) return;
+    const nm = (id) => (playerOf(state, id) || { name: "?" }).name;
+    const team = m.teams[m.me.team] || { players: [] };
+    const v = Object.assign({ player: nm(m.me.id), captain: nm(team.captain), team: team.name, players: team.players.map(nm).join(", ") }, vars, { teams: m.teams.length });
+    if (m.me.captain && m.size === 2) return fx.mail(say(C.TEXT.duoTitle, v), say(C.TEXT.duoBody, v));
+    if (m.me.captain) return fx.mail(say(isManager(state) ? C.TEXT.captainTitleM : C.TEXT.captainTitle, v), say(C.TEXT.captainBody, v));
+    if (!m.draft) return fx.mail(say(C.TEXT.calledTitle, v), say(C.TEXT.calledBody, v));
+    const i = m.draft.picks.findIndex((x) => x.id === m.me.id);
+    return fx.mail(say(C.TEXT.draftedTitle, v), say(C.TEXT.draftedBody, Object.assign(v, { round: i < 0 ? 1 : m.draft.picks[i].round + 1, pick: i + 1 })));
   }
 
   /** the creation switch of the new-career screen (ui.js): the mode the next new career gets */
@@ -768,13 +844,15 @@ module.exports = function activate(ctx) {
   else ctx.log.error("game function progressEvents not found: tournaments cannot run");
   ctx.events.on("game:day-advanced", ({ state }) => day(state));
 
-  // 1v1 and 2v2: the fixture says its size, our line-ups play, no short-handed penalty
+  // 1v1 and 2v2: the fixture says its size, our line-ups play, no short-handed penalty; drafted rosters (any size):
+  // the players of the draft play, not the club that carries them
   if (smallHooks) {
     const small = (f) => {
       const m = markOf(f);
-      return m && (m.teamSize === 1 || m.teamSize === 2) ? m : null;
+      return m && (m.teamSize === 1 || m.teamSize === 2 || m.mixed) ? m : null;
     };
     const lineupNow = (state, team, m) => {
+      if (m.mixed) return ((m.lineups || {})[team && team.id] || []).filter((id) => playerOf(state, id));
       const tour = (store.get(state).list || []).find((x) => x.id === m.event);
       if (!tour || !team) return ((m.lineups || {})[team && team.id] || []).slice();
       const ids = team.id === state.userTeamId ? ownLineup(state, tour, team) : T.lineupOf(state, team, m.teamSize);
@@ -826,7 +904,7 @@ module.exports = function activate(ctx) {
     const v = T.view(state, data, e);
     v.calendar = calendarAll(state, data);
     const c = data.circuit;
-    v.circuit = c && c.plan && c.season === state.season && circuitMode(state) ? { year: c.year, mode: c.mode, free: c.plan.free || [], debut: c.plan.debut || null } : null;
+    v.circuit = c && c.plan && c.season === state.season && circuitMode(state) ? { year: c.year, mode: c.mode, free: c.plan.free || [], debut: c.plan.debut || null, waiting: v.list.filter((x) => x.userInvite === "pending" || x.turn).length } : null;
     v.career = isManager(state) ? "manager" : "player";
     v.funds = funds(state);
     v.host = hostOf(state).name;
@@ -1038,6 +1116,37 @@ module.exports = function activate(ctx) {
     return T.answerInvite(state, data, p.id, !!p.yes, env(state, data));
   });
 
+  /** the season calendar page: the whole season in five acts (season.js) */
+  ctx.actions.register("season", () => {
+    const state = need();
+    if (!state || !state.currentDate) return null;
+    const data = store.get(state);
+    const c = data.circuit && data.circuit.season === state.season && circuitMode(state) ? data.circuit : null;
+    return SEASON.build({
+      state,
+      today: state.currentDate,
+      year: c ? c.year : null,
+      plan: c ? c.plan : null,
+      made: c ? c.made : {},
+      points: c ? c.points : {},
+      nights: c ? c.nights : 0,
+      list: data.list,
+      archive: data.archive,
+      others: pluginEvents(state),
+      scale: moneyScale(state),
+      nameOf: (id) => (teamOf(state, id) || { name: "" }).name,
+    });
+  });
+
+  /** the user's pick in a draft he is a captain in */
+  ctx.actions.register("draftPick", (p) => {
+    const state = need();
+    if (!state || !p) return ERR("off");
+    const data = store.get(state);
+    const r = T.draftPick(state, data, p.id, Number(p.player), env(state, data));
+    return r.ok ? { ok: true, done: r.done, detail: T.detail(state, data, p.id, env(state, data)) } : ERR(r.error);
+  });
+
   ctx.actions.register("view", () => {
     const state = need();
     return state ? compactView(state) : null;
@@ -1175,6 +1284,12 @@ module.exports = function activate(ctx) {
     return true;
   }
 
+  /**
+   * the clubs' places of a finished tournament. Drafted rosters are no club's result: only the user's own place counts
+   * (his team is carried by his club); a clash is won by a camp, its clubs share the first place.
+   */
+  const finishedPlacings = (s, t) => t.result.placings.filter((p) => !t.mixed || (p.teamId === s.userTeamId && !!t.mixed.me)).map((p) => ({ teamId: p.teamId, place: p.place, prize: p.prize || 0 }));
+
   // for other plugins: what runs and what the user hosted
   ctx.services.provide("tournaments", {
     /** an RLCS Open's played qualifier (World plus): made once per Open; see openQualifier above */
@@ -1208,7 +1323,7 @@ module.exports = function activate(ctx) {
         // an Open's qualifier is no tournament to win (its clubs through share the first place)
         if (!t || seen.has(t.id) || t.status !== "done" || t.openQual || !t.result || !Array.isArray(t.result.placings)) continue;
         seen.add(t.id);
-        out.push({ id: t.id, name: t.name, season: t.season != null ? t.season : s.season, startDate: t.startDate, endDate: t.endDate, tier: t.circuit ? t.circuit.tier : t.ai ? "region" : "own", short: t.circuit ? t.circuit.short || null : null, teamSize: t.cfg ? t.cfg.teamSize : 3, placings: t.result.placings.map((p) => ({ teamId: p.teamId, place: p.place, prize: p.prize || 0 })) });
+        out.push({ id: t.id, name: t.name, season: t.season != null ? t.season : s.season, startDate: t.startDate, endDate: t.endDate, tier: t.circuit ? t.circuit.tier : t.ai ? "region" : "own", short: t.circuit ? t.circuit.short || null : null, teamSize: t.cfg ? t.cfg.teamSize : 3, mixed: !!t.mixed, placings: finishedPlacings(s, t) });
       }
       return out;
     },
