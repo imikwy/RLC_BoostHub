@@ -187,8 +187,8 @@ function sides(people, squad) {
   for (const id of squad) (blue.length < mode ? blue : orange.length < mode ? orange : []).push(id);
   return { mode, blue: blue.slice(0, mode), orange: orange.slice(0, mode) };
 }
-/** what a line of the training match is worth for the session */
-const worth = (/** @type {any} */ l, /** @type {boolean} */ won) => 25 + 8 * (Number(l.goals) || 0) + 6 * (Number(l.assists) || 0) + 5 * (Number(l.saves) || 0) + (won ? 10 : 0);
+/** what a line of the training match is worth for the session: being there for a whole match is most of a share */
+const worth = (/** @type {any} */ l, /** @type {boolean} */ won) => 45 + 8 * (Number(l.goals) || 0) + 6 * (Number(l.assists) || 0) + 5 * (Number(l.saves) || 0) + (won ? 10 : 0);
 
 // ------------------------------------------------------------------ the locker room
 

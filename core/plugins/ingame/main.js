@@ -199,6 +199,11 @@ module.exports = function activate(ctx) {
   host.on.show = () => {
     askedAt = Date.now();
   };
+  // a match hosted for friends that is not the career's (the squad's training on the pitch) ends without the game asking
+  // for the hub: the player stood in plain free play. In a series the next game keeps it busy, nothing shows then.
+  const back = () => (endedAt = askedAt = Date.now());
+  ctx.events.on("coop:result", back);
+  ctx.events.on("coop:failed", back);
   host.on.open = () => {
     const rl = rlWindow();
     if (quietSince) quietSince = Date.now(); // it gets its time again
