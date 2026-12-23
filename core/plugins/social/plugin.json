@@ -2,7 +2,7 @@
   "id": "social",
   "name": "Friends & messages",
   "title": { "de": "Freunde & Nachrichten", "en": "Friends & messages" },
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": {
     "de": "△ halten (Tastatur: Tab) öffnet rechts die Social-Leiste: deine Freunde, Nachrichten mit allen Spielern, die du kennst, der Posteingang, Y und alles, was auf eine Antwort wartet. Die Tabs wechselst du mit L1/R1.",
     "en": "Hold △ (keyboard: Tab) to open the social panel on the right: your friends, messages with every player you know, the inbox, Y and everything waiting for an answer. Switch its tabs with L1/R1."

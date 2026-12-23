@@ -41,10 +41,13 @@ const liveOffer = (g, s) => g.offers(s).find((o) => o && LIVE.has(o.status)) || 
 /** one transfer window of one season */
 const keyOf = (s, w) => `${s.season}:${w.kind || "open"}`;
 
-/** can this club take him at all: it exists, is another one, has a place in the squad */
+/** can this club take him at all: it exists, is another one (not a team without an org, Road to Pro), has a place */
 function hasRoom(s, g, t) {
-  return !!t && !t.national && t.id !== s.userTeamId && (t.playerIds || []).length < g.rosterMax();
+  return !!t && !t.national && !t.rlcFreeAgent && t.id !== s.userTeamId && (t.playerIds || []).length < g.rosterMax();
 }
+
+/** no club now: the game's free agency, or a free agent's own team (Road to Pro finds clubs its own way) */
+const noClub = (s) => !!s.freeAgency || !!(teamOf(s, s.userTeamId) || {}).rlcFreeAgent;
 
 /** the agent named these clubs just now */
 function name(s, data, ids) {
@@ -53,7 +56,7 @@ function name(s, data, ids) {
 
 /** the clubs the user can ask for now: [{ clubId, name, region }] (cheap: read on every snapshot) */
 function options(s, data, g) {
-  if (!g.agent(s) || s.freeAgency || !data.named || dayNo(s.currentDate) - dayNo(data.named.on) > NAMED_DAYS) return [];
+  if (!g.agent(s) || noClub(s) || !data.named || dayNo(s.currentDate) - dayNo(data.named.on) > NAMED_DAYS) return [];
   const w = g.window(s);
   if (!w || !w.open || liveOffer(g, s) || g.signed(s) || (data.want && !data.want.auto)) return [];
   const key = keyOf(s, w);
@@ -83,7 +86,7 @@ function ask(s, data, g, clubId) {
 function keepWord(s, data, g, w) {
   if (data.want || !g.searching(s) || data.auto === keyOf(s, w)) return;
   data.auto = keyOf(s, w);
-  const clubs = g.market(s).slice(0, NAMED_MAX);
+  const clubs = g.market(s).filter((id) => hasRoom(s, g, teamOf(s, id))).slice(0, NAMED_MAX);
   if (!clubs.length) return;
   const rand = g.rand(`word:${s.currentDate}`);
   data.want = { clubId: clubs[Math.floor(rand() * clubs.length) % clubs.length], due: addDays(s.currentDate, 3 + Math.floor(rand() * 4)), auto: true };
@@ -96,8 +99,8 @@ function keepWord(s, data, g, w) {
  */
 function day(s, data, g, plain, bid, opts = {}) {
   const w = g.window(s);
-  if (!w || !w.open || s.freeAgency || !g.agent(s)) {
-    if (data.want && !data.want.auto && g.agent(s) && !s.freeAgency) g.say(s, "them", "shut", { club: (teamOf(s, data.want.clubId) || {}).name || "?" }, true);
+  if (!w || !w.open || noClub(s) || !g.agent(s)) {
+    if (data.want && !data.want.auto && g.agent(s) && !noClub(s)) g.say(s, "them", "shut", { club: (teamOf(s, data.want.clubId) || {}).name || "?" }, true);
     data.want = null;
     return plain();
   }

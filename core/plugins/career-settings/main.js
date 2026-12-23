@@ -31,7 +31,8 @@ const DEFAULT_LENGTH = "FiveMinutes";
 
 /** which kind of match a fixture is: "ranked", "tournaments" (hosted, EWC) or "career" */
 function kindOf(fx) {
-  if (fx && fx.rlcRanked) return "ranked";
+  if (fx && (fx.rlcRanked || fx.rlcSixMans)) return "ranked";
+  if (fx && fx.rlcRoadCup) return "tournaments";
   const owner = fx && fx.rlcEvent && typeof fx.rlcEvent === "object" ? fx.rlcEvent.owner : null;
   return owner === "tournaments" || owner === "ewc" ? "tournaments" : "career";
 }

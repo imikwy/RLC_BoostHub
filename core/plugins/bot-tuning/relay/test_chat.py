@@ -67,5 +67,19 @@ class Chat(unittest.TestCase):
                     self.assertNotIn("ß", line)
 
 
+    def test_answer_closes_the_exchange(self):
+        """The one who said "nice shot" may say thanks right after it; any other second line still waits."""
+        said = answered = 0
+        for seed in range(400):
+            c = C.Chatter("en", "many", seed=seed)
+            if c.say("nice_shot", 100.0, opponent=True) is None:
+                continue
+            said += 1
+            self.assertIsNone(c.say("thanks", 100.0, opponent=True))
+            answered += c.say("thanks", 100.0, opponent=True, answer=True) is not None
+        self.assertGreater(said, 50)
+        self.assertGreater(answered, 20)
+
+
 if __name__ == "__main__":
     unittest.main()

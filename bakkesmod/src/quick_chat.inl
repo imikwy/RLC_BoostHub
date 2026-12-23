@@ -28,6 +28,7 @@ void RLCareerCore::chatKey(void* params) {
 		if (gamemenu::takesInput(gms_) || ed_.open) return;
 	}
 	auto p = static_cast<unsigned char*>(params);
+	const int ctrl = *reinterpret_cast<const int*>(p + 0);
 	const int key = *reinterpret_cast<const int*>(p + 4);
 	int dir = -1;
 	for (int i = 0; i < 8; ++i) if (key > 0 && key == qc_.keys[i]) dir = i % 4;
@@ -36,7 +37,7 @@ void RLCareerCore::chatKey(void* params) {
 	p[12] = 255;
 	if (type != 0) return;
 	const auto now = nowMs();
-	const auto [id, team, blocked, warn] = qc_.press(dir, now);
+	const auto [id, team, blocked, warn] = qc_.press(dir, now, ctrl);
 	if (id < 0) return;
 	if (warn) gameWrapper->LogToChatbox("Chat disabled for 3 seconds.", "Quick Chat");
 	if (!qc_.post) {

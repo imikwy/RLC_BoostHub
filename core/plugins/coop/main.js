@@ -1858,6 +1858,8 @@ module.exports = function activate(ctx) {
     if (!isCareer(s) || s.userTeamId == null || s.freeAgency || host.match) return; // a match is on: the next day
     const box = store.get(s);
     const before = box.club;
+    // out of contract into a team without an org (Road to Pro): the friends keep their club, and come along to the next one
+    if (before != null && before !== s.userTeamId && (teamOf(s, s.userTeamId) || {}).rlcFreeAgent) return;
     box.club = s.userTeamId;
     if (before == null || before === s.userTeamId || setting("moveTogether") === false) return;
     const to = teamOf(s, s.userTeamId);

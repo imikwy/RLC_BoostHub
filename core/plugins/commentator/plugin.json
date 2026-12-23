@@ -2,7 +2,7 @@
   "id": "commentator",
   "name": "Commentator",
   "title": { "de": "Kommentar und Interviews", "en": "Commentary and interviews" },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": {
     "de": "Zwei Caster wie bei einer RLCS-Übertragung kommentieren deine Karriere- und Ranked-Spiele, und nach einem Karrierespiel stehst du (oder als Manager dein Coach) auf der Bühne und beantwortest Fragen.",
     "en": "Two casters like on an RLCS broadcast call your career and ranked matches, and after a career match you (or, as a manager, your coach) take questions on stage."

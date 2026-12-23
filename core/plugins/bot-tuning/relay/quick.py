@@ -47,7 +47,7 @@ class Quick:
                     _, c = events[kind]
                     victim = 1-c.team if kind == "goals" else c.team
                     if (not team or victim == human.team) and (kind == "goals" or not c.human):
-                        return -1, None
+                        return -1, victim
         return 0, None
 
     def commands(self, now):
@@ -104,7 +104,18 @@ class Quick:
             elif phrase in (4, 5, 7) and verdict >= 0:
                 bot = world.car(target) if target is not None else leader
                 if bot and bot.index in brain.own:
-                    self.reply(brain, world, bot, rng.choice([6]*8 + [13, 4]), team)
+                    # In 1v1 opponents stay quiet on normal compliments most of the time
+                    if bot.team != human.team and not mates:
+                        if phrase == 4 and rng.random() < 0.35:
+                            self.reply(brain, world, bot, 6, False)
+                    else:
+                        self.reply(brain, world, bot, rng.choice([6]*8 + [13, 4]), team)
+            elif phrase in (4, 7, 11) and verdict < 0 and not team and target is not None and target != human.team:
+                # Human is being toxic toward an opponent (e.g. scoring and spamming "What a save!"): opponent reacts!
+                opps_own = [c for c in bots if c.team != human.team and c.index in brain.own and not c.demolished]
+                if opps_own and rng.random() < 0.75:
+                    opp_bot = rng.choice(opps_own)
+                    self.reply(brain, world, opp_bot, rng.choice([10, 11, -1]), False)
             elif phrase in (12, 15) and leader and leader.index in brain.own:
                 tilted = brain.quick_tilt or world.scores[1-human.team] > world.scores[human.team]+1
                 answer = rng.choice([11, -1, None]) if tilted else 13
@@ -135,7 +146,7 @@ class Quick:
 
     @staticmethod
     def reply(brain, world, bot, phrase, team):
-        en = {0: "I got it!", 4: "Nice one!", 6: "Thanks!", 11: "Okay.", 13: "No problem.", -1: "..."}
-        line = {0: "Ich hab ihn!", 4: "Sehr schön!", 6: "Danke!", 13: "Kein Problem."}.get(phrase, en[phrase]) if brain.chat_lang == "de" else en[phrase]
+        en = {0: "I got it!", 4: "Nice one!", 6: "Thanks!", 10: "Wow!", 11: "Okay.", 13: "No problem.", -1: "..."}
+        line = {0: "Ich hab ihn!", 4: "Sehr schön!", 6: "Danke!", 10: "Wow!", 13: "Kein Problem."}.get(phrase, en[phrase]) if brain.chat_lang == "de" else en[phrase]
         brain.pending_chats.append((world.time + brain.chat_rng.uniform(.6, 1.5), bot.index, bot.name,
                                     bot.team, line, bool(team), {"quickId": phrase}))

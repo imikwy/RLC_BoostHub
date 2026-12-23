@@ -1,53 +1,116 @@
 {
   "id": "road-to-pro",
   "name": "Road to Pro",
-  "title": { "de": "Road to Pro", "en": "Road to Pro" },
-  "version": "0.1.1",
+  "title": {
+    "de": "Road to Pro",
+    "en": "Road to Pro"
+  },
+  "version": "2.0.0",
   "description": {
-    "de": "Spielerkarriere von null: Du startest ohne Verein, grindest Ranked und die offenen Turniere, bis dich ein Club zum Probetraining einlädt. Überzeugst du dort, bekommst du deinen ersten Vertrag.",
-    "en": "A player career from zero: you start without a club and grind ranked and the open events until a club invites you to a trial. Convince them there and you get your first contract."
+    "de": "Der Weg vom Spieler ohne Verein bis in die RLCS: Ranked, 6Mans, ein eigenes Team, Cups und der erste Vertrag.",
+    "en": "The way from a player without a club to the RLCS: Ranked, 6Mans, a team of your own, cups and the first contract."
   },
   "features": [
-    { "de": "Ein eigener Modus in der Karriere-Einrichtung: Region statt Verein, dann dein eigener Spieler", "en": "A mode of its own in the career setup: a region instead of a club, then your own player" },
-    { "de": "Die Zeit läuft weiter: Ranked, offene 1v1- und 2v2-Turniere, Training", "en": "The calendar keeps running: ranked, open 1v1 and 2v2 events, training" },
-    { "de": "Clubs deiner Region werden aufmerksam: über deinen Ranked-Rang, deine Stärke und die Rangliste der Region", "en": "Clubs of your region notice you: by your ranked rank, your rating and the region ladder" },
-    { "de": "Probetraining in Rocket League (ein Spiel mit zwei Spielern des Clubs) oder simuliert", "en": "Trials in Rocket League (one game with two of the club's players) or simulated" },
-    { "de": "Ein gutes Probetraining bringt ein Angebot: Stammspieler oder Kader, Lohn und Laufzeit", "en": "A good trial brings an offer: starter or squad player, wage and length" },
-    { "de": "Wer streamt und Videos macht, fällt den Scouts etwas früher auf (ein kleiner, begrenzter Bonus; ohne Ranked-Rang geht nichts)", "en": "Streaming and making videos gets you noticed a little earlier (a small, capped bonus; nothing works without a ranked rank)" },
-    { "de": "Die Unterschrift läuft über die eigene Free-Agent-Verpflichtung des Spiels: Vertrag, Rolle, Vertrauen des Trainers, News", "en": "You sign through the game's own free-agent signing: contract, role, the coach's trust, news" },
-    { "de": "Seite Karriere › Road to Pro: wie die Scouts dich sehen, welche Clubs zuschauen, Einladungen, Angebote, Verlauf", "en": "Career › Road to Pro page: how the scouts rate you, which clubs are watching, invitations, offers, history" }
+    {
+      "de": "Übersicht mit der nächsten Entscheidung, ihrer Frist und dem Stand im Split",
+      "en": "An overview with the next decision, its deadline and where you stand in the split"
+    },
+    {
+      "de": "Discord mit Servern, Kanälen, Direktnachrichten und Teamchat",
+      "en": "Discord with servers, channels, direct messages and a team chat"
+    },
+    {
+      "de": "6Mans mit eigenen Punkten, Rängen von E bis S und einer Tabelle pro Monat",
+      "en": "6Mans with points of its own, ranks from E to S and a table every month"
+    },
+    {
+      "de": "Ein eigenes Team: Spieler suchen, testen, Rollen verteilen, Abmachungen treffen",
+      "en": "A team of your own: find players, try them out, share roles, settle agreements"
+    },
+    {
+      "de": "Cups von Community-Turnieren bis zur RLCS, gespielt in Rocket League oder simuliert",
+      "en": "Cups from Community Tournaments to the RLCS, played in Rocket League or simulated"
+    },
+    {
+      "de": "Die echte RLCS: sechs Opens, zwei Majors, Last Chance Qualifier und Weltmeisterschaft, mit Punktetabellen",
+      "en": "The real RLCS: six Opens, two Majors, the Last Chance Qualifier and Worlds, with points tables"
+    },
+    {
+      "de": "Scouts, Probetrainings, Angebote im Vergleich und der Weg zurück auf den freien Markt",
+      "en": "Scouts, trials, offers side by side and the way back to the open market"
+    }
   ],
   "author": "BoostHub",
   "license": "BoostHub License",
   "core": ">=0.1.0",
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
-  "renderer": ["ui.js"],
-  "careers": ["player"],
+  "renderer": [
+    "words.js",
+    "ranks.js",
+    "handles.js",
+    "emblems.js",
+    "styles.js",
+    "base.js",
+    "person.js",
+    "discord-ui.js",
+    "sixmans-ui.js",
+    "pages.js",
+    "ui.js"
+  ],
+  "careers": [
+    "player"
+  ],
   "defaultEnabled": true,
-  "provides": ["road-to-pro"],
+  "provides": [
+    "road-to-pro"
+  ],
   "settings": [
     {
       "key": "pace",
       "type": "select",
       "default": "normal",
       "scope": "save",
-      "label": { "de": "Wie schnell Clubs aufmerksam werden", "en": "How quickly clubs notice you" },
+      "label": {
+        "de": "Wie schnell Clubs aufmerksam werden",
+        "en": "How quickly clubs notice you"
+      },
       "description": {
         "de": "Langsam: ein langer Weg wie in echt. Schnell: Einladungen kommen öfter, sobald dein Rang reicht.",
         "en": "Slow: a long road, as in real life. Fast: invitations come more often once your rank is good enough."
       },
       "options": [
-        { "value": "slow", "label": { "de": "Langsam", "en": "Slow" } },
-        { "value": "normal", "label": { "de": "Normal", "en": "Normal" } },
-        { "value": "fast", "label": { "de": "Schnell", "en": "Fast" } }
+        {
+          "value": "slow",
+          "label": {
+            "de": "Langsam",
+            "en": "Slow"
+          }
+        },
+        {
+          "value": "normal",
+          "label": {
+            "de": "Normal",
+            "en": "Normal"
+          }
+        },
+        {
+          "value": "fast",
+          "label": {
+            "de": "Schnell",
+            "en": "Fast"
+          }
+        }
       ]
     },
     {
       "key": "trialInRL",
       "type": "boolean",
       "default": true,
-      "label": { "de": "Probetrainings in Rocket League spielen", "en": "Play trials in Rocket League" },
+      "label": {
+        "de": "Probetrainings in Rocket League spielen",
+        "en": "Play trials in Rocket League"
+      },
       "description": {
         "de": "Ein Spiel mit zwei Spielern des Clubs gegen ein Team der Region. Ein Sieg hilft, eine hohe Niederlage schadet. Es zählt nicht für Saison und Rekorde. Simulieren geht immer.",
         "en": "One game with two of the club's players against a side of the region. A win helps, a big loss hurts. It does not count for the season or records. Simulating always works."

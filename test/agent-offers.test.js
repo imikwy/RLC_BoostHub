@@ -118,6 +118,19 @@ test("agent offers: a club the agent named can be asked for, its offer comes wit
   g.kernel.stop();
 });
 
+test("agent offers: no team without an org is on offer, and none of it while the user has no club (Road to Pro)", () => {
+  const s = world();
+  s.teams[1].rlcFreeAgent = true;
+  const g = start(s);
+  g.say("market");
+  assert.deepEqual(g.clubs().map((c) => c.clubId), [3, 4]);
+  s.teams[0].rlcFreeAgent = true;
+  assert.deepEqual(g.clubs(), []);
+  g.say("find");
+  assert.equal(g.days(10).length, 0);
+  g.kernel.stop();
+});
+
 test("agent offers: no other bid gets in the way of the club asked for", () => {
   const s = world({ roll: 0 }); // the game would bid every day, from the first club
   const g = start(s);

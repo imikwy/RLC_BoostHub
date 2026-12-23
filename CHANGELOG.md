@@ -9,12 +9,43 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**After beta.73** *(not released yet; tests pass (1091, but for 4 that read this PC's own save and fail on main too), the plugin's self test 992, the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; the transfers played through with the game's own engine; not yet played in Rocket League)*
+**After beta.74** *(not released yet; tests pass (1091, but for 4 that read this PC's own save and fail on main too), the plugin's self test 992, the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; the transfers played through with the game's own engine; not yet played in Rocket League)*
 - **Offers through your agent** (new plugin, player careers; champ: "my friend and I are trying to sign with a team the agent says wants us"). The agent named clubs that could take you, but whether one ever bid was a separate roll of a few percent a day, and your own club turned most of those bids down. Now his chat has "Get me an offer from ..." for every club he names: its offer comes within three days while the transfer window is open, at a fee close to what your club asks. "Find me a club" brings at least one offer per window. Each part can be switched off (Settings → Offers through your agent).
 - **Co-op: your friends come along when you change clubs**: the ones who played at your club move with you; a full squad lets its weakest other player go. Settings → Co-op → "Friends come along".
 - **Fix: the AI team-mate in co-op played far below the opponents.** A ranked match together gave the opponents the +3 of the setting "Opponents' strength", which ranked matches are not supposed to have; now only the MMR counts. In a career match with friends the AI team-mate gets the same steps as the opponents (Settings → Bots → "Co-op: the AI team-mate keeps up"), and when a friend takes a place the weaker of your team-mates sits out, not whoever came last in the list.
 - **Fix: bots stood still or played badly on arenas with other boost pads.** The learned bots (Nexto, Ripple, Necto) only start on the usual field of 34 pads and quit on any other. On such an arena they are now told about the field they know, with the pads that are really there. Nothing changes on the usual arenas.
 - **Fix: a friend in a co-op match did not see their own stream's chat in Rocket League.** Their game calls the match online, where the overlay stays off; a co-op match counts as the hub's now, and the chat reacts to its goals.
+
+**Road to Pro 2.0** *(slipz, pull request #16; released in v0.2.0-beta.74; tests pass (1243); installed from the ZIP and played in Rocket League: a 6Mans series over two games, cut off by a crash and gone on at 0-1, started with Rocket League closed, a 1v1 cup match; a tryout together and an RLCS Open only simulated)*
+- **A page of its own.** Road to Pro is a section in the menu with six pages: Overview (what to do next and why, your day, what is coming), Discord, 6Mans, Team, Cups & RLCS and Career. All in the hub's own look, in German and English. A result opens where it came from: a cup its rounds and payout, a player the series you share, a rival every meeting.
+- **From solo queue to a club.** Ranked, 6Mans in six ranks with a monthly table, small cups up to the RLCS, your own team with a market for the third player, trials, contracts, sponsors. Only Ranked changes MMR; 6Mans has its own points.
+- **The real RLCS, on the career's own dates** (the official rules of RLCS 2026): Opens 1 to 3, Major 1, Opens 4 to 6, Major 2, the Last Chance Qualifiers and the World Championship. An Open is open to every team of three: open bracket (out after two losses), Swiss, groups, playoffs; the best eight of the split so far start Opens 2, 3, 5 and 6 in the Swiss stage. Points, places per region and prize money are the official ones: a Major takes the 16 best by the points of its three Opens, Worlds 16 by the points of the whole season and the winners of four Last Chance Qualifiers. The table shows every team's points per event, the line and how far you are from it.
+- **One season with the clubs.** The clubs' places in the scene are the ones of the career, so both show the same winner; you keep the place you played for. With a contract you play the RLCS with your club, in the career's season. A career that starts in spring finds the Opens played so far.
+- **World plus no longer sends the free agent's team into the clubs' own Open qualifier**, so the same Open is not played twice. The 1v1 and 2v2 Opens are the career's own as well: you play them there against the region's players, Road to Pro shows the date and your place.
+- **Mates are asked, not clicked.** "DM player" opens the chat with a message you can still change; nothing is sent by itself. A no has a reason and closes the question for 14 days. A yes up to one full rank above you is a tryout: three Ranked games or one 6Mans series, played together or simulated (both ratings move), or a day of watching. You decide. Somebody further above you joins at once.
+- **The end of the road:** a contract with a strong club, a pro's rating and MMR, a result against pros and a name in the scene. Then a page sums up the way, the section becomes "Pro Career", and your team plays B-Tier, rarely C-Tier and nothing below.
+- **Every team has a place:** the player card shows the team by average rating and by RLCS points, in the world and in the region, and the player's OVR, or an estimate that gets sharper the more you meet.
+- **A livelier Discord:** #lft filled from the first day, ranks in the chat that the writers really have, names with spaces as mentions, invite links, reactions, typing, unread marks, a cup's server joined on sign-up. A new rank, a 6Mans promotion or a run is talked about there, and on Y once the scene has a reason to know you.
+- **Own emblems** for 20 real series, twelve layouts for the open cups, new crests for the six 6Mans ranks. G-Tier is now the open circuit, with names of its own.
+- **Teams without an organisation get signed in every region** and play on under the new name; it used to happen in the home region only.
+- **Mates have evenings:** a goal, a number of games and a reason to stop (goal reached, three losses in a row, out of time). A mate prepares in the mode of your next cup.
+- **A closed hub does not cost a series:** when it closes at 2-1 in a 6Mans series or a cup, the series goes on from 2-1.
+- **After a contract** you can carry on as a free agent in the same career, with your cups, points and friends. The game's own "contract is up" screen has a button for it.
+- **Pictures of our own.** 240 profile pictures drawn for BoostHub (`scripts/road-avatars.js`); a player has the same one in the hub and on Rocket League's scoreboard.
+- **Checked end to end before the release** (every mechanic of the pull request; each fix has a test that failed before it). What players notice:
+  - The calendar stops on the day of your cup, also with "Advance"; it ran past it and the entry was lost.
+  - The start MMR you pick in the career setup is your rank in Ranked at once.
+  - A finished cup no longer throws an error, and its results post names the team that really won.
+  - A Road career from before 2.0 goes on; it stopped at its first new day.
+  - "Play in RL" with Rocket League closed starts the match again. A series that was cut off no longer blocks cups and contracts when a mate has left, and a win after the cup's last day counts.
+  - Majors, the Last Chance Qualifier and Worlds have the career's field and winner, so a run with your club counts. RLCS points stay with the core that won them. A club abroad takes you to its region.
+  - A team is only made by asking: the "Form a team" shortcut is gone, offers of a trio respect contracts, and talking raises the team chemistry by a few points a day at most. A reserve can take an empty place.
+  - A new friend from another team no longer deletes that team. Every region keeps 600 different teams, and clubs keep the strength of their players over the seasons.
+  - The rating you earned at a club stays when you leave. A lost B-Tier final is no win on the way to the pros, and pros stay in 6Mans rank A or S.
+  - "Decline" under an invite declines it.
+- Older Road to Pro careers come along: trial, offer and history stay, sessions get their right unit (MMR, points or a place). Regionals of an earlier test version become Opens 1 to 6 with the official points; a cup in progress is finished by the rules it began with.
+
+**After beta.73** *(released in v0.2.0-beta.74; tests pass (1082) and the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; not yet played in Rocket League)*
 - **BoostHub Brain: our own bot** (pull request #13; idea and design: Mr Figg [DUCK]), opt-in under Settings → Bots (off by default, every other bot unchanged). A utility AI without machine learning: it plays Bronze to SSL like people of that rank (later reactions, a steady aim error and more human choices lower down; powerslides, half-flips, flicks, air roll and wavedashes as the rank grows), each career player in their own style the same way every match, never double-committing with team-mates, behind our relay so team rules and quick chat keep working.
 
 **After beta.72** *(released in v0.2.0-beta.73; tests pass (1074); the Open qualifier checked with the game's own engine over half a season (won: in the Open, lost: out of it, every Open of the split); the scoreboard and caster fixes not yet in the game)*
@@ -861,6 +892,22 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
 - **Plugin browser** in game, **save backups** with restore.
+
+---
+
+## [0.2.0-beta.74] – Road to Pro 2.0 and BoostHub Brain (2026-12-23)
+
+Installs with automatic updates on (and **Beta versions too**) get it by themselves; otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugin choices stay).
+
+- **Road to Pro 2.0** (by slipz, pull request #16): the player career from zero has a section of its own with six pages: Overview, Discord, 6Mans, Team, Cups & RLCS and Career. Start it in the career setup with "Road to Pro". Older Road to Pro careers go on.
+  - **Find your team in Discord:** write to players, try each other out in three Ranked games or a 6Mans series (played in Rocket League or simulated), then decide.
+  - **RL6Mans** in six ranks with points and a monthly table of their own; only Ranked changes your MMR.
+  - **Cups from the open circuit to the pros and the real RLCS 2026:** six Opens, two Majors, the Last Chance Qualifier and Worlds, on the career's own dates and with the same winners as the clubs' season.
+  - **Become a pro:** a contract, a pro's rating, a result against pros and a name in the scene. After a contract you can go on as a free agent.
+  - A series you cut off goes on from the same score.
+- **BoostHub Brain: our own bot** (pull request #13, idea and design by Mr Figg [DUCK]), off by default: Settings → Bots. It plays Bronze to SSL like people of that rank.
+- **Quick chat:** a controller that reports twice (DS4Windows, Steam Input) no longer sends a line twice, and opponents talk to each other after a good play.
+- 6Mans and cups were played in Rocket League, tryouts together and the RLCS so far only simulated: please report what goes wrong there.
 
 ---
 

@@ -94,6 +94,14 @@ function stuckReason(o) {
   return "none";
 }
 
-module.exports = { MAX_DAYS, MODES, modeOf, stopsAtTraining, simsMatches, marks, trainingBecameDue, stopReason, seasonOver, stuckReason };
+/** the Road to Pro cup match of today as a key, or null */
+const roadKey = (day) => (day && day.eventId != null ? `${day.eventId}:${day.stage}` : null);
+/**
+ * The game's own "Advance" knows its matches but not the cups of Road to Pro: it ran past the day and the entry was
+ * lost. It stops when a cup match has just become due. Pressed again on that day it goes on: that is a decision.
+ */
+const roadStops = (running, before, now) => Boolean(running && now && now !== before);
+
+module.exports = { roadKey, roadStops, MAX_DAYS, MODES, modeOf, stopsAtTraining, simsMatches, marks, trainingBecameDue, stopReason, seasonOver, stuckReason };
 // in the game window the files of a plugin share its ctx (there is no require there): ui.js finds this module there
 if (typeof ctx === "object" && ctx) ctx.careerNextEvent = module.exports;
