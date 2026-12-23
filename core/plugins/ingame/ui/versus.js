@@ -96,7 +96,7 @@ module.exports = function activate(ctx) {
   function match(body, s) {
     const { stage, p, v } = s;
     wrap(body);
-    if (stage === "search") {
+    if (stage === "search" && !s.guest) {
       // the Ranked page itself, with the search running in its button
       ig.shot("search");
       const el = h("div", { class: "ig-lay ig-screen still" });
@@ -104,7 +104,6 @@ module.exports = function activate(ctx) {
       body.append(el);
       return true;
     }
-    if (p.coop) return false;
     // found: the car drives onto its side
     const fresh = stage === "found" && shotOf !== p.id;
     if (fresh) shotOf = p.id;
@@ -112,7 +111,25 @@ module.exports = function activate(ctx) {
     const left = h("strong", null, "");
     let act = null;
     let text = null;
-    if (stage === "found") {
+    if (s.guest) {
+      // a co-op friend's screen: the host's match as it is, nothing here steers it
+      const host = s.guest.host;
+      const say = { search: L("{host} sucht ein Match", "{host} is looking for a match"), found: L("{host} startet das Match gleich", "{host} starts the match in a moment"), loading: L("Das Match startet. Beim Anstoss kommt dein Rocket League nach vorne.", "The match is starting. At the kickoff your Rocket League comes to the front.") };
+      text = [h("span", null, t(say[/** @type {keyof typeof say} */ (stage)] || L("Das Ergebnis kommt hierher und zählt für euch alle", "The result comes here and counts for all of you"), { host })), s.cdUntil && stage === "found" ? " • " : null, s.cdUntil && stage === "found" ? left : null];
+      const clock = stage === "search" ? () => Math.max(0, Math.floor((Date.now() - s.t0) / 1000)) : stage === "found" && s.cdUntil ? () => Math.max(0, Math.ceil((s.cdUntil - Date.now()) / 1000)) : null;
+      const bar = stage === "found" ? null : loadBar(t(stage === "search" ? L("Suche läuft", "Searching") : stage === "live" ? L("Live in Rocket League", "Live in Rocket League") : L("Rocket League lädt", "Loading the match")));
+      if (bar) bar.querySelector(".g-track").style.setProperty("--p", stage === "live" ? "100" : stage === "search" ? "20" : "60");
+      if (clock) {
+        const tick = () => {
+          const n = clock();
+          if (stage === "found") left.textContent = n + " …";
+          else bar.querySelector("em").textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+        };
+        tick();
+        const id = setInterval(() => ((bar || left).isConnected ? tick() : clearInterval(id)), 250);
+      }
+      act = [bar, h("button", { class: "v-link", "data-focus-key": "versus/hide", "data-focus-default": "1", onclick: () => s.guest.hide() }, t(L("Ausblenden", "Hide")))];
+    } else if (stage === "found") {
       text = [h("span", null, t(L("Siegchance", "Win chance")) + " ", h("strong", null, p.chance + "%")), " • ", h("span", null, h("em", { class: "g-up" }, "+" + Math.abs(p.winGain)), " / ", h("em", { class: "g-down" }, "−" + Math.abs(p.lossCost)), " MMR"), s.cdUntil ? " • " : null, s.cdUntil ? h("span", null, t(L("Match startet in ", "Match starting in ")), left) : null];
       if (s.cdUntil) {
         const tick = () => (left.textContent = Math.max(0, Math.ceil((s.cdUntil - Date.now()) / 1000)) + " …");
@@ -120,6 +137,19 @@ module.exports = function activate(ctx) {
         const id = setInterval(() => (left.isConnected ? tick() : clearInterval(id)), 200);
       }
       act = readyBtn(t(s.how === "sim" ? L("Jetzt simulieren", "Simulate now") : L("Bereit", "Ready")), s.how === "sim" ? null : t(L("Der Anstoss wartet, bis du im Spiel bist", "The kickoff waits until you are in the game")), () => s.go());
+      // together the party can still leave before it is on: nothing counts
+      if (s.coop) act.push(h("button", { class: "v-link", "data-focus-key": "versus/drop", onclick: () => s.coop.drop() }, t(L("Match verlassen (zählt nicht)", "Leave the match (does not count)"))));
+    } else if (stage === "error" && s.coop) {
+      text = s.err || s.coop.why(p.coop.why);
+      act = [...readyBtn(t(L("Nochmals starten", "Start again")), null, () => s.again("rl")), h("button", { class: "v-go two g-glass", "data-focus-key": "versus/giveup", onclick: () => s.coop.drop() }, h("b", null, t(L("Aufgeben (zählt nicht)", "Give up (does not count)"))))];
+    } else if (stage === "loading" && s.coop) {
+      // the steps of a start together, the one that runs now in the bar
+      const at = Math.max(0, s.coop.steps.findIndex(([k]) => k === p.coop.stage));
+      const el = loadBar(t(s.coop.steps[at][1]));
+      el.querySelector(".g-track").style.setProperty("--p", String(Math.round((100 * (at + 0.5)) / s.coop.steps.length)));
+      el.querySelector("em").textContent = p.coop.msg || `${at + 1} / ${s.coop.steps.length}`;
+      act = [el, h("button", { class: "v-link", "data-focus-key": "versus/stop", onclick: () => s.coop.stop() }, t(L("Start abbrechen", "Stop the start")))];
+      text = t(L("Ihr spielt zusammen, das Ergebnis zählt für euch beide", "You play together, the result counts for both of you"));
     } else if (stage === "error") {
       text = s.err || t(L("Rocket League hat kein Ergebnis gemeldet. Bisher zählt nichts.", "Rocket League reported no result. Nothing counts so far."));
       act = [...readyBtn(t(L("Nochmals starten", "Start again")), null, () => s.again("rl")), h("button", { class: "v-go two g-glass", "data-focus-key": "versus/sim", onclick: () => s.again("sim") }, h("b", null, t(L("Simulieren (zählt)", "Simulate (counts)"))))];
@@ -138,12 +168,12 @@ module.exports = function activate(ctx) {
     const tips = TIPS[/** @type {1|2|3} */ (p.mode)] || TIPS[3];
     body.append(
       screen({
-        kicker: [p.blueName, p.orangeName].filter(Boolean).join(" • ") || `${(p.me && p.me.name) || ""} vs ${(p.opps[0] && p.opps[0].name) || ""}`,
+        kicker: stage === "search" ? t(L("Party von {host}", "{host}'s party"), { host: s.guest.host }) : [p.blueName, p.orangeName].filter(Boolean).join(" • ") || `${(p.me && p.me.name) || ""} vs ${(p.opps[0] && p.opps[0].name) || ""}`,
         title: ig.rankedName(p.mode),
         sub: "Competitive Ranked" + (S ? ` • ${t(L("Saison", "Season"))} ${S.n}` : ""),
         info: text,
         mine: [person(p.me || {}, p.mode, "me"), ...p.mates.map((e) => person(e, p.mode, "mate"))],
-        theirs: p.opps.map((e) => person(e, p.mode, "opp")),
+        theirs: stage === "search" ? Array.from({ length: Number(p.mode) || 2 }, () => ({ name: "?", sub: t(L("Wird gesucht", "Searching")) })) : p.opps.map((e) => person(e, p.mode, "opp")),
         tip: tips[(p.me && p.me.mmr ? Math.round(p.me.mmr) : 0) % tips.length],
         act,
       })

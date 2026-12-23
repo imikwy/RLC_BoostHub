@@ -112,8 +112,8 @@ module.exports = function activate(ctx) {
         "div",
         { class: "g-btns" },
         ig.btn2("ranked/boards", "globe", L("Bestenliste", "Leaderboard"), () => ig.openPage("ranked.boards")),
-        ig.btn2("ranked/history", "calendar", L("Letzte Matches", "Match history"), () => R().showHistory(v)),
-        s && s.rewards ? ig.btn2("ranked/rewards", "medal", L("Belohnungen", "Rewards"), () => R().openRewards(s)) : null,
+        ig.btn2("ranked/history", "calendar", L("Letzte Matches", "Match history"), () => ig.rankedLog()),
+        s && s.rewards ? ig.btn2("ranked/rewards", "medal", L("Belohnungen", "Rewards"), () => ig.rankedRewards()) : null,
         ig.btn2("ranked/sim", "forward", t(L("Simulieren ({n})", "Simulate ({n})"), { n: Math.max(0, (v.simCap || 0) - (v.sims || 0)) }), () => R().queue(m, null, "sim"))
       )
     );
@@ -122,10 +122,20 @@ module.exports = function activate(ctx) {
   function party(v) {
     const f = ig.facts() || {};
     const mates = (v.party && v.party.mates) || [];
-    const who = (name, sub, pic) => h("div", { class: "g-who" }, h("span", { class: "g-pic", style: pic ? { backgroundImage: `url("${pic}")` } : null }, pic ? null : ctx.icon("user", 24)), h("span", null, h("b", null, name), h("small", { class: "g-up" }, sub)));
-    const add = (i) => h("button", { class: "g-who add", "data-focus-key": "ranked/invite/" + i, onclick: () => R().openInvite(modeOf(v) === 3 ? 3 : 2) }, "+ ", t(L("Einladen", "Invite friend")));
-    const cells = [who(f.name || "", t(L("Bereit", "Ready")), f.avatar), ...mates.slice(0, 2).map((m) => who(m.name, !m.coop || R().coopReady(m) ? t(L("Bereit", "Ready")) : t(L("Wartet", "Waiting"))))];
-    while (cells.length < 3) cells.push(add(cells.length));
+    const who = (name, sub, pic, run) => h(run ? "button" : "div", { class: "g-who", "data-focus-key": run ? "ranked/party/" + name : null, onclick: run || null }, h("span", { class: "g-pic", style: pic ? { backgroundImage: `url("${pic}")` } : null }, pic ? null : ctx.icon("user", 24)), h("span", null, h("b", null, name), h("small", { class: "g-up" }, sub)));
+    const add = (i) => h("button", { class: "g-who add", "data-focus-key": "ranked/invite/" + i, onclick: () => ig.partyPage(modeOf(v) === 3 || mates.length ? 3 : 2) }, "+ ", t(L("Einladen", "Invite friend")));
+    const cells = [who(f.name || "", t(L("Bereit", "Ready")), f.avatar), ...mates.slice(0, 2).map((m) => who(m.name, !m.coop || R().coopReady(m) ? t(L("Bereit", "Ready")) : t(L("Wartet", "Waiting")), null, () => ig.partyPage()))];
+    // somebody asks to play with you today
+    const ask = cells.length < 3 && (v.invites || [])[0];
+    if (ask)
+      cells.push(
+        h("button", { class: "g-who add", "data-focus-key": "ranked/asks/" + ask.pid, onclick: async () => {
+          const a = await R().call("partyInvite", { pid: ask.pid, mode: ask.mode || 2 });
+          if (a && a.yes) ctx.ui.toast(t(L("Du bist mit {name} in einer Party", "You are in a party with {name}"), { name: a.name }), "success");
+          load();
+        } }, t(L("{name} fragt: {m}?", "{name} asks: {m}?"), { name: ask.name, m: `${ask.mode || 2}v${ask.mode || 2}` }))
+      );
+    while (cells.length < 3 && v.parties !== false) cells.push(add(cells.length));
     return h("div", { class: "g-party g-glass" }, h("span", { class: "g-k" }, t(L("Squad", "Party queue"))), h("div", null, cells));
   }
 
@@ -150,11 +160,17 @@ module.exports = function activate(ctx) {
     }
     const mates = (v.party && v.party.mates) || [];
     const b = ig.bar(
-      [[t(L("Du spielst mit: ", "Queueing with: ")), h("strong", null, mates.length ? mates.map((x) => x.name).join(", ") : t(L("allein", "solo")))], region ? [t(L("Region: ", "Region: ")), h("strong", null, String(region).toUpperCase())] : null],
+      [[t(L("Du spielst mit: ", "Queueing with: ")), h("strong", null, mates.length ? mates.map((x) => x.name).join(", ") : t(L("allein", "solo")))], v.warn ? h("em", { class: "g-down" }, t(v.warn === "burnout" ? L("Burnout droht", "Burnout ahead") : L("Du bist müde", "You are tired"))) : region ? [t(L("Region: ", "Region: ")), h("strong", null, String(region).toUpperCase())] : null],
       live
         ? { key: "ranked/find", title: L("Abbrechen", "Cancel"), icon: "close", busy: true, first: true, sub: h("span", null, t(L("Suche ", "Searching ")), nameOf(m), " · ", time), run: () => R().leaveQueue() }
         : { key: "ranked/find", title: L("Match suchen", "Find match"), icon: "search", off: !!why, sub: why || nameOf(m), run: () => find(v) }
     );
+    // now and then there is more: a scrim, or the career of a friend you play with
+    const more = [
+      v.scrims && v.scrims.on && (v.scrims.offers.length || v.scrims.next) ? ig.btn2("ranked/scrims", "dumbbell", v.scrims.next && v.scrims.next.today ? L("Scrim heute", "Scrim today") : L("Scrims", "Scrims"), () => ig.scrimsPage()) : null,
+      v.coopFriend ? ig.btn2("ranked/host", "users", t(L("Bei {host}", "With {host}"), { host: v.coopFriend.host || "?" }), () => ig.rankedHost()) : null,
+    ].filter(Boolean);
+    if (!live) for (const x of more) b.insertBefore(x, b.lastChild);
     el.append(b);
   }
 
@@ -174,7 +190,7 @@ module.exports = function activate(ctx) {
     when: () => !!R(),
     sig: () => {
       if (Date.now() - asked > 5000) load();
-      return JSON.stringify([view && [view.modes, view.party, view.rl, view.ranked && view.ranked.left, view.started, (view.log || []).length, view.sims], mode]);
+      return JSON.stringify([view && [view.modes, view.party, view.rl, view.ranked && view.ranked.left, view.started, (view.log || []).length, view.sims, view.coopFriend, view.invites, view.scrims, view.warn], mode]);
     },
     draw(el) {
       const v = view;
@@ -183,19 +199,21 @@ module.exports = function activate(ctx) {
         return load();
       }
       if (v.career !== "player" || v.error) return void el.append(ig.head("Ranked", v.error ? R().errText(v.error) : L("Als Manager hast du keinen eigenen Ranked-Account", "As a manager you have no ranked account of your own"), () => ig.goBack()));
+      if (v.coopFriend && v.coopFriend.kind !== "career") return ig.rankedGuest(el, v);
       if (!v.started) return begin(el, v);
       page(el, v, null);
     },
     back: () => ig.goBack(),
     action: (a) => {
-      if (a !== "aux" || !view || !view.started) return false;
+      if (a !== "aux" || !view || !view.started || (view.coopFriend && view.coopFriend.kind !== "career")) return false;
       const why = blocked(view, modeOf(view));
       if (why) ctx.ui.toast(why, "info");
       else find(view);
       return true;
     },
-    hints: () => [["confirm", L("Wählen", "Select")], ["aux", L("Match suchen", "Find match")], ["back", L("Menü", "Menu")], ...(RLC.shell.sideAvailable ? [["menuR", L("Freunde", "Friends")]] : [])],
+    hints: () => [["confirm", L("Wählen", "Select")], ...(view && view.coopFriend && view.coopFriend.kind !== "career" ? [] : [["aux", L("Match suchen", "Find match")]]), ["back", L("Menü", "Menu")], ...(RLC.shell.sideAvailable ? [["menuR", L("Freunde", "Friends")]] : [])],
   });
   ig.rankedPage = page;
+  ig.rankedLoad = load;
   ig.rankedName = bigName;
 };

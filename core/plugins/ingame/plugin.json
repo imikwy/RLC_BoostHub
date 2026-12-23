@@ -39,7 +39,8 @@
     "ui/p-settings.js",
     "ui/p-system.js",
     "ui/p-saves.js",
-    "ui/p-world.js"
+    "ui/p-world.js",
+    "ui/p-ranked.js"
   ],
   "styles": [
     "css/look.css",

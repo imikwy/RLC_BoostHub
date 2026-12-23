@@ -81,3 +81,5 @@
 .c-rk0.me b { color: var(--coral); } .g-table em { font-style: normal; }
 .c-name.long > b { font-size: 32px; } .c-tag { display: inline-block; } .c-tag::first-letter { text-transform: uppercase; }
 .c-longt { font-size: 40px; }
+/* what belongs to Ranked: rewards, seasons */
+.rx-plate { letter-spacing: .03em; } .rx-top { font-size: 26px; font-weight: 600; color: var(--coral); } .st-stand .rx-top { font-size: 76px; } .rx-won { display: flex; flex-wrap: wrap; gap: 9px; }

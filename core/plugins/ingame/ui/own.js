@@ -194,11 +194,11 @@ module.exports = function activate(ctx) {
       draw(el) {
         const part = partNow();
         const list = parts();
-        const title = val(def.title, page.v) || safe(() => ig.nameOf(RLC.shell.tabs.get(id)), "");
+        const title = (page.v == null && typeof def.title === "function" ? "" : val(def.title, page.v)) || safe(() => ig.nameOf(RLC.shell.tabs.get(id)), "");
         const out = page.v == null ? null : safe(() => def.view(page.v, part, page), null) || logged();
         el.classList.toggle("g-two", !!(out && out.right));
         el.classList.toggle("g-parts", list.length > 1);
-        el.append(ig.head((out && out.title) || title, (out && out.sub) || val(def.sub, page.v, part) || "", leave, page.sub || def.over ? L("Zurück", "Back") : null));
+        el.append(ig.head((out && out.title) || title, (out && out.sub) || (page.v == null && typeof def.sub === "function" ? "" : val(def.sub, page.v, part)) || "", leave, page.sub || def.over ? L("Zurück", "Back") : null));
         if (list.length > 1) el.append(h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), seg(list, part, page.go), ...ig.keys("pages").slice(1), (out && out.tools) || null));
         if (!out) {
           if (page.err || page.v != null) el.append(h("div", { class: "g-left" }, empty("info", L("Das liess sich nicht laden", "This could not be loaded"), page.err ? page.err.message : "")));

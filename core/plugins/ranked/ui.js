@@ -1589,7 +1589,7 @@ module.exports = function activate(ctx) {
     }
     const stage = ms.stage;
     const how = howOf(p);
-    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.match && !ms.guest && RLC.ingame.match(body, { stage, v, p, how, t0: ms.t0, cdUntil: ms.cdUntil, cdTotal: ms.cdTotal, busy: !!ms.busy, load: hubLoad, err: ms.err, go: () => startNow(), stuck: () => crashed(), again: (/** @type {string} */ x) => ms && Date.now() - (ms.errAt || 0) >= ARM_MS && recover(x) })) return;
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.match && RLC.ingame.match(body, { stage, v, p, how, t0: ms.t0, cdUntil: ms.cdUntil, cdTotal: ms.cdTotal, busy: !!ms.busy, guest: ms.guest ? { host: (p.guest && p.guest.host) || "Host", hide: () => closeMatch() } : null, coop: p.coop && !ms.guest ? { steps: COOP_STEPS, why: coopWhy, drop: coopDrop, stop: coopStop } : null, load: hubLoad, err: ms.err, go: () => startNow(), stuck: () => crashed(), again: (/** @type {string} */ x) => ms && Date.now() - (ms.errAt || 0) >= ARM_MS && recover(x) })) return;
     const titles = {
       search: L("Suche Gegner", "Searching for opponents"),
       found: L("Match gefunden", "Match found"),
@@ -3096,6 +3096,14 @@ module.exports = function activate(ctx) {
     queue, leaveQueue, startNow, openRewards, showHistory, openInvite, errText, emblem, rankLabel, levelName, rankOfMmr, seasonEnds, coopReady,
     bounds: (/** @type {number} */ mode) => (mode === 1 ? BOUNDS_SOLO : BOUNDS_TEAM),
     bits: { mileLabel, partyLine, forfeitText },
+    invoke: (/** @type {string} */ action, /** @type {any} */ q) => ctx.invoke(action, q),
+    call,
+    party: {
+      list: (/** @type {number} */ mode) => call("party", { mode }, true),
+      why: (/** @type {string} */ x) => t(PARTY_WHY[x] || PARTY_WHY.busy),
+      coopLine, chemLabel, coopWhy, scrim: scrimGo,
+      coopGame: (/** @type {string} */ x) => t(COOP_GAME[x] || COOP_GAME.off),
+    },
     // the leaderboards and a player's profile
     boards: {
       load: (/** @type {any} */ x) => ctx.invoke("leaderboard", Object.assign({ limit: 100 }, x)),
