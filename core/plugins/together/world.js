@@ -65,11 +65,25 @@ function worldOf(state) {
 }
 
 /**
+ * Is this a world somebody can live in? It comes from another hub: a broken one, or one of another version of the game,
+ * must never get into a save. @param {any} w @param {number} pid the member's player @param {number} [schema] ours
+ */
+function sound(w, pid, schema) {
+  if (!w || typeof w !== "object" || !["players", "teams", "fixtures", "events"].every((k) => Array.isArray(w[k]))) return false;
+  if (!/^\d{4}-\d\d-\d\d$/.test(String(w.currentDate)) || !(Number(w.season) >= 1)) return false;
+  if (schema && Number(w.schema) !== Number(schema)) return false;
+  const me = byId(w.players, pid);
+  const club = me && byId(w.teams, me.teamId);
+  return !!club && Array.isArray(club.playerIds) && w.teams.every((/** @type {any} */ t) => t && Array.isArray(t.playerIds));
+}
+
+/**
  * The world into a member's career, in place. The object stays the same: the game and every plugin hold it.
  * @param {any} state the member's career @param {any} world @param {number} pid the member's player
  * @param {{ mine?: boolean }} [o] mine: false takes the world's word for the member's own player too (joining)
  */
 function settle(state, world, pid, o = {}) {
+  if (!byId(world.players, pid)) return null; // before anything is replaced
   const before = byId(state.players, pid);
   /** @type {any} */ const own = {};
   if (before && o.mine !== false) for (const k of OWN) if (before[k] !== undefined) own[k] = before[k];
@@ -102,7 +116,8 @@ function settle(state, world, pid, o = {}) {
   }
   if (world.boost && Object.keys(world.boost).length) {
     state.rlcCore = state.rlcCore || {};
-    state.rlcCore.plugins = { ...(state.rlcCore.plugins || {}), ...copy(world.boost) };
+    state.rlcCore.plugins = state.rlcCore.plugins || {};
+    for (const id of WORLD_PLUGINS) if (world.boost[id]) state.rlcCore.plugins[id] = copy(world.boost[id]);
   }
   return me;
 }
@@ -188,7 +203,8 @@ function afterSeries(state, f, o) {
  * @param {any} state the member's career @param {any} world the host's, newer
  * @param {{ pid: number, engine: any, rand: any, league?: Record<string, Function>, day?: (state: any) => any, onDay?: (date: string) => void, max?: number, newSeason?: (state: any) => any, log?: (m: string, e?: any) => void }} o
  *   league: the engine's functions, the private ones too (afterSeries); day: how a day is advanced (the game's own way, with every plugin's part in it); without: engine.advance
- * @returns {{ days: number, season: boolean, matches: any[] }}
+ * @returns {{ days: number, season: boolean, matches: any[], own: { teamId?: number, self: any } | null }} own: what the days decided about the
+ *   member's own player (a move that was agreed, a new contract): the world does not know it yet
  */
 function live(state, world, o) {
   const { engine, rand, pid } = o;
@@ -214,7 +230,10 @@ function live(state, world, o) {
     .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.date).localeCompare(String(b.date)) || a.id - b.id);
   const told = matches.map((/** @type {any} */ f) => ({ fixture: f, ...seriesOf(f, /** @type {number} */ (club)), you: afterSeries(state, f, { pid, league: all, rand, log: o.log }) }));
   let days = 0;
+  /** @type {any} */ let own = null;
   if (to > from) {
+    const was = byId(state.players, pid);
+    const start = was ? { teamId: was.teamId, self: Object.fromEntries(SELF.map((k) => [k, copy(was[k])])) } : null;
     // the days once more, in the member's own life. The world already knows every result, so nothing is played twice;
     // what the day changes in the world is put right again at the end
     state.currentDate = from;
@@ -231,9 +250,15 @@ function live(state, world, o) {
       days++;
       if (o.onDay) o.onDay(String(state.currentDate));
     }
+    const now = byId(state.players, pid);
+    if (now && start) {
+      const self = Object.fromEntries(SELF.filter((k) => JSON.stringify(now[k]) !== JSON.stringify(start.self[k])).map((k) => [k, now[k] === undefined ? null : copy(now[k])]));
+      const moved = now.teamId !== start.teamId && !!byId(world.teams, now.teamId);
+      if (moved || Object.keys(self).length) own = { self, ...(moved ? { teamId: now.teamId } : {}) };
+    }
     settle(state, world, pid);
   }
-  return { days, season: over, matches: told };
+  return { days, season: over, matches: told, own };
 }
 
 /** what the member's hub knows best about their own player @param {any} state */
@@ -249,7 +274,8 @@ function mine(state) {
  * The host takes a member's own progress into the world, within reason: a rating moves a little per day, never past
  * the career's cap, and only ever on the member's own player.
  * @param {any} state the host's career @param {number} pid @param {any} m from mine()
- * @param {{ days?: number, cap?: number }} [o]
+ * @param {{ days?: number, cap?: number, base?: any }} [o] base: the player's numbers when this day began (the room counts from there, not from
+ *   the last message)
  */
 function accept(state, pid, m, o = {}) {
   const p = byId(state.players, pid);
@@ -259,7 +285,7 @@ function accept(state, pid, m, o = {}) {
   const n = (/** @type {any} */ v) => (typeof v === "number" && isFinite(v) ? v : null);
   const near = (/** @type {string} */ k, /** @type {number} */ lo, /** @type {number} */ hi, /** @type {number} */ step) => {
     const v = n(m[k]);
-    const now = n(p[k]);
+    const now = n(o.base ? o.base[k] : p[k]) ?? n(p[k]);
     if (v == null) return;
     p[k] = Math.max(lo, Math.min(hi, now == null ? v : Math.max(now - step, Math.min(now + step, v))));
   };
@@ -268,7 +294,7 @@ function accept(state, pid, m, o = {}) {
   near("strengthProgress", 0, 1, 1);
   near("potential", 1, 99, room);
   const f = n(m.followers);
-  if (f != null) p.followers = Math.max(0, Math.min(1e9, Math.round(Math.min(f, (Number(p.followers) || 0) * 1.6 + 20000 * room))));
+  if (f != null) p.followers = Math.max(0, Math.min(1e9, Math.round(Math.min(f, (Number((o.base || p).followers) || 0) * 1.6 + 20000 * room))));
   return true;
 }
 
@@ -279,4 +305,4 @@ function lifeOf(state) {
   return l;
 }
 
-module.exports = { SELF, lineOf, asYours, afterSeries, WORLD, OWN, WORLD_PLUGINS, worldOf, lifeOf, settle, live, mine, accept, seriesOf, byId };
+module.exports = { sound, SELF, lineOf, asYours, afterSeries, WORLD, OWN, WORLD_PLUGINS, worldOf, lifeOf, settle, live, mine, accept, seriesOf, byId };

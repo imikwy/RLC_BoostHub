@@ -77,11 +77,15 @@ test("the code: short, round trip, forgiving typing, typos caught", () => {
   assert.deepEqual(CODE.decode(code.slice(3)).secret, secret, "without the BH- prefix");
   const look = code.slice(3).replace(/O/g, "0").replace(/I/g, "1").replace(/B/g, "8");
   assert.deepEqual(CODE.decode(look).secret, secret, "0/O, 1/I, 8/B");
-  // one wrong letter
-  const chars = code.split("");
-  const at = code.lastIndexOf("-") - 2;
-  chars[at] = chars[at] === "A" ? "C" : "A";
-  assert.ok(CODE.decode(chars.join("")).error);
+  // one wrong letter: the check is one byte, so about one in 256 slips through. Counted over many codes, not on one
+  let caught = 0;
+  for (let i = 0; i < 2000; i++) {
+    const chars = CODE.create().code.split("");
+    const at = code.lastIndexOf("-") - 2;
+    chars[at] = chars[at] === "A" ? "C" : "A";
+    if (CODE.decode(chars.join("")).error) caught++;
+  }
+  assert.ok(caught > 1960, `${caught} of 2000 caught`);
   assert.equal(CODE.decode("").error, "empty");
   assert.equal(CODE.decode("BH-ABCD").error, "length");
   const d = CODE.derive(secret);

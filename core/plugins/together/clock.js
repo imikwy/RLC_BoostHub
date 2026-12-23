@@ -23,7 +23,7 @@ const OWES_MS = 20 * 1000;
 const MATCH_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ id: string, name: string, online: boolean, done: boolean, doing?: string, since?: number, doneAt?: number, match?: boolean, owes?: number }} Person match: one of today's is still theirs to play
+ * @typedef {{ id: string, name: string, online: boolean, done: boolean, doing?: string, since?: number, doneAt?: number, match?: boolean, owes?: number, host?: boolean }} Person match: one of today's is still theirs to play
  * @param {Person[]} people
  * @param {{ now: number, countdown?: number }} o countdown: ms, 0 = wait for everybody
  */
@@ -37,6 +37,8 @@ function look(people, o) {
   const list = waiting.map((p) => ({ id: p.id, name: p.name, doing: p.doing || "" }));
   const base = { here: here.length, done: done.length, waiting: list, until: /** @type {number|null} */ (null) };
   if (!here.length || !done.length) return { ...base, go: false, why: "nobody" };
+  // the host's own match cannot be played by the world: it is their career's
+  if (here.some((p) => p.host && p.match && !p.done)) return { ...base, go: false, why: "match" };
   if (!waiting.length) return { ...base, go: true, why: "all" };
   if (busy.length) return { ...base, go: false, why: "busy" };
   const wait = o.countdown === undefined ? COUNTDOWN_MS : o.countdown;

@@ -119,9 +119,12 @@ function put(state, r, o) {
   if (!f || !ours(f) || f.homeId !== r.homeId || f.awayId !== r.awayId) return { ok: false, why: "unknown" };
   if (f.played) return { ok: false, why: "played" };
   if (f.date > state.currentDate) return { ok: false, why: "date" };
+  if (state.pendingMatch != null && Number(state.pendingMatch) === Number(f.id)) return { ok: false, why: "running" };
   const by = byId(state.players, o.by);
   if (!by || !sides(state, f, new Map([[by.id, { pid: by.id, online: true }]])).length) return { ok: false, why: "club" };
-  const best = int(r.bestOf || f.bestOf || 5, 9) || 5;
+  const squads = new Set([...((byId(state.teams, f.homeId) || {}).playerIds || []), ...((byId(state.teams, f.awayId) || {}).playerIds || [])].map(Number));
+  const who = (/** @type {any} */ v) => (Array.isArray(v) ? v.slice(0, 99).map(Number).map((x) => (squads.has(x) ? x : -1)) : []);
+  const best = int(f.bestOf || r.bestOf || 5, 9) || 5;
   const games = (Array.isArray(r.games) ? r.games : []).slice(0, best).filter((/** @type {any} */ g) => g && int(g.homeGoals, 99) !== int(g.awayGoals, 99));
   const home = games.filter((/** @type {any} */ g) => int(g.homeGoals, 99) > int(g.awayGoals, 99)).length;
   const away = games.length - home;
@@ -130,10 +133,11 @@ function put(state, r, o) {
   // every line belongs to a player of its club, with numbers a game can have
   const clean = (/** @type {any[]} */ lines, /** @type {number} */ team) => {
     const ids = new Set((byId(state.teams, team) || {}).playerIds || []);
-    return (Array.isArray(lines) ? lines : []).filter((l) => l && ids.has(Number(l.id))).slice(0, 4).map((l) => ({ ...l, id: Number(l.id), goals: int(l.goals, 60), assists: int(l.assists, 60), saves: int(l.saves, 60), shots: int(l.shots, 99) }));
+    return (Array.isArray(lines) ? lines : []).filter((l) => l && ids.has(Number(l.id))).slice(0, 4).map((l) => ({ id: Number(l.id), name: String((byId(state.players, l.id) || {}).name || ""), points: int(l.points, 9999), ...(l.demos != null ? { demos: int(l.demos, 99) } : {}), goals: int(l.goals, 60), assists: int(l.assists, 60), saves: int(l.saves, 60), shots: int(l.shots, 99) }));
   };
   f.bestOf = best;
-  f.games = games.map((/** @type {any} */ g) => ({ ...g, homeGoals: int(g.homeGoals, 99), awayGoals: int(g.awayGoals, 99), overtime: !!g.overtime, homeLines: clean(g.homeLines, f.homeId), awayLines: clean(g.awayLines, f.awayId) }));
+  const some = (/** @type {any} */ g) => Object.fromEntries(["homeShots", "awayShots", "homeSaves", "awaySaves"].map((k) => [k, int(g[k], 199)]));
+  f.games = games.map((/** @type {any} */ g) => ({ ...some(g), ...(g.simulated ? { simulated: true } : {}), ...(g.measured ? { measured: true } : {}), homeScorers: who(g.homeScorers), awayScorers: who(g.awayScorers), homeGoals: int(g.homeGoals, 99), awayGoals: int(g.awayGoals, 99), overtime: !!g.overtime, homeLines: clean(g.homeLines, f.homeId), awayLines: clean(g.awayLines, f.awayId) }));
   f.homeWins = home;
   f.awayWins = away;
   f.homeGoals = f.games.reduce((/** @type {number} */ n, /** @type {any} */ g) => n + g.homeGoals, 0);

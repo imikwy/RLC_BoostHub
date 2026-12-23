@@ -27,6 +27,7 @@ const str = (/** @type {any} */ v) => JSON.stringify(v) || "null";
 function index(world) {
   /** @type {any} */ const ix = { keys: {}, lists: {} };
   for (const [k, v] of Object.entries(world)) {
+    if (v === undefined) continue; // it does not travel either: both sides must come to the same sign
     if (LISTS.includes(k) && Array.isArray(v)) {
       const m = new Map();
       for (const x of v) if (x && x.id != null) m.set(x.id, sha(str(x)));

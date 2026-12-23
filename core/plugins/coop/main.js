@@ -678,6 +678,7 @@ module.exports = function activate(ctx) {
   const friend = {
     invites: new Map(), // pairing id -> { mode, host, career, at }
     party: null, // pairing id of the host whose party we are in
+    seat: null, // the last one whose party we are in because we live in one career (never asked for)
     q: null, // our own search in that host's career (shared queue): { host, mode, since, phase, view }
     qRun: null, // our own match from that queue, hosted here: { id, num, host, names, ... }
     qJoin: null, // a friends' match from that queue that another friend's game hosts: { match, num, link, team }
@@ -914,6 +915,7 @@ module.exports = function activate(ctx) {
         if (!b.yes) ctx.ui.push("party", { kind: "declined", name });
         return;
       }
+      if (inv.living && elsewhere()) return void partyTo(id, { closed: true });
       // we host now: out of a party we were in as a friend (one party at a time)
       if (friend.party && friend.party !== id) leaveFriendParty();
       host.members.add(id);
@@ -992,8 +994,9 @@ module.exports = function activate(ctx) {
       // not there yet (their world is on its way): the host asks again in a moment
       if (b.living && !(tg && tg.livesWith(id))) return;
       if (tg) {
-        if (friend.match) return;
+        if (friend.match || host.match || elsewhere()) return;
         joinParty(id, { mode: b.mode, kind: "career", host: b.host || hostName, career: b.career });
+        friend.seat = id;
         pushView();
         return;
       }
@@ -1407,6 +1410,12 @@ module.exports = function activate(ctx) {
     pushView();
   }
 
+  /** in a party we chose ourselves (ranked, a friend's own career): a career lived in together never takes us out of it */
+  function elsewhere() {
+    if (friend.party && friend.party !== friend.seat) return true;
+    return host.members.size > 0 && (host.kind !== "career" || [...host.members].some((m) => !host.seated.has(m)));
+  }
+
   /** as a friend: into a host's party (our answer yes); a career party is remembered, to come back to it */
   function joinParty(id, inv) {
     tell(id, "party:answer", { yes: true });
@@ -1748,7 +1757,8 @@ module.exports = function activate(ctx) {
           () => {
             // a career lived in together has one calendar for everybody (the "together" plugin)
             const tg = ctx.services.has("together") ? ctx.services.get("together") : null;
-            if (tg && tg.role()) return null;
+            // (friends with the hub's own window do not live in it: they are waited for as always)
+            if (tg && tg.role() && [...host.members].every((id) => tg.lives(id) || tg.livesWith(id))) return null;
             if (setting("calendarTogether") === false || !isCareer(s) || host.kind !== "career" || !host.members.size || Date.now() < host.forceUntil) return null;
             const list = LIFE.waiting(
               [...host.members].map((id) => {
@@ -2733,7 +2743,7 @@ module.exports = function activate(ctx) {
      */
     seat: (want) => {
       const s = state();
-      if (!isCareer(s) || host.match || friend.match || (host.members.size && host.kind !== "career")) return false;
+      if (!isCareer(s) || host.match || friend.match || (friend.party && friend.party !== friend.seat) || (host.members.size && host.kind !== "career")) return false;
       const u = userOf(s);
       for (const m of [...host.members]) {
         if (!host.seated.has(m) || want.includes(m)) continue;
@@ -2768,6 +2778,19 @@ module.exports = function activate(ctx) {
       const d = data();
       const had = allEntries().find((e) => e.id === id || (e.met && e.players && e.players[cid] === Number(pid)));
       if (had && had.id === id) return true;
+      // a pairing with them from an earlier introduction: the new one takes its place
+      if (had && had.met) {
+        if (friend.party === had.id || host.members.has(had.id)) return false;
+        const list = isMine(had) ? d.hosting : d.joined;
+        list.splice(list.indexOf(had), 1);
+        shut(had, false);
+        friend.invites.delete(had.id);
+        host.invited.delete(had.id);
+        const old = lines.get(had.id);
+        if (old) old.ch.stop(false);
+        lines.delete(had.id);
+        if (link) link.forget(had.id.slice(0, 12));
+      }
       const e = { id, secret: String(secret), created: new Date().toISOString(), met: String(from || "friend").slice(0, 40), players: { [cid]: Number(pid) } };
       const peer = { name: String(name || "").slice(0, 32) };
       if (first) d.hosting.push({ ...e, code: "", careerId: cid, careerName: careerName(s), friend: peer });

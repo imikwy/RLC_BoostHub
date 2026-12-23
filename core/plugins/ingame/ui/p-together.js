@@ -662,7 +662,7 @@ module.exports = function activate(ctx) {
     if (!r || !r.ok) {
       el.classList.add("out");
       setTimeout(() => el.remove(), 420);
-      const WHY = { offline: L("{n} hat gerade keine Karriere offen.", "{n} has no career open right now."), slow: L("Die Verbindung zu {n} kam nicht zustande.", "The connection to {n} did not work.") };
+      const WHY = { version: L("Ihr habt verschiedene Versionen vom Spiel. Bringt beide auf den neuesten Stand.", "You have different versions of the game. Update both to the newest one."), offline: L("{n} hat gerade keine Karriere offen.", "{n} has no career open right now."), slow: L("Die Verbindung zu {n} kam nicht zustande.", "The connection to {n} did not work.") };
       return ctx.ui.toast(t(WHY[r && r.error] || L("Das hat nicht geklappt.", "That did not work."), { n: c.name }), "error");
     }
     ig.openSave(r.save);

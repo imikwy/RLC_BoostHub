@@ -29,6 +29,8 @@ const KEEP_BYTES = 4 * 1024 * 1024;
 const SHARE_MS = 700;
 /** people in one message */
 const ROWS = 4;
+/** a day that was asked to pass and did not: asked again after this */
+const AGAIN_MS = 15 * 1000;
 
 const str = (/** @type {any} */ v, /** @type {number} */ max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 
@@ -51,6 +53,16 @@ class Host {
     this.mine = { done: false, doneAt: 0, doing: "menu", since: 0 };
     this.sent = "";
     /** @type {Map<string, string>} */ this.rows = new Map();
+    this.waiting = false;
+    /** the career was closed: nothing of it goes out any more */
+    this.closed = false;
+    /** the day the "done" marks are for, and when it was last asked to pass */
+    this.date = "";
+    this.wentAt = 0;
+  }
+
+  stop() {
+    this.closed = true;
     this.waiting = false;
   }
 
@@ -85,7 +97,8 @@ class Host {
   /** the world may have changed (a day, a match, a transfer): everybody here gets what is new */
   changed() {
     const s = this.o.state();
-    if (!s || !this.index) return false;
+    if (this.closed || !s || !this.index) return false;
+    this.turn(s);
     const w = W.worldOf(s);
     const { delta, index } = D.diff(this.index, w);
     if (!delta) return false;
@@ -101,10 +114,10 @@ class Host {
 
   /** the world to one member: what they miss, one parcel after the other */
   async bring(/** @type {any} */ p) {
-    if (p.sending || !p.online) return;
+    if (p.sending || !p.online || this.closed) return;
     p.sending = true;
     try {
-      while (p.online && p.rev !== this.rev) {
+      while (p.online && !this.closed && p.rev !== this.rev) {
         const to = this.rev;
         const from = p.rev;
         const steps = from > 0 && from < to ? this.days.filter((d) => d.rev > from && d.rev <= to) : [];
@@ -154,12 +167,18 @@ class Host {
     const me = W.byId(s.players, p.pid);
     if (!me) return;
     if (b.m) {
-      const days = p.metAt ? Math.min(30, Math.round((Date.parse(s.currentDate) - Date.parse(p.metAt)) / 864e5)) : 3;
-      W.accept(s, p.pid, b.m, { days: Math.max(0, days) });
-      p.metAt = s.currentDate;
+      // what a day allows counts from how they were when it began, however many messages come
+      if (p.metAt !== s.currentDate || !p.base) {
+        p.room = p.metAt ? Math.max(0, Math.min(30, Math.round((Date.parse(s.currentDate) - Date.parse(p.metAt)) / 864e5))) : 3;
+        p.base = W.mine({ players: [me], userPlayerId: me.id });
+        p.metAt = s.currentDate;
+      }
+      W.accept(s, p.pid, b.m, { days: p.room, base: p.base });
     }
     let did = null;
-    if (b.self && typeof b.self === "object") {
+    // a move first: its terms (wage, contract) are the ones agreed on, and without the move they do not count
+    if (b.teamId != null && Number(b.teamId) !== me.teamId && this.o.move) did = this.o.move(s, p.pid, Number(b.teamId));
+    if (b.self && typeof b.self === "object" && (!did || did.ok)) {
       for (const k of W.SELF) if (k in b.self) {
         const v = b.self[k];
         if (k === "wage") me.wage = Math.max(0, Math.min(1e6, Number(v) || 0));
@@ -170,7 +189,6 @@ class Host {
       }
       did = { ok: true };
     }
-    if (b.teamId != null && Number(b.teamId) !== me.teamId && this.o.move) did = this.o.move(s, p.pid, Number(b.teamId));
     if (did) this.o.tell(p.id, "w:did", { ask: b.ask || 0, ...did });
     this.changed();
     this.share();
@@ -208,12 +226,25 @@ class Host {
     return CLOCK.look(this.list(), { now: this.now(), countdown: this.o.countdown ? this.o.countdown() : undefined });
   }
 
+  /** a new day: nobody has ended it yet (only then: a day that did not pass after all keeps its marks) */
+  turn(/** @type {any} */ s) {
+    if (this.date === s.currentDate) return;
+    if (this.date) {
+      this.mine.done = false;
+      for (const p of this.people.values()) (p.done = false), (p.owes = 0);
+    }
+    this.date = s.currentDate;
+    this.wentAt = 0;
+  }
+
   /** is it time? main.js calls it every second too (the countdown) */
   check() {
+    const s = this.o.state();
+    if (this.closed || !s) return false;
+    this.turn(s);
     const d = this.day();
-    if (!d.go) return false;
-    this.mine.done = false;
-    for (const p of this.people.values()) p.done = false;
+    if (!d.go || (this.wentAt && this.now() - this.wentAt < AGAIN_MS)) return false;
+    this.wentAt = this.now();
     if (this.o.onReady) this.o.onReady();
     this.changed();
     this.share();
@@ -237,6 +268,7 @@ class Host {
    * changed: with a hundred of them this is what keeps it small. force: at once.
    */
   share(/** @type {boolean} */ force = false) {
+    if (this.closed) return;
     if (this.o.onPeople) this.o.onPeople();
     if (force) return this.spread();
     if (this.waiting) return;
@@ -246,6 +278,7 @@ class Host {
 
   spread() {
     this.waiting = false;
+    if (this.closed || !this.o.state()) return;
     const { people, ...rest } = this.view();
     // everybody sees what their own club does
     /** @type {Map<any, any>} */ const clubs = new Map();
@@ -279,7 +312,7 @@ class Host {
 class Member {
   /**
    * @param {{
-   *   state: () => any, tell: (type: string, body: any) => void, parcel?: (kind: string, data: Buffer, meta: any) => any, engine: any, league?: any, rand: any, now?: () => number, log?: (m: string, e?: any) => void,
+   *   state: () => any, tell: (type: string, body: any) => void, parcel?: (kind: string, data: Buffer, meta: any) => any, engine: any, league?: any, rand: any, schema?: number, now?: () => number, log?: (m: string, e?: any) => void,
    *   day?: (state: any) => any, newSeason?: (state: any) => any, onWorld?: (r: any) => void, onShared?: (v: any) => void
    * }} o
    */
@@ -301,11 +334,13 @@ class Member {
     /** @type {Map<number, any>} */ this.played = new Map();
     /** a world that came while my match runs: lived through after it */
     this.late = false;
+    /** the day I have ended (said again when the line was gone in between) */
+    this.ended = "";
   }
 
   /** what is kept with the save, to go on from there */
   keep() {
-    return { rev: this.rev, sign: this.sign, pid: this.pid, played: [...this.played.values()] };
+    return { rev: this.rev, sign: this.sign, pid: this.pid, played: [...this.played.values()], pending: this.pending ? { self: this.pending.self, teamId: this.pending.teamId } : null };
   }
   /** the career opened again: the world is what it holds */
   resume(/** @type {any} */ k) {
@@ -313,6 +348,7 @@ class Member {
     this.rev = Number(k && k.rev) || 0;
     this.sign = String((k && k.sign) || "");
     for (const f of (k && k.played) || []) if (f && f.id != null) this.played.set(f.id, f);
+    if (k && k.pending && typeof k.pending === "object") this.pending = { self: { ...(k.pending.self || {}) }, teamId: k.pending.teamId, at: this.now(), rev: this.rev, ask: ++this.ask };
     const s = this.o.state();
     this.world = s ? structuredClone(W.worldOf(s)) : null;
   }
@@ -320,6 +356,11 @@ class Member {
   hello() {
     this.o.tell("w:hello", { v: VERSION, rev: this.world ? this.rev : 0, sign: this.sign });
     for (const f of this.played.values()) this.sendResult(M.resultOf(f));
+    // what was said into a dead line is said again
+    this.told = "";
+    if (this.pending) this.ask4();
+    const s = this.o.state();
+    if (s && this.ended === s.currentDate) this.done(true);
   }
 
   /** a parcel of the host @param {string} kind @param {Buffer} data @param {any} meta @returns {any} what passed, null when it could not be used */
@@ -327,9 +368,10 @@ class Member {
     if (!meta || typeof meta !== "object") return null;
     if (kind === "world") {
       const w = D.unpack(data);
-      if (!w || !Array.isArray(w.players)) return null;
+      const pid = Number(meta.pid) || this.pid;
+      if (!W.sound(w, pid, this.o.schema)) return void (this.o.log && this.o.log("a world that does not fit this hub (another version of the game?) was not taken"));
       this.world = w;
-      if (meta.pid) this.pid = Number(meta.pid);
+      this.pid = pid;
     } else if (kind === "days") {
       const count = data.length >= 4 ? data.readUInt32LE(0) : 0;
       if (!this.world || meta.from !== this.rev || !count || count > 1000 || data.length < 4 + 4 * count) return void this.again();
@@ -342,7 +384,7 @@ class Member {
         D.apply(w, d);
         at += n;
       }
-      if (D.sign(D.index(w)) !== meta.sign) return void this.again();
+      if (D.sign(D.index(w)) !== meta.sign || !W.sound(w, this.pid, this.o.schema)) return void this.again();
       this.world = w;
     } else return null;
     this.rev = Number(meta.rev) || 0;
@@ -357,6 +399,7 @@ class Member {
     if (s.pendingMatch != null) return void (this.late = true);
     this.late = false;
     const r = W.live(s, this.world, { pid: this.pid, engine: this.o.engine, league: this.o.league, rand: this.o.rand, day: this.o.day, newSeason: this.o.newSeason, log: this.o.log });
+    if (r.own) this.decide(r.own);
     this.stand(s);
     this.lay(s);
     if (this.o.onWorld) this.o.onWorld(r);
@@ -390,15 +433,28 @@ class Member {
     }
   }
 
+  /** something was decided about my player on a day I lived through: the host carries it out in the world */
+  decide(/** @type {{ self: any, teamId?: number }} */ own) {
+    this.pending = { self: { ...((this.pending && this.pending.self) || {}), ...own.self }, teamId: own.teamId != null ? own.teamId : this.pending ? this.pending.teamId : undefined, at: this.now(), rev: this.rev, ask: ++this.ask };
+    this.ask4();
+  }
+  ask4() {
+    const p = this.pending;
+    p.at = this.now();
+    p.rev = this.rev;
+    this.o.tell("w:me", { doing: this.doing, ask: p.ask, ...(Object.keys(p.self).length ? { self: p.self } : {}), ...(p.teamId != null ? { teamId: p.teamId } : {}) });
+  }
+
   /** a decision that is still on its way stays visible */
   stand(/** @type {any} */ s) {
     if (!this.pending) return;
     const me = W.byId(s.players, this.pid);
     const w = this.world && W.byId(this.world.players, this.pid);
-    if (!me || !w || this.now() - this.pending.at > 60000) return void (this.pending = null);
-    const open = Object.keys(this.pending.self).some((k) => JSON.stringify(w[k]) !== JSON.stringify(this.pending.self[k])) || (this.pending.teamId != null && w.teamId !== this.pending.teamId);
+    // given up only when the world went on without it, long after it was asked for (not while the host is away)
+    if (!me || !w || (this.rev > (this.pending.rev || 0) && this.now() - this.pending.at > 60000)) return void (this.pending = null);
+    const open = Object.keys(this.pending.self).some((k) => JSON.stringify(w[k] === undefined ? null : w[k]) !== JSON.stringify(this.pending.self[k])) || (this.pending.teamId != null && w.teamId !== this.pending.teamId);
     if (!open) return void (this.pending = null);
-    Object.assign(me, this.pending.self);
+    for (const [k, v] of Object.entries(this.pending.self)) v === null ? delete me[k] : (me[k] = v);
   }
 
   /** to another club: the host carries it out, the world that comes back has me there */
@@ -420,9 +476,16 @@ class Member {
       for (const k of W.SELF) if (JSON.stringify(me[k]) !== JSON.stringify(w[k])) self[k] = me[k] === undefined ? null : me[k];
       if (Object.keys(self).length) b.self = self;
       if (me.teamId !== w.teamId) b.teamId = me.teamId;
+      // a move that is still on its way (I stand at the old club until the world has it)
+      else if (this.pending && this.pending.teamId != null && this.pending.teamId !== w.teamId) b.teamId = this.pending.teamId;
       if (b.self || b.teamId != null) {
-        b.ask = ++this.ask;
-        this.pending = { self: { ...self }, teamId: b.teamId, at: this.now(), ask: b.ask };
+        const was = this.pending;
+        if (!was || was.teamId !== b.teamId || JSON.stringify(was.self) !== JSON.stringify(self)) this.pending = { self, teamId: b.teamId, at: this.now(), rev: this.rev, ask: ++this.ask };
+        else if (was.later && this.now() - was.later > 10000) {
+          was.later = 0;
+          this.told = "";
+        }
+        b.ask = this.pending.ask;
       }
     }
     const key = JSON.stringify({ ...b, ask: 0 });
@@ -434,6 +497,7 @@ class Member {
 
   done(/** @type {boolean} */ yes) {
     const s = this.o.state();
+    this.ended = s && yes ? s.currentDate : "";
     if (s) this.o.tell("d:done", { date: s.currentDate, done: yes, owes: this.played.size > 0 });
   }
 
@@ -449,13 +513,16 @@ class Member {
       return true;
     }
     if (type === "m:did") {
-      // not taken: the world's word counts (it was played there already)
-      if (b && b.ok === false && this.played.delete(Number(b.id))) this.live();
+      // it has it already (sent twice): the world with it is on its way, mine stays until then. Else its word counts
+      if (b && b.ok === false && b.why !== "played" && this.played.delete(Number(b.id))) this.live();
       return true;
     }
     if (type === "w:did") {
-      if (b && b.ok === false) this.pending = null;
-      if (b && b.ok === false && this.world && this.o.state()) W.settle(this.o.state(), this.world, this.pid);
+      if (!b || b.ok !== false) return true;
+      // the host plays a match: asked again in a moment
+      if (b.why === "match" && this.pending) return (this.pending.later = this.now()), true;
+      this.pending = null;
+      this.live();
       return true;
     }
     return false;

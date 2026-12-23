@@ -22,6 +22,7 @@ const WINDOW = 48; // parts on their way at once
 const TICK_MS = 120;
 const QUIET_MS = 30 * 1000; // nothing heard for this long: given up
 const MAX_BYTES = 24 * 1024 * 1024;
+const OPEN = 4;
 
 const sum = (/** @type {Buffer} */ b) => crypto.createHash("sha1").update(b).digest("base64").slice(0, 16);
 
@@ -114,9 +115,11 @@ class Parcels {
       const n = Number(h.n);
       const len = Number(h.len);
       const size = Number(h.size);
-      if (!(n >= 1) || !(len >= 0) || len > MAX_BYTES || !(size >= 16) || size > 60000 || n !== Math.max(1, Math.ceil(len / size))) return void this.answer(h.x, { no: true });
+      if (!(n >= 1) || !(len >= 0) || len > MAX_BYTES || (size !== FAST && size !== SLOW) || n !== Math.max(1, Math.ceil(len / size))) return void this.answer(h.x, { no: true });
       for (const [k, v] of this.in) if (this.now() - v.at > 5 * QUIET_MS) this.in.delete(k);
-      this.in.set(h.x, { h: { ...h, n, len, size, kind: String(h.kind || "").slice(0, 24) }, parts: new Array(n).fill(null), left: n, at: this.now(), early: [] });
+      // a line carries one or two at a time; more than that is nobody's hub
+      if ([...this.in.values()].filter((v) => !v.done).length >= OPEN || this.in.size >= 64) return void this.answer(h.x, { no: true });
+      this.in.set(h.x, { h: { x: h.x, meta: h.meta, sum: h.sum, n, len, size, kind: String(h.kind || "").slice(0, 24) }, parts: new Array(n).fill(null), left: n, at: this.now(), early: [] });
       return;
     }
     this.missing(done);

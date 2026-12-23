@@ -96,9 +96,19 @@ module.exports = function activate(ctx) {
     const { id, type, body } = m || {};
     if (!/^[pwdscm]:/.test(String(type))) return;
     safe(`together: ${type}`, () => {
-      if (line(id).got(type, body)) return;
+      // big things only from somebody this career has to do with
+      const known = active() && ((visit && id === visit.id) || (member && id === memberLink) || mineHere(id));
+      if (type.startsWith("p:")) return void (known && line(id).got(type, body));
       if (member && id === memberLink && type === "s:bye") return void ((member.shared = null), push());
-      if (member && id === memberLink && (type.startsWith("s:") || type === "w:did" || type === "m:did")) return void member.got(type, body);
+      if (member && id === memberLink && (type.startsWith("s:") || type === "w:did" || type === "m:did")) {
+        living = true;
+        try {
+          member.got(type, body);
+        } finally {
+          living = false;
+        }
+        return;
+      }
       if (member && id === memberLink && type === "m:meet") return void met(body);
       if (type === "m:ready") return void readyFrom(id, body);
       if (visit && id === visit.id && type.startsWith("s:")) return void visit.member.got(type, body);
@@ -287,7 +297,15 @@ module.exports = function activate(ctx) {
         const tb = teamOfPlayer(b.pid);
         if (ta !== tb && !near.some((/** @type {any} */ f) => (f.homeId === ta && f.awayId === tb) || (f.homeId === tb && f.awayId === ta))) continue;
         introduced.add(key);
-        const secret = c.introduction();
+        // the same secret as the last time: two friends have one pairing, however often this career opens
+        const d = ctx.data ? ctx.data.get() : {};
+        d.met = d.met || {};
+        const secret = d.met[key] || c.introduction();
+        if (!d.met[key]) {
+          d.met[key] = secret;
+          for (const k of Object.keys(d.met).slice(0, -2000)) delete d.met[k];
+          if (ctx.data) ctx.data.saveNow();
+        }
         tell(a.id, "m:meet", { secret, first: true, name: b.name, pid: b.pid });
         tell(b.id, "m:meet", { secret, first: false, name: a.name, pid: a.pid });
         log.info(`${a.name} and ${b.name} share a match soon: introduced`);
@@ -437,6 +455,7 @@ module.exports = function activate(ctx) {
       engine: league,
       league,
       rand,
+      schema: Number(ctx.game.get("league", "SCHEMA_VERSION")) || 0,
       log: (m, e) => log.warn(m, e),
       // a day the game's own way, with every plugin's part in it
       day: (s) => league.advance(s, rand, "day"),
@@ -479,8 +498,10 @@ module.exports = function activate(ctx) {
     tell(v.id, "w:bye", {}); // only a look so far: here once the save is open
     const world = D.unpack(data);
     const pid = Number(meta && meta.pid);
-    const me = world && W.byId(world.players, pid);
-    if (!me) return v.resolve({ ok: false, error: "world" });
+    if (!W.sound(world, pid)) return v.resolve({ ok: false, error: "world" });
+    // another version of the game keeps its careers in another shape: never mixed
+    if (!W.sound(world, pid, Number(ctx.game.get("league", "SCHEMA_VERSION")) || 0)) return v.resolve({ ok: false, error: "version" });
+    const me = W.byId(world.players, pid);
     const peer = (coop() ? coop().peers() : []).find((/** @type {any} */ p) => p.id === v.id) || {};
     const s = life(world, pid);
     s.rlcCore = s.rlcCore || { v: 1, settings: {}, plugins: {} };
@@ -714,6 +735,7 @@ module.exports = function activate(ctx) {
   function close() {
     if (host) for (const p of host.people.values()) if (p.online) tell(p.id, "s:bye", {});
     if (member && memberLink) tell(memberLink, "w:bye", {});
+    if (host) host.stop();
     host = null;
     member = null;
     memberLink = "";
@@ -868,7 +890,10 @@ module.exports = function activate(ctx) {
     seat();
     if (host && ticks % 5 === 0) introduce();
     if (member) {
-      if (ticks % 3 === 0) member.me(now()), tellPlayed(), lateWorld(), askArt();
+      if (ticks % 3 === 0) {
+        if (member.me(now()) && member.pending) store.get(state()).keep = member.keep(); // a decision outlives this window
+        tellPlayed(), lateWorld(), askArt();
+      }
       const c = member.shared && member.shared.club;
       if (c && c.training && c.training.phase === "done" && c.training.in.includes(member.pid) && c.training.date === s.currentDate) reward(c.training);
     }
@@ -1100,6 +1125,8 @@ module.exports = function activate(ctx) {
     /** is somebody else here now */
     company: () => !!(host ? [...host.people.values()].some((p) => p.online) : member && member.shared),
     view,
+    /** does this friend live in the career that is open here (as its host or in it) */
+    lives: (/** @type {string} */ id) => (host ? host.people.has(id) : !!member && id === memberLink),
     /** do we live in the career of this pairing's other end, or did we meet them in it */
     livesWith: (/** @type {string} */ id) => !!member && (id === memberLink || !!(coop() && coop().peers().some((/** @type {any} */ p) => p.id === id && p.met))),
   });
