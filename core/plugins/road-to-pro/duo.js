@@ -110,27 +110,28 @@ function cupOver(r, x, pids = []) {
 }
 
 /**
- * One game played together in Rocket League: everybody's line onto the totals. tally: { [fixtureId]: Map name -> line }
- * keeps the series' sum; when the series is over it becomes the recap's lines, and the better of the people gets the
+ * One game played together in Rocket League: everybody's line onto the totals. d.tally: { [ev.key]: { name: line } }
+ * keeps the series' sum in the save, also over a series that is cut off and gone on with later (a new fixture); when the series is over it becomes the recap's lines, and the better of the people gets the
  * point in their own little duel. Returns the recap of a finished series, else null.
  */
-function game(r, tally, ev) {
-  const d = ensure(r);
-  const sum = (tally[ev.fixtureId] ||= new Map());
+function game(r, ev) {
+  const d = ensure(r), id = "s:" + (ev.key ?? ev.fixtureId);
+  const tally = (d.tally ||= {}), sum = (tally[id] ||= {});
+  for (const k of Object.keys(tally).slice(0, -4)) delete tally[k];
   for (const l of ev.lines || []) {
     if (l.me) add(d.me, l);
     else if (l.pid != null && d.people[l.pid]) add((d.people[l.pid].stats ||= num()), l);
     const key = `${l.team}:${l.name}`;
-    const row = sum.get(key) || { name: l.name, team: l.team, me: Boolean(l.me), pid: l.pid ?? null, human: Boolean(l.me || l.pid != null), goals: 0, assists: 0, saves: 0, shots: 0, score: 0 };
+    const row = sum[key] || { name: l.name, team: l.team, me: Boolean(l.me), pid: l.pid ?? null, human: Boolean(l.me || l.pid != null), goals: 0, assists: 0, saves: 0, shots: 0, score: 0 };
     for (const k of ["goals", "assists", "saves", "shots", "score"]) row[k] += Number(l[k]) || 0;
-    sum.set(key, row);
+    sum[key] = row;
   }
   if (!ev.over) return null;
-  delete tally[ev.fixtureId];
+  delete tally[id];
   const recap = d.recaps.find((x) => x.fixtureId === ev.fixtureId);
   if (!recap) return null;
   recap.live = true;
-  recap.lines = [...sum.values()].sort((a, b) => a.team - b.team || b.score - a.score);
+  recap.lines = Object.values(sum).sort((a, b) => a.team - b.team || b.score - a.score);
   const people = recap.lines.filter((x) => x.human && x.team === 0);
   const top = people.length > 1 && people[0].score > people[1].score ? people[0] : null;
   recap.best = top ? top.name : "";
@@ -148,7 +149,9 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   const people = (state) => (state?.players || []).filter((p) => p && p.rlcCoop && !p.retired);
   const isHuman = (state, name) => people(state).some((p) => low(p.name) === low(name));
   /** the friends who are in the team now: of the stack, or of the club after a contract */
-  const mates = (state, r) => people(state).filter((p) => p.teamId === state.userTeamId && (r.club || r.stack.includes(p.name)));
+  const mates = (state, r) => people(state).filter((p) => p.teamId === state.userTeamId && (r.club || placed(state, r, p)));
+  /** does this very player hold a place in the stack? (somebody else of the same name is not them) */
+  const placed = (state, r, p) => r.stack.includes(p.name) && Career.findPlayer(state, r, p.name)?.id === p.id;
   const live = (pid) => safe("friend", () => svc()?.friendOfPlayer(pid), null) || null;
   /** the friend can play now: online and in the career party (Rocket League opens at the start) */
   const here = (pid) => {
@@ -162,6 +165,17 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   /** may the roster change now? Not in the middle of a cup */
   const locked = (r) => Object.values(r.entries || {}).some((en) => en.resume || en.fixtureId != null || en.rounds?.length);
 
+  /** a friend onto the free agent's side: off every club's lists, without a contract */
+  function detach(state, p) {
+    for (const club of state.teams)
+      if (club.id !== state.userTeamId && !club.national && !club.duelSide && club.playerIds?.includes(p.id)) {
+        club.playerIds = club.playerIds.filter((x) => x !== p.id);
+        if (Array.isArray(club.lineup)) club.lineup = club.lineup.filter((x) => x !== p.id);
+      }
+    p.teamId = state.userTeamId;
+    p.contractSeasons = 9;
+    p.wage = 0;
+  }
   const levelOf = (r) => ({ 1: Math.round(r.mmr1 || 1150), 2: Math.round(r.mmr2 || r.mmr || 1450), 3: Math.round(r.mmr3 || r.mmr || 1450) });
   /** two friends start on the same level: whoever joins has the ratings the user has now */
   function level(state, r, p) {
@@ -177,9 +191,18 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   }
 
   function join(state, r, p) {
-    if (r.club || r.stack.includes(p.name) || r.stack.length >= 2) return false;
-    if (low(p.name) === low(r.name) || r.stack.some((n) => low(n) === low(p.name))) return false;
+    // a bot of the same name in the team (a friend paired anew: their old player stayed as one) makes room for them
+    const twin = r.stack.find((n) => low(n) === low(p.name));
+    if (r.club || low(p.name) === low(r.name) || (!twin && r.stack.length >= 2)) return false;
+    const old = twin ? Career.findPlayer(state, r, twin) : null;
+    if (old && (old.id === p.id || old.rlcCoop)) return false;
     const d = ensure(r);
+    if (old) {
+      if (!d.people[p.id] && d.people[old.id]) d.people[p.id] = d.people[old.id];
+      delete d.people[old.id];
+      old.teamId = -1;
+    }
+    if (twin) r.stack = r.stack.filter((n) => n !== twin);
     const known = d.people[p.id];
     r.friends = [...new Set([...(r.friends || []), p.name])];
     const meta = ((r.friendMeta ||= {})[p.name] ||= { since: r.day, chem: 70, talks: 0 });
@@ -193,8 +216,9 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
       level(state, r, p);
       if (r.six) (r.six.ranks ||= {})["p:" + p.id] = r.six.rank;
     }
-    const contact = r.contacts.find((c) => c.name === p.name);
-    if (contact) contact.playerId = p.id;
+    let contact = r.contacts.find((c) => c.name === p.name);
+    if (!contact) r.contacts.push((contact = { id: "p:" + p.id, name: p.name, mmr: r.mmr2 || r.mmr, type: "loyal", pro: false }));
+    contact.playerId = p.id;
     r.chem = r.stack.length ? Math.round(((r.chem ?? 50) + 70) / 2) : Math.max(r.chem ?? 50, 65);
     r.stack.push(p.name);
     if (!r.cup2v2Partner && !Object.values(r.entries || {}).some((en) => en.event?.mode === 2)) r.cup2v2Partner = p.name;
@@ -202,7 +226,7 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
       r.teamName = World.jokeTeamName(`${r.since}:${r.name}`);
       r.crest = World.makeCrest(r.teamName);
     }
-    p.teamId = state.userTeamId;
+    detach(state, p);
     Discord.post(r, "group:stack", `${p.name} joined the team chat.`, "System", { system: true });
     moment(r, "start:" + p.id, "start", { x: p.name });
     if (r.life) r.life.version++;
@@ -217,15 +241,15 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   function sync(state, r) {
     if (!r) return false;
     const list = people(state);
-    r.humans = list.map((p) => p.name);
+    r.humans = list.map((p) => p.name).filter((n) => low(n) !== low(r.name)); // never the user's own name
     if (!list.length) return false;
     const d = ensure(r);
     // until somebody has played, the friend starts where the user starts, also when that is chosen later (Ranked's start)
-    if (!d.series && !d.rw && !d.rl && !r.rankedGamesPlayed) for (const p of list) if (r.stack.includes(p.name) && d.people[p.id]) level(state, r, p);
+    if (!d.series && !d.rw && !d.rl && !r.rankedGamesPlayed) for (const p of list) if (d.people[p.id] && placed(state, r, p)) level(state, r, p);
     const fa = faTeam(state);
     if (!fa || r.club || locked(r)) return false;
     let changed = false;
-    for (const p of list) if (p.teamId === fa.id && !r.stack.includes(p.name) && !r.duo.people[p.id]?.out && join(state, r, p)) changed = true;
+    for (const p of list) if ((p.teamId === fa.id || p.teamId === -1) && !placed(state, r, p) && !d.people[p.id]?.out && join(state, r, p)) changed = true;
     if (changed) setUp(state, r);
     return changed;
   }
@@ -236,9 +260,9 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     const fa = faTeam(state);
     if (!p || !fa || r.club) return { ok: false, why: "invalid" };
     if (locked(r)) return { ok: false, why: "locked", message: "Finish the current cup before changing the roster." };
-    if (r.stack.includes(p.name)) return { ok: true };
+    if (placed(state, r, p)) return { ok: true };
     if (low(p.name) === low(r.name)) return { ok: false, why: "name", message: "Your friend needs another name than yours." };
-    if (r.stack.length >= 2) {
+    if (r.stack.length >= 2 && !r.stack.some((n) => low(n) === low(p.name))) {
       const old = r.stack.find((n) => n === out && !isHuman(state, n));
       if (!old) return { ok: false, why: "full", message: "Your 3-man stack is already full." };
       r.stack = r.stack.filter((n) => n !== old);
@@ -270,7 +294,6 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
 
   // ---- what the two did
 
-  const tally = {};
   /** the players of a roster ([{ id }] or [{ playerId }]) who are friends of the user */
   const among = (state, roster) => {
     const ids = new Set(people(state).map((p) => p.id));
@@ -295,9 +318,9 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     safe("road game together", () => {
       const state = ctx.game.state(), r = dataOf(state)?.scene;
       if (!r || !ev) return;
-      const recap = game(r, tally, ev);
+      const recap = game(r, ev);
       if (recap) {
-        for (const p of mates(state, r)) safe("recap", () => svc()?.roadTell(p.id, "road:recap", recapFor(state, recap, p.id)));
+        for (const p of mates(state, r)) if (recap.lines.some((l) => l.pid === p.id)) safe("recap", () => svc()?.roadTell(p.id, "road:recap", recapFor(state, recap, p.id)));
         push("duoRecap", { id: recap.id });
         safe("save", () => ctx.game.matchRunning() || ctx.game.save());
       }
@@ -318,8 +341,9 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   };
   /** does what was asked still make sense? */
   function stands(state, r, x) {
-    if (x.what === "cup") return Boolean(r.entries?.[x.id] && r.entries[x.id].fixtureId == null);
-    if (x.what === "enter") return !r.entries?.[x.id] && World.generateCalendar(r, state.currentDate).some((e) => e.id === x.id && World.entryState(r, e).code === "open");
+    const en = Object.hasOwn(r.entries || {}, x.id) ? r.entries[x.id] : null;
+    if (x.what === "cup") return Boolean(en && en.fixtureId == null);
+    if (x.what === "enter") return !en && World.generateCalendar(r, state.currentDate).some((e) => e.id === x.id && World.entryState(r, e).code === "open");
     return true;
   }
   function takeAsk(id) {
@@ -401,7 +425,6 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   ctx.events.on("game:career-loaded", () => {
     asks.clear();
     sent.clear();
-    for (const k of Object.keys(tally)) delete tally[k];
     changed(true);
   });
   for (const ev of ["coop:party", "coop:friend-online"]) ctx.events.on(ev, (m) => safe("friend's state", () => (push("duo", {}), m?.online === true || m?.kind === "join" ? changed(true) : null)));
@@ -518,7 +541,7 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     };
   }
 
-  return { people, isHuman, mates, live, here, sync, bring, takenOut, locked, among, onSeries, onCup, onRanked, say, tellChat, takeAsk, answer, view, friendView, changed, svc };
+  return { people, isHuman, mates, live, here, detach, sync, bring, takenOut, locked, among, onSeries, onCup, onRanked, say, tellChat, takeAsk, answer, view, friendView, changed, svc };
 }
 
 module.exports = { makeDuo, ensure, moment, gamesOf, reversed, series, cupOver, game, WINS, STREAKS };

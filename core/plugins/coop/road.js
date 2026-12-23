@@ -28,6 +28,9 @@ const pick = (v, list, d) => (list.includes(v) ? v : d);
 const day = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 /** what a friend can suggest: the next series of a cup, entering one, 6Mans, ranked, the next day */
+/** ids and keys that name something of the career; never a word every object knows */
+const PROTO = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty"];
+const VOTE = /^(cup:|deal:(invite|trial|offer):).+/;
 const ASKS = ["cup", "enter", "six", "ranked", "day"];
 const CHAT_MAX = 240;
 const CHAT_KEEP = 60;
@@ -127,11 +130,11 @@ function clean(type, body) {
     case "road:chat":
       return chatLine(b);
     case "road:ask":
-      return ASKS.includes(b.what) ? { what: b.what, id: str(b.id, 80), mode: b.mode == null ? 0 : int(b.mode, 1, 3, 2) } : null;
+      return ASKS.includes(b.what) && !PROTO.includes(str(b.id, 80)) ? { what: b.what, id: str(b.id, 80), mode: b.mode == null ? 0 : int(b.mode, 1, 3, 2) } : null;
     case "road:answer":
       return ASKS.includes(b.what) ? { what: b.what, id: str(b.id, 80), mode: int(b.mode, 0, 3, 0), yes: b.yes === true } : null;
     case "road:vote":
-      return str(b.key, 90) ? { key: str(b.key, 90), yes: b.yes === true } : null;
+      return VOTE.test(str(b.key, 90)) ? { key: str(b.key, 90), yes: b.yes === true } : null;
     case "road:hello":
       return {};
     default:

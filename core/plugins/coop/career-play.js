@@ -349,8 +349,16 @@ function makeCareerPlay(api) {
    */
   async function playTogether(fx) {
     if (current) {
-      log.warn("co-op career: a game together runs already");
-      return;
+      const old = current;
+      if (live(old.fx) && String(old.fx.id) === String(fx.id)) {
+        log.warn("co-op career: a game together runs already");
+        return;
+      }
+      // the last one was called off a moment ago and is still on its way out: its end first, then this one
+      if (old.id) api.cancelMatch(old.id);
+      for (const end = Date.now() + 5000 + 2 * watchMs; current === old && Date.now() < end; ) await new Promise((r) => setTimeout(r, 50));
+      if (!live(fx)) return ended(fx, "cancelled");
+      if (current) return interrupted(L("Das letzte Co-op-Spiel wird noch beendet. Versuch es gleich nochmals.", "The last co-op game is still being closed. Try again in a moment."), fx);
     }
     const s = state();
     const e = engine();
@@ -495,8 +503,8 @@ function makeCareerPlay(api) {
   }
 
   /** the game's own "the game was interrupted" (nothing recorded; play the match again to go on) */
-  function interrupted(msg) {
-    const fx = current ? current.fx : series ? { id: series.fixtureId, ...(safe("fixture", () => engine().fixtureById(state(), series.fixtureId), null) || {}) } : null;
+  function interrupted(msg, of) {
+    const fx = of ? of : current ? current.fx : series ? { id: series.fixtureId, ...(safe("fixture", () => engine().fixtureById(state(), series.fixtureId), null) || {}) } : null;
     series = null;
     api.setPhase("idle");
     const pause = main("pauseUnfinishedMatch");
@@ -544,6 +552,8 @@ function makeCareerPlay(api) {
       safe("road game", () =>
         ctx.events.emit("coop:road-game", {
           fixtureId: fx.id,
+          // the series, whichever fixture it is played in (one that was cut off goes on in a new one)
+          key: fx.rlcRoadCup ? `${fx.rlcRoadCup.eventId}|${fx.rlcRoadCup.stage || ""}` : fx.rlcSixMans ? String(fx.rlcSixMans.id) : String(fx.id),
           game: run.gameNo,
           over,
           ot: file.overtime,

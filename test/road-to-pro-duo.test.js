@@ -315,6 +315,97 @@ it("another career of the host's is another road: the friend's view, its chat an
     await duo.stop();
   }
 });
+
+it("one player, one place: from another club, out of a buyout, paired anew, or called like a bot in the team", async () => {
+  const duo = await Duo.start();
+  try {
+    const s = duo.state(), r = duo.scene(), zen = duo.zen();
+    const onLists = (id) => [...s.teams].filter((t) => t.playerIds.includes(id)).map((t) => t.id);
+    // at another club of the career, then brought back
+    const club = s.teams.find((t) => t.name === "Kestrel");
+    await duo.act("discord", { type: "removeStack", name: "zen" });
+    zen.teamId = club.id;
+    club.playerIds.push(zen.id);
+    assert.equal((await duo.act("duo", { type: "bring", pid: zen.id })).ok, true);
+    assert.deepEqual(onLists(zen.id), [s.userTeamId]);
+    // the pairing ended and began again: the old player is a bot now, the new one takes the place and what they did
+    r.duo.people[zen.id].wins = 5;
+    const again = { ...zen, id: 9001 };
+    zen.rlcCoop = undefined;
+    s.players.push(again);
+    duo.advance();
+    assert.deepEqual(r.stack, ["zen"]);
+    assert.deepEqual(onLists(9001), [s.userTeamId]);
+    assert.deepEqual(onLists(zen.id), []);
+    assert.equal(zen.teamId, -1);
+    assert.equal(r.duo.people[9001].wins, 5);
+    // two bots in the team are bought by a club: the friend beside them is on no team that is gone
+    r.stack = [];
+    r.duo.people[9001].out = true;
+    for (const name of ["mirow", "tessel"]) {
+      const p = s.players.find((x) => x.name === name);
+      r.contacts.push({ id: "p:" + p.id, playerId: p.id, name, mmr: 1560, type: "quiet" });
+      r.stack.push(name);
+    }
+    duo.advance();
+    const ids = ["mirow", "tessel"].map((n) => s.players.find((x) => x.name === n).id);
+    duo.data().offer = { id: 9, clubId: club.id, club: club.name, role: "starter", wage: 900, seasons: 1, expires: "2099-01-01", evalOvr: 72, buyout: true, roster: ids };
+    for (const k of Object.keys(r.entries)) delete r.entries[k];
+    const res = await duo.act("sign");
+    assert.equal(res.ok, true, JSON.stringify(res));
+    assert.equal(again.teamId, -1);
+    assert.ok(s.players.every((p) => p.teamId === -1 || s.teams.some((t) => t.id === p.teamId)));
+  } finally {
+    await duo.stop();
+  }
+});
+
+it("called off and played again at once: the second start gets through", async () => {
+  const duo = await Duo.start();
+  try {
+    const id = await cupDay(duo), r = duo.scene();
+    assert.equal((await playAsked(duo, id)).ok, true);
+    await until(() => duo.host.services.get("coop").running()?.stage === "playing", "on");
+    await duo.act("cancelLive");
+    assert.equal((await playAsked(duo, id)).ok, true);
+    await until(() => duo.host.services.get("coop").running()?.stage === "playing", "on again");
+    const need = Math.ceil(duo.state().fixtures.at(-1).bestOf / 2);
+    await duo.games(Array.from({ length: need }, () => [1, 0]));
+    await until(() => r.entries[id].rounds.length === 1, "counted");
+  } finally {
+    await duo.stop();
+  }
+});
+
+it("a friend who is away is nobody's opponent; an old look at the road does not replace a newer one; nothing is sent into a closed career", async () => {
+  const duo = await Duo.start();
+  try {
+    const now = await until(() => duo.road(), "road"), r = duo.scene();
+    const pair = (await duo.mate()).id;
+    const host = duo.host.services.get("coop"), pid = duo.zen().id;
+    host.roadTell(pid, "road:view", { ...now, at: now.at - 60000, date: "2026-09-01" });
+    host.roadTell(pid, "road:chat", { id: "after", text: "after", from: "nova", host: true });
+    await until(async () => (await duo.mate()).roadChat.some((x) => x.id === "after"), "the message behind it");
+    assert.notEqual((await duo.road()).date, "2026-09-01");
+    await duo.coop("partyLeave");
+    await until(async () => !(await duo.hostCoop("view")).mates[0].inParty, "out of the party");
+    for (let i = 0; i < 25; i++) {
+      r.six.playedToday = 0;
+      r.six.seq = i;
+      const { lobby } = await duo.act("sixmans", { type: "queue" });
+      assert.ok(![...lobby.blue, ...lobby.orange].some((p) => p.name === "zen"));
+      await duo.act("sixmans", { type: "cancel", id: lobby.id });
+    }
+    // the career is closed: the friend is told so instead of writing into nothing
+    duo.game.run("state = null");
+    duo.host.events.emit("game:career-closed", {});
+    await until(async () => !(await duo.mate()).careerOpen, "closed");
+    assert.equal((await duo.coop("roadChat", { pair, text: "are you there?" })).ok, false);
+    assert.ok(!(await duo.mate()).roadChat.some((x) => x.text === "are you there?"));
+  } finally {
+    await duo.stop();
+  }
+});
 });
 
 // ------------------------------------------------------------------ the rules
@@ -331,12 +422,12 @@ test("road together: what the two did is counted once, moments come once, a duel
   assert.ok(D.reversed([false, false, true, true, true], true));
   assert.ok(!D.reversed([false, true, false, true, true], true));
   assert.deepEqual(D.gamesOf([{ homeGoals: 1, awayGoals: 2 }, { home: 3, away: 0 }, {}]), [false, true]);
-  const tally = {}, line = (name, o) => ({ name, team: 0, goals: 1, score: 100, ...o });
-  D.game(r, tally, { fixtureId: 9, over: false, lines: [line("nova", { me: true }), line("zen", { pid: 7 })] });
-  const x = D.game(r, tally, { fixtureId: 9, over: true, lines: [line("nova", { me: true }), line("zen", { pid: 7 })] });
+  const line = (name, o) => ({ name, team: 0, goals: 1, score: 100, ...o });
+  D.game(r, { fixtureId: 9, over: false, lines: [line("nova", { me: true }), line("zen", { pid: 7 })] });
+  const x = D.game(r, { fixtureId: 9, over: true, lines: [line("nova", { me: true }), line("zen", { pid: 7 })] });
   assert.equal(x.best, "", "level on points: nobody's point");
   assert.deepEqual([r.duo.me.games, r.duo.people[7].stats.goals], [2, 2]);
-  assert.deepEqual(tally, {});
+  assert.deepEqual(r.duo.tally, {});
 });
 
 test("road together: the scene's posts never carry a person's name, their own lines do", () => {
@@ -363,6 +454,8 @@ test("road together: what comes from the other hub is read with fixed fields and
   assert.equal(ROAD.clean("road:chat", { id: "a", text: "  " }), null);
   assert.equal(ROAD.clean("road:chat", { id: "a", text: "x".repeat(999) }).text.length, ROAD.CHAT_MAX);
   assert.equal(ROAD.clean("road:other", {}), null);
+  for (const key of ["__proto__", "constructor", "x"]) assert.equal(ROAD.clean("road:vote", { key, yes: true }), null);
+  assert.equal(ROAD.clean("road:ask", { what: "cup", id: "constructor" }), null);
   const v = ROAD.clean("road:view", { team: { people: Array(50).fill({ name: "x" }) }, next: { mode: 9, score: "no", tier: "Z" }, cups: [{}, { id: "a", mode: 2 }], moments: [{ kind: "hack" }, { kind: "win" }], chat: [{ text: "x" }], evil: 1 });
   assert.equal(v.team.people.length, 7);
   assert.deepEqual([v.next.mode, v.next.score, v.next.tier], [3, [0, 0], "G"]);
@@ -398,4 +491,14 @@ test("road together: the friend hears what is new on the road once: match day, a
   assert.deepEqual(ROAD.news(v({ deal: { kind: "invite", id: "1", club: "K" } }), v({ deal: { kind: "offer", id: "1", club: "K" } })), [{ kind: "offer", x: "K" }]);
   assert.deepEqual(ROAD.news(v(), v({ team: { name: "K", club: true, inTeam: true } })), [{ kind: "signed", x: "K" }]);
   assert.deepEqual(ROAD.news(v(), v({ team: { name: "TPG", inTeam: false } })), [{ kind: "out", x: "TPG" }]);
+});
+
+test("road together: a series that was cut off and went on in another fixture has one recap with all its games", () => {
+  const r = { day: "2026-10-05" }, line = (goals, pid) => ({ name: pid ? "zen" : "nova", team: 0, goals, score: goals * 100, me: !pid, pid: pid || null });
+  D.ensure(r).people[7] = { name: "zen", series: 0, wins: 0 };
+  D.game(r, { fixtureId: 1, key: "cup|Semifinals", over: false, lines: [line(0), line(2, 7)] });
+  D.series(r, [7], { kind: "cup", id: "cup/0", fixtureId: 2, won: true, score: [2, 0], games: [] });
+  const x = D.game(r, { fixtureId: 2, key: "cup|Semifinals", over: true, lines: [line(1), line(0, 7)] });
+  assert.deepEqual(x.lines.map((l) => [l.name, l.goals]), [["zen", 2], ["nova", 1]]);
+  assert.equal(x.best, "zen");
 });

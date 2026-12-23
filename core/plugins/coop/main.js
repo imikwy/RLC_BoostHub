@@ -420,6 +420,8 @@ module.exports = function activate(ctx) {
     const peer = peerOf(l.entry) || {};
     if (type === "road:view") {
       const { chat, ...v } = b;
+      // an older look that took the slow way: the newer one stays (an hour back is a changed clock, not a late message)
+      if (peer.road && peer.road.key === v.key && v.at < peer.road.at && peer.road.at - v.at < 3600000) return;
       // another career of theirs: its own chat
       const same = peer.road && peer.road.key === v.key;
       setPeer(l.entry, { road: v, roadOn: true, roadChat: ROAD.mergeChat(same ? peer.roadChat : [], chat) });
@@ -458,7 +460,8 @@ module.exports = function activate(ctx) {
   /** the friend: something said to a host whose road we are on; false when that host is not there */
   function roadSay(id, type, body) {
     const l = lineOf(id);
-    if (!l || !l.ch.online || !(peerOf(l.entry) || {}).road) return false;
+    const p = l && peerOf(l.entry);
+    if (!l || !l.ch.online || !p || !p.road || !p.careerOpen || p.roadOn === false) return false;
     tell(id, type, body);
     return true;
   }

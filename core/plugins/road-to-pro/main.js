@@ -493,7 +493,7 @@ module.exports = function activate(ctx) {
     const from = team(state, state.freeAgency.from) || team(state, u.teamId) || state.teams.find((x) => !x.national && !x.duelSide);
     const along = duo.people(state).filter((p) => p.teamId === from.id);
     const fa = freeTeam(state, u, from);
-    for (const p of along) leaveWith(state, p, from, fa);
+    for (const p of along) duo.detach(state, p);
     state.freeAgency = null;
     for (const en of Object.values(r.entries)) Life.note(r, "Withdrawn on transfer · " + en.event.title, en.event.id);
     r.entries = {};
@@ -518,18 +518,6 @@ module.exports = function activate(ctx) {
     safe("save", () => ctx.game.save());
     return { ok: true, teamId: fa.id };
   }
-  /** a friend walks the road with the user: out of the club, onto the free agent's side */
-  function leaveWith(state, p, from, fa) {
-    for (const club of state.teams)
-      if (club !== fa && !club.national && !club.duelSide && club.playerIds?.includes(p.id)) {
-        club.playerIds = club.playerIds.filter((x) => x !== p.id);
-        if (Array.isArray(club.lineup)) club.lineup = club.lineup.filter((x) => x !== p.id);
-      }
-    p.teamId = fa.id;
-    p.contractSeasons = 9;
-    p.wage = 0;
-  }
-
   function startNew(state, fresh, opts = null) {
     if (!isPlayerCareer(state) || faTeam(state)) return { ok: false, why: "career" };
     const u = user(state);
@@ -541,7 +529,7 @@ module.exports = function activate(ctx) {
 
     const along = duo.people(state).filter((p) => p.teamId === from.id);
     const fa0 = freeTeam(state, u, from), { id } = fa0;
-    for (const p of along) leaveWith(state, p, from, fa0);
+    for (const p of along) duo.detach(state, p);
     if (fresh && Number.isInteger(Number(cfg.age)) && Number(cfg.age) >= 13 && Number(cfg.age) <= 15) {
       u.age = Number(cfg.age);
     }
@@ -817,12 +805,9 @@ module.exports = function activate(ctx) {
         if(!club.playerIds.includes(id)) club.playerIds.push(id);
       }
       Discord.post(r, "news", `Full Roster Buyout: ${club.name} have signed the entire ${r.teamName || "grassroots"} roster!`, "BoostHub News");
-    } else if (fa) {
-      // Release orgless stack bots back to Free Agent when user signs solo to a real club
-      for (const p of state.players || []) {
-        if (p && !p.isUser && p.teamId === fa.id && !along.includes(p)) p.teamId = -1;
-      }
     }
+    // whoever else stands on the free agent's side is free again: that side is gone in a moment
+    for (const p of state.players || []) if (p && !p.isUser && p.teamId === fa.id && !along.includes(p)) p.teamId = -1;
 
     for (const x of cuts) {
       x.teamId = -1;
@@ -1243,7 +1228,7 @@ module.exports = function activate(ctx) {
     if (sig === r.rlcs.sig) return;
     r.rlcs.sig = sig;
     const rlcsMembers = Object.values(r.entries).some((en) => en.event?.kind && !en.rounds.length && en.fixtureId == null && !en.resume)
-      ? buildAllMembers(state, r)
+      ? withoutFriends(r, buildAllMembers(state, r))
       : null;
     for (const en of Object.values(r.entries)) {
       if (!en.event?.kind || en.rounds.length || en.fixtureId != null || en.resume) continue;
@@ -1476,6 +1461,8 @@ module.exports = function activate(ctx) {
     if (Career.checkCore(state, r)) Life.note(r, "New roster: the official team status went with the old one. A deep D-Tier run earns it again.");
   }
 
+  /** the people a field is drawn from: never a friend from co-op, who is no opponent the scene could send */
+  const withoutFriends = (r, members) => (r.humans?.length ? members.filter((m) => !r.humans.includes(m.name)) : members);
   function registerForEvent(r, e, state=ctx.game.state(), date=state.currentDate) {
     if (!r || !e) return { ok: false, why: "invalid" };
     Career.migrate(r);
@@ -1503,7 +1490,7 @@ module.exports = function activate(ctx) {
       return ERR("team", agree.message);
     }
     const members = buildAllMembers(state, r);
-    const draw=Circuit.start(r,e,roster,e.region,members);
+    const draw=Circuit.start(r,e,roster,e.region,withoutFriends(r,members));
     if(!draw) return ERR("field");
     r.entries[e.id] = {
       event: e, roster, draw, strict:!!r.life?.charter?.strict,
@@ -2880,7 +2867,7 @@ module.exports = function activate(ctx) {
       return [{ playerId: m?.playerId ?? null, name: opp.name || "Opponent", mmr, peakMmr, portraitFile: m?.portraitFile || null }];
     }
     const regLow = String(opp.region || r.region || "EU").toLowerCase();
-    const regPool = members.filter((m) => m && m.name && m.name !== r.name && String(m.region || "").toLowerCase() === regLow && !m.pro);
+    const regPool = withoutFriends(r, members).filter((m) => m && m.name && m.name !== r.name && String(m.region || "").toLowerCase() === regLow && !m.pro);
     if (regPool.length >= size) {
       const rand = L.seeded(`oppros:${e?.id}:${opp.name}`);
       const hint = Number(opp.mmr) || 1450;
@@ -3731,7 +3718,8 @@ module.exports = function activate(ctx) {
   const sixLobby = (state, r, members, partner = null) =>
     SixMans.queueLobby(
       r.six,
-      members.filter((m) => m.region === r.region.toLowerCase() && !r.life?.busy?.includes(m.playerId)),
+      // a friend who is not here is in nobody's lobby
+      members.filter((m) => m.region === r.region.toLowerCase() && !r.life?.busy?.includes(m.playerId) && !r.humans?.includes(m.name)),
       { day: state.currentDate, id: state.userPlayerId, playerId: state.userPlayerId, name: r.name, mmr: r.mmr, peakMmr: r.peakMmr, club: r.club || r.teamName, partner,
         // friends who are here queue with you, whatever their rank: the lobby is the user's
         along: duo.mates(state, r).filter((p) => duo.here(p.id)).slice(0, partner ? 1 : 2).map((p) => {
@@ -3758,6 +3746,8 @@ module.exports = function activate(ctx) {
     const all = (Array.isArray(names) ? names : [names]).filter(Boolean);
     const friends = duo.people(state).filter((p) => all.some((n) => String(n).toLowerCase() === p.name.toLowerCase()));
     if (friends.length) {
+      // nobody of them is there: the party stays as it is
+      if (!friends.some((p) => duo.live(p.id)?.online)) return { ok: false, why: "offline" };
       const bots = all.filter((n) => !friends.some((p) => p.name.toLowerCase() === String(n).toLowerCase()));
       const party = bots.length ? joinFriendsInRanked(state, r, bots, 3, members) : null;
       if (party && !party.ok) return party;

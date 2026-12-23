@@ -97,7 +97,7 @@ module.exports = function duoUi(ctx) {
 
   // ------------------------------------------------------------------ the page
 
-  let draft = "";
+  let draft = "", caret = null;
   const MOMENT = {
     start: (m) => [T(`Mit ${m.x} auf dem Weg`, `On the road with ${m.x}`), T("Ab hier zu zweit", "From here on together")],
     win: (m) => [T("Erster gemeinsamer Sieg", "First win together"), m.x ? T(`gegen ${m.x}`, `against ${m.x}`) : ""],
@@ -166,6 +166,7 @@ module.exports = function duoUi(ctx) {
     const text = draft.trim();
     if (!text) return;
     draft = "";
+    caret = null;
     await act("duo", { type: "say", text });
   }
   function chatCard(d, list) {
@@ -174,8 +175,10 @@ module.exports = function duoUi(ctx) {
     const box = scroller("duo-chat", "rp-duo-chat", seen.length ? seen.map((x) => h("div", { class: x.pid == null ? "me" : "" }, h("small", null, x.pid == null ? T("du", "you") : x.from), h("p", null, x.text))) : note(L("Schreib deinem Freund. Er liest es im Hub, im Menü auch in Rocket League.", "Write to your friend. They read it in the hub, and in Rocket League's menu too.")));
     setTimeout(() => (box.scrollTop = box.scrollHeight), 0);
     const input = kit.input({ value: draft, maxLength: 240, placeholder: L(`Nachricht an ${names(list)}`, `Message to ${names(list)}`), key: "rp/duo/say", onInput: (x) => (draft = x) });
-    // the page is drawn again while you type: the caret stays at the end of what you wrote
-    input.addEventListener("focus", () => input.setSelectionRange?.(input.value.length, input.value.length), { once: true });
+    // the page is drawn again while you type (and gets its focus back): the caret stays where it was
+    const at = caret;
+    for (const ev of ["input", "keyup", "click", "select"]) input.addEventListener(ev, () => (caret = [input.selectionStart, input.selectionEnd]));
+    input.addEventListener("focus", () => at && input.setSelectionRange?.(Math.min(at[0], draft.length), Math.min(at[1], draft.length)), { once: true });
     input.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), send()));
     return h("section", { class: "rp-card rp-duo-talk" }, h("div", { class: "rp-card-h" }, h("h3", null, T("Chat", "Chat")), h("div", { class: "rp-card-r" }, h("small", null, list.some((m) => m.online) ? "" : T("kommt an, sobald ihr beide online seid", "arrives once you are both online")))), box, h("div", { class: "rp-duo-say" }, input, kit.button(L("Senden", "Send"), { small: true, key: "rp/duo/send", onClick: send })));
   }

@@ -74,6 +74,7 @@ module.exports = function roadUi(ctx) {
   let dlg = null;
   let view = "play";
   let draft = "";
+  let caret = null, typing = false, sayBox = null; // the chat's box: where the caret is, and whether it is being typed in
   let busy = false;
   const seen = new Set(); // opened by itself once per pairing and start of the hub
 
@@ -111,7 +112,7 @@ module.exports = function roadUi(ctx) {
   // ------------------------------------------------------------------ play
 
   function nextBlock(x, r) {
-    const n = r.next, host = x.name, on = x.online;
+    const n = r.next, host = x.name, on = x.online && x.careerOpen;
     const asked = x.roadAsked;
     if (!n) return h("div", { class: "coop-r-next" }, h("h3", null, t("Gerade ist nichts angemeldet", "Nothing is entered right now")), h("p", null, r.cups.length ? t("Sag, worauf du Lust hast.", "Say what you are up for.") : t("Neue Cups kommen mit den nächsten Tagen. 6Mans geht immer.", "New cups come with the next days. 6Mans is always on.")));
     const d = days(r.date, n.start);
@@ -136,14 +137,14 @@ module.exports = function roadUi(ctx) {
   }
 
   function play(x, r) {
-    const host = x.name, on = x.online && x.theirParty, asked = Boolean(x.roadAsked);
+    const host = x.name, there = x.online && x.careerOpen, on = there && x.theirParty, asked = Boolean(x.roadAsked);
     const btn = (label, key, onClick, off) => ui.kit.button(label, { small: true, disabled: off || !on || asked, key: "coop/road/" + key, onClick });
     const open = r.cups.filter((c) => !c.entered), entered = r.cups.filter((c) => c.entered);
     const deal = r.deal;
     const DEAL = { invite: L("{club} lädt euch zum Probetraining ein", "{club} invite you two to a trial"), trial: L("Probetraining bei {club}: {w} von 2 Siegen", "Trial with {club}: {w} of 2 wins"), offer: L("{club} bietet euch beiden einen Vertrag", "{club} offer you both a contract") };
     const voted = (v, key, yes, no) => [
-      ui.kit.button(yes, { small: true, kind: v > 0 ? "gold" : "", disabled: !x.online, key: `coop/road/vote/${key}/yes`, onClick: () => vote(key, true) }),
-      ui.kit.button(no, { small: true, kind: v < 0 ? "danger" : "", disabled: !x.online, key: `coop/road/vote/${key}/no`, onClick: () => vote(key, false) }),
+      ui.kit.button(yes, { small: true, kind: v > 0 ? "gold" : "", disabled: !there, key: `coop/road/vote/${key}/yes`, onClick: () => vote(key, true) }),
+      ui.kit.button(no, { small: true, kind: v < 0 ? "danger" : "", disabled: !there, key: `coop/road/vote/${key}/no`, onClick: () => vote(key, false) }),
     ];
     const chat = x.roadChat || [];
     const box = h("div", { class: "coop-r-chat" }, chat.length ? chat.map((m) => h("div", { class: m.me ? "me" : "" }, h("small", null, m.me ? t("du", "you") : m.from), h("p", null, m.text))) : h("span", { class: "coop-r-note" }, t("Schreib {name}. Die Nachricht erscheint in der Karriere und im Menü von Rocket League.", "Write to {name}. The message shows in the career and in Rocket League's menu.", { name: host })));
@@ -157,8 +158,11 @@ module.exports = function roadUi(ctx) {
       if (!res || !res.ok) draft = text;
       redraw();
     };
-    // the page is drawn again while you type: the caret stays at the end of what you wrote
-    input.addEventListener("focus", () => input.setSelectionRange && input.setSelectionRange(input.value.length, input.value.length), { once: true });
+    // the dialog is drawn again while you type: the caret stays where it was
+    for (const ev of ["input", "keyup", "click", "select"]) input.addEventListener(ev, () => (caret = [input.selectionStart, input.selectionEnd]));
+    input.addEventListener("focus", () => (typing = true));
+    input.addEventListener("blur", () => input.isConnected && (typing = false));
+    sayBox = input;
     input.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), send()));
     return h(
       "div",
@@ -178,11 +182,11 @@ module.exports = function roadUi(ctx) {
         open.length
           ? [h("h4", null, t("Offen für euch", "Open to you")), open.slice(0, 4).map((c) => h("div", { class: "coop-r-row" }, h("div", null, h("b", null, c.title), h("small", null, `${date(c.start)} · ${c.mode}v${c.mode}${c.prize ? ` · $${fmt(c.prize)}` : ""}`)), h("div", { class: "coop-r-acts" },
               ui.kit.button(L("Will ich spielen", "I want this one"), { small: true, kind: c.vote > 0 ? "gold" : "", disabled: !on, key: "coop/road/cup/" + c.id, onClick: async () => (await vote("cup:" + c.id, true), await ask("enter", { id: c.id })) }),
-              ui.kit.button(L("Lieber nicht", "Rather not"), { small: true, kind: c.vote < 0 ? "danger" : "", disabled: !x.online, key: "coop/road/nocup/" + c.id, onClick: () => vote("cup:" + c.id, false) }))))]
+              ui.kit.button(L("Lieber nicht", "Rather not"), { small: true, kind: c.vote < 0 ? "danger" : "", disabled: !there, key: "coop/road/nocup/" + c.id, onClick: () => vote("cup:" + c.id, false) }))))]
           : null,
         entered.length ? [h("h4", null, t("Danach", "After that")), entered.map((c) => h("div", { class: "coop-r-row" }, h("div", null, h("b", null, c.title), h("small", null, `${date(c.start)} · ${c.mode}v${c.mode}`)), h("small", null, t("angemeldet", "entered"))))] : null
       ),
-      h("div", { class: "coop-r-talk" }, h("h4", null, t("Teamchat", "Team chat")), box, h("div", { class: "coop-r-say" }, input, ui.kit.button(L("Senden", "Send"), { small: true, disabled: !x.online, key: "coop/road/send", onClick: send })))
+      h("div", { class: "coop-r-talk" }, h("h4", null, t("Teamchat", "Team chat")), box, h("div", { class: "coop-r-say" }, input, ui.kit.button(L("Senden", "Send"), { small: true, disabled: !there, key: "coop/road/send", onClick: send })))
     );
   }
 
@@ -223,7 +227,16 @@ module.exports = function roadUi(ctx) {
     const el = h("div", { class: "coop-r" }, h("div", { class: "coop-r-top" }, h("span", null, state), ui.kit.pills({ key: "coop/road/view", value: view, items: [{ id: "play", title: L("Spielen", "Play") }, { id: "both", title: L("Ihr zwei", "The two of you") }], onSelect: (id) => ((view = id), redraw()) })), view === "both" ? both(x, r) : play(x, r));
     body.append(el);
   }
-  const redraw = () => dlg && dlg.update();
+  /** draws the dialog again; whoever is typing goes on typing */
+  function redraw() {
+    if (!dlg) return;
+    const was = typing, at = caret;
+    dlg.update();
+    typing = was && sayBox && sayBox.isConnected !== false;
+    if (!typing) return;
+    sayBox.focus();
+    if (at && sayBox.setSelectionRange) sayBox.setSelectionRange(Math.min(at[0], draft.length), Math.min(at[1], draft.length));
+  }
   function open(id, o = {}) {
     const x = id ? mateOf(id) : firstRoad();
     if (!x || !x.road) return false;
@@ -231,7 +244,7 @@ module.exports = function roadUi(ctx) {
     if (o.view) view = o.view;
     ctx.invoke("roadOpen", { pair }).catch(() => {});
     if (dlg) return redraw(), true;
-    dlg = ui.overlay({ kind: "wide", kicker: L("Road to Pro · zu zweit", "Road to Pro · together"), title: x.road.team.name || t("Mit {name}", "With {name}", { name: x.name }), render: draw, onClose: () => (dlg = null) });
+    dlg = ui.overlay({ kind: "wide", kicker: L("Road to Pro · zu zweit", "Road to Pro · together"), title: x.road.team.name || t("Mit {name}", "With {name}", { name: x.name }), render: draw, onClose: () => ((dlg = null), (typing = false)) });
     return true;
   }
 
