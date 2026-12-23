@@ -75,6 +75,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Kick Off mode and series on the screen.** 1v1, 2v2 or 3v3 and single game, Bo3, Bo5 or Bo7 with ◀ ▶ under the clubs and in the match preview (the hub's own settings; 1v1/2v2 with the community bots).
 - ✅ **Game windows** sit directly on the menu background instead of in large cards.
 - ✅ **Chat choices as a compact menu.** Categories in a row, slim actions below, quick with a controller (left/right switches the category) and a keyboard.
+- 🛠️ **Offers through your agent.** Your agent names clubs that could take you: have him get an offer from one of them. It comes within days while the transfer window is open, then your club decides.
 - ✅ **Who is who in the chats.** Each conversation in Inbox → Chats shows the contact's role next to the name: Coach, Agent, Player.
 - ✅ **To next event.** Next to Advance on the home and on the Today card: moves the calendar day by day to your next match or training and stops there (also on a message that needs an answer, at the latest after 60 days).
 - ✅ **Home fits the window** at 1920x1080, 1600x900 and 1366x768, without scrolling.
@@ -371,13 +372,14 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Team names on the Tab scoreboard, as in Rocket League:** your club and the opponent when club mates play together (league, tournaments, Majors, national team, Kick Off), otherwise Blue and Orange.
 - 🛠️ **Keys in Rocket League:** search again, search in free play, forfeit and the quick replies on keys you choose (controller and keyboard); the hints name them. The queue bar at a spot of its own, also above the training tracker.
 - 🛠️ **Co-op ranked, one shared queue:** everybody in a co-op career searches on their own; who searches the same mode near your MMR lands in your match, as your mate or your opponent, at random.
-- 🛠️ **Co-op streams:** see when a friend is live on Twitch and write in their stream's chat (in the hub and in Rocket League).
+- 🛠️ **Co-op streams:** see when a friend is live on Twitch and write in their stream's chat (in the hub and in Rocket League); every player sees their own stream's chat in a match together.
 - 🛠️ **A career with friends from day one:** pick paired friends or make a code in the new career's start step.
 - 🛠️ **Co-op friends see the standings:** the season standings of their club's region from the host's career on their path card, their club and the host's marked, also at another club.
 - 🛠️ **Co-op friends see the scoreboard too:** the host's hub shares the match's board, each friend's Rocket League draws it with the crests from its own game copy, in the design of the friend's own setting.
 - 🛠️ **Quick Chat like Rocket League's:** 1-4 or the D-pad in a match, four groups, every slot your choice; the bots use it too.
 - 🛠️ **Clan tags:** your own clan or your club's, the tag before your name in the game, on the scoreboard and in the hub.
 - 🛠️ **Co-op from the main menu:** a friend without a career of their own enters the host's code, picks their name and joins the career party from a Co-op button in the main menu.
+- 🛠️ **Co-op friends come along** when the host changes clubs (can be switched off).
 - 🛠️ **Co-op career parties of up to five friends:** the host and five friends, as many as a 3v3 holds.
 - 🛠️ **Scoreboard waits for the countdown** and hides the hub's old score line, so the two never show at once.
 - ✅ **In-game notices without a box.** Forfeit, forfeit offer and kickoff hold as plain text under the scoreboard, or at one of eight spots of your choice ("Notices in the match").

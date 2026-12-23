@@ -158,6 +158,8 @@ module.exports = function makeCoop(api) {
     if (!carFor) return X.ERR("game");
     const engine = safe("engine", () => ctx.game.get("main", "engine"), null);
     const diff = engine ? safe("difficulty", () => Object.assign({}, engine.difficultyOf(state), { botSystem: engine.botSystemOf(state).id }), {}) : {};
+    // for the bots plugin: a ranked match (no fixture of the career says so), so its strength settings stay out
+    diff.rlcRanked = true;
     const w = world(state, d);
     const top = deps.topAnchor(state, w, p.mode);
     const u = userOf(state);

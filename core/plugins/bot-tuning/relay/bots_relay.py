@@ -13,6 +13,9 @@ directions. Only two things are added:
     or, without it, as MatchComm messages with a `display` text, which RLBotServer draws as its own text
     at the top left.
 
+One thing is told differently, and only on an arena with other boost pads than the usual 34 (pads.py): the bot
+gets the field it knows, because the learned bots end at their start (or play blind) on any other.
+
 The server's messages go on to the bot first and are read afterwards, so the bot never waits for our
 thinking. It runs on the hub's bundled Python, for its rlbot package (MIT). Our own code, written for RL
 Career Core; the hub's relay is only started, never imported.
@@ -30,6 +33,7 @@ is run directly, as if we were not there. A bot must never stand still because o
        "rules": {"noBump", "yieldBall", "yieldWhen", "boostDiscipline", "passHelp", "teamwork"},
        "chat": {"amount": off|few|normal|many, "lang": de|en, "opponents": bool,
                 "where": game|rlbot, "box": the plugin's link folder (data\\rlcareercore) or null},
+       "pads": "own" for a bot that copes with any arena's boost pads (else pads.py tells it the usual ones),
        "log": file for our few lines}
 """
 
@@ -50,6 +54,7 @@ import chat as C  # noqa: E402
 import human as H  # noqa: E402
 import ingame as G  # noqa: E402
 import light as L  # noqa: E402
+import pads as P  # noqa: E402
 import rate as RT  # noqa: E402
 import rules as R  # noqa: E402
 
@@ -149,6 +154,7 @@ class Brain:
         self.level = L.level_of(spec)
         self.decide_every = self.level.decide if self.level else DECIDE_EVERY
         self.kinds = L.server_kinds(flat)
+        self.any_pads = spec.get("pads") == "own"
         self.since = None          # game states since the last one we read
         # how fast the game reaches the bot and the bot answers (rate.py): a line in the log now and then
         self.rate = RT.Rate()
@@ -433,6 +439,7 @@ class Link:
         # light bots: the server is read as fast as it comes and the bot gets what light.Gate lets on
         self.gate = L.Gate(brain.level) if brain.level else None
         self.bot_kinds = L.bot_kinds(flat)
+        self.pads = None if brain.any_pads else P.Pads(flat, lambda msg: note(f"{brain.load.name}: {msg}"))
         for s in (bot, server):
             s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         threading.Thread(target=self.upstream, daemon=True).start()
@@ -493,19 +500,30 @@ class Link:
             pass
         self.close()
 
+    def for_bot(self, body, kind):
+        """A server message as the bot gets it: as it came, but for the boost pads of an unusual arena."""
+        if self.pads is None:
+            return body
+        try:
+            return self.pads.message(body, kind)
+        except Exception as exc:
+            self.pads = None
+            note(f"{self.brain.load.name}: the boost pads: {exc!r}; the arena's own go to the bot")
+            return body
+
     def downstream(self):
-        """Server -> bot: untouched; read after it has gone on (light bots: handed to the gate first)."""
+        """Server -> bot: as it came (for_bot); read after it has gone on (light bots: handed to the gate first)."""
         try:
             while True:
                 body = read_message(self.server)
                 if body is None:
                     break
-                kind = None
+                kind = self.brain.kinds.of(body)
+                ours = framed(self.for_bot(body, kind))
                 if self.gate is None:
-                    self.bot.sendall(framed(body))
+                    self.bot.sendall(ours)
                 else:
-                    kind = self.brain.kinds.of(body)
-                    self.gate.put(kind if kind in ("packet", "prediction") else "other", framed(body))
+                    self.gate.put(kind if kind in ("packet", "prediction") else "other", ours)
                 for extra in self.brain.server_message(body, kind):
                     if len(extra) <= MAX_MESSAGE:
                         self.send_up(extra)

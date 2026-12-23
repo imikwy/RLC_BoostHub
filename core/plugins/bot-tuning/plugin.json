@@ -523,6 +523,23 @@
       }
     },
     {
+      "key": "coopMates",
+      "type": "boolean",
+      "default": true,
+      "section": {
+        "de": "Spielgefühl",
+        "en": "How they play"
+      },
+      "label": {
+        "de": "Co-op: KI-Mitspieler auf Augenhöhe",
+        "en": "Co-op: the AI team-mate keeps up"
+      },
+      "description": {
+        "de": "In Karrierespielen mit Freunden bekommt der KI-Mitspieler dieselben Stufen dazu wie die Gegner (Stärke Gegner), wenn das mehr ist als seine eigenen. Aus: nur die Stärke Mitspieler zählt.",
+        "en": "In career matches with friends the AI team-mate gets the same steps on top as the opponents (Opponents' strength), when that is more than its own. Off: only Team-mates' strength counts."
+      }
+    },
+    {
       "key": "dayForm",
       "type": "select",
       "default": "normal",

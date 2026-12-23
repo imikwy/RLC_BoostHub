@@ -55,3 +55,23 @@ test("co-op life: a friend's training day and its limit", () => {
   assert.equal(L.room(r.day, "2026-04-03", 180).left, 30);
   assert.equal(L.room(r.day, "2026-04-04", 180).left, 180, "a new day starts empty");
 });
+
+test("co-op life: the host changes clubs, the friends at the old one come along, a full squad makes room", () => {
+  const players = [
+    { id: 1, teamId: 20, rating: 80 }, // the host, already at the new club
+    { id: 2, teamId: 10, rating: 70 }, // a friend at the old one
+    { id: 3, teamId: 10, rating: 71 }, // another
+    { id: 4, teamId: 30, rating: 75 }, // a friend who plays elsewhere
+    { id: 5, teamId: 10, rating: 60, retired: true },
+    { id: 21, teamId: 20, rating: 66 },
+    { id: 22, teamId: 20, rating: 58 },
+    { id: 23, teamId: 20, rating: 77 },
+  ];
+  const s = { userPlayerId: 1, players };
+  const to = { id: 20, playerIds: [21, 22, 23, 1] };
+  assert.deepEqual(L.comeAlong(s, 10, to, [2, 3, 4, 5], 5), [{ pid: 2, out: null }, { pid: 3, out: 22 }], "one place left, then the weakest goes");
+  assert.deepEqual(L.comeAlong(s, 10, to, [2, 3], 4), [{ pid: 2, out: 22 }, { pid: 3, out: 21 }]);
+  assert.deepEqual(L.comeAlong(s, 10, to, [2, 3], 0), [{ pid: 2, out: null }, { pid: 3, out: null }], "no limit known");
+  assert.deepEqual(L.comeAlong(s, 30, to, [2, 3], 5), [], "nobody was at that club");
+  assert.deepEqual(L.comeAlong(s, 10, { id: 20, playerIds: [1] }, [2], 1), [{ pid: 2, out: null }], "the host never makes room");
+});

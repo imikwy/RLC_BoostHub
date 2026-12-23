@@ -614,7 +614,14 @@ static void testStream() {
 	sc.their = 1;
 	sc.ot = true;
 	Json e = scoreEvent(sc, true);
-	CHECK(e["my"].asInt() == 2 && e["their"].asInt() == 1 && e["ot"].asBool() && e["start"].asBool() && !e.has("ended"));
+	CHECK(e["my"].asInt() == 2 && e["their"].asInt() == 1 && e["ot"].asBool() && e["start"].asBool() && !e.has("ended") && !e.has("guest"));
+	sc.guest = true;
+	CHECK(scoreEvent(sc, true)["guest"].asBool());
+	sc.guest = false;
+	// where it shows: the hub's matches (a co-op match joined as a friend counts as one), free play and training unless only matches
+	CHECK(shows(Where::All, true, false) && shows(Where::Matches, true, false));
+	CHECK(shows(Where::All, false, true) && !shows(Where::Matches, false, true));
+	CHECK(!shows(Where::All, false, false) && !shows(Where::Matches, false, false));  // another online match, the menu
 	Score other = sc;
 	other.ended = true;
 	CHECK(other != sc && sc == sc);

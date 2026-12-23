@@ -35,12 +35,13 @@ const PREPARE_MS = 3 * 60 * 1000;
 const POLL_MS = 1000;
 
 /**
- * The club's line-up with the party's friends in it: the user first (when in it), then the friends, then the others in
- * their order; as long as it was (the team size). Friends who are not in the club's list are never added (only the
+ * The club's line-up with the party's friends in it: the user first (when in it), then the friends, then the others, the
+ * strongest first (without `ratingOf`: in their order); as long as it was (the team size). Friends who are not in the club's list are never added (only the
  * players the game put up for this side can be swapped).
  * @param {number[]} lineup @param {number[]} friends @param {number|null} userId @param {number[]} [squad] the club's players
+ * @param {(id: number) => number} [ratingOf]
  */
-function lineupWith(lineup, friends, userId, squad) {
+function lineupWith(lineup, friends, userId, squad, ratingOf) {
   const size = lineup.length;
   if (!size) return lineup.slice();
   const pool = new Set([...(squad || []), ...lineup].map(Number));
@@ -48,7 +49,10 @@ function lineupWith(lineup, friends, userId, squad) {
   const out = [];
   if (userId != null && lineup.includes(userId)) out.push(userId);
   for (const id of want) if (out.length < size && !out.includes(id)) out.push(id);
-  for (const id of lineup) if (out.length < size && !out.includes(id)) out.push(id);
+  // a friend takes a place: the weaker of the others leaves it, whatever the order of the list
+  const rest = lineup.filter((id) => !out.includes(id));
+  if (ratingOf) rest.sort((a, b) => (Number(ratingOf(b)) || 0) - (Number(ratingOf(a)) || 0));
+  for (const id of rest) if (out.length < size && !out.includes(id)) out.push(id);
   return out;
 }
 
@@ -188,6 +192,13 @@ function makeCareerPlay(api) {
     return side != null;
   }
 
+  /** how strong a player of the career is now (the game's own measure: rating and form) */
+  const ratingIn = (s) => (id) => {
+    const p = playerOf(s, id);
+    const e = engine();
+    return !p ? 0 : e && typeof e.effRating === "function" ? e.effRating(p) : Number(p.rating) || 0;
+  };
+
   // ---- the line-up: the friends play
   if (ctx.hooks.has("league:sideLineup")) {
     ctx.hooks.around("league:sideLineup", (next, s, fx, ...rest) => {
@@ -201,7 +212,7 @@ function makeCareerPlay(api) {
           if (!friends.length) return list;
           const u = userOf(s);
           const squad = s.players.filter((p) => p && u && Number(p.teamId) === Number(u.teamId)).map((p) => p.id);
-          return lineupWith(list, friends, s.userPlayerId, squad);
+          return lineupWith(list, friends, s.userPlayerId, squad, ratingIn(s));
         },
         list
       );
@@ -220,7 +231,7 @@ function makeCareerPlay(api) {
           const friends = clubFriends(s, team.id).map((f) => f.pid);
           if (!friends.length) return list;
           const squad = s.players.filter((p) => p && Number(p.teamId) === Number(team.id)).map((p) => p.id);
-          return lineupWith(list, friends, null, squad);
+          return lineupWith(list, friends, null, squad, ratingIn(s));
         },
         list
       );
@@ -403,6 +414,8 @@ function makeCareerPlay(api) {
     const carFor = main("botCarFor");
     if (!e || typeof carFor !== "function") throw new Error("the game's botCarFor is missing");
     const diff = Object.assign({}, e.difficultyOf(s), { botSystem: e.botSystemOf(s).id });
+    // for the bots plugin: people play beside the AI here (its team-mates' strength in co-op)
+    diff.rlcCoop = true;
     const sideId = e.userSideId(s, fx);
     const home = fx.homeId === sideId;
     const myTeam = e.teamById(s, sideId);
