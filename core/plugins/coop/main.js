@@ -1686,6 +1686,8 @@ module.exports = function activate(ctx) {
     cancelMatch: (id) => cancelHosted(id),
     sendYou: (entry, force) => sendYou(entry, force),
     eventName: (s, f) => eventLabel(s, f),
+    gameStatus: () => game.pluginStatus(),
+    elsewhere: (names) => ctx.ui.push("party", { kind: "elsewhere", names }),
     setPhase: (ph) => {
       if (P.PHASES.includes(ph)) host.phase = ph;
       partyToAll();
@@ -1872,7 +1874,7 @@ module.exports = function activate(ctx) {
    * as it does for a manager who brings their own player (club-offers). Setting "moveTogether" (on).
    */
   function moveTogether(s) {
-    if (!isCareer(s) || s.userTeamId == null || s.freeAgency || host.match) return; // a match is on: the next day
+    if (!isCareer(s) || s.userTeamId == null || s.freeAgency || midMatch(s)) return; // a match is on: the next day
     const box = store.get(s);
     const before = box.club;
     // out of contract into a team without an org (Road to Pro): the friends keep their club, and come along to the next one
@@ -1881,17 +1883,29 @@ module.exports = function activate(ctx) {
     if (before == null || before === s.userTeamId || setting("moveTogether") === false) return;
     const to = teamOf(s, s.userTeamId);
     if (!to || to.national) return;
+    if (bring(s, before, to).length) pushView();
+  }
+  /** a career match (or a series between two games) is on: nobody changes clubs, its line-ups are made */
+  const midMatch = (s) => !!host.match || !!(s && s.pendingMatch != null);
+  /**
+   * The friends at the club `before` (or only the player `only`) to the club `to`; a full squad lets its weakest other
+   * player go, never the host or a friend. Returns who moved: { pid, out: the name of the player who left, or "" }.
+   */
+  function bring(s, before, to, only) {
     const cid = careerId(s);
-    const byPid = new Map(allEntries().map((e) => [Number(pidOf(e, cid)), e]));
-    const steps = LIFE.comeAlong(s, before, to, [...byPid.keys()], Number(safe("roster size", () => ctx.game.get("league", "ROSTER_MAX"), 0)) || 0);
+    const byPid = new Map(allEntries().filter((e) => pidOf(e, cid) != null).map((e) => [Number(pidOf(e, cid)), e]));
+    const max = Number(safe("roster size", () => ctx.game.get("league", "ROSTER_MAX"), 0)) || 0;
     const release = league("completeTransfer");
-    for (const x of steps) {
+    const moved = [];
+    for (const x of LIFE.comeAlong(s, before, to, [...byPid.keys()], max, only != null ? [Number(only)] : undefined)) {
       const out = x.out != null ? playerOf(s, x.out) : null;
       if (out && typeof release === "function") safe("make room", () => release(s, out, to, null, 0, null, null, null));
       const e = byPid.get(x.pid);
-      if (moveFriend(s, e, playerOf(s, x.pid), to)) sendYou(e, true);
+      if (!moveFriend(s, e, playerOf(s, x.pid), to)) continue;
+      moved.push({ pid: x.pid, out: out && out.teamId !== to.id ? String(out.name || "") : "" });
+      sendYou(e, true);
     }
-    if (steps.length) pushView();
+    return moved;
   }
   ctx.events.on("game:day-advanced", ({ state: s }) => safe("move together", () => moveTogether(s)));
   ctx.events.on("game:career-loaded", ({ state: s }) => safe("move together", () => moveTogether(s)));
@@ -1900,7 +1914,8 @@ module.exports = function activate(ctx) {
   /**
    * host: a friend's player to another club of the career, or back to the host's. Then they play for that club: with
    * the host when it is the host's, against the host when the two clubs meet (career-play.js). A free move on the
-   * same contract, at any time (the friends decide where they play, not the transfer window).
+   * same contract, at any time but during a match or a series (the friends decide where they play, not the transfer
+   * window). A full squad lets its weakest other player go (`out` in the answer).
    */
   ctx.actions.register("friendClub", (q) => {
     const s = state();
@@ -1910,17 +1925,17 @@ module.exports = function activate(ctx) {
     const p = pid != null ? playerOf(s, pid) : null;
     const to = teamOf(s, q && q.teamId);
     if (!p || !to || to.national) return { ok: false, error: "stranger" };
-    if (host.match) return { ok: false, error: "busy" };
     if (p.teamId === to.id) return { ok: true };
-    if (!moveFriend(s, e, p, to)) return { ok: false, error: "game" };
+    if (midMatch(s)) return { ok: false, error: "busy" };
+    const [done] = bring(s, p.teamId, to, p.id);
+    if (!done) return { ok: false, error: "game" };
     try {
       ctx.game.save();
     } catch (err) {
       /* saved with the game's next save */
     }
-    sendYou(e, true);
     pushView();
-    return { ok: true, club: to.name };
+    return { ok: true, club: to.name, out: done.out };
   });
 
   /** host: send a friend out of the party */

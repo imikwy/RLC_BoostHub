@@ -74,4 +74,6 @@ test("co-op life: the host changes clubs, the friends at the old one come along,
   assert.deepEqual(L.comeAlong(s, 10, to, [2, 3], 0), [{ pid: 2, out: null }, { pid: 3, out: null }], "no limit known");
   assert.deepEqual(L.comeAlong(s, 30, to, [2, 3], 5), [], "nobody was at that club");
   assert.deepEqual(L.comeAlong(s, 10, { id: 20, playerIds: [1] }, [2], 1), [{ pid: 2, out: null }], "the host never makes room");
+  // one friend brought over by hand: only they move, and another friend at the new club never makes room
+  assert.deepEqual(L.comeAlong(s, 10, to, [2, 3, 22], 4, [2]), [{ pid: 2, out: 21 }]);
 });

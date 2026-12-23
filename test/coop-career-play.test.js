@@ -86,7 +86,7 @@ function world(o = {}) {
     talkBoostFor: () => 0,
     fixtureById: () => fx,
   };
-  const calls = { applied: [], status: [], paused: [], gameStart: 0, nextGame: 0, tells: [], started: [], cancelled: [], you: 0, boards: [] };
+  const calls = { applied: [], status: [], paused: [], gameStart: 0, nextGame: 0, tells: [], started: [], cancelled: [], you: 0, boards: [], exports: [], rcon: [], elsewhere: [] };
   const hooks = new Map();
   const listeners = new Map();
   const hooked = {
@@ -120,6 +120,9 @@ function world(o = {}) {
       s.pendingMatch = null;
     },
     arenaFor: () => ({ upk: "Stadium_P" }),
+    exportScoreBug: () => calls.exports.push("scorebug"),
+    exportLocker: () => calls.exports.push("locker"),
+    rconSend: async (cmds) => calls.rcon.push(cmds),
     playMatchRlbot: (id, f) => run("main:playMatchRlbot", () => calls.gameStart++, id, f),
     I18N: { getLanguage: () => "en" },
   };
@@ -165,6 +168,9 @@ function world(o = {}) {
     sendYou: () => calls.you++,
     eventName: () => "RLCS Open 2",
     setPhase: () => {},
+    gameStatus: () => o.status || null,
+    elsewhere: (names) => calls.elsewhere.push(names),
+    lobbyMs: o.lobbyMs || 60000,
     prepareMs: o.prepareMs || 200,
     pollMs: 10,
     watchMs: 20,
@@ -226,6 +232,87 @@ test("co-op career: a match of the club with a friend of the party: played toget
   const last = w.calls.tells.filter((t) => t.type === "match:result").pop();
   assert.deepEqual(last.body.series, { game: 2, us: 2, them: 0, bestOf: 3, over: true });
   assert.equal(w.calls.started.length, 2, "the series is over: no third game");
+});
+
+/** one game together, won by the host; the series goes on (or is over) */
+async function playOne(w, n) {
+  await until(() => w.calls.started.length === n && w.calls.status.filter(([ph]) => ph === "inmatch").length === n);
+  w.ctx.events.emit("coop:result", { match: w.calls.started[n - 1].id, won: true, score: [2, 1], ot: false, me: {}, friends: {}, bots: [] });
+  await until(() => w.calls.applied.length === n);
+}
+
+test("co-op career: the friend is gone between two games: the next one is started afresh, never the game's own 'next game' (it has no match to go on in)", async () => {
+  const o = {};
+  const w = world(o);
+  await w.main.playMatchRlbot(500, w.fx);
+  o.party = false; // their hub closes while the first game runs
+  await playOne(w, 1);
+  await until(() => w.calls.gameStart === 1);
+  await tick(20);
+  assert.equal(w.calls.nextGame, 0, "not the game's own next game: it would take an older match's bots or start nothing");
+  assert.equal(w.calls.started.length, 1);
+  assert.deepEqual(w.calls.exports, ["scorebug", "locker"], "this game's scoreboard and names, as the game writes them for each game of a series");
+  assert.equal(w.calls.paused.length, 0, "the series goes on");
+  // from here on the match is the game's: its own next game again
+  await w.run("main:startNextSeriesGame", () => w.calls.nextGame++, w.fx);
+  assert.equal(w.calls.nextGame, 1);
+});
+
+test("co-op career: matches together switched off, or the match called off, between two games", async () => {
+  const o = {};
+  const w = world(o);
+  await w.main.playMatchRlbot(500, w.fx);
+  o.on = false;
+  await playOne(w, 1);
+  await until(() => w.calls.gameStart === 1);
+  assert.equal(w.calls.nextGame, 0);
+  const b = world();
+  await b.main.playMatchRlbot(500, b.fx);
+  b.s.pendingMatch = null;
+  await b.run("main:startNextSeriesGame", () => b.calls.nextGame++, b.fx);
+  assert.deepEqual([b.calls.nextGame, b.calls.gameStart, b.calls.started.length], [0, 0, 1], "called off: nothing starts");
+});
+
+test("co-op career: a long wait between two games: our game leaves the finished lobby before Rocket League loads a match of its own", async () => {
+  const over = { alive: true, where: "offline-match", over: true };
+  const o = { status: over, lobbyMs: 30, prepareMs: 400 };
+  const w = world(o);
+  await w.main.playMatchRlbot(500, w.fx);
+  w.friend.game = "off"; // the friend's Rocket League closed: the next start waits for it
+  await playOne(w, 1);
+  await until(() => w.calls.rcon.length === 1);
+  assert.deepEqual(w.calls.rcon[0], ["rcon_refresh_allowed", 'unreal_command "disconnect"']);
+  w.friend.game = "ready";
+  await until(() => w.calls.started.length === 2);
+  // already in free play: left alone. The last game of a series: its end screen stays as the player set it
+  o.status = { alive: true, where: "freeplay" };
+  await playOne(w, 2);
+  o.status = over;
+  await tick(80);
+  assert.equal(w.fx.played, true);
+  assert.equal(w.calls.rcon.length, 1);
+  const f = world({ status: { alive: true, where: "freeplay" }, lobbyMs: 30, prepareMs: 150 });
+  await f.main.playMatchRlbot(500, f.fx);
+  f.friend.game = "off";
+  await playOne(f, 1);
+  await tick(80);
+  assert.equal(f.calls.rcon.length, 0);
+});
+
+test("co-op career: a friend of the party at a third club: the host hears that the match goes without them, once", async () => {
+  const w = world();
+  w.s.players.find((p) => p.id === 7).teamId = 12;
+  await w.main.playMatchRlbot(500, w.fx);
+  await w.main.playMatchRlbot(500, w.fx);
+  assert.equal(w.calls.gameStart, 2);
+  assert.deepEqual(w.calls.elsewhere, [["Zen"]]);
+  // at the host's club or the opponent's: they play, nothing to say
+  for (const club of [10, 11]) {
+    const x = world();
+    x.s.players.find((p) => p.id === 7).teamId = club;
+    await x.main.playMatchRlbot(500, x.fx);
+    assert.deepEqual(x.calls.elsewhere, []);
+  }
 });
 
 test("co-op career: ranked matches, scrims and Kick Off are not the career's: no friend put in, the game's own start", async () => {

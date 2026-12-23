@@ -303,6 +303,9 @@ module.exports = function activate(ctx) {
       // the party: who plays the career's matches with you now (anyone you are paired with, whoever made the code)
       const mates = v.mates || [];
       const inParty = mates.filter((x) => x.inParty);
+      // a friend of the party at another club is not in your matches (the tab said you play together all the same)
+      const mine = (v.clubs || []).find((c) => c.mine);
+      const apart = (x) => !!(mine && x.club && !x.club.mine && v.hostParty && v.hostParty.together);
       if (mates.some((x) => x.name)) {
         box.append(h("div", { class: "sx-sec" }, t("Deine Party", "Your party"), h("i", null, `${inParty.length + 1}/${((v.hostParty && v.hostParty.max) || 2) + 1}`)));
         box.append(
@@ -310,20 +313,22 @@ module.exports = function activate(ctx) {
             "div",
             { class: "sx-list" },
             h("div", { class: "sx-row" }, face(t("Du", "You")), h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, t("Du", "You")), h("small", null, "Host")), h("span", { class: "sx-sub" }, ctx.t(PHASE_HOST[(v.hostParty && v.hostParty.phase) || "idle"] || PHASE_HOST.idle))), h("span", { class: "sx-right" }, dot(true))),
-            inParty.map((x) => h("div", { class: "sx-row" }, face(x.name), h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, x.name || "?")), h("span", { class: "sx-sub" }, ctx.t(GAME[x.game] || GAME.off))), h("span", { class: "sx-right" }, dot(x.online), h("button", { class: "sx-btn", "data-focus-key": `coop/kick/${x.id}`, onclick: async () => (await ctx.invoke("partyRemove", { id: x.id }).catch(() => null), load(api)) }, t("Raus", "Out"))))),
+            inParty.map((x) => h("div", { class: "sx-row" }, face(x.name), h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, x.name || "?")), h("span", { class: "sx-sub" }, ctx.t(GAME[x.game] || GAME.off)), apart(x) ? h("span", { class: "sx-sub" }, t("Spielt hier für {club}: nur dabei, wenn ihr gegeneinander spielt", "Plays for {club} here: only in it when you meet as rivals", { club: x.club.name })) : null), h("span", { class: "sx-right" }, apart(x) ? h("button", { class: "sx-btn gold", "data-focus-key": `coop/bring/${x.id}`, onclick: () => setClub(x, mine.id, api) }, t("In meinen Club", "To my club")) : null, dot(x.online), h("button", { class: "sx-btn", "data-focus-key": `coop/kick/${x.id}`, onclick: async () => (await ctx.invoke("partyRemove", { id: x.id }).catch(() => null), load(api)) }, t("Raus", "Out"))))),
             inParty.length ? null : h("span", { class: "sx-tip" }, t("Hol Freunde in die Party: unten bei «Freunde». Wer in der Party ist, spielt deine Karriere-Spiele mit.", "Bring friends into the party below, under \"Friends\". Who is in the party plays your career's matches with you.")),
             // the career's matches together (career-play.js): what happens at the next one
             inParty.length && v.hostParty
               ? h(
                   "span",
                   { class: "sx-tip" },
-                  v.hostParty.careerMatch
+                  !v.hostParty.careerMatch && v.hostParty.together && !inParty.some((x) => !x.club || x.club.mine)
+                    ? t("Niemand aus der Party spielt für deinen Club: deine Karrierespiele laufen ohne sie.", "Nobody of the party plays for your club: your career's matches go without them.")
+                    : v.hostParty.careerMatch
                     ? t("Ein Karrierespiel läuft gerade zusammen.", "A career match is being played together now.")
                     : v.hostParty.together
                       ? t(
                           "Karrierespiele spielt ihr zusammen: {names} stehen in deiner Aufstellung. Beim Spielstart öffnet sich ihr Rocket League; wer nach drei Minuten nicht bereit ist, spielt dieses Spiel als Bot.",
                           "You play the career's matches together: {names} stand in your line-up. At the start their Rocket League opens; whoever is not ready after three minutes plays that game as a bot.",
-                          { names: inParty.map((x) => x.name || "?").join(", ") }
+                          { names: inParty.filter((x) => !x.club || x.club.mine).map((x) => x.name || "?").join(", ") }
                         )
                       : t("Karrierespiele zusammen sind aus (Einstellungen → Co-op).", "Career matches together are off (Settings → Co-op).")
                 )
@@ -472,6 +477,15 @@ module.exports = function activate(ctx) {
     );
   }
 
+  /** a friend's player to that club of the career (a full squad: who made room for them) */
+  async function setClub(x, teamId, api) {
+    const r = await ctx.invoke("friendClub", { id: x.id, teamId }).catch((e) => (/locked:/.test(String(e && e.message)) ? { ok: false, error: "busy" } : null));
+    const who = { name: x.name || "?", club: (r && r.club) || "", out: (r && r.out) || "" };
+    if (r && r.ok) ui.toast(who.out ? t("{name} spielt jetzt für {club}. {out} hat dafür Platz gemacht.", "{name} plays for {club} now. {out} made room.", who) : t("{name} spielt jetzt für {club}.", "{name} plays for {club} now.", who), "ok");
+    else ui.toast(r && r.error === "busy" ? t("Nicht während eines Spiels oder einer Serie.", "Not during a match or a series.") : t("Das ging nicht.", "That did not work."), "error");
+    load(api);
+  }
+
   function mateRow(x, api) {
     const sub = x.code
       ? t("Code noch nicht eingegeben", "Code not entered yet")
@@ -498,12 +512,7 @@ module.exports = function activate(ctx) {
               class: "coop-select",
               "data-focus-key": `coop/club/${x.id}`,
               title: t("Für welchen Club {name} spielt", "The club {name} plays for", { name: x.name || "?" }),
-              onchange: async (ev) => {
-                const r = await ctx.invoke("friendClub", { id: x.id, teamId: Number(ev.target.value) }).catch(() => null);
-                if (r && r.ok) ui.toast(t("{name} spielt jetzt für {club}.", "{name} plays for {club} now.", { name: x.name || "?", club: r.club || "" }), "ok");
-                else ui.toast(r && r.error === "busy" ? t("Nicht während eines Spiels.", "Not during a match.") : t("Das ging nicht.", "That did not work."), "error");
-                load(api);
-              },
+              onchange: (ev) => setClub(x, Number(ev.target.value), api),
             },
             v.clubs.map((c) => h("option", { value: String(c.id), selected: c.id === x.club.id || null }, c.mine ? t("{club} (mit dir)", "{club} (with you)", { club: c.name }) : c.name))
           )
@@ -1014,6 +1023,18 @@ module.exports = function activate(ctx) {
     if (m && m.kind === "prepare") {
       prepareNews(m);
       load();
+      return;
+    }
+    // host: a career match starts, a friend of the party plays for another club of the career
+    if (m && m.kind === "elsewhere") {
+      ui.notify({
+        kicker: L("Co-op · Karriere", "Co-op · Career"),
+        icon: icon("users", 16),
+        title: t("Dieses Spiel läuft ohne {names}", "This match goes without {names}", { names: (m.names || []).join(", ") || "?" }),
+        text: t("In dieser Karriere bei einem anderen Club. Im Co-op-Tab kannst du das ändern.", "At another club in this career. You can change that in the Co-op tab."),
+        action: { label: L("Ansehen", "View"), run: openTab },
+        timeout: 15000,
+      });
       return;
     }
     const n = m && PARTY_NEWS[m.kind];
