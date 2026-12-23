@@ -1048,6 +1048,8 @@ For supporters and testers, like 0.3.0-beta.4: with your access code it comes by
 - The window for your own team fits on the screen, the live sign looks like one, and texts stay inside their buttons.
 
 **Fixes**
+- **A friend could not get into the match: "Password does not match".** Rocket League asked for the password of a private match the host had made some time before. The host lets a friend of the match in now, whatever Rocket League has saved.
+- **After a friend had restarted BoostHub, they stood alone in the shared career:** the host kept talking to their old address, and the next match did not start. The host follows them now, and what got lost on the way is sent again.
 - **With a controller, lists to choose from opened behind the menu:** the settings of a new career could not be changed.
 - **"Your own team" and a club looked selected at the same time.**
 - **The question before the kickoff lay over the old preview;** now Back leads to the match preview.

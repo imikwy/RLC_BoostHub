@@ -926,7 +926,13 @@ static void testCoop() {
 	CHECK(parse(Json::parse(R"({"action":"host"})"), &o, &why) && o.freeplayS == 0);
 	CHECK(safeMapName("Stadium_P") && !safeMapName("Stadium_P?Game=x") && !safeMapName(""));
 	CHECK(!parse(Json::parse(R"({"action":"dance"})"), &o, &why) && why == "unknown action");
-	CHECK(parse(Json::parse(R"({"action":"join","port":7777})"), &o, &why) && joinCommand(o) == "start 127.0.0.1:7777/?Lan?Password=boosthub0");
+	CHECK(parse(Json::parse(R"({"action":"join","port":7777})"), &o, &why) && joinCommand(o).rfind("start 127.0.0.1:7777/?Lan?Password=boosthub0?BoostHub=", 0) == 0);
+	// the game wants the password it has saved: ours is exchanged for it, a wrong one never is
+	CHECK(loginOptions(L"?Lan?Password=boosthub42?BoostHub=0000?Name=Player", L"boosthub42", L"my own one") == L"?Lan?Password=my own one?Name=Player");
+	CHECK(loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"abc") == L"?Lan?Password=abc");
+	CHECK(loginOptions(L"?Lan?Password=boosthub421?Name=P", L"boosthub42", L"abc").empty());
+	CHECK(loginOptions(L"?Lan?Name=P", L"boosthub42", L"abc").empty() && loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"").empty());
+	CHECK(loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"a?b").empty());
 	{
 		// host and friend: the same password from the same match
 		Order h, j;
