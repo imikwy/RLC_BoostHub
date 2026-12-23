@@ -1018,6 +1018,13 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
+## [0.3.0-beta.6] – Free play drives like Rocket League again (2026-12-23)
+
+For supporters and testers, like 0.3.0-beta.5: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**Fixes**
+- **In free play the car turned twice as fast in the air and boosted twice as hard.** Putting your car's look on gave it its boost and air control a second time. When you drive off you get a fresh car now, in the same look, and it handles exactly like in Rocket League. Matches were not affected.
+
 ## [0.3.0-beta.5] – A career you decide together, and a clearer menu (2026-12-23)
 
 For supporters and testers, like 0.3.0-beta.4: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.

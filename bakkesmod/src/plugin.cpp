@@ -414,6 +414,7 @@ void RLCareerCore::tick() {
 		liveWhy_ = ok ? "" : why;
 	} else {
 		liveAgain();
+		liveDrive();
 	}
 
 	// a preview only lives in freeplay: anywhere else your own car comes back at once

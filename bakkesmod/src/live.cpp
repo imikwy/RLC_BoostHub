@@ -165,7 +165,28 @@ bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why
 	const bool ok = reflect_->call(reinterpret_cast<void*>(car.GetPRI().memory_address), "SetTestLoadout", raw, sizeof raw) &&
 	                reflect_->call(reinterpret_cast<void*>(car.memory_address), "SetLoadout", again, sizeof again);
 	if (!ok && why) *why = tr("Rocket League hat das Auto nicht angenommen", "Rocket League did not take the car");
+	if (ok) dressedCar_ = car.memory_address;
 	return ok;
+}
+
+/**
+ * Car_TA.SetLoadout gives a car that is there already all its parts once more: two boosts, two air controls, and with
+ * them twice the force in the air (measured: 0.208 rad/s a step instead of 0.104). Behind the menu nobody drives it.
+ * Whoever does gets a fresh car in the same place; the look comes with it, SetTestLoadout keeps it for the player.
+ */
+void RLCareerCore::liveDrive() {
+	if (!dressedCar_ || showroom_ || igScene_) return;
+	if (where_ != Where::Freeplay || !gameWrapper->IsInFreeplay()) {
+		dressedCar_ = 0;
+		return;
+	}
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (car.IsNull()) return;
+	if (car.memory_address == dressedCar_) {
+		car.RespawnInPlace();
+		logLine("BoostHub: a fresh car to drive, in the same look");
+	}
+	dressedCar_ = 0;
 }
 
 CodeTeam RLCareerCore::ownLook(bool orange, int* drivenBody) {

@@ -121,6 +121,8 @@ private:
 	void stopLive(const std::string& reason);                        // game thread
 	void liveWorn(const LiveRequest& r);
 	void liveAgain();                                                // game thread, every tick
+	void liveDrive();                 // game thread: whoever drives a car we put a look on gets a fresh one
+	uintptr_t dressedCar_ = 0;        // game thread: the car SetLoadout was called on
 	void recoverAfterCrash();
 	CodeTeam ownLook(bool orange, int* drivenBody);
 	void refreshCar();
