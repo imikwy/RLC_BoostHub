@@ -2,10 +2,10 @@
   "id": "editor",
   "name": "Editor",
   "title": { "de": "Editor", "en": "Editor" },
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": {
-    "de": "Ändere Spieler und Teams deiner Karriere: Rating, Potenzial, Alter, Form, Moral und Follower jedes Spielers, deine Chemie mit jedem Mitspieler, das Budget der Teams und dein Geld. Unter Einstellungen → Editor.",
-    "en": "Change the players and teams of your career: every player's rating, potential, age, form, morale and followers, your chemistry with each team-mate, the teams' budgets and your money. Under Settings → Editor."
+    "de": "Ändere Spieler und Teams deiner Karriere: Rating, Potenzial, Alter, Form, Moral und Follower jedes Spielers, deine Chemie mit jedem Mitspieler, das Budget der Teams und dein Geld. Benenne Clubs um, gib ihnen ein Logo und Farben, verschiebe Spieler, erstelle und lösche Clubs, mitten in der Karriere. Unter Einstellungen → Editor.",
+    "en": "Change the players and teams of your career: every player's rating, potential, age, form, morale and followers, your chemistry with each team-mate, the teams' budgets and your money. Rename clubs, give them a logo and colours, move players, create and delete clubs, in the middle of a career. Under Settings → Editor."
   },
   "features": [
     {
@@ -21,6 +21,18 @@
       "en": "Teams: budget and followers; your money in a player career"
     },
     {
+      "de": "Clubs der laufenden Karriere: Name, Kürzel, Farben und eigenes Logo, jederzeit zurück zum Original",
+      "en": "Clubs of the running career: name, tag, colours and a logo of your own, back to the original at any time"
+    },
+    {
+      "de": "Spieler zwischen Clubs verschieben oder tauschen, auch dich selbst",
+      "en": "Move or swap players between clubs, yourself included"
+    },
+    {
+      "de": "Neue Clubs erstellen und Clubs löschen (und zurückholen), ohne neue Karriere",
+      "en": "Create new clubs and delete clubs (and bring them back), without a new career"
+    },
+    {
       "de": "Mit dem Controller bedienbar: Team wählen, Spieler wählen, Werte mit links/rechts",
       "en": "Works with a controller: pick a team, pick a player, change values with left/right"
     }
@@ -30,7 +42,11 @@
   "core": ">=0.2.0-beta.22",
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
+  "provides": [
+    "editor"
+  ],
   "renderer": [
+    "clubs-ui.js",
     "ui.js"
   ],
   "careers": [

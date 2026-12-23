@@ -2,7 +2,8 @@
 
 /**
  * Editor (window): Settings › Editor. Your player and your money at the top, then a team (a list to pick from) with
- * its budget and followers, its players, and the player you picked with every value he has. Sliders move with
+ * its name, tag, colours, logo, budget and followers (clubs-ui.js), its players, and the player you picked with every
+ * value he has and his transfer. Sliders move with
  * left/right on a controller; big numbers (followers, money, budget) have steps and a field for the exact value.
  * Every change goes to the main part at once and is saved there.
  */
@@ -19,6 +20,15 @@ module.exports = function activate(ctx) {
   };
 
   const st = { teams: null, teamId: null, players: null, pid: null, busy: false, loading: false, q: "", found: null, picked: null };
+
+  const clubs = ctx.editorClubs.create({ ctx, st, reload });
+  /** the clubs changed: everything read again, what is picked stays picked */
+  async function reload() {
+    await loadTeams();
+    if (st.teams && st.teamId !== -1 && !st.teams.teams.some((x) => x.id === st.teamId)) st.teamId = st.teams.own;
+    await loadPlayers();
+    ctx.ui.refresh();
+  }
 
   /** the search over every team: a moment after the last key, the results instead of the team's players */
   let searchTimer = 0;
@@ -230,6 +240,7 @@ module.exports = function activate(ctx) {
       chip: p.isUser ? t("Du", "You") : `${p.rating}`,
       chipKind: "gold",
       body: [
+        ...clubs.transferRows(p),
         slide("player", p, "rating", t("Rating", "Rating"), 40, top, t("Die Stärke im Spiel und in Rocket League", "The strength in the game and in Rocket League")),
         slide("player", p, "potential", t("Potenzial", "Potential"), 40, top, t("Bis wohin er sich entwickeln kann", "How far he can develop")),
         slide("player", p, "age", t("Alter", "Age"), 16, 40),
@@ -251,6 +262,10 @@ module.exports = function activate(ctx) {
     out.push(kit.banner(t("Was du hier änderst, gilt sofort und wird mit der Karriere gespeichert.", "What you change here counts at once and is saved with the career."), { icon: "info" }));
     // three columns: find a player (search or team) | the picked player (your own until you pick one) | your money and the team
     const side = [];
+    const team = v.teams.find((x) => x.id === st.teamId) || null;
+    if (team) side.push(clubs.teamCard(team, [amount("team", team.id, "budget", t("Budget", "Budget"), team.budget, [10000, 100000, 1000000], true), amount("team", team.id, "followers", t("Follower", "Followers"), team.followers, [1000, 10000, 100000])]));
+    const closed = clubs.closedCard();
+    if (closed) side.push(closed);
     if (v.wallet != null) side.push(kit.card({ title: t("Dein Geld", "Your money"), icon: "coin", body: [amount("wallet", 0, "balance", t("Kontostand", "Balance"), v.wallet, [1000, 10000, 100000], true)] }));
     // your chemistry with each team-mate (a player career)
     if (!v.manager && Array.isArray(v.mates)) side.push(chemCard(v.mates));
@@ -262,7 +277,7 @@ module.exports = function activate(ctx) {
         title: t("Eigene Orgs und Staff", "Your own orgs and staff"),
         icon: "globe",
         body: [
-          h("p", { class: "ed-note" }, t("Neue Orgs (ohne eine zu ersetzen), Coaches und Berater für neue Karrieren.", "New orgs (without replacing one), coaches and advisors for new careers.")),
+          h("p", { class: "ed-note" }, t("Orgs, Coaches und Berater für neue Karrieren. Eine Org von dort kommt mit einem Klick auch in diese.", "Orgs, coaches and advisors for new careers. One click brings an org from there into this one too.")),
           v.worldPlus
             ? h("button", { class: "rlc-btn small gold", type: "button", "data-focus-key": "ed/mine", onclick: () => ctx.events.emit("world-plus:open-mine") }, t("Meine Welt öffnen", "Open my world"))
             : h("p", { class: "ed-note" }, t("Schalte dafür unter Plugins «Welt erweitern» ein.", "Switch on \"World plus\" under Plugins for this.")),
@@ -271,7 +286,6 @@ module.exports = function activate(ctx) {
     );
     // a team: pick it, its budget and followers, its players
     const options = [{ value: -1, label: t("Free Agents ({n})", "Free agents ({n})", { n: v.free }) }].concat(v.teams.map((x) => ({ value: x.id, label: `${x.name}${x.id === v.own ? " ★" : ""}` })));
-    const team = v.teams.find((x) => x.id === st.teamId) || null;
     const search = kit.input({ value: st.q, placeholder: L("Spieler suchen (alle Teams)", "Search players (every team)"), key: "ed/search", onInput: (v) => searchFor(v), onChange: (v) => searchFor(v) });
     search.classList.add("ed-search");
     const teamBody = [
@@ -291,15 +305,8 @@ module.exports = function activate(ctx) {
           },
         }),
       }),
+      h("div", { class: "ed-club-btns" }, h("button", { class: "rlc-btn small gold", type: "button", "data-focus-key": "ed/new", onclick: () => clubs.openNew() }, t("Neuer Club", "New club"))),
     ];
-    if (team)
-      side.push(
-        kit.card({
-          title: team.name,
-          icon: "users",
-          body: [amount("team", team.id, "budget", t("Budget", "Budget"), team.budget, [10000, 100000, 1000000], true), amount("team", team.id, "followers", t("Follower", "Followers"), team.followers, [1000, 10000, 100000])],
-        })
-      );
     // the search over every team, else the picked team's players
     const searchingNow = () => st.found != null && String(st.q).trim() !== "";
     const searching = searchingNow();
@@ -387,7 +394,7 @@ module.exports = function activate(ctx) {
     section: "settings",
     order: 50,
     title: L("Editor", "Editor"),
-    subtitle: L("Spieler, Teams und Geld deiner Karriere ändern", "Change the players, teams and money of your career"),
+    subtitle: L("Spieler, Clubs und Geld deiner Karriere ändern", "Change the players, clubs and money of your career"),
     visible: () => inCareer() && ctx.settings.get("enabled") !== false,
     activate: () => {
       st.teams = null;
