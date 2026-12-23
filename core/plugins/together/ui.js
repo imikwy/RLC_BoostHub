@@ -150,10 +150,11 @@ module.exports = function activate(ctx) {
   try {
     ctx.hooks.around("hub:squadStartingIds", (next, team, ...rest) => {
       const ids = next(team, ...rest);
-      const m = RLC.together && RLC.together.v && RLC.together.v.on ? RLC.together.v.match : null;
+      const v = RLC.together && RLC.together.v;
       const c = (ctx.game.snapshot() || {}).career;
-      if (!m || m.cup || !c || !team || team.id !== c.userTeamId || !Array.isArray(ids) || !(m.starts || []).length) return ids;
-      const line = m.starts.filter((id) => (team.playerIds || []).includes(id));
+      if (!v || !v.on || (v.match && v.match.cup) || !c || !team || team.id !== c.userTeamId || !Array.isArray(ids)) return ids;
+      // no match today: the line-up as it would be now, the squad page says the same as the match day
+      const line = (v.match ? v.match.starts || [] : (v.squad || []).filter((p) => p.starts).map((p) => p.id)).filter((id) => (team.playerIds || []).includes(id));
       return line.length ? [...line, ...ids.filter((id) => !line.includes(id))].slice(0, ids.length) : ids;
     });
   } catch (e) {
