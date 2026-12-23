@@ -165,7 +165,7 @@ const CATEGORIES = [
   { id: "career", title: { de: "Deine Karriere", en: "Your career" }, hint: { de: "Spielstand, Training, Form, Geld und Leben", en: "Save, training, form, money and life" }, plugins: ["career-settings", "career-setup", "road-to-pro", "career-ui", "career-history", "save-backups", "play-as-pro", "training", "wellbeing", "lifestyle", "player-staff", "squad-voice", "club-offers", "agent-offers"] },
   { id: "club", title: { de: "Team & Verein", en: "Team & club" }, hint: { de: "Staff, Nachwuchs, Spielerkarten, Fotos, Finanzen", en: "Staff, youth, player cards, photos, finances" }, plugins: ["staff", "youth-academy", "club-business", "squad-cards", "player-photos"] },
   { id: "world", title: { de: "Turniere & Welt", en: "Tournaments & world" }, hint: { de: "Wettbewerbe, Rivalen, Rekorde, Archiv", en: "Competitions, rivals, records, archive" }, plugins: ["tournaments", "ewc", "nations", "duo-picks", "world-plus", "rivals", "records", "awards", "archives", "region-stats"] },
-  { id: "online", title: { de: "Ranked & Social", en: "Ranked & social" }, hint: { de: "Ranked, Co-op, Freunde, Y, Creator", en: "Ranked, co-op, friends, Y, creators" }, plugins: ["ranked", "coop", "social", "y-social", "creator-hub"] },
+  { id: "online", title: { de: "Ranked & Social", en: "Ranked & social" }, hint: { de: "Ranked, Co-op, Freunde, Y, Creator", en: "Ranked, co-op, friends, Y, creators" }, plugins: ["ranked", "coop", "together", "social", "y-social", "creator-hub"] },
 ];
 const MORE = { id: "more", title: { de: "Mehr", en: "More" }, hint: null };
 /** groups -> [{ id, title, hint, groups }] in the topics' order, empty topics left out */

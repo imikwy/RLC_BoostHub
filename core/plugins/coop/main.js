@@ -394,7 +394,8 @@ module.exports = function activate(ctx) {
       ranks: open ? ranksNow() : undefined,
       // what this hub can do (an older one sends none): "career-match" = career matches together (match:prepare,
       // the career kind of a result, a team in match:join)
-      caps: ["career-match", "together"],
+      // "together" = a career lived in together (only with the menu that has its pages)
+      caps: ["career-match", ...(ctx.services.has("together") && ctx.services.get("together").active() ? ["together"] : [])],
       // the career they can live in (together): its club and day, for the screen that offers it
       home: open && l.role === "host" ? { club: String((teamOf(s, s.userTeamId) || {}).name || "").slice(0, 40), date: String(s.currentDate || ""), season: Number(s.season) || 1 } : null,
     });

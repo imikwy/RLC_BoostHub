@@ -12,6 +12,9 @@
  * same world and their own life in it; it lies beside their other saves and opens like them. When nobody else is here
  * everything works the same for one person: the club's other players train along, sit in the locker room and get to know
  * them.
+ *
+ * Its pages are in the menu inside Rocket League (ingame/ui/p-together.js). A hub that runs in its own window has none of
+ * them, so nothing of this is on there and co-op stays as it was (active).
  */
 
 const W = require("./world");
@@ -46,6 +49,8 @@ module.exports = function activate(ctx) {
   const league = new Proxy({}, { get: (_t, k) => (typeof k === "string" ? ctx.game.get("league", k) : undefined) });
   const rand = Math.random;
   const nameOf = (/** @type {number} */ id) => ((W.byId((state() || {}).players, id) || {}).name || "");
+
+  const active = () => !!(/** @type {any} */ (globalThis).__rlcIngameHost);
 
   /** @type {Host | null} */ let host = null;
   /** @type {Member | null} */ let member = null;
@@ -651,7 +656,7 @@ module.exports = function activate(ctx) {
   ctx.events.on("game:career-loaded", (/** @type {any} */ e) => safe("a career opened", () => {
     close();
     const s = e.state;
-    if (!isPlayer(s)) return;
+    if (!isPlayer(s) || !active()) return;
     for (const f of s.fixtures || []) if (f && f.played) seen.add(f.id);
     if (store.has(s) && store.get(s).role === "member") openMember(s);
     else openHost(s);
@@ -897,7 +902,7 @@ module.exports = function activate(ctx) {
   /** the careers of friends that can be joined (the main menu shows them) */
   function careers() {
     const c = coop();
-    if (!c) return [];
+    if (!c || !active()) return [];
     // open: their hub shows the career we have a player in; mine: a life of ours in it, to go on with (they need not be here)
     return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met && (p.together || lifeIn(p.id))).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
   }
@@ -976,6 +981,7 @@ module.exports = function activate(ctx) {
   });
 
   ctx.services.provide("together", {
+    active,
     /** "host", "member" or null */
     role: () => (member ? "member" : host ? "host" : null),
     /** is somebody else here now */

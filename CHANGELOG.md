@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**A career together** *(planned for v0.3.0-beta.2; only with the menu inside Rocket League, so for testers first; checked with two hubs next to each other and in Rocket League up to the host's match, not yet with two people in one match)*
+- **One world everybody lives in, up to 100 people:** a friend who joins gets a save of their own with their own player, contract, manager, mail, money and path. Before, a friend was a guest in the host's matches.
+- **Everybody plays their own club's matches,** at the same club, at another one or against each other. The result goes into the one world, also in the middle of a tournament day.
+- **One calendar:** "End the day", or "To the match" and your days end by themselves until something waits for you. The day passes when everybody is done.
+- **Clubhouse** in the menu: who is here and what they do, team training everybody is called to, the squad and how well you know each other, and what you went through together. It works alone with the club's players too.
+- **Locker room after a match:** marks, a vote for the player of the match, a word to a mate.
+- **Ready check on match day,** and with more than three friends at a club they take turns.
+- **One code for the whole career** instead of one per friend, and "With friends" in the main menu. Newcomers choose their first club.
+- **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
+
 **The menu inside Rocket League, for testers** *(planned for v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; ranked and Kick Off matches played from it and back; a real controller in the hands, other screen sizes, a career series and a real co-op match from it not yet)*
 - **A menu of its own, right in the game** (plugin "Hub in the game", Settings → Rocket League & bots): Rocket League's menu goes away and ours shows over a lit arena with your car on a platform. It is not the hub's window drawn into the game: every screen is new, glass panels left and right with the car between them.
 - **Two clicks to a match:** "Play" slides the menu away and shows what you can play: the next match, ranked, training, with friends. "Quick match" is one key.
