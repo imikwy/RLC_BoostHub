@@ -98,7 +98,7 @@ test("host and member: the world comes, a match goes back, both have the same wo
     new Member({ state, tell: (type, body) => host.got("p1", type, body), parcel: (kind, data, meta) => sent.push([kind, data, meta]), engine: { addDays: (d) => d, advance: () => ({}) }, league, rand: Math.random });
   member = make(() => mine);
   member.hello();
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.ok(member.world, "the whole world for somebody new");
   // their save opens with it
   mine = { mode: "player", inbox: [], rlcCore: { plugins: {} } };
@@ -116,14 +116,14 @@ test("host and member: the world comes, a match goes back, both have the same wo
   // something else changes meanwhile: the world comes without the match, mine stays played
   hostState.players[1].form = 3;
   host.changed();
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.equal(mine.players[1].form, 3);
   assert.equal(mine.fixtures.find((x) => x.id === 2).played, true, "not to be played twice");
   assert.equal(M.put(hostState, D.unpack(sent[0][1]), { by: 11, league, rand: Math.random }).ok, true);
   // a match of mine runs: the world waits
   mine.pendingMatch = 3;
   host.changed();
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.equal(member.late, true);
   mine.pendingMatch = null;
   member.live();
@@ -147,7 +147,7 @@ test("a hundred people and a long absence: every message still fits one packet o
   host.open(1);
   for (let i = 0; i < 99; i++) host.add({ id: "4fbeadd6b" + String(100 + i), name: "Somebody with a name " + i, pid: 1053 + i });
   host.got("4fbeadd6b100", "w:hello", { v: 1, rev: 1, sign: host.sign });
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   assert.ok(said.length > 10);
   assert.deepEqual(said.filter(([t, b]) => !fits(t, b)).map(([t]) => t), []);
   assert.equal(new Set(said.flatMap(([, b]) => b.people || []).map((p) => p.id)).size, 100, "everybody is in it");
@@ -155,7 +155,7 @@ test("a hundred people and a long absence: every message still fits one packet o
   host.online("4fbeadd6b100", false);
   for (let i = 0; i < 38; i++) (s.players[2].form = i + 1), host.changed();
   host.got("4fbeadd6b100", "w:hello", { v: 1, rev: 1, sign: "x" });
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 120));
   const [kind, data, meta] = boxes.pop();
   assert.equal(kind, "days");
   assert.equal(data.readUInt32LE(0), 38);

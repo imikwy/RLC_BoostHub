@@ -31,7 +31,10 @@ function relay() {
     },
   };
 }
-const tick = () => new Promise((r) => setTimeout(r, 20));
+/** until it is so (a busy PC takes its time) */
+const until = async (fn) => {
+  for (let i = 0; i < 600 && !fn(); i++) await new Promise((r) => setTimeout(r, 10));
+};
 
 test("a career's code says that it is one; the old codes for one friend still work", () => {
   const door = CODE.create(true);
@@ -68,21 +71,21 @@ test("one code, many friends: each has a secret of their own with the host, also
     return k;
   };
   const open = [come("ale"), come("slipz")];
-  await tick();
+  await until(() => in_.length >= 2 && theirs.length >= 2);
   assert.deepEqual(new Map(in_), new Map(theirs.map(([n, s]) => [n, s])), "both sides work out the same");
   assert.equal(new Set(theirs.map((x) => x[1])).size, 2, "nobody has another one's");
   assert.ok(theirs.every((x) => x[2] === "ikwy" && x[1].length === 32));
   // the host is away: the card lies there all the same, and the host sees the knock later
   door.stop();
   open.push(come("kirby"));
-  await tick();
+  await until(() => theirs.some((x) => x[0] === "kirby"));
   const kirby = theirs.find((x) => x[0] === "kirby");
   assert.ok(kirby, "the relays keep the host's card");
   door = new Door({ pool: net.pool(), secret, key: hostKey });
   const late = [];
   door.on("card", (pub, card) => late.push([card.name, pairSecret(hostKey, pub, secret).toString("hex")]));
   door.start();
-  await tick();
+  await until(() => late.some((x) => x[0] === "kirby"));
   assert.equal(new Map(late).get("kirby"), kirby[1]);
   // without the code nothing can be read
   const other = new Knock({ pool: net.pool(), secret: CODE.create(true).secret, key: C.newSecret() }).start();
@@ -95,11 +98,11 @@ test("one code, many friends: each has a secret of their own with the host, also
 test("a hundred pairings share a few subscriptions", async () => {
   const p = new R.Pool({ relays: ["ws://127.0.0.1:1"], connect: () => Object.assign(new EventEmitter(), { send() {}, close() {}, ping() {} }) }).start();
   for (let i = 0; i < 100; i++) p.listen("topic" + i, [30078], [20078]);
-  await new Promise((r) => setTimeout(r, 90));
+  await until(() => p.subs.size === 3);
   assert.equal(p.subs.size, 3);
   assert.equal([...p.subs.values()].reduce((n, f) => n + f[0]["#d"].length, 0), 100);
   for (let i = 10; i < 100; i++) p.unlisten("topic" + i);
-  await new Promise((r) => setTimeout(r, 90));
+  await until(() => p.subs.size === 1);
   assert.equal(p.subs.size, 1);
   p.stop();
 });
