@@ -115,7 +115,7 @@ module.exports = function activate(ctx) {
         await new Promise((r) => setTimeout(r, 700));
       }
       const text = (/** @type {any} */ v) => String(v == null ? "" : v).slice(0, 120);
-      return !!host.send({ t: "free", on: true, title: text(p.title), sub: text(p.sub), back: text(p.back), mode: 0, since: 0 });
+      return !!host.send({ t: "free", on: true, title: text(p.title), sub: text(p.sub), back: text(p.back), mode: 0, since: 0, drive: true });
     } finally {
       driving = false;
     }

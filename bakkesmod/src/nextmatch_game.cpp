@@ -148,8 +148,9 @@ void RLCareerCore::renderNextMatch() {
 		}
 		break;
 	case nextmatch::Stage::Search: {
-		b.headline((de ? "Suche läuft  " : "Searching  ") + nextmatch::clock(now - nmAt_), rgb(kText));
-		if (!nm_.sub.empty()) {
+		const bool drive = igFree_ && igFreeDrive_;
+		b.headline(drive ? nm_.sub : (de ? "Suche läuft  " : "Searching  ") + nextmatch::clock(now - nmAt_), rgb(kText));
+		if (!drive && !nm_.sub.empty()) {
 			b.gap(6.f);
 			b.sub(nm_.sub, rgb(kText, 0.85f));
 		}

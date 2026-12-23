@@ -318,6 +318,7 @@ void RLCareerCore::ingameCommands(int64_t now) {
 				nm_ = nextmatch::parse(n);
 				nmAt_ = now - static_cast<int64_t>(std::max(0.0, std::min(3.6e6, c["since"].asNumber(0))));
 				igFreeBack_ = c["back"].str("").substr(0, 120);
+				igFreeDrive_ = c["drive"].asBool(false);
 			}
 			igFreeAsk_ = on ? 1 : 0;
 		} else if (t == "rlmenu") {

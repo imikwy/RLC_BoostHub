@@ -1053,6 +1053,9 @@ For supporters and testers, like 0.3.0-beta.4: with your access code it comes by
 - **The question before the kickoff lay over the old preview;** now Back leads to the match preview.
 - **A 1v1 or 2v2 cup showed the whole team** in the match preview.
 - **An RL Career Hub that is too old for 1v1 and 2v2:** the message says what to do, and once RL Career Hub is updated, BoostHub offers to move to it right in the menu. "Waiting for BakkesMod and the career plugin" no longer stays on the screen.
+- **A friend who joins your career earns what others of their strength earn.** On their first day they had a star's wage, more than the best players of the club.
+- **The day waits until everybody has left the locker room.** When all were done already, it went on right after the final whistle and the match was missing from your story.
+- **The money at the top** is right at once after you pay for something together.
 - **Your own worlds** are a list when you choose a club; before, they ran out of the screen.
 - **Steam:** BakkesMod starts together with Rocket League when BoostHub opens it, not 20 seconds later (not tried on a Steam PC yet).
 

@@ -472,6 +472,7 @@ private:
 	std::atomic<bool> igFree_{false};
 	int igFreeAsk_ = -1;                      // asked for by the hub (1 on, 0 off): done in ingameTick, never inside the stage's own tick
 	int64_t igFreeHold_ = 0;                  // the key that brings the menu back is held since
+	bool igFreeDrive_ = false;                // under mx_: free play from Training: nothing is searched, the arena is the line
 	std::string igFreeBack_;                  // under mx_: "Hold {keys} for the menu", in the hub's language
 	std::atomic<bool> igSettle_{false};       // back in front: what is still held down belongs to the menu just closed
 	void hideBallArrow(CarWrapper& car, bool hidden);
