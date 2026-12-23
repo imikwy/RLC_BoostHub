@@ -191,4 +191,4 @@ function put(state, r, o) {
   return { ok: true, fixture: f };
 }
 
-module.exports = { lastOf, ours, ofClubs, sides, held, openOf, leadOf, lineup, resultOf, put, seriesOf };
+module.exports = { lastOf, ownDuel, ours, ofClubs, sides, held, openOf, leadOf, lineup, resultOf, put, seriesOf };

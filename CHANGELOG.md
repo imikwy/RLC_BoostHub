@@ -23,7 +23,8 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: with many people or after a long break, messages between two hubs could get lost** without a word (too big for one packet).
 - **Fix: after a restart of the hub, a co-op lobby that still waited for friends stayed open** in Rocket League.
 - **Two full reviews of it, everything found is fixed:** a move or a new contract is never lost when the host is away, a day that did not pass keeps who was done, broken data from another hub never gets into your save, a ranked party is left alone, the countdowns run evenly, and joining can be cancelled with Back.
-- **You see whom the day waits for,** and who still has a match.
+- **You see whom the day waits for,** and who still has a match. The host's own 1v1 or 2v2 match counts too.
+- **Days that go by together stay calm:** no cards over the page and no countdown flashing up; the last ones come when you stop.
 - **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
 - **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
 - **Fix: a match length under 5 minutes did nothing in a match with friends:** the kickoff put the clock back to 5:00. It counts now, also when you change it in the middle of a series.
@@ -46,6 +47,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **From the menu into the match without a break:** the "match found" screen with both sides stays until the arena is there; the old card over the loading screen is gone. Kick Off and career matches have the same screen. After the match the winners have their moment, then the menu comes back by itself with the result. The match report is behind a button there.
 - **Made for a controller:** a keyboard on the screen for every text field, every button reachable with the d-pad (right always goes from a list to its panel, left back), a light vibration and quiet sounds (both can be switched off).
 - **Y and Discord keep their own look** in it, like YouTube and Twitch.
+- **Fix: on the day of your own 1v1 or 2v2 match the menu named no opponent,** or the next one of your club.
 - **Fix: L1/R1 did nothing on some pages, or only sometimes** (Socials): the hub's page under the menu still listened and took the buttons. A page of the menu now hears them first, and a press while it still loads counts.
 - **Fix: the right stick scrolls every page of the menu**, and lists with nothing to select (all transactions) scroll with the d-pad and the left stick too.
 - **Opening a career takes about a second** (measured 1.3 s instead of 9.3 s with a big save): the game held every stored text against 28,000 text patterns of all languages; now each text only meets the ones that can fit. The result is the same. This helps the hub's own window too.

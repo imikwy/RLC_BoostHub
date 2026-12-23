@@ -186,3 +186,15 @@ test("the host's own match holds the day, also when the host says they are done"
   assert.equal(look([p("host", { host: true }), p("a")], { now: 9e9 }).go, true);
   assert.equal(look([p("host", { host: true }), p("a", { done: false, match: true })], { now: 9e9 }).go, true, "a friend's match: the world plays it in the end");
 });
+
+test("the host's own 1v1 is a match of today, somebody else's is not", () => {
+  const s = career();
+  s.duels = { sides: [{ id: 95000, entry: { type: 1 } }, { id: 95001 }, { id: 95002 }] };
+  s.fixtures.push({ id: 9, duelId: 1, homeId: 95001, awayId: 95002, date: s.currentDate, played: false });
+  assert.equal(M.ownDuel(s), false);
+  s.fixtures.push({ id: 10, duelId: 1, homeId: 95001, awayId: 95000, date: s.currentDate, played: false });
+  assert.equal(M.ownDuel(s), true);
+  s.fixtures.at(-1).played = true;
+  assert.equal(M.ownDuel(s), false);
+  assert.equal(M.ownDuel(career()), false);
+});

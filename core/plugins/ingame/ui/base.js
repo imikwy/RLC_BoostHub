@@ -37,10 +37,12 @@ module.exports = function activate(ctx) {
     if (!c) return null;
     const id = safe(() => RLC.career.ident(), null) || {};
     const mine = team(c, c.userTeamId);
+    // the player's own 1v1 or 2v2 has a side of its own next to the club
+    const sides = new Set([c.userTeamId, ...list(c.duels && c.duels.sides).filter((x) => x && x.entry).map((x) => x.id)]);
     const next = list(c.fixtures)
-      .filter((f) => f && !f.played && (f.homeId === c.userTeamId || f.awayId === c.userTeamId) && !(ctx.ig.theirs && ctx.ig.theirs(f, c)))
+      .filter((f) => f && !f.played && (sides.has(f.homeId) || sides.has(f.awayId)) && !(ctx.ig.theirs && ctx.ig.theirs(f, c)))
       .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
-    const other = next ? team(c, next.homeId === c.userTeamId ? next.awayId : next.homeId) : null;
+    const other = next ? team(c, sides.has(next.homeId) ? next.awayId : next.homeId) : null;
     const days = next ? Math.max(0, Math.round((Date.parse(next.date) - Date.parse(c.currentDate)) / 864e5)) : null;
     return {
       name: id.name || "",
