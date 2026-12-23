@@ -121,7 +121,7 @@ test("ingame: the hub ends with Rocket League, not in a match, and says it when 
   const ctx = {
     actions: { register() {} }, log: { info() {}, warn: (m, e) => assert.fail(m + e) },
     services: { has: (n) => n in services, get: (n) => services[n] },
-    events: { emit() {} }, settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
+    events: { emit() {}, on() {} }, settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
     game: { state: () => state, get: () => null },
   };
   globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit: () => quit++ } }, tell: (x) => told.at(-1) !== x && told.push(x) };
@@ -217,13 +217,14 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
   t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1e6 });
   const sent = [];
   const told = [];
+  const heard = {};
   const status = { alive: true, where: "menu", pid: 5, ingame: false };
   const state = { pendingMatch: null };
   const ctx = {
     actions: { register() {} },
     log: { info() {}, warn: (m, e) => assert.fail(m + e) },
     services: { has: () => true, get: () => ({ status: () => status, send: (c, p) => (sent.push([c, "match" in p ? { match: p.match } : p.on]), true) }) },
-    events: { emit: (name) => told.push(name) },
+    events: { emit: (name) => told.push(name), on: (name, fn) => (heard[name] = fn) },
     settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
     game: { state: () => state, get: () => null },
   };
@@ -247,7 +248,14 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
     assert.deepEqual(sent.slice(2), [["ingame", { match: false }]], "the winners have their moment first");
     for (let i = 0; i < 6; i++) t.mock.timers.tick(1000);
     assert.deepEqual(sent.slice(2), [["ingame", { match: false }], ["ingame", true]], "it is over: the menu comes back out of the match's arena");
-    assert.deepEqual(told, ["ingame:scene", "ingame:scene"]);
+    // a training match with friends: the career has no match on, the game does not ask for the hub
+    status.where = "offline-match";
+    const before = sent.length;
+    for (let i = 0; i < 20; i++) t.mock.timers.tick(1000);
+    assert.equal(sent.length, before, "no word from anybody: it stays");
+    heard["coop:result"]();
+    for (let i = 0; i < 12; i++) t.mock.timers.tick(1000);
+    assert.deepEqual(sent.slice(before), [["ingame", true]], "the menu is back after the podium");
     stop();
     assert.deepEqual(sent.at(-1), ["ingame", false]);
   } finally {
@@ -263,7 +271,7 @@ test("ingame: BoostHub's title lies over Rocket League while it opens, and never
     const services = { "bm-plugin": { state: () => ({ dir: "x" }), status: () => status, send: () => true }, "rl-window": { running: async () => running.now, closed: () => false, open() {}, toGame: () => did.push("front") } };
     const ctx = {
       actions: { register() {} }, log: { info() {}, warn: (m, e) => assert.fail(m + e) },
-      services: { has: (n) => n in services, get: (n) => services[n] }, events: { emit() {} },
+      services: { has: (n) => n in services, get: (n) => services[n] }, events: { emit() {}, on() {} },
       settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} }, game: { state: () => null, get: () => null },
     };
     globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit() {} } }, tell() {}, showCover: () => did.push("cover"), dropCover: () => did.push("away"), watched: () => true };
@@ -300,7 +308,7 @@ test("ingame: Quit game closes Rocket League first and then the hub, also when R
   const ctx = {
     actions: { register: (n, f) => (actions[n] = f) }, log: { info() {}, warn() {} },
     services: { has: (n) => n === "rl-window", get: () => rl },
-    events: { emit() {} }, settings: { get: () => "auto", set() {}, onChange: () => () => {} }, game: { state: () => null, get: () => null },
+    events: { emit() {}, on() {} }, settings: { get: () => "auto", set() {}, onChange: () => () => {} }, game: { state: () => null, get: () => null },
   };
   globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit: () => done.push("hub") } } };
   try {
