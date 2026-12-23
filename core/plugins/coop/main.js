@@ -207,8 +207,16 @@ module.exports = function activate(ctx) {
     await refreshAddrs();
     addrTimer = setInterval(() => refreshAddrs(), ADDR_REFRESH_MS);
     addrTimer.unref && addrTimer.unref();
-    for (const e of d.hosting) open(e, "host");
-    for (const e of d.joined) open(e, "friend");
+    // the ones we live with first; many of them with a breath between
+    const all = [...d.joined.map((e) => [e, "friend"]), ...d.hosting.map((e) => [e, "host"])];
+    for (const [e, role] of all.splice(0, 8)) open(e, role);
+    const more = () => {
+      const x = all.shift();
+      if (!x || !pool) return;
+      safe("a line", () => open(x[0], x[1]));
+      setTimeout(more, 15);
+    };
+    more();
     for (const x of d.doors) openDoor(x);
     for (const x of d.knocks) knock(x);
     log.info(`co-op: ${d.hosting.length} hosted, ${d.joined.length} joined; link on port ${link.port}`);
@@ -219,7 +227,7 @@ module.exports = function activate(ctx) {
     const stunOn = setting("stun") !== false;
     myAddrs = stunOn ? await link.addresses({ upnp: setting("upnp") !== false }).catch(() => []) : await require("./net").candidates(link.port, []).catch(() => []);
     if (setting("localhost")) myAddrs = [`127.0.0.1:${link.port}`]; // tests: both hubs on one PC
-    for (const l of lines.values()) publish(l);
+    publishAll();
   }
 
   function stopNet() {
@@ -372,6 +380,23 @@ module.exports = function activate(ctx) {
     return isCareer(s) ? pidOf(e, careerId(s)) : null;
   };
 
+  /** everybody hears about us again. Signing takes some milliseconds each: with many friends one after the other, with
+   *  a breath between them, so the hub never stands still (their heartbeats stay spread out by it too) */
+  let round = 0;
+  function publishAll() {
+    const mine = ++round;
+    const list = [...lines.values()];
+    if (list.length <= 8) return list.forEach((l) => publish(l));
+    const next = () => {
+      if (mine !== round) return; // a newer round says it all again
+      const l = list.shift();
+      if (!l) return;
+      if (lines.get(l.entry.id) === l) safe("publish", () => publish(l));
+      setTimeout(next, 15);
+    };
+    next();
+  }
+
   /** what we tell the other side about us (the same both ways): our name and rating, the career we have open, and
    *  their player in it */
   function publish(l) {
@@ -414,7 +439,7 @@ module.exports = function activate(ctx) {
     if (!myRanks || !isCareer(state())) return;
     const before = ranksSent;
     ranksNow();
-    if (ranksSent !== before) for (const l of lines.values()) publish(l);
+    if (ranksSent !== before) publishAll();
   }
 
   /** the other sides' addresses as they last said them (for a match link between two friends, made by the host) */
@@ -1933,12 +1958,12 @@ module.exports = function activate(ctx) {
       // a career started with friends picked in its setup: theirs from day one
       if (plan) takePlan(s);
       for (const e of data().hosting) ensureFriendPlayer(e);
-      for (const l of lines.values()) publish(l);
+      publishAll();
       // the career party comes back: its friends who are online now are invited back
       setTimeout(() => safe("rejoin", () => rejoinAll()), 3000);
     });
   });
-  ctx.events.on("game:career-closed", () => safe("career closed", () => lines.forEach((l) => publish(l))));
+  ctx.events.on("game:career-closed", () => safe("career closed", () => publishAll()));
 
   // ------------------------------------------------------------------ a career together: each friend's own path
 
@@ -2217,7 +2242,7 @@ module.exports = function activate(ctx) {
     d.name = name;
     d.nameChosen = true;
     save();
-    for (const l of lines.values()) publish(l);
+    publishAll();
     for (const x of doors.values()) x.leave({ name: nameNow() });
     pushView();
     return { ok: true, name };
