@@ -2,7 +2,7 @@
   "id": "world-plus",
   "name": "Welt erweitern",
   "title": { "de": "Welt erweitern", "en": "World plus" },
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": {
     "de": "Bringt die ganze Szene ins Spiel: vollständige Orgs, Spieler mit Bildern und Y-Profilen, korrigierte Kader und Logos, aus Packs wie Liquipedia. Eigene Packs (Fussballer, Fortnite-Pros, Creator) legst du einfach in einen Ordner.",
     "en": "Brings the whole scene into the game: complete orgs, players with pictures and Y profiles, corrected rosters and logos, from packs such as Liquipedia. Own packs (footballers, Fortnite pros, creators) just go into a folder."
@@ -14,7 +14,7 @@
     { "de": "Content Creator raus aus den Profi-Kadern", "en": "Content creators off the pro rosters" },
     { "de": "Open-Qualifikation, wenn eine Region mehr als 16 Orgs hat: dein Club spielt sie selbst, wenn er nicht gesetzt ist", "en": "An open qualifier when a region has more than 16 orgs: your club plays it itself when it is not seeded" },
     { "de": "Wertungen nachvollziehbar aus Team-Niveau, Resultaten und Alter, auf der Skala des Spiels", "en": "Ratings worked out from team level, results and age, on the game's own scale" },
-    { "de": "Logos und Fotos mit freier Lizenz, sonst Platzhalter; Y-Handles der Spieler und Orgs", "en": "Logos and photos with a free licence, else placeholders; Y handles of players and orgs" },
+    { "de": "Logos und Fotos mit freier Lizenz, sonst ein Wappen in den Clubfarben und ein gezeichnetes Porträt; Y-Handles der Spieler und Orgs", "en": "Logos and photos with a free licence, else a crest in the club's colours and a drawn portrait; Y handles of players and orgs" },
     { "de": "Kategorien einzeln wählbar: aktive Pros, Legenden, Creator, Fortnite-Pros, Fussballer, eigene Packs", "en": "Categories one by one: active pros, legends, creators, Fortnite pros, footballers, own packs" },
     { "de": "Packs im Ordner data\\world-plus, mit klaren Fehlermeldungen", "en": "Packs in the folder data\\world-plus, with clear error messages" }
   ],
@@ -23,7 +23,7 @@
   "core": ">=0.1.0",
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
-  "renderer": ["lib/crest.js", "ui.js"],
+  "renderer": ["lib/crest.js", "lib/portrait.js", "ui.js"],
   "careers": ["player", "manager"],
   "defaultEnabled": true,
   "provides": ["world-plus"],
@@ -135,7 +135,15 @@
       "default": true,
       "section": { "de": "Bilder und Y", "en": "Pictures and Y" },
       "label": { "de": "Logos und Fotos der Packs", "en": "Logos and photos of the packs" },
-      "description": { "de": "Nur Bilder mit freier Lizenz; sonst Platzhalter.", "en": "Only pictures with a free licence; else placeholders." }
+      "description": { "de": "Nur Bilder mit freier Lizenz; sonst Wappen und Porträts, die BoostHub zeichnet.", "en": "Only pictures with a free licence; else crests and portraits drawn by BoostHub." }
+    },
+    {
+      "key": "portraits",
+      "type": "boolean",
+      "default": true,
+      "section": { "de": "Bilder und Y", "en": "Pictures and Y" },
+      "label": { "de": "Gezeichnete Porträts für Spieler ohne Foto", "en": "Drawn portraits for players without a photo" },
+      "description": { "de": "Eine Figur ohne Gesicht mit Trikot, Headset und Initialen, für jeden Spieler anders. Aus: für alle dieselbe Silhouette. Gilt für neue Karrieren.", "en": "A figure without a face with a jersey, headset and initials, different for every player. Off: the same silhouette for everyone. For new careers." }
     },
     {
       "key": "yProfiles",

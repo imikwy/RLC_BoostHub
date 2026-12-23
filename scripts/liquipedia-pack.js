@@ -26,7 +26,8 @@
  *     --refresh                  ask again even when a response is in the cache
  *     --offline                  use the cache only, never the network
  *     --no-images                no logos or photos
- *     --max-photos <n>           at most this many pictures (default 600; players of the best teams first)
+ *     --no-colors                no club colours (they are read off each club's logo; the logo itself is not kept)
+ *     --max-photos <n>           look at most at this many pictures (default 5000; the best teams' first)
  *     --max-orgs <n>             at most this many active orgs (default 1500)
  *     --all-players / --roster-players-only
  *                                also every page of Category:Players (default), or only players on rosters
@@ -54,6 +55,7 @@ const path = require("path");
 const https = require("https");
 const zlib = require("zlib");
 const crypto = require("crypto");
+const { readPng, logoColors, isColor, forDark } = require("./logo-colors");
 
 const API = "https://liquipedia.net/rocketleague/api.php";
 const COMMONS_API = "https://liquipedia.net/commons/api.php";
@@ -192,6 +194,14 @@ function handleOf(v) {
   return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
 }
 
+/** who a value like `{{Flag|br}} Bruno '''"[[page|brunovisqui]]"''' Roschel` names: the handle (the link's text, else what is in quotes) */
+function personOf(v) {
+  const s = String(v == null ? "" : v).split(/<br\s*\/?>/i)[0];
+  const link = /\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/.exec(s);
+  const quoted = /"([^"]{1,40})"/.exec(stripMarkup(s));
+  return stripMarkup(link ? link[1] : quoted ? quoted[1] : s) || null;
+}
+
 function sectionAt(text, pos) {
   const re = /^(={2,6})\s*(.+?)\s*\1\s*$/gm;
   let last = "";
@@ -244,8 +254,10 @@ function parseTeamPage(wikitext, title) {
     region: stripMarkup(p.region) || null,
     image: stripMarkup(p.image) || null,
     imagedark: stripMarkup(p.imagedark) || null,
-    coach: stripMarkup(p.coach) || null,
-    manager: stripMarkup(p.manager) || null,
+    coach: personOf(p.coach),
+    manager: personOf(p.manager),
+    // {{ActiveSquadAuto}}: the roster is in Liquipedia's database, not on the page (resolveRosters finds it elsewhere)
+    auto: all.some((t) => t.name === "activesquadauto"),
     created: parseDate(p.created) || stripMarkup(p.created) || null,
     disbanded: disbanded ? parseDate(p.disbanded) || disbanded : null,
     socials: Object.fromEntries([["twitter", handleOf(p.twitter)]].filter(([, v]) => v)),
@@ -270,8 +282,8 @@ function teamKind(p, name) {
   return "org";
 }
 
-const SQUAD = /^(active ?squad|squad|inactive ?squad|former ?squad|squad ?(start|table))$/;
-const ROW = /^(squad ?player|squad ?person|person|squadplayer|squad ?row)$/;
+const SQUAD = /^(active ?squad|squad|inactive ?squad|former ?squad|squad ?(start|table)|(active|inactive|former) ?(squad|organi[sz]ation) ?auto|timeline ?squad ?auto)$/;
+const ROW = /^(squad ?player|squad ?person|person|squadplayer|squad ?row|squad ?auto ?row)$/;
 
 /** the squads of a team page: active players, substitutes, inactive, former, staff */
 function parseSquads(wikitext, all) {
@@ -289,6 +301,9 @@ function parseSquads(wikitext, all) {
   };
   const kindOf = (sq) => {
     const st = String(sq.params.status || sq.params.type || "").toLowerCase();
+    if (/^timeline/.test(sq.name)) return "academy";
+    // {{Squad|type=staff}} and {{ActiveOrganizationAuto}}: founders, managers, investors, not players
+    if (/organi[sz]ation/.test(sq.name) || /^(staff|organi[sz]ation)$/i.test(String(sq.params.type || "").trim())) return /former/.test(sq.name + st) ? "former" : "staff";
     if (/former/.test(sq.name) || /former|past/.test(st)) return "former";
     if (/inactive/.test(sq.name) || /inactive/.test(st)) return "inactive";
     return byHeading(sq.start);
@@ -320,7 +335,234 @@ function parseSquads(wikitext, all) {
   return out;
 }
 
-/** a tournament page: placements (prize pool slots) and participants */
+/**
+ * Who played for whom at a tournament: [{ team, players: [{ id, link, flag }], substitutes, coach }], from
+ * {{Opponent|<team>|players={{Persons|{{Person|<id>}}...}}}} and the older {{TeamCard|team=|p1=|p2=|c=}}.
+ */
+function parseLineups(wikitext) {
+  const all = findTemplates(wikitext);
+  const out = [];
+  for (const t of all) {
+    if (/^(team ?)?opponent$/.test(t.name) && t.params.players) {
+      const team = stripMarkup(t.params.template || t.params.team || t.positional[0]);
+      if (!team) continue;
+      const row = { team, players: [], substitutes: [], coach: null };
+      for (const p of findTemplates(t.params.players).filter((x) => x.name === "person")) {
+        const who = { id: stripMarkup(p.params.id || p.positional[0]), link: stripMarkup(p.params.link) || null, flag: stripMarkup(p.params.flag).toLowerCase() || null };
+        if (!who.id || /^tb[ad]$/i.test(who.id)) continue;
+        const role = stripMarkup(p.params.role);
+        if (/coach/i.test(role)) row.coach = row.coach || who;
+        else if (role && STAFF_ROLE.test(role)) continue;
+        else if (/former|left|dnp/i.test(stripMarkup(p.params.status))) continue;
+        else (SUB_ROLE.test(stripMarkup(p.params.status)) || SUB_ROLE.test(role) ? row.substitutes : row.players).push(who);
+      }
+      if (row.players.length) out.push(row);
+    } else if (/^team ?card$/.test(t.name)) {
+      const p = t.params;
+      const team = stripMarkup(p.team);
+      const at = (k) => ({ id: stripMarkup(p[k]), link: stripMarkup(p[k + "link"]) || null, flag: stripMarkup(p[k + "flag"]).toLowerCase() || null });
+      if (!team) continue;
+      const row = { team, players: ["p1", "p2", "p3"].filter((k) => stripMarkup(p[k])).map(at), substitutes: ["p4", "p5", "s1", "s2"].filter((k) => stripMarkup(p[k])).map(at), coach: stripMarkup(p.c) ? at("c") : null };
+      if (row.players.length) out.push(row);
+    }
+  }
+  return out;
+}
+
+/** the day a tournament ended (or began), from its infobox; "" without one */
+function eventDate(wikitext) {
+  const box = findTemplates(wikitext).find((t) => /^infobox (league|tournament)$/.test(t.name));
+  if (!box) return "";
+  for (const k of ["edate", "date", "sdate"]) {
+    const d = parseDate(box.params[k]);
+    if (d) return d;
+  }
+  return "";
+}
+
+/**
+ * Teams three or more active players name as their club, without a page of their own yet: [team like parseTeamPage's].
+ * Their region is where most of their players come from.
+ */
+function pagelessTeams(teams, players, aliases) {
+  const known = new Set(teams.flatMap((t) => [t.name, t.page, ...((aliases || {})[t.page] || [])]).filter(Boolean).flatMap((n) => [fold(n), foldTeam(String(n).replace(/\s*\([^)]*\)\s*$/, ""))]));
+  const by = new Map();
+  for (const [, p] of players) {
+    if (!p.team || p.status !== "active" || (p.roles.length && !p.roles.some((r) => /player/i.test(r)))) continue;
+    if (known.has(fold(p.team)) || known.has(foldTeam(p.team.replace(/\s+KSA$/, "")))) continue;
+    by.set(fold(p.team), [...(by.get(fold(p.team)) || []), p]);
+  }
+  const out = [];
+  for (const list of by.values()) {
+    const name = list[0].team;
+    if (list.length < 3 || teamKind({}, name) !== "org" || /\b(state|ucf|collegiate|campus|academy)\b/i.test(name)) continue;
+    const count = new Map();
+    for (const p of list) count.set(countryRegion(p.nation), (count.get(countryRegion(p.nation)) || 0) + 1);
+    const region = [...count].filter(([r]) => r).sort((a, b) => b[1] - a[1])[0];
+    if (region) out.push({ page: name, name, location: null, region: region[0], image: null, imagedark: null, coach: null, manager: null, auto: true, created: null, disbanded: null, socials: {}, kind: "org", active: [], substitutes: [], inactive: [], former: [], staff: [] });
+  }
+  return out;
+}
+
+/**
+ * The current rosters of the teams whose page does not have them in its text (most kept pages: {{ActiveSquadAuto}}).
+ * Three sources, checked against each other:
+ *   1. every player's own page: the club his infobox names (kept up to date with each transfer)
+ *   2. the squad on the team page
+ *   3. the team's last tournament line-up (starters, substitutes, coach)
+ * A player whose own page names another club, or says he stopped, is not on the roster whatever 2 and 3 say. One whose
+ * page names no club only fills a roster that would have fewer than three. Teams are changed in place.
+ * @param {{ teams: any[], players: Map<string, any>, events?: any[], aliases?: Record<string, string[]> }} input
+ */
+function resolveRosters(input) {
+  const { teams, players } = input;
+  const aliases = input.aliases || {};
+  const teamBy = new Map();
+  for (const t of teams) for (const n of [t.name, t.page, ...(aliases[t.page] || []), ...(aliases[t.name] || [])]) if (n && !teamBy.has(fold(n))) teamBy.set(fold(n), t);
+  // a looser name ("Aucune Chance" -> "Aucune Chance Esports", "777 KSA" -> "777 (Saudi Arabian Team)"), only when a
+  // single current team has it and no other page is called exactly so
+  const loose = (n) => foldTeam(String(n || "").replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+KSA$/, ""));
+  const looseBy = new Map();
+  for (const t of teams) if (!t.disbanded) for (const n of new Set([loose(t.name), loose(t.page)])) if (n) looseBy.set(n, looseBy.has(n) && looseBy.get(n) !== t ? null : t);
+  const teamOf = (n) => (n ? teamBy.get(fold(n)) || looseBy.get(loose(n)) || null : null);
+  const titleOf = new Map([...players].map(([title, p]) => [p, title]));
+  const byTitle = new Map([...players].map(([title, p]) => [fold(title), p]));
+  const byHandle = new Map();
+  for (const p of players.values()) if (p.handle) byHandle.set(fold(p.handle), [...(byHandle.get(fold(p.handle)) || []), p]);
+  // a page found by the handle alone can be a namesake (there are several "James"): his club decides, then the flag
+  const pageOf = (who, t) => {
+    if (who.link) return byTitle.get(fold(who.link)) || null;
+    const list = (byHandle.get(fold(who.id)) || []).filter((p) => !who.flag || !FLAGS[who.flag] || !p.nation || [p.nation, p.nation2].includes(FLAGS[who.flag]));
+    return list.find((p) => t && p.team && teamOf(p.team) === t) || list.find((p) => fold(titleOf.get(p)) === fold(who.id)) || list[0] || null;
+  };
+  const own = new Map();
+  const coaches = new Map();
+  for (const [title, p] of players) {
+    const t = p.team ? teamOf(p.team) : null;
+    if (!t || t.disbanded) continue;
+    const plays = !p.roles.length || p.roles.some((r) => /player|substitute|captain/i.test(r));
+    if (p.status === "active" && plays) own.set(t, [...(own.get(t) || []), { id: p.handle, link: title, flag: null, name: p.name, role: p.roles.some((r) => SUB_ROLE.test(r)) ? "Substitute" : null }]);
+    else if (p.roles.some((r) => /coach/i.test(r)) && !coaches.has(t)) coaches.set(t, p.handle);
+  }
+  const last = new Map();
+  for (const ev of [...(input.events || [])].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")))) for (const l of ev.lineups || []) if (teamOf(l.team)) last.set(teamOf(l.team), { ...l, date: ev.date || "" });
+
+  const rosterDate = new Map();
+  for (const t of teams) {
+    if (t.disbanded) continue;
+    const line = last.get(t) || { players: [], substitutes: [], coach: null };
+    const seen = new Set();
+    const keep = [];
+    const maybe = [];
+    const take = (who, sub, sure) => {
+      const page = pageOf(who, t);
+      const k = fold(page ? page.handle : who.id);
+      if (!k || seen.has(k)) return;
+      if (page) {
+        const at = page.team ? teamOf(page.team) : null;
+        if (page.status !== "active" || (page.team && at !== t)) return;
+        if (!page.team && !sure) {
+          maybe.push({ who, sub });
+          return;
+        }
+      }
+      seen.add(k);
+      keep.push({ name: null, flag: null, ...who, link: who.link || null, title: page ? titleOf.get(page) : null, role: sub ? "Substitute" : who.role || null });
+    };
+    const mine = own.get(t) || [];
+    const isMine = (who) => mine.some((m) => fold(m.id) === fold(who.id) || (who.link && fold(m.link) === fold(who.link)));
+    // the last line-up first (it says who starts), then his own page's word, then the team page
+    for (const who of line.players) if (isMine(who) || !pageOf(who, t)) take(who, false, true);
+    for (const who of mine) if (!line.substitutes.some((x) => fold(x.id) === fold(who.id))) take(who, !!who.role, true);
+    for (const who of t.active) take(who, false, false);
+    for (const who of [...line.substitutes, ...t.substitutes]) take(who, true, false);
+    for (const who of line.players) take(who, false, false);
+    for (const m of maybe) if (keep.length < 3 && !seen.has(fold(m.who.id))) seen.add(fold(m.who.id)), keep.push({ name: null, ...m.who, link: m.who.link || null, title: titleOf.get(pageOf(m.who, t)) || null, role: m.sub ? "Substitute" : null });
+    t.active = keep.filter((r) => !SUB_ROLE.test(r.role || ""));
+    t.substitutes = keep.filter((r) => SUB_ROLE.test(r.role || ""));
+    rosterDate.set(t, line.date || "");
+    // a club with three or more in all but fewer than three starters: the substitutes play
+    while (t.active.length < 3 && t.substitutes.length) t.active.push({ ...t.substitutes.shift(), role: null });
+    if (!t.staff.some((s) => /coach/i.test(s.role || ""))) {
+      const c = line.coach;
+      const page = c && pageOf(c, t);
+      const current = c && (!page || !page.team || teamOf(page.team) === t);
+      t.coach = coaches.get(t) || t.coach || (current ? (page && page.handle) || c.id : null);
+    }
+  }
+  // one club per player: his own page's club, else the one he played for last, else where he joined last
+  const claims = new Map();
+  for (const t of teams) {
+    if (t.disbanded || (t.kind && t.kind !== "org")) continue;
+    for (const r of [...t.active, ...t.substitutes]) {
+      const page = r.title ? players.get(r.title) : null;
+      const k = fold(page ? page.handle : r.id);
+      const c = { t, own: !!(page && page.team && teamOf(page.team) === t), played: rosterDate.get(t) || "", joined: r.joindate || "" };
+      const best = claims.get(k);
+      const better = !best || c.own - best.own || c.played.localeCompare(best.played) || c.joined.localeCompare(best.joined);
+      if (better === true || better > 0) claims.set(k, c);
+    }
+  }
+  for (const t of teams) {
+    if (t.disbanded || (t.kind && t.kind !== "org")) continue;
+    const stays = (r) => {
+      const page = r.title ? players.get(r.title) : null;
+      return claims.get(fold(page ? page.handle : r.id)).t === t;
+    };
+    t.active = t.active.filter(stays);
+    t.substitutes = t.substitutes.filter(stays);
+    // the coach who is on the player list too coaches, when three others play
+    const coach = (t.staff.find((x) => /coach/i.test(x.role || "")) || {}).id || t.coach;
+    if (coach && t.active.length > 3) t.active = t.active.filter((r) => fold(r.id) !== fold(coach));
+    if (coach) t.substitutes = t.substitutes.filter((r) => fold(r.id) !== fold(coach));
+  }
+  return teams;
+}
+
+/** a club's real short name among the redirects to its page: "KC" -> Karmine Corp, "SSG" -> Spacestation Gaming */
+function tagFrom(name, aliases) {
+  const own = fold(name);
+  const plain = String(name || "").replace(/[^A-Za-z0-9]/g, "");
+  if (/^[A-Za-z0-9]{2,4}$/.test(plain) && /^[\x20-\x7e]+$/.test(name)) return plain.toUpperCase();
+  const inOrder = (t) => {
+    let i = 0;
+    for (const ch of own) if (ch === t[i]) i++;
+    return i === t.length;
+  };
+  const list = (aliases || []).filter((a) => /^[A-Z0-9]{2,4}$/.test(a) && /[A-Z]/.test(a) && inOrder(fold(a)));
+  // the longer one says more; one that starts like the name comes first
+  return list.sort((a, b) => (fold(b)[0] === own[0]) - (fold(a)[0] === own[0]) || b.length - a.length)[0] || null;
+}
+
+/** the places of a page's playoff bracket: the final's winner 1 and loser 2, the round before 4, everyone else in it 8 */
+function playoffPlaces(wikitext, all) {
+  const text = String(wikitext || "");
+  const bracket = (all || findTemplates(text)).filter((t) => t.name === "bracket" && /playoff/i.test(sectionAt(text, t.start))).pop();
+  if (!bracket) return [];
+  const rounds = new Map();
+  for (const [k, v] of Object.entries(bracket.params)) {
+    const m = /^r(\d+)m(\d+)$/.exec(k);
+    const match = m && findTemplates(v).find((t) => t.name === "match");
+    if (!match) continue;
+    const side = (n) => findTemplates(match.params["opponent" + n] || "").find((t) => /opponent$/.test(t.name));
+    const a = side(1), b = side(2);
+    const name = (o) => (o ? stripMarkup(o.params.template || o.params.team || o.positional[0]) : "");
+    if (!name(a) || !name(b)) continue;
+    rounds.set(Number(m[1]), [...(rounds.get(Number(m[1])) || []), { a: name(a), b: name(b), won: Number(a.params.score) - Number(b.params.score) }]);
+  }
+  const order = [...rounds.keys()].sort((x, y) => y - x);
+  const out = new Map();
+  const set = (team, place) => out.set(team, Math.min(place, out.get(team) || 99));
+  order.forEach((r, i) => {
+    for (const m of rounds.get(r)) {
+      if (i === 0 && rounds.get(r).length === 1 && m.won) set(m.won > 0 ? m.a : m.b, 1), set(m.won > 0 ? m.b : m.a, 2);
+      else for (const t of [m.a, m.b]) set(t, i <= 1 ? 4 : 8);
+    }
+  });
+  return [...out];
+}
+
+/** a tournament page: placements (prize pool slots, participant tabs, playoffs) and participants */
 function parseEventPage(wikitext) {
   const all = findTemplates(wikitext);
   const placed = new Map();
@@ -331,6 +573,16 @@ function parseEventPage(wikitext) {
     const prev = placed.get(k);
     if (!prev || (place != null && (prev.place == null || place < prev.place))) placed.set(k, { team: t, place });
   };
+  // newer pages leave the prize pool to Liquipedia's database: the tabs over the participants ("Top 16", "Places
+  // 17-32") say how far a team came, the playoff bracket the rest
+  for (const tabs of all.filter((t) => /^tabs ?dynamic$/.test(t.name))) {
+    for (let i = 1; i <= 8; i++) {
+      const m = /^(?:top|places?)\s*(?:\d+\s*-\s*)?(\d+)$/i.exec(stripMarkup(tabs.params["name" + i]));
+      if (!m || !tabs.params["content" + i]) continue;
+      for (const o of findTemplates(tabs.params["content" + i]).filter((t) => /^(team ?)?opponent$/.test(t.name) && t.params.players)) add(o.params.template || o.params.team || o.positional[0], Number(m[1]));
+    }
+  }
+  for (const [team, place] of playoffPlaces(wikitext, all)) add(team, place);
   const slots = all.filter((t) => /^(slot|prize ?pool ?slot)$/.test(t.name));
   const inSlot = new Set();
   for (const s of slots) {
@@ -351,13 +603,15 @@ function parseEventPage(wikitext) {
 
 const FREE = [
   [/\bcc[-_ ]?0\b|\bcc0\b/i, "CC0-1.0"],
-  [/public[-_ ]?domain|\{\{\s*pd\b|\bpd-/i, "Public domain"],
+  [/public[-_ ]?domain|\{\{\s*pd\b|\bpd-|^\s*pd\s*$/i, "Public domain"],
   [/\bcc[-_ ]?by[-_ ]?sa[-_ ]?(\d(?:\.\d)?)?/i, "CC-BY-SA"],
   [/\bcc[-_ ]?by[-_ ]?(\d(?:\.\d)?)?(?![-_ ]?(sa|nc|nd))/i, "CC-BY"],
   [/creative commons attribution[- ]share ?alike/i, "CC-BY-SA"],
   [/creative commons attribution(?![- ](share|non|no))/i, "CC-BY"],
 ];
 const NOT_FREE = /non[-_ ]?free|fair[-_ ]?use|all rights reserved|\bcopyright(ed)?\b(?![- ]?free)|\{\{\s*logo|trademark|used with permission|\bnc\b|non[-_ ]?commercial|\bnd\b|no[-_ ]?deriv/i;
+
+const NOTE_LIMITS = /non[-_ ]?commercial|no[-_ ]?deriv|permission|only (be )?used? (on|by|for)/i;
 
 /**
  * Is a picture free to redistribute (and to shrink)? From the file page's wikitext and/or the API's extmetadata.
@@ -367,7 +621,10 @@ function parseLicence(wikitext, ext) {
   const meta = ext || {};
   const val = (k) => (meta[k] && meta[k].value != null ? String(meta[k].value) : "");
   const metaText = [val("LicenseShortName"), val("License"), val("UsageTerms")].join(" ");
-  const text = `${metaText} ${String(wikitext || "")}`;
+  // Liquipedia's {{FileInfo}}: the word in its licence field decides; its other fields ("copyright=", empty more often
+  // than not) and what a note says are no licence, unless the note takes the licence back
+  const file = findTemplates(wikitext || "").find((t) => t.name === "fileinfo" && stripMarkup(t.params.license));
+  const text = file ? `${metaText} ${file.params.license} ${NOTE_LIMITS.test(file.params.note || "") ? "used with permission" : ""}` : `${metaText} ${String(wikitext || "")}`;
   if (!text.trim()) return { free: false, licence: null, author: null, why: "no licence information" };
   if (NOT_FREE.test(text)) return { free: false, licence: null, author: null, why: "not a free licence: " + (NOT_FREE.exec(text) || [""])[0] };
   let licence = null;
@@ -379,7 +636,7 @@ function parseLicence(wikitext, ext) {
     }
   }
   if (!licence) return { free: false, licence: null, author: null, why: "no free licence found" };
-  const info = findTemplates(wikitext || "").find((t) => /^information$/.test(t.name));
+  const info = file || findTemplates(wikitext || "").find((t) => /^information$/.test(t.name));
   const author =
     stripMarkup(val("Artist")) ||
     (info && stripMarkup(info.params.author || info.params.photographer)) ||
@@ -420,10 +677,11 @@ function countryRegion(country) {
   return EU.has(country) ? "eu" : null;
 }
 const REGION_WORDS = [
-  [/sub-?saharan|^africa$/i, "ssa"],
+  [/sub-?saharan|^africa$|^ssa$/i, "ssa"],
+  [/^sam$/i, "sam"],
   [/middle east|mena|north africa/i, "mena"],
   [/asia|apac|pacific|japan|korea|china/i, "apac"],
-  [/oceania|anz|australia/i, "oce"],
+  [/oceania|^oce$|anz|australia/i, "oce"],
   [/south america|latin|sam\b/i, "sam"],
   [/north america|^na$/i, "na"],
   [/europe|^eu$/i, "eu"],
@@ -436,12 +694,30 @@ function regionOf(raw, location) {
 
 // ---------------------------------------------------------------------------------------------- the pack
 
+/** regions whose opens are not on the level of Europe's or North America's: a good place there is one tier lower */
+const smaller = (ev) => /\/(Oceania|Asia-Pacific|Sub-Saharan Africa)\//.test(String(ev.page).replace(/_/g, " ") + "/");
+/**
+ * The level a team shows at a tournament: a major or a world championship is tier 1; an open tier 2 for its first 16
+ * (8 in a smaller region, one tier lower), and lower the earlier a team went out: 64 teams play an open.
+ */
+function eventTier(ev, place) {
+  if (ev.tier !== 2) return ev.tier;
+  const small = smaller(ev);
+  const base = small ? 3 : 2;
+  if (place == null) return base + 1;
+  return place <= (small ? 8 : 16) ? base : place <= 32 ? Math.min(4, base + 1) : 4;
+}
+
 /**
  * Turn parsed pages into a world pack (pure; the tests use it on fixtures).
  * @param {{ teams: any[], players: Map<string, any>|Record<string, any>, events?: { tier: number, page: string, results: { team: string, place: number|null }[] }[],
  *   images?: Record<string, { file: string, licence: string, author: string|null, source: string }>, date: string,
+ *   aliases?: Record<string, string[]>, colors?: Record<string, string[]>,
  *   maxOrgs?: number, disbandedSince?: string }} input  players: by page title or handle; images: by Liquipedia file name
  */
+/** a club's name in at most 32 characters: "WWLC (Winners Win Losers Complain)" -> "WWLC" */
+const orgName = (n) => (n.length <= 32 ? n : (n.replace(/\s*\([^)]*\)\s*$/, "") || n).slice(0, 32).trim());
+
 function assemble(input) {
   const date = input.date;
   const players = input.players instanceof Map ? input.players : new Map(Object.entries(input.players || {}));
@@ -454,10 +730,10 @@ function assemble(input) {
   for (const ev of input.events || []) {
     for (const r of ev.results || []) {
       const k = foldTeam(r.team);
-      tierOf.set(k, Math.min(tierOf.get(k) || 9, ev.tier));
+      tierOf.set(k, Math.min(tierOf.get(k) || 9, eventTier(ev, r.place)));
       if (r.place != null) {
         if (!resultsOf.has(k)) resultsOf.set(k, []);
-        resultsOf.get(k).push({ tier: ev.tier, place: r.place, event: String(ev.page).replace(/_/g, " ").slice(0, 120) });
+        resultsOf.get(k).push({ tier: ev.tier === 2 && smaller(ev) ? 3 : ev.tier, place: r.place, event: String(ev.page).replace(/_/g, " ").slice(0, 120) });
       }
     }
   }
@@ -469,7 +745,8 @@ function assemble(input) {
     const k = foldTeam(t.name);
     const fromEvents = tierOf.get(k) || tierOf.get(foldTeam(t.page));
     if (fromEvents) return fromEvents;
-    return t.active.length >= 3 ? 3 : 4;
+    // no open or major of the season: semi-pro, unless there were no tournaments to look at
+    return t.active.length >= 3 && !(input.events || []).length ? 3 : 4;
   };
   const sorted = (input.teams || []).filter(Boolean).map((t) => ({ t, tier: teamTier(t) })).sort((a, b) => a.tier - b.tier || a.t.name.localeCompare(b.t.name));
   let activeCount = 0;
@@ -481,7 +758,7 @@ function assemble(input) {
       const when = parseDate(t.disbanded) || (/^\d{4}$/.test(String(t.disbanded)) ? `${t.disbanded}-12-31` : null);
       if (when && when >= since) {
         usedNames.add(fold(t.name));
-        orgs.push({ name: t.name.slice(0, 32), region, status: "disbanded" });
+        orgs.push({ name: orgName(t.name), region, status: "disbanded" });
       }
       continue;
     }
@@ -493,17 +770,25 @@ function assemble(input) {
     usedNames.add(fold(t.name));
     const roster = [];
     for (const row of [...t.active, ...t.substitutes].slice(0, 7)) {
-      const page = byKey.get(fold(row.link || row.id)) || byKey.get(fold(row.id));
+      // resolveRosters says which page is his (null: none, a namesake's data would be wrong); else by link or handle
+      const page = row.title !== undefined ? players.get(row.title) || null : byKey.get(fold(row.link || row.id)) || byKey.get(fold(row.id));
       const handle = (page && page.handle) || row.id;
       roster.push(handle);
       const k = fold(handle);
       if (!outPlayers.has(k)) outPlayers.set(k, playerEntry(page, row, t.name, SUB_ROLE.test(row.role || "") ? "substitute" : "player"));
     }
     const coach = (t.staff.find((s) => /coach/i.test(s.role || "")) || {}).id || t.coach || null;
-    if (coach) staff.push({ name: stripMarkup(coach).slice(0, 24), role: "coach", team: t.name.slice(0, 32) });
+    if (coach) staff.push({ name: stripMarkup(coach).slice(0, 24), role: "coach", team: orgName(t.name) });
     const logo = t.image && images[t.image] ? images[t.image] : null;
+    if (t.manager && !/^tb[ad]$/i.test(t.manager)) staff.push({ name: stripMarkup(t.manager).slice(0, 24), role: "manager", team: orgName(t.name) });
+    const alias = ((input.aliases || {})[t.page] || []).filter((a) => fold(a) !== fold(t.name) && a.length <= 64);
+    const tag = tagFrom(t.name, alias);
+    const colors = (input.colors || {})[t.page] || null;
     orgs.push({
-      name: t.name.slice(0, 32),
+      name: orgName(t.name),
+      ...(alias.length ? { aliases: alias.slice(0, 8) } : {}),
+      ...(tag ? { tag } : {}),
+      ...(colors ? { colors } : {}),
       region,
       status: "active",
       tier,
@@ -535,7 +820,7 @@ function assemble(input) {
       born: (page && page.born) || null,
       role: status === "creator" ? "creator" : role,
       status,
-      team: team ? team.slice(0, 32) : null,
+      team: team ? orgName(team) : null,
       // a player on a roster gets his team's tier; one without a club counts as semi-pro or below
       tier: team ? null : status === "active" ? 4 : null,
       photo: img ? img.file : null,
@@ -672,13 +957,63 @@ function request(url, headers, hops = 0) {
 // =====================================================================================================================
 // the run
 
-const DEFAULT_REGIONS = ["Europe", "North_America", "South_America", "Oceania", "Middle_East_&_North_Africa", "MENA", "Asia-Pacific", "Asia_Pacific", "Sub-Saharan_Africa"];
+/**
+ * Players whose infobox picture is not free, but who have a free one elsewhere on Liquipedia (their gallery). Found by
+ * comparing every picture on the wiki's player and team pages with every freely licensed file (December 2026).
+ */
+const FREE_INSTEAD = { PadS: "Pads happy dreamhack2020.JPG" };
+
+/**
+ * Free pictures on Wikimedia Commons, for clubs and players whose Liquipedia picture is not free: checked by hand, as
+ * most esports people on Commons with a player's name are somebody else (League of Legends' Impact, StarCraft's Maru).
+ */
+const WIKIMEDIA = {
+  api: "https://commons.wikimedia.org/w/api.php",
+  orgs: {
+    "SK Gaming": "SK Gaming Logo 2022.svg",
+    "FaZe Clan": "FaZeClan 2019.png",
+    NRG: "NRG 2024 logo.png",
+    "Gen.G Mobil1 Racing": "Gen.G Logo.svg",
+    "Karmine Corp": "Karmine Corp logo.svg",
+  },
+  players: { Turbopolsa: "Turbopolsa - Backseat Gamer sceenshot (cropped).jpg" },
+};
+
+/** the WIKIMEDIA pictures, downloaded with their credits: [{ kind, title, picture }]; none when Commons is busy */
+async function wikimediaPictures(client, dir, log) {
+  const want = ["orgs", "players"].flatMap((kind) => Object.entries(WIKIMEDIA[kind]).map(([title, file]) => ({ kind, title, file })));
+  const out = [];
+  try {
+    const j = await client.api(WIKIMEDIA.api, { action: "query", prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "256", titles: want.map((w) => "File:" + w.file).join("|") });
+    for (const p of (j.query && j.query.pages) || []) {
+      const info = p.imageinfo && p.imageinfo[0];
+      const w = want.find((x) => "File:" + x.file === p.title);
+      const lic = info && parseLicence("", info.extmetadata);
+      const url = info && (info.thumburl || info.url);
+      const ext = /\.png(\?|$)/i.test(url || "") ? ".png" : /\.jpe?g(\?|$)/i.test(url || "") ? ".jpg" : null;
+      if (!w || !lic || !lic.free || !ext) continue;
+      const file = `${w.kind === "orgs" ? "logos" : "photos"}/${fold(w.title)}${ext}`;
+      const body = await client.get(url, true);
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      // the menu is dark: a black logo gets white (allowed by these licences)
+      fs.writeFileSync(path.join(dir, file), w.kind === "orgs" ? forDark(body) : body);
+      out.push({ kind: w.kind, title: w.title, picture: { file, licence: lic.licence, author: lic.author, source: info.descriptionurl } });
+    }
+  } catch (e) {
+    log(`   Wikimedia Commons: ${e.message.split("\n")[0]}`);
+  }
+  log(`   ${out.length} of ${want.length} pictures from Wikimedia Commons`);
+  return out;
+}
+
+const DEFAULT_REGIONS = ["Europe", "North_America", "South_America", "Oceania", "Middle_East_and_North_Africa", "Middle_East_&_North_Africa", "MENA", "Asia-Pacific", "Asia_Pacific", "Sub-Saharan_Africa"];
 
 function defaultEvents(season) {
   const base = `Rocket_League_Championship_Series/${season}`;
   const majors = ["Boston_Major", "Paris_Major"];
   const list = [...majors.map((m) => ({ page: `${base}/${m}`, tier: 1 })), { page: `${base}/World_Championship`, tier: 1 }];
-  for (const m of majors) for (const r of DEFAULT_REGIONS) for (const n of [1, 2, 3]) list.push({ page: `${base}/${m}/${r}/Open_${n}`, tier: 2 });
+  for (const m of majors) for (const r of DEFAULT_REGIONS) for (const n of [1, 2, 3, 4, 5, 6]) list.push({ page: `${base}/${m}/${r}/Open_${n}`, tier: 2 });
+  for (const r of DEFAULT_REGIONS) list.push({ page: `${base}/Last_Chance_Qualifier/${r}`, tier: 2 });
   // pages that do not exist cost nothing extra: 50 titles go into one request
   return list;
 }
@@ -689,7 +1024,8 @@ function parseArgs(argv) {
     out: path.join(__dirname, "..", "core", "plugins", "world-plus", "packs", "rl-liquipedia.json"),
     cache: path.join(process.cwd(), ".liquipedia-cache"),
     images: true,
-    maxPhotos: 600,
+    colors: true,
+    maxPhotos: 5000,
     maxOrgs: 1500,
     allPlayers: true,
     season: 2026,
@@ -710,6 +1046,7 @@ function parseArgs(argv) {
     else if (a === "--refresh") o.refresh = true;
     else if (a === "--offline") o.offline = true;
     else if (a === "--no-images") o.images = false;
+    else if (a === "--no-colors") o.colors = false;
     else if (a === "--max-photos") o.maxPhotos = Math.max(0, Number(next()) || 0);
     else if (a === "--max-orgs") o.maxOrgs = Math.max(1, Number(next()) || 1500);
     else if (a === "--all-players") o.allPlayers = true;
@@ -722,6 +1059,8 @@ function parseArgs(argv) {
     else if (a === "--help" || a === "-h") o.help = true;
     else throw new Error(`unknown option ${a} (see --help)`);
   }
+  // the season's own pages and the next one's (its rosters move first); with --events only those
+  o.eventPrefixes = o.events ? [] : [o.season, o.season + 1].map((y) => `Rocket League Championship Series/${y}/`);
   if (!o.events) o.events = defaultEvents(o.season);
   return o;
 }
@@ -764,6 +1103,74 @@ async function categoryMembers(client, title) {
     cont = j.continue && j.continue.cmcontinue;
     if (!cont) break;
   }
+  return out;
+}
+
+/** every page whose title starts like this (a tournament's subpages) */
+async function pagesUnder(client, prefix) {
+  const out = [];
+  let cont = null;
+  for (let guard = 0; guard < 50; guard++) {
+    const j = await client.api(API, { action: "query", list: "allpages", apprefix: prefix, apnamespace: "0", aplimit: "500", apfilterredir: "nonredirects", ...(cont ? { apcontinue: cont } : {}) });
+    for (const p of (j.query && j.query.allpages) || []) out.push(p.title);
+    cont = j.continue && j.continue.apcontinue;
+    if (!cont) break;
+  }
+  return out;
+}
+
+/** the other names of these pages (redirects to them; no user pages): title -> names */
+async function redirectsTo(client, titles) {
+  const out = {};
+  for (let i = 0; i < titles.length; i += BATCH) {
+    let cont = {};
+    for (let guard = 0; guard < 20; guard++) {
+      const j = await client.api(API, { action: "query", prop: "redirects", rdlimit: "500", titles: titles.slice(i, i + BATCH).join("|"), ...cont });
+      for (const p of (j.query && j.query.pages) || []) for (const r of p.redirects || []) if (!/^[A-Za-z ]+:\S/.test(r.title)) (out[p.title] = out[p.title] || []).push(r.title);
+      if (!j.continue) break;
+      cont = j.continue;
+    }
+  }
+  return out;
+}
+
+/** the club colours of these teams, from their logos (small thumbnails, looked at and not kept): page -> [main, second] */
+async function colorsOf(client, teams, log) {
+  const count = new Map();
+  for (const t of teams) if (t.image) count.set(t.image, (count.get(t.image) || 0) + 1);
+  // a picture several teams share is a stand-in, not a logo
+  const list = teams.filter((t) => t.image && count.get(t.image) === 1 && !/rocket ?league|^flag of|default|placeholder/i.test(t.image));
+  const url = new Map();
+  for (let i = 0; i < list.length; i += BATCH / 2) {
+    const chunk = list.slice(i, i + BATCH / 2);
+    const names = chunk.flatMap((t) => [t.image, t.imagedark]).filter(Boolean).slice(0, BATCH);
+    const j = await client.api(API, { action: "query", prop: "imageinfo", iiprop: "url", iiurlwidth: "120", titles: names.map((n) => "File:" + n).join("|") });
+    const norm = new Map(((j.query && j.query.normalized) || []).map((n) => [n.to, n.from]));
+    for (const p of (j.query && j.query.pages) || []) {
+      const info = p.imageinfo && p.imageinfo[0];
+      if (info) url.set((norm.get(p.title) || p.title).replace(/^File:/, ""), info.thumburl || info.url);
+    }
+  }
+  const out = {};
+  for (const t of list) {
+    const read = async (image) => {
+      const u = url.get(image);
+      return u && /\.png(\?|$)/i.test(u) ? logoColors(readPng(await client.get(u, true))) : null;
+    };
+    try {
+      let c = await read(t.image);
+      // black on white in the light version: the dark one often has the club's colour
+      if (t.imagedark && t.imagedark !== t.image && (!c || !c.some(isColor))) {
+        const d = await read(t.imagedark);
+        if (d && (!c || d.some(isColor))) c = d;
+      }
+      if (c) out[t.page] = c;
+    } catch (e) {
+      if (/keeps answering/.test(e.message)) throw e;
+      if (log) log(`  no colours for ${t.name}: ${e.message}`);
+    }
+  }
+  if (log) log(`   ${Object.keys(out).length} clubs with their colours, of ${teams.length}`);
   return out;
 }
 
@@ -843,6 +1250,23 @@ async function pictures(client, wanted, dir, log, opts) {
   return done;
 }
 
+/** CREDITS.md of the pack's pictures: author, licence, source and what was changed, as CC-BY(-SA) asks */
+function creditsMd(used) {
+  const cell = (s) => String(s == null ? "" : s).replace(/\|/g, "/").replace(/\s+/g, " ").trim() || "unknown";
+  return [
+    "# Pictures of the Liquipedia pack: credits",
+    "",
+    "Only pictures with a free licence, made smaller; black logos are turned white for the dark menu. Club names and",
+    "logos are trademarks of their owners, shown to name the club; BoostHub is not affiliated with them. Built with",
+    "`scripts/liquipedia-pack.js`.",
+    "",
+    "| Club or player | File | Photo or logo by | Licence | Source |",
+    "|---|---|---|---|---|",
+    ...used.map((u) => `| ${cell(u.who)} | ${cell(u.file)} | ${cell(u.author)} | ${cell(u.licence)} | ${cell(u.source)} |`),
+    "",
+  ].join("\n");
+}
+
 async function run(o) {
   const log = (s) => process.stdout.write(s + "\n");
   if (o.help) {
@@ -862,10 +1286,17 @@ async function run(o) {
   const teamTitles = await categoryMembers(client, o.teamCategory);
   log(`   ${teamTitles.length} team pages`);
 
-  log(`2. tournaments (${o.events.length} pages)`);
-  const evTexts = await pagesText(client, API, o.events.map((e) => e.page));
-  const events = o.events.filter((e) => evTexts.has(e.page.replace(/_/g, " ")) || evTexts.has(e.page)).map((e) => ({ ...e, results: parseEventPage(evTexts.get(e.page.replace(/_/g, " ")) || evTexts.get(e.page)) }));
-  log(`   ${events.length} found, ${events.reduce((n, e) => n + e.results.length, 0)} team results`);
+  // every page of the season (qualifiers, tiebreakers ...) besides the ones that set tiers: for the line-ups
+  const known = new Set(o.events.map((e) => fold(e.page)));
+  const under = o.eventPrefixes.length ? (await Promise.all(o.eventPrefixes.map((p) => pagesUnder(client, p)))).flat() : [];
+  const list = [...o.events, ...under.filter((p) => !known.has(fold(p)) && !/\/[12]v[12]\b|Swiss Group|\/Rankings|\/Statistics|Showmatch|Rivalry/.test(p)).map((page) => ({ page, tier: null }))];
+  log(`2. tournaments (${list.length} pages)`);
+  const evTexts = await pagesText(client, API, list.map((e) => e.page));
+  const events = list
+    .map((e) => ({ e, text: evTexts.get(e.page.replace(/_/g, " ")) || evTexts.get(e.page) }))
+    .filter((x) => x.text)
+    .map(({ e, text }) => ({ ...e, date: eventDate(text), results: e.tier ? parseEventPage(text) : [], lineups: parseLineups(text) }));
+  log(`   ${events.length} found, ${events.reduce((n, e) => n + e.results.length, 0)} team results, ${events.reduce((n, e) => n + e.lineups.length, 0)} line-ups`);
 
   log("3. team pages");
   const teamTexts = await pagesText(client, API, teamTitles, log);
@@ -884,16 +1315,26 @@ async function run(o) {
   const players = new Map();
   for (const [title, text] of playerTexts) {
     const p = parsePlayerPage(text, title);
+    if (p && FREE_INSTEAD[title]) p.image = FREE_INSTEAD[title];
     if (p) players.set(title, p);
   }
   log(`   ${players.size} players with an infobox`);
+  const here = teams.filter((t) => !t.disbanded && t.kind === "org");
+  const aliases = await redirectsTo(client, here.map((t) => t.page));
+  const extraTeams = pagelessTeams(teams, players, aliases);
+  teams.push(...extraTeams);
+  here.push(...extraTeams);
+  if (extraTeams.length) log(`   without a page of their own: ${extraTeams.map((t) => t.name).join(", ")}`);
+  resolveRosters({ teams, players, events, aliases });
+  log(`   ${here.filter((t) => t.active.length >= 3).length} of ${here.length} clubs with a roster of three or more`);
+  const colors = o.colors ? await colorsOf(client, here.filter((t) => t.active.length >= 3), log) : {};
 
   const outDir = path.join(path.dirname(o.out), path.basename(o.out, ".json"));
   let images = {};
   if (o.images && o.maxPhotos > 0) {
     log("5. pictures");
     // the best teams first: their logos and their players' photos
-    const pre = assemble({ teams, players, events, date, maxOrgs: o.maxOrgs, disbandedSince: o.disbandedSince });
+    const pre = assemble({ teams, players, events, aliases, colors, date, maxOrgs: o.maxOrgs, disbandedSince: o.disbandedSince });
     const wanted = [];
     const teamByName = new Map(teams.map((t) => [fold(t.name), t]));
     const playerByHandle = new Map([...players.values()].map((p) => [fold(p.handle), p]));
@@ -906,11 +1347,17 @@ async function run(o) {
       }
       if (wanted.length >= o.maxPhotos) break;
     }
-    images = await pictures(client, wanted.slice(0, o.maxPhotos), outDir, log);
+    // then everyone else with a page: free agents and legends
+    for (const p of players.values()) if (p.image) wanted.push(p.image);
+    images = await pictures(client, [...new Set(wanted)].filter((w) => !/^flag of /i.test(w)).slice(0, o.maxPhotos), outDir, log);
+    for (const w of await wikimediaPictures(client, outDir, log)) {
+      const owner = w.kind === "orgs" ? teams.find((t) => t.name === w.title) : players.get(w.title);
+      if (owner) images[(owner.image = "wikimedia:" + w.picture.file)] = w.picture;
+    }
   }
 
   log("6. pack");
-  const pack = assemble({ teams, players, events, images, date, maxOrgs: o.maxOrgs, disbandedSince: o.disbandedSince });
+  const pack = assemble({ teams, players, events, aliases, colors, images, date, maxOrgs: o.maxOrgs, disbandedSince: o.disbandedSince });
   try {
     const { validatePack } = require("../core/plugins/world-plus/lib/packs");
     const r = validatePack(pack, { file: path.basename(o.out) });
@@ -924,6 +1371,15 @@ async function run(o) {
   // the sharp s of a real name stays, written as \u00df: the repository never has the letter itself (Swiss German)
   fs.writeFileSync(o.out + ".tmp", JSON.stringify(pack, null, 1).replace(/\u00df/g, "\\u00df"));
   fs.renameSync(o.out + ".tmp", o.out);
+  if (fs.existsSync(outDir)) {
+    // the pictures' authors and licences next to them, and no picture the pack no longer uses
+    const used = [...pack.orgs.filter((x) => x.logo).map((x) => ({ who: x.name, file: x.logo, ...x.logoCredit })), ...pack.players.filter((x) => x.photo).map((x) => ({ who: x.handle, file: x.photo, ...x.photoCredit }))];
+    for (const folder of ["logos", "photos"]) {
+      const dir = path.join(outDir, folder);
+      for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) if (!used.some((u) => u.file === `${folder}/${f}`)) fs.unlinkSync(path.join(dir, f));
+    }
+    fs.writeFileSync(path.join(outDir, "CREDITS.md"), creditsMd(used));
+  }
   log(`   ${o.out}: ${pack.orgs.length} orgs, ${pack.players.length} players, ${pack.staff.length} staff`);
   log(`   requests: ${client.asked} asked, ${client.fromCache} from the cache`);
 }
@@ -953,6 +1409,13 @@ module.exports = {
   teamKind,
   parseSquads,
   parseEventPage,
+  parseLineups,
+  tagFrom,
+  eventTier,
+  eventDate,
+  resolveRosters,
+  pagelessTeams,
+  personOf,
   parseLicence,
   countryRegion,
   regionOf,

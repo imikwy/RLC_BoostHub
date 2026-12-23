@@ -48,6 +48,7 @@ const DEFUNCT = new Set(["disbanded", "fake", "inactive"]);
  * @param {any} real the game's real data (never changed)
  * @param {{ pack: any, assetDir?: string, source?: string }[]} packs in order: later packs win
  * @param {any} [options] see DEFAULTS, plus art(entry, rel) -> art key, placeholderLogo, silhouette (art keys),
+ *   crest(name, usedTags, look) and portrait(name) (pictures drawn for a club or a player without one),
  *   hubFreeAgents [{ handle, rating }], usedTags (Set), soften(rating), logoExists(file) (the game's logo files)
  */
 function mergeWorld(real, packs, options = {}) {
@@ -332,7 +333,7 @@ function mergeWorld(real, packs, options = {}) {
     const p = rec.p;
     const r = ratingFor(rec, anchorTeam, org);
     const key = p.photo ? art(rec.photoEntry || rec.entry, p.photo) : null;
-    const photoKey = key || (opts.photos ? opts.silhouette || null : null);
+    const photoKey = key || noPhoto(p.handle);
     return {
       name: p.handle,
       age: ageFor(p, rec.entry),
@@ -343,6 +344,11 @@ function mergeWorld(real, packs, options = {}) {
       potential: r.potential,
       photo: photoKey ? "custom:" + photoKey : null,
     };
+  }
+  /** a player without a photo: a portrait drawn for him (opts.portrait(name) -> art key), else the silhouette */
+  function noPhoto(name) {
+    if (!opts.photos) return null;
+    return (typeof opts.portrait === "function" && name && opts.portrait(name)) || opts.silhouette || null;
   }
   function ratingFor(rec, anchorTeam, org) {
     const p = rec.p;
@@ -423,10 +429,10 @@ function mergeWorld(real, packs, options = {}) {
       finish(s, team);
       if (team.players.map((p) => p.name || "?").join("|") !== before) changes.push("roster");
     }
-    // no logo, a logo file the game does not have, or one a pack calls wrong: our placeholder
+    // no logo, a logo file the game does not have, or one a pack calls wrong: a crest, else our placeholder
     const missing = !team.logo || (typeof team.logo === "string" && !team.logo.startsWith("custom:") && typeof opts.logoExists === "function" && !opts.logoExists(team.logo));
     const wrong = !s.replacedBy && s.po && s.po.o.badLogo && !String(team.logo || "").startsWith("custom:");
-    if ((missing || wrong) && opts.photos && s.replacedBy && crestOn(team)) {
+    if ((missing || wrong) && opts.photos && crestOn(team, !s.replacedBy)) {
       changes.push("crest");
     } else if ((missing || wrong) && opts.photos && opts.placeholderLogo) {
       setLogo(team, opts.placeholderLogo);
@@ -479,20 +485,21 @@ function mergeWorld(real, packs, options = {}) {
     }
   }
   /**
-   * a club without a logo of its own gets a crest drawn for it (opts.crest(name, usedTags) -> { key, colors, tag }):
-   * the crest's colours become the club's (unless the pack has some) and its tag the club's (unless it has one), so
-   * the crest, the kit and the scoreboard belong together. false without opts.crest.
+   * a club without a logo of its own gets a crest drawn for it (opts.crest(name, usedTags, look) -> { key, colors, tag };
+   * look: the club's own tag and colours when the pack has them, so the crest wears them). The crest's colours become
+   * the club's and its tag the club's (unless it has some), so the crest, the kit and the scoreboard belong together.
+   * keepTag: an org of the game stays with the tag the game gives it. false without opts.crest.
    */
-  function crestOn(team) {
+  function crestOn(team, keepTag) {
     if (typeof opts.crest !== "function") return false;
-    const c = opts.crest(team.name, usedTags);
+    const c = opts.crest(team.name, usedTags, { abbrev: team.abbrev || null, colors: Array.isArray(team.colors) && team.colors.length >= 2 ? team.colors : null });
     if (!c || !c.key) return false;
     setLogo(team, c.key);
     if (!Array.isArray(team.colors) || !team.colors.length) {
       team.colors = c.colors.slice();
       delete team.colorSource;
     }
-    if (!team.abbrev && c.tag && !usedTags.has(c.tag)) {
+    if (!keepTag && !team.abbrev && c.tag && !usedTags.has(c.tag)) {
       team.abbrev = c.tag;
       usedTags.add(c.tag);
     }
@@ -548,7 +555,7 @@ function mergeWorld(real, packs, options = {}) {
       if (used.has(k) || hubFA.has(k) || fas.some((f) => fold(f.name) === k)) continue;
       const raw = d.raw || {};
       const rating = clamp(Math.round((raw.baseStrength || d.strength || 65) - 2), 45, 92);
-      fas.push({ name: d.name, age: raw.born && onDate ? ageOn(raw.born, onDate) || raw.age || 21 : raw.age || 21, nation: raw.nation || null, custom: true, customId: "wp:dropped:" + k, rating, potential: rating, photo: opts.photos && opts.silhouette ? "custom:" + opts.silhouette : null, freeAgentOf: "dropped" });
+      fas.push({ name: d.name, age: raw.born && onDate ? ageOn(raw.born, onDate) || raw.age || 21 : raw.age || 21, nation: raw.nation || null, custom: true, customId: "wp:dropped:" + k, rating, potential: rating, photo: noPhoto(d.name) ? "custom:" + noPhoto(d.name) : null, freeAgentOf: "dropped" });
     }
   }
   fas.sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
@@ -615,11 +622,25 @@ function combineOrg(prev, next) {
   return { o, entry };
 }
 
+/**
+ * Two RL packs with the same handle can mean two people ("James" of WWLC, and a James who stopped years ago): one who
+ * plays for a club now is not replaced by one without a club who stopped or comes from another country. Your own packs
+ * always change what they say.
+ */
+function isNamesake(prev, next) {
+  const rl = (/** @type {any} */ e) => /^rl-/.test(e.entry.pack.manifest.category);
+  const a = prev.p;
+  const b = next.p;
+  if (!rl(prev) || !rl(next) || a.status !== "active" || !a.team || b.team) return false;
+  return b.status === "inactive" || b.status === "retired" || !!(a.nation && b.nation && fold(a.nation) !== fold(b.nation));
+}
+
 /** a player known to two packs: the same way; his category follows the status he ends up with */
 function combinePlayer(prev, next) {
   if (!prev) return { ...next, photoEntry: next.p.photo ? next.entry : null };
   const a = prev.p;
   const b = next.p;
+  if (isNamesake(prev, next)) return prev;
   const p = { ...a };
   for (const k of ["name", "nation", "born", "age", "team", "tier", "rating", "potential", "socials", "followers"]) if (b[k] != null) p[k] = b[k];
   if (b.results && b.results.length) p.results = b.results.slice();
