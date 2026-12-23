@@ -190,6 +190,7 @@ module.exports = function activate(ctx) {
     club: L("Ohne Team startet das Spiel keine Matches in Rocket League.", "Without a team the game starts no matches in Rocket League."),
     game: L("Diese Spielversion lässt Ranked nicht in Rocket League starten. Schnell simulieren geht.", "This game version does not let ranked start in Rocket League. Quick sim works."),
     gameOld: L("Dein RL Career Hub ist zu alt für 1v1 und 2v2. Öffne einmal den normalen RL Career Hub, damit er sich aktualisiert, und starte dann BoostHub neu.", "Your RL Career Hub is too old for 1v1 and 2v2. Open the plain RL Career Hub once so that it updates itself, then start BoostHub again."),
+    gameMod: L("Eine andere Mod hat deinen RL Career Hub verändert: 1v1 und 2v2 gehen so nicht. Installiere RL Career Hub frisch und starte danach «Repair or update RLC BoostHub».", "Another mod has changed your RL Career Hub: 1v1 and 2v2 do not work like this. Install RL Career Hub again, then run \"Repair or update RLC BoostHub\"."),
     bots: L("1v1 und 2v2 brauchen die Community-Bots (Setup, Bots installieren). Bis dahin: simulieren.", "1v1 and 2v2 need the community bots (Setup, install bots). Until then: simulate."),
     player: L("Diesen Spieler gibt es nicht mehr.", "This player is gone."),
     signed: L("Er ist jetzt Profi.", "He is a pro now."),
@@ -233,7 +234,12 @@ module.exports = function activate(ctx) {
     coopFriend: L("Du bist in einer Co-op-Party: Nur der Host startet die Suche, ihr spielt dann zusammen.", "You are in a co-op party: only the host starts the search, then you play together."),
     coopSim: L("Mit einem Co-op-Freund spielt ihr in Rocket League, nicht in der Simulation.", "With a co-op friend you play in Rocket League, not in the sim."),
   };
-  const errText = (code) => t(ERR[code] || L("Das ging nicht.", "That did not work.")) ;
+  /** a base game before 0.2.0-beta.38 knows no 1v1 and 2v2; the same from a newer one means that it was changed */
+  const oldGame = () => {
+    const m = /^0\.2\.0-beta\.(\d+)/.exec(String((typeof RLC !== "undefined" && RLC.gameVersion) || ""));
+    return !m || Number(m[1]) < 38;
+  };
+  const errText = (code) => t(ERR[code === "gameOld" && !oldGame() ? "gameMod" : code] || L("Das ging nicht.", "That did not work."));
   const REGION = { eu: "EU", na: "NA", sam: "SAM", mena: "MENA", oce: "OCE", apac: "APAC", ssa: "SSA" };
   // numbers like the game and the other screens: 1,437
   const fmt = (n) => (n == null || !Number.isFinite(Number(n)) ? "–" : Math.round(Number(n)).toLocaleString("en-US"));
