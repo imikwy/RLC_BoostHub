@@ -38,6 +38,7 @@
 #include "protocol.h"
 #include "scene.h"
 #include "stage.h"
+#include "depth.h"
 #include "util.h"
 
 using namespace rlcc;
@@ -381,6 +382,36 @@ static void testStage() {
 	// the dim: clear in the middle, full strength outside, soft between
 	CHECK(vignetteAlpha(0.f, 0.5f) == 0.f && approx(vignetteAlpha(1.f, 0.5f), 0.5f) && vignetteAlpha(0.5f, 0.5f) > 0.f && vignetteAlpha(0.5f, 0.5f) < 0.5f);
 	CHECK(vignetteAlpha(2.f, 0.5f) == vignetteAlpha(1.f, 0.5f) && vignetteAlpha(1.f, 3.f) == 1.f);
+}
+
+// what stands in front of the platform: the floor's plane, the game's depth numbers found among other things
+static void testDepth() {
+	using namespace depth;
+	const Point three[3] = {{100, 700, .001f}, {1500, 720, .0011f}, {800, 1000, .004f}};
+	const Floor fl = floorOf(three, 150.f);
+	CHECK(fl.ok);
+	for (const Point& p : three) CHECK(std::fabs(invAt(fl, p.x, p.y) - p.inv) < 1e-6f);
+	const Point line[3] = {{0, 0, .001f}, {100, 100, .002f}, {200, 200, .003f}};
+	CHECK(!floorOf(line, 150.f).ok);
+	CHECK(!floorOf(three, 0.f).ok);
+	// Rocket League's own: 0.999 - 9.99 / distance
+	auto deep = [](float inv) { return .999f - 9.99f * inv; };
+	auto at = [&](float inv, float high) { return deep(inv / (1.f - high / 150.f)); };  // the same ray meets something `high` above the floor
+	std::vector<Sample> flat, grass, none;
+	for (int i = 0; i < 400; i++) {
+		const float inv = .0009f + .000012f * i;
+		flat.push_back({inv, at(inv, i % 5 == 0 ? 20.f + i % 60 : 0.f)});  // every fifth: the car
+		grass.push_back({inv, at(inv, i % 7 == 0 ? 30.f : (i * 37 % 100) / 100.f * 6.f)});
+		none.push_back({inv, 1.f});
+	}
+	const Scale s = fit(flat, 150.f);
+	CHECK(s.ok && std::fabs(s.zFar - .999f) < 1e-4f && std::fabs(s.zNear + 9.99f) < .05f && s.share > .75f);
+	CHECK(std::fabs(heightOf(s, at(.003f, 12.f), .003f, 150.f) - 12.f) < .3f);
+	CHECK(heightOf(s, 1.f, .003f, 150.f) < 0.f);  // the sky
+	const Scale g = fit(grass, 150.f);  // blades everywhere: still the same numbers
+	CHECK(!g.ok || (g.zFar == .999f && g.zNear == -9.99f));
+	CHECK(!fit(none, 150.f).ok);  // an emptied buffer
+	CHECK(!fit({}, 150.f).ok);
 }
 
 static void testForfeit() {
@@ -1540,6 +1571,7 @@ int main(int argc, char** argv) {
 		fill(b.x, b.y, b.x + b.side, b.y + b.side, 0xFF806040);  // the picture is drawn: the frame is still found there
 		CHECK(find().x == b.x && find().y == b.y);
 	}
+	testDepth();
 	std::printf("rlcc_selftest: %d passed, %d failed\n", passed, failed);
 	return failed ? 1 : 0;
 }

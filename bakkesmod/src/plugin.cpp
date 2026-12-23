@@ -408,8 +408,11 @@ void RLCareerCore::tick() {
 	if (req) {
 		std::string why;
 		bool ok = applyLive(req->preset, req->orange, &why);
+		if (ok) liveWorn(*req);
 		Lock lk(mx_);
 		liveWhy_ = ok ? "" : why;
+	} else {
+		liveAgain();
 	}
 
 	// a preview only lives in freeplay: anywhere else your own car comes back at once
@@ -452,6 +455,7 @@ void RLCareerCore::handleCommand(const Json& c) {
 			Lock lk(mx_);
 			pending_.reset();
 		}
+		liveLast_.reset();
 		stopLive(c["reason"].str("the core asked"));
 		writeStatus(true);
 	} else if (cmd == "edit") {

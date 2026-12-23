@@ -125,6 +125,8 @@ module.exports = function activate(ctx) {
       /** @type {any} */ sub: null,
       at: 0,
       busy: false,
+      /** L1/R1 pressed while it still loads: done when its parts are known */
+      early: 0,
       /** ask for fresh data, then draw */
       async load() {
         if (page.busy) return;
@@ -138,6 +140,8 @@ module.exports = function activate(ctx) {
           ctx.log.warn(id + ":", e);
         }
         page.busy = false;
+        if (page.early) turn(page.early, true);
+        page.early = 0;
         page.draw();
       },
       draw: () => ig.state.front === "tab/" + id && ig.redraw(),
@@ -169,6 +173,15 @@ module.exports = function activate(ctx) {
       const list = parts();
       if (list.length && !list.some((x) => x.id === page.part)) page.part = list[0].id;
       return page.part;
+    };
+    /** n parts further @param {number} n @param {boolean} [still] draws later */
+    const turn = (n, still) => {
+      const list = parts();
+      if (list.length < 2) return false;
+      const to = list[(((Math.max(0, list.findIndex((x) => x.id === partNow())) + n) % list.length) + list.length) % list.length].id;
+      if (still) page.part = to;
+      else page.go(to);
+      return true;
     };
     const leave = () => {
       if (page.sub) {
@@ -216,13 +229,10 @@ module.exports = function activate(ctx) {
       },
       action(a) {
         if (def.action && def.action(a, page)) return true;
-        const list = parts();
-        if ((a === "pagePrev" || a === "pageNext") && list.length > 1) {
-          const i = list.findIndex((x) => x.id === page.part);
-          page.go(list[(i + (a === "pageNext" ? 1 : -1) + list.length) % list.length].id);
-          return true;
-        }
-        return false;
+        if (a !== "pagePrev" && a !== "pageNext") return false;
+        const n = a === "pageNext" ? 1 : -1;
+        if (page.v == null && !page.err && def.parts) return (page.early += n), true;
+        return turn(n);
       },
       back: leave,
       hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub || def.over ? L("Zurück", "Back") : L("Menü", "Menu")]],

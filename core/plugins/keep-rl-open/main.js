@@ -615,6 +615,8 @@ module.exports = function activate(ctx) {
   ctx.services.provide("rl-window", {
     toGame: (/** @type {string} */ why) => svcFocus("game", String(why || "asked"), [0, 1500, 4000]),
     toHub: (/** @type {string} */ why) => svcFocus("hub", String(why || "asked"), [0, 1200]),
+    /** the player quits: it may close by itself first, then it is closed */
+    close: () => module.exports.quitRocketLeague(),
     /** surely not running, and nobody opens it right now */
     closed: () => running === false && !opening && rlNow.state === "closed",
     /** opens Rocket League the way the hub does (nothing when it is open) */
@@ -906,6 +908,15 @@ async function closeRocketLeague() {
   await new Promise((r) => setTimeout(r, 1500));
 }
 
+/** Close Rocket League as its own window's X does and give it a few seconds; what is left then goes the hard way. */
+async function quitRocketLeague() {
+  if (!process.env.NODE_TEST_CONTEXT && process.env.RLC_KEEP_RL_RUNNING == null && process.platform === "win32") {
+    await new Promise((done) => require("child_process").execFile("taskkill", ["/IM", "RocketLeague.exe"], { windowsHide: true, timeout: 5000 }, () => done(null)));
+    for (let i = 0; i < 10 && (await module.exports.rlRunningAsync()) === true; i++) await new Promise((r) => setTimeout(r, 400));
+  }
+  return module.exports.closeRocketLeague();
+}
+
 /** was the open Rocket League started with RLBot's link (-rlbot on its command line); null: unknown */
 function startedForRlbot() {
   return new Promise((resolve) => {
@@ -1118,6 +1129,7 @@ function focusBy(find, done, check = []) {
 module.exports.wrapWatchGame = wrapWatchGame;
 module.exports.sizeOf = sizeOf;
 module.exports.closeRocketLeague = closeRocketLeague;
+module.exports.quitRocketLeague = quitRocketLeague;
 module.exports.focusRocketLeague = focusRocketLeague;
 module.exports.focusWindow = focusWindow;
 module.exports.isMatchLoadedStatus = isMatchLoadedStatus;

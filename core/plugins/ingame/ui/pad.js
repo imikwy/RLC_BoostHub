@@ -240,6 +240,51 @@ module.exports = function activate(ctx) {
    * The core only goes sideways to what is at the same height. Here a list stands left and the panel of what is
    * selected right: "right" always reaches the panel's nearest button, "left" always the selected line of the list. Up and down stay in their column.
    */
+  /** what scrolls up and down inside an element, the biggest one; or the element itself @param {Element | null} el */
+  const scrolls = (el) => {
+    let best = null;
+    let most = 0;
+    for (const x of el ? [el, ...el.querySelectorAll("*")] : []) {
+      if (x.scrollHeight <= x.clientHeight + 4 || !/(auto|scroll)/.test(getComputedStyle(x).overflowY)) continue;
+      const area = x.clientWidth * x.clientHeight;
+      if (area > most) (most = area), (best = x);
+    }
+    return best;
+  };
+  /**
+   * What the right stick moves on a screen of this menu. The list itself follows the selection, so beside a list the
+   * panel with the long text comes first; then what is around the selection; then whatever scrolls here.
+   */
+  function scroller() {
+    const root = ctx.focus.findFront ? ctx.focus.findFront() : null;
+    if (!root) return null;
+    const cur = ctx.focus.current && root.contains(ctx.focus.current) ? ctx.focus.current : null;
+    const left = cur && cur.closest(".g-left");
+    const panel = left && left.parentElement && scrolls(left.parentElement.querySelector(":scope > .g-right"));
+    if (panel) return panel;
+    for (let x = cur; x && x !== root; x = x.parentElement) if (x.scrollHeight > x.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) return x;
+    return scrolls(cur && cur.closest(".g-left, .g-right")) || scrolls(root);
+  }
+  ig.scrollBy = (/** @type {number} */ dx, /** @type {number} */ dy) => {
+    const el = scroller();
+    if (!el) return false;
+    el.scrollBy(dx, dy);
+    return true;
+  };
+  /** up and down where nothing (more) can be selected: a list to read moves on by itself */
+  function readOn(/** @type {string} */ dir) {
+    const front = ctx.focus.findFront ? ctx.focus.findFront() : null;
+    const areas = ctx.focus.areas();
+    if (!front || areas.length !== 1 || areas[0] !== front) return false;
+    const cur = ctx.focus.current && front.contains(ctx.focus.current) ? ctx.focus.current : null;
+    const el = scrolls(cur ? cur.closest(".g-left, .g-right") : front);
+    if (!el) return false;
+    const down = dir === "down";
+    if (down ? el.scrollTop >= el.scrollHeight - el.clientHeight - 1 : el.scrollTop <= 0) return false;
+    el.scrollBy({ top: (down ? 1 : -1) * Math.max(120, el.clientHeight * 0.45), behavior: "smooth" });
+    return true;
+  }
+
   /** @type {Element | null} */ let beside = null;
   const candidates = ctx.focus.candidates.bind(ctx.focus);
   ctx.focus.candidates = () => (beside ? candidates().filter((/** @type {Element} */ e) => !beside.contains(e)) : candidates());
@@ -254,7 +299,8 @@ module.exports = function activate(ctx) {
     } finally {
       beside = null;
     }
-    if ((dir !== "left" && dir !== "right") || ctx.focus.current !== was) return moved;
+    if (dir === "up" || dir === "down") return moved || readOn(dir);
+    if (ctx.focus.current !== was) return moved;
     const from = was && was.isConnected && was.closest(dir === "right" ? ".g-left" : ".g-right");
     const to = from && from.parentElement && from.parentElement.querySelector(dir === "right" ? ":scope > .g-right" : ":scope > .g-left");
     if (!to) return moved;

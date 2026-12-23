@@ -208,7 +208,7 @@ module.exports = function activate(ctx) {
       items.push({ id: "settings", icon: "gear", title: L("Einstellungen", "Settings"), run: () => ig.settings() });
       for (const it of [...RLC.shell.menuItems.values()].sort((a, b) => a.order - b.order)) {
         if (it.id === "career-ui.settings" || (it.visible && !safe(() => it.visible(), false))) continue;
-        items.push({ id: it.id, icon: it.icon, title: it.title, quiet: !!it.danger, run: () => safe(() => it.run(), null) });
+        items.push({ id: it.id, icon: it.icon, title: it.title, quiet: !!it.danger, run: () => (it.id === "career-ui.quit" ? ig.quit() : safe(() => it.run(), null)) });
       }
       items.splice(items.length - 2, 0, { id: "window", icon: "globe", title: L("Zum Hub-Fenster wechseln", "Switch to the hub window"), sub: L("Das Menü läuft dann wieder in einem eigenen Fenster", "The menu then runs in a window of its own again"), run: () => ig.toWindow() });
       el.append(ig.levelHead(L("Spielmenü", "Game menu"), () => up("root")), menuList(items, { id: "system" }));
@@ -216,6 +216,16 @@ module.exports = function activate(ctx) {
     back: () => up("root"),
     hints: menuHints(L("Zurück", "Back")),
   });
+  /** the end, as in every game: Rocket League closes, and the hub with it (the hub's own button is only in its window) */
+  ig.quit = async () => {
+    const ok = await ctx.ui.choice({
+      title: L("Spiel beenden?", "Quit the game?"),
+      text: L("Rocket League und BoostHub werden geschlossen.", "Rocket League and BoostHub close."),
+      options: [{ label: L("Beenden", "Quit"), value: true, kind: "primary" }, { label: L("Abbrechen", "Cancel"), value: false }],
+    });
+    if (ok) ctx.invoke("quit").catch((e) => ctx.ui.toast(e.message, "error"));
+  };
+
   /** out of Rocket League, back into the hub's own window (asks first: the hub restarts for it) */
   ig.toWindow = async () => {
     const ok = await ctx.ui.choice({

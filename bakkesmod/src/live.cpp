@@ -309,6 +309,29 @@ bool RLCareerCore::applyLive(const Preset& p, bool orange, std::string* why) {
 	return true;
 }
 
+/** this look is on this car now */
+void RLCareerCore::liveWorn(const LiveRequest& r) {
+	liveLast_ = r;
+	liveLastAt_ = nowMs();
+	CarWrapper car = gameWrapper->GetLocalCar();
+	liveCar_ = car.IsNull() ? 0 : car.memory_address;
+}
+
+/** behind the hub's menu the car keeps its look: Rocket League brings another car with every arena, in its own look */
+void RLCareerCore::liveAgain() {
+	if (!liveLast_ || !igScene_ || where_ != Where::Freeplay) return;
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (car.IsNull() || (car.memory_address == liveCar_ && freeplayAt_ <= liveLastAt_)) return;
+	if (!directReady()) return;  // not complete yet: the next tick
+	if (liveOn_ && liveMethod_ == "direct") {
+		// what was kept to go back to belongs to the car that is gone
+		liveOn_ = false;
+		liveOwn_ = OwnLoadout{};
+	}
+	const LiveRequest r = *liveLast_;
+	if (applyLive(r.preset, r.orange, nullptr)) liveWorn(r);
+}
+
 void RLCareerCore::stopLive(const std::string& reason) {
 	if (!liveOn_) return;
 	bool inFreeplay = gameWrapper->IsInFreeplay();

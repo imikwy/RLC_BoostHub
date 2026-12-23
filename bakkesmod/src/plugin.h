@@ -48,6 +48,7 @@
 #include "stage.h"
 #include "stream.h"
 #include "caster.h"
+#include "depth.h"
 #include "ingame.h"
 #include "scene.h"
 #include "coop.h"
@@ -118,6 +119,8 @@ private:
 	bool canPreview(std::string* why);
 	bool applyLive(const Preset& p, bool orange, std::string* why);  // game thread
 	void stopLive(const std::string& reason);                        // game thread
+	void liveWorn(const LiveRequest& r);
+	void liveAgain();                                                // game thread, every tick
 	void recoverAfterCrash();
 	CodeTeam ownLook(bool orange, int* drivenBody);
 	void refreshCar();
@@ -126,7 +129,9 @@ private:
 	// ------------------------------------------------------------ showroom.cpp: the stage (game thread)
 	void showroomTick();                         // every frame while it is on
 	void writeCameraCache();                     // after the game's camera update: our view where the renderer reads it
-	stage::V3 stageTarget() const;               // the point the camera looks at
+	stage::V3 stageTarget() const;  // the point the camera looks at
+	float stageLift() const;
+	float stiffWheels(CarWrapper& car, bool loose);  // game thread
 	void setShowroom(bool on);
 	void toggleShowroom();                       // the editor's Showroom button (any thread, under mx_)
 	void setShowroomWanted(bool on);             // console / core: on or off, and stays so while the editor is open
@@ -182,6 +187,9 @@ private:
 
 	// live preview (game thread, read by the editor under mx_)
 	bool liveOn_ = false;
+	std::optional<LiveRequest> liveLast_;  // what the menu's car wears, for the next car
+	uintptr_t liveCar_ = 0;
+	int64_t liveLastAt_ = 0;
 	std::string liveMethod_;
 	/** the loadouts the game had for the player before the look went on (direct) */
 	struct OwnLoadout {
@@ -438,6 +446,7 @@ private:
 	void ingameTakeKey(void* params);         // game thread, before the game sees a key
 	void rlInterface(bool shown);             // Rocket League's own menus and HUD
 	ingame::View igView_;
+	depth::Mask igMask_;                      // render thread: what stands in front of the platform
 	std::atomic<bool> igWant_{false};         // the core wants the hub in the game
 	std::atomic<int64_t> igRumbleTill_{0};    // the Xbox controller shakes until then
 	std::atomic<int> igRumblePad_{0};         // the one that is read

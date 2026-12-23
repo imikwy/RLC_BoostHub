@@ -326,6 +326,7 @@ void RLCareerCore::hideBallArrow(CarWrapper& car, bool hidden) {
 }
 
 void RLCareerCore::ingameUnload() {
+	igMask_.release();  // also the car editor's stage uses it
 	if (cardHidden_) hubMatchCard(false);
 	if (!igWant_) return;
 	igWant_ = false;

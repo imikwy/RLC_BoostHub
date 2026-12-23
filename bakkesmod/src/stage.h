@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "depth.h"
+
 namespace rlcc {
 namespace stage {
 
@@ -129,6 +131,7 @@ struct Shot {
 	std::vector<uint8_t> facing;  // per segment: its outside faces the camera
 	std::vector<V2> ticks;        // 4 points per tick mark
 	std::vector<uint8_t> major;   // per tick mark
+	depth::Floor floor, top;      // the pitch and the platform's top as this view sees them, in canvas pixels (depth.h)
 };
 
 /** the part of a convex piece at least `near` in front of the eye (fwd: where it looks, length 1); empty: none of it */

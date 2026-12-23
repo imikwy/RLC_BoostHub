@@ -236,7 +236,13 @@ void RLCareerCore::renderStage() {
 		at += static_cast<size_t>(n);
 	}
 	if (at != s.box.size()) parts = {hull};
-	m.hulls = &parts;
+	// what stands in front of the platform: from the game's own depth, to the pixel; else the car's guessed outline
+	for (depth::Floor* f : {&s.floor, &s.top}) f->a /= sx, f->b /= sy;
+	const bool exact = igMask_.ready(io.Fonts->TexID, io.DisplaySize.x, io.DisplaySize.y, s.floor, s.top);
+	const std::string said = igMask_.takeLog();
+	if (!said.empty()) logLine(said);
+	if (exact) igMask_.begin(m.dl);
+	else m.hulls = &parts;
 
 	// a little darker right around the car: it stands on the platform
 	auto disc = [&](V2 p, float r) {
@@ -262,7 +268,7 @@ void RLCareerCore::renderStage() {
 		for (int k = 0; k < segs; k++)
 			m.quad(disc(P(r, k), radii[static_cast<size_t>(r)]), disc(P(r + 1, k), radii[static_cast<size_t>(r + 1)]),
 			       disc(P(r + 1, k + 1), radii[static_cast<size_t>(r + 1)]), disc(P(r, k + 1), radii[static_cast<size_t>(r)]));
-	if (scene) wheelShadows(m, parts, s.pieces);
+	if (scene && !exact) wheelShadows(m, parts, s.pieces);
 	// a fine inner ring, the light along the rim, the turntable marks, the rim, its glow on the floor
 	for (int k = 0; k < segs; k++)
 		m.quad(cv(P(iBand0, k), kGold, 0.3f), cv(P(iBand1, k), kGold, 0.3f), cv(P(iBand1, k + 1), kGold, 0.3f), cv(P(iBand0, k + 1), kGold, 0.3f));
@@ -276,6 +282,7 @@ void RLCareerCore::renderStage() {
 		m.quad(cv(P(iRimIn, k), kGold2, 0.95f), cv(P(iRim, k), kGold, 0.95f), cv(P(iRim, k + 1), kGold, 0.95f), cv(P(iRimIn, k + 1), kGold2, 0.95f));
 	for (int k = 0; k < segs; k++)
 		m.quad(cv(P(iRim, k), kGold, 0.45f), cv(P(iGlow, k), kGold, 0.f), cv(P(iGlow, k + 1), kGold, 0.f), cv(P(iRim, k + 1), kGold, 0.45f));
+	if (exact) igMask_.end(m.dl);
 }
 
 // ------------------------------------------------------------------ the bar over the car

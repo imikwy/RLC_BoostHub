@@ -50,6 +50,7 @@ add_library(rlcc_core STATIC
   src/keys.cpp
   src/uobj.cpp
   src/ingame_page.cpp
+  src/depth_fit.cpp
   src/gamemenu.cpp
   src/titlefx.cpp)
 target_include_directories(rlcc_core PUBLIC src)
@@ -84,6 +85,7 @@ if(RLCC_PLUGIN)
     src/stream_game.cpp
     src/caster_game.cpp
     src/ingame.cpp
+    src/depth.cpp
     src/ingame_game.cpp
     src/matchlen_game.cpp
     src/botchat_game.cpp

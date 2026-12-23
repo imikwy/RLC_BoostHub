@@ -66,6 +66,18 @@ module.exports = function activate(ctx) {
     return !!(s && s.alive && s.where === "freeplay") && host.send({ t: "rlmenu" });
   });
   ctx.actions.register("window", () => host.on.window && host.on.window());
+  // "Quit game": Rocket League first, then the hub, also when Rocket League cannot be closed
+  ctx.actions.register("quit", async () => {
+    ctx.log.info("quit: Rocket League and the hub");
+    const rl = rlWindow();
+    try {
+      if (rl && typeof rl.close === "function") await rl.close();
+    } catch (e) {
+      ctx.log.warn("quit: Rocket League:", e);
+    }
+    host.electron.app.quit();
+    return true;
+  });
 
   const bm = () => (ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null);
   let menuSince = 0;

@@ -146,9 +146,12 @@ function start(boot, globals, plugins) {
   window.RLC = RLC;
   /** @type {Set<(action: string, source: string, event: any) => any>} */
   const actionHandlers = new Set();
-  RLC.ui.onAction = (fn) => {
-    actionHandlers.add(fn);
-    return () => actionHandlers.delete(fn);
+  /** before all others: the menu inside Rocket League, whose screens lie over the page of the hub that still listens */
+  const firstHandlers = new Set();
+  RLC.ui.onAction = (fn, opt) => {
+    const set = opt && opt.first ? firstHandlers : actionHandlers;
+    set.add(fn);
+    return () => set.delete(fn);
   };
 
   // ---- languages: the game's, plus language packs ----------------------------------------------
@@ -197,11 +200,15 @@ function start(boot, globals, plugins) {
 
 
   // ---- input ----------------------------------------------------------------------------------
-  // plugins hear a button first (ctx.ui.onAction): returning true uses it
+  // plugins hear a button first (ctx.ui.onAction): returning true uses it. One that is asked first can also say
+  // "core" (no other plugin, only the core) or "stop" (nobody at all)
   input.onAction((action, source, event) => {
-    for (const fn of actionHandlers) {
+    for (const fn of [...firstHandlers, ...actionHandlers]) {
       try {
-        if (fn(action, source, event) === true) return true;
+        const r = fn(action, source, event);
+        if (r === true) return true;
+        if (r === "stop") return false;
+        if (r === "core") break;
       } catch (e) {
         log.error("action handler failed:", e);
       }

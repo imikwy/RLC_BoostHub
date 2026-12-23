@@ -255,6 +255,33 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
   }
 });
 
+test("ingame: Quit game closes Rocket League first and then the hub, also when Rocket League does not close", async () => {
+  const done = [];
+  const actions = {};
+  let fails = false;
+  const rl = { open() {}, close: async () => { done.push("rocket league"); if (fails) throw new Error("no"); } };
+  const ctx = {
+    actions: { register: (n, f) => (actions[n] = f) }, log: { info() {}, warn() {} },
+    services: { has: (n) => n === "rl-window", get: () => rl },
+    events: { emit() {} }, settings: { get: () => "auto", set() {}, onChange: () => () => {} }, game: { state: () => null, get: () => null },
+  };
+  globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit: () => done.push("hub") } } };
+  try {
+    const stop = activate(ctx);
+    await actions.quit();
+    fails = true;
+    await actions.quit();
+    stop();
+    assert.deepEqual(done, ["rocket league", "hub", "rocket league", "hub"]);
+  } finally {
+    delete globalThis.__rlcIngameHost;
+  }
+  const K = require("../core/plugins/keep-rl-open/main.js");
+  const before = K.closeCount || 0;
+  await K.quitRocketLeague();
+  assert.equal(K.closeCount, before + 1, "a test never closes the game someone plays");
+});
+
 test("ingame: a PlayStation controller works in the menu, and only while the menu is in front", () => {
   const button = (down) => ({ value: down ? 1 : 0, pressed: !!down, touched: !!down });
   const ds = { id: "DualSense Edge (Vendor: 054c)", index: 1, mapping: "standard", timestamp: 1, axes: [0.9, 0], buttons: [button(1), button(0)] };

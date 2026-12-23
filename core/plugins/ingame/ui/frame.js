@@ -549,7 +549,19 @@ module.exports = function activate(ctx) {
     }
     return false;
   }
-  RLC.ui.onAction(handle);
+
+  // A screen of this menu lies over a page of the hub that is still there and still listens (the creator hub takes
+  // L1/R1, the garage the right stick): while one is up it hears every button first, and the page under it none.
+  const modalUp = () => (ctx.focus.modals || []).some((/** @type {Element} */ x) => x.isConnected);
+  const covers = () => !!(state.front || state.drawer) && !(shell.overlays && shell.overlays.open) && !shell.pickerOpen && !shell.sideOpen && !modalUp();
+  RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source, /** @type {any} */ e) => {
+    if (!covers()) return false;
+    if (action === "scroll") return ig.scrollBy && e && ig.scrollBy(e.dx || 0, e.dy || 0) ? true : "stop";
+    if (handle(action, source)) return true;
+    if (state.front.startsWith("home/") && !state.drawer) return false; // the home shows the hub's own hints: they work
+    return action === "aux" || action === "aux2" ? "stop" : "core";
+  }, { first: true });
+  RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source) => (covers() ? false : handle(action, source)));
 
   // the holds: the light on the edge fills while L2 is held
   ctx.input.onHold((e) => {

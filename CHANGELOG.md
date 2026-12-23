@@ -25,6 +25,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **From the menu into the match without a break:** the "match found" screen with both sides stays until the arena is there; the old card over the loading screen is gone. Kick Off and career matches have the same screen. After the match the winners have their moment, then the menu comes back by itself with the result. The match report is behind a button there.
 - **Made for a controller:** a keyboard on the screen for every text field, every button reachable with the d-pad (right always goes from a list to its panel, left back), a light vibration and quiet sounds (both can be switched off).
 - **Y and Discord keep their own look** in it, like YouTube and Twitch.
+- **Fix: L1/R1 did nothing on some pages, or only sometimes** (Socials): the hub's page under the menu still listened and took the buttons. A page of the menu now hears them first, and a press while it still loads counts.
+- **Fix: the right stick scrolls every page of the menu**, and lists with nothing to select (all transactions) scroll with the d-pad and the left stick too.
+- **"Quit game" closes Rocket League and the hub** (it did nothing in this menu). The title says BoostHub, with RL Career above it.
 - A match, a drill, a co-op game and your own free play keep the game to themselves; the menu comes back afterwards. Offline only, with BakkesMod, like everything of ours in the game.
 - **Fix: the car editor's live look did nothing on the car** (also in the hub's own garage). It went through BakkesMod's item mod, which Rocket League did not take in our tests; now it goes through the game's own functions, at once and without a respawn. Your own car comes back when you leave the editor.
 

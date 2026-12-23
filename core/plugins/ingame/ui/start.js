@@ -38,7 +38,7 @@ module.exports = function activate(ctx) {
       const drawKey = () => key.replaceChildren(...ig.keys("confirm"));
       drawKey();
       el.append(
-        h("div", { class: "ig-logo" }, h("small", null, "BoostHub"), h("b", null, "RL Career")),
+        h("div", { class: "ig-logo" }, h("small", null, "RL Career"), h("b", null, "BoostHub")),
         h("button", { class: "ig-press", onclick: () => ig.start("mouse") }, ...(RLC.shell.mode === "keyboard" ? [t(L("Klicken oder ", "Click or press ")), key, t(L(" zum Starten", " to start"))] : [t(L("Drücke ", "Press ")), key, t(L(" zum Starten", " to start"))]))
       );
       el.addEventListener("click", () => ig.start("mouse"));
@@ -129,7 +129,7 @@ module.exports = function activate(ctx) {
           { id: "lang", icon: "chat", title: L("Sprache", "Language"), run: () => language() }
         );
       } else {
-        el.append(h("div", { class: "ig-logo small" }, h("small", null, "BoostHub"), h("b", null, "RL Career")));
+        el.append(h("div", { class: "ig-logo small" }, h("small", null, "RL Career"), h("b", null, "BoostHub")));
         if (s) items.push({ id: "continue", hero: true, icon: "play", title: L("Fortsetzen", "Continue"), sub: [s.club, s.next && s.next.opponent && "vs " + s.next.opponent].filter(Boolean).join(" · "), run: () => open(s) });
         items.push(
           { id: "new", hero: !s, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
@@ -137,7 +137,7 @@ module.exports = function activate(ctx) {
           { id: "kick", icon: "target", title: L("Kick Off", "Kick Off"), sub: L("Jeder Verein gegen jeden", "Any club against any other"), run: () => press("#app .pm-door-kick") },
           { id: "coop", icon: "users", title: L("Co-op", "Co-op"), sub: L("Mit Freunden in eine Karriere", "One career with friends"), run: () => press("#app [data-rlc-coop-menu]") },
           { id: "more", icon: "menu", title: L("Mehr", "More"), run: () => ((extras = true), ig.sync(), ig.front("door", "on")) },
-          { id: "quit", icon: "exit", quiet: true, title: L("Beenden", "Quit"), run: () => press("#hub-quit") }
+          { id: "quit", icon: "exit", quiet: true, title: L("Beenden", "Quit"), run: () => ig.quit() }
         );
       }
       el.append(menuList(items, { id: extras ? "more" : "door" }));

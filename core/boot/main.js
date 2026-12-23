@@ -144,6 +144,13 @@ function boot(hostArgs) {
       gameI18n = null;
     }
   }
+  // opening a career: the game's slow walk over all text patterns, shortened (the first text builds its list: early,
+  // while nobody waits for it)
+  try {
+    if (require("./quick-texts").quickTexts(gameI18n, logger.child("texts"))) setTimeout(() => gameI18n.localize("BoostHub"), 3000).unref();
+  } catch (e) {
+    log.warn("stored texts:", e);
+  }
   languages = new Languages({ kernel, logger: logger.child("lang"), gameAppDir, installRoot, i18n: gameI18n });
   try {
     languages.attach();

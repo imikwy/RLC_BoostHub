@@ -122,8 +122,19 @@ module.exports = function activate(ctx) {
     onCar();
   };
   const here = () => ig.state.front === "tab/" + TAB;
-  // outside the garage: the active preset. Rocket League forgets a look with every arena, so it is asked now and then
-  setInterval(async () => {
+  // outside the garage: the active preset. The plugin puts it on every new car itself; asked now and then all the same
+  // (a new plugin, Rocket League opened again), and at once when a career opens
+  let dressing = false;
+  async function dress() {
+    if (dressing) return;
+    dressing = true;
+    try {
+      await dressNow();
+    } finally {
+      dressing = false;
+    }
+  }
+  async function dressNow() {
     if (here() || !ig.career() || document.hidden || !cp()) return;
     const s = await call("bmState").catch(() => null);
     if (!s || !s.alive || !s.liveAllowed || s.where !== "freeplay") return void (sent = "");
@@ -133,7 +144,18 @@ module.exports = function activate(ctx) {
     if (!st.cat || !v || !v.data || here()) return;
     if (!v.data.presets.length) return;
     wear(lookNow(v.data.presets[v.data.active] || v.data.presets[0], "blue", null));
-  }, 5000);
+  }
+  let dressedAt = 0;
+  let dressedFor = "";
+  setInterval(() => {
+    const c = ig.career();
+    const who = c ? String(c.id || c.userTeamId || "career") : "";
+    if (who === dressedFor && Date.now() - dressedAt < 5000) return;
+    if (who !== dressedFor) sent = "";
+    dressedFor = who;
+    dressedAt = Date.now();
+    dress();
+  }, 400);
 
   const CAMERA = { wheels: "garageSide", boost: "garageRear", trail: "garageRear", engine: "garageRear", goal: "garageRear", topper: "garageTop", antenna: "garageTop" };
   const cameraTo = (key) => ig.shot(CAMERA[/** @type {keyof typeof CAMERA} */ (key)] || "garage", null);
