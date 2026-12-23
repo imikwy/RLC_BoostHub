@@ -18,7 +18,9 @@
 const FOCUS = ["passing", "attack", "defence"];
 /** what a bond is called from which value on */
 const LEVELS = [0, 20, 45, 70, 90];
-const STORY_MAX = 200;
+/** kept of every club (with many clubs in one career a busy one must not push out the others) */
+const STORY_CLUB = 30;
+const STORY_MAX = 1200;
 const CALL_MS = 45 * 1000;
 const LOCKER_MS = 60 * 1000;
 /** one session's goal for each person who is played by somebody (training XP of a normal block is 30) */
@@ -74,22 +76,41 @@ function bondRating(/** @type {any} */ bk, /** @type {number} */ pid, /** @type 
   return round1(clamp((mean - 15) / 85, 0, 1) * 2);
 }
 
+/** matches, wins and trainings of everybody, counted for good (the story only keeps the last ones): pid -> [matches, wins, trainings] */
+function tally(/** @type {any} */ bk, /** @type {any} */ m) {
+  if (!bk.count) {
+    // a book from before the count: what its story still knows
+    bk.count = {};
+    for (const x of bk.story) tally(bk, x);
+  }
+  if (m.kind !== "match" && m.kind !== "training") return;
+  for (const id of m.who) {
+    const c = (bk.count[id] = bk.count[id] || [0, 0, 0]);
+    if (m.kind === "training") c[2]++;
+    else if ((c[0]++, m.data && m.data.us > m.data.them)) c[1]++;
+  }
+}
+
 /** something they went through together, newest first */
 function tell(/** @type {any} */ bk, /** @type {{ date: string, kind: string, who: number[], team?: number, data?: any }} */ m) {
-  bk.story.unshift({ ...m, who: m.who.slice(0, 8) });
+  const x = { ...m, who: m.who.slice(0, 8) };
+  tally(bk, x);
+  bk.story.unshift(x);
+  let n = 0;
+  if (m.team != null) bk.story = bk.story.filter((/** @type {any} */ x) => x.team !== m.team || ++n <= STORY_CLUB);
   if (bk.story.length > STORY_MAX) bk.story.length = STORY_MAX;
 }
 
 /** what somebody has behind them with these people @returns {{ matches: number, won: number, trainings: number, best: { id: number, bond: number } | null }} */
 function sum(/** @type {any} */ bk, /** @type {number} */ me) {
-  const mine = bk.story.filter((/** @type {any} */ m) => m.who.includes(me));
-  const played = mine.filter((/** @type {any} */ m) => m.kind === "match");
+  if (!bk.count) tally(bk, { who: [] });
+  const [matches, won, trainings] = bk.count[me] || [0, 0, 0];
   let best = null;
   for (const [k, v] of Object.entries(bk.bonds)) {
     const [a, b] = k.split("-").map(Number);
     if ((a === me || b === me) && (!best || Number(v) > best.bond)) best = { id: a === me ? b : a, bond: Number(v) };
   }
-  return { matches: played.length, won: played.filter((/** @type {any} */ m) => m.data.us > m.data.them).length, trainings: mine.filter((/** @type {any} */ m) => m.kind === "training").length, best };
+  return { matches, won, trainings, best };
 }
 
 // ------------------------------------------------------------------ the squad's training

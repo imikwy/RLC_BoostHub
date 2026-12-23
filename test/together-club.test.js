@@ -93,3 +93,15 @@ test("on the pitch: people together on blue, the squad fills up, more than three
   assert.equal(C.sides([1], []), null);
   assert.ok(C.worth({ goals: 2, saves: 1 }, true) > C.worth({ goals: 2, saves: 1 }, false));
 });
+
+test("the story keeps the last thirty of every club, a busy one does not push out the others", () => {
+  const b = C.book();
+  C.tell(b, { date: "2026-04-01", kind: "training", who: [1], team: 20 });
+  for (let i = 0; i < 80; i++) C.tell(b, { date: "2026-04-02", kind: "training", who: [2], team: 10, data: { i } });
+  assert.equal(b.story.filter((m) => m.team === 10).length, 30);
+  assert.equal(b.story.filter((m) => m.team === 20).length, 1);
+  assert.equal(b.story[0].data.i, 79, "the newest first");
+  assert.equal(C.sum(b, 2).trainings, 80, "the count goes on");
+  const old = { bonds: {}, trained: {}, story: [{ kind: "match", who: [5], team: 1, data: { us: 2, them: 0 } }] };
+  assert.deepEqual([C.sum(old, 5).matches, C.sum(old, 5).won], [1, 1], "a book from before");
+});

@@ -617,7 +617,7 @@ module.exports = function activate(ctx) {
     if (!cars) return { ok: false, why: "pitch" };
     const list = friends.filter((f) => x.blue.includes(f.pid) || x.orange.includes(f.pid));
     const run = (onPitch = { id: `t${Date.now() % 1e8}`, team, people: new Map(list.map((f) => [f.id, f.pid])), orange: x.orange });
-    const label = ctx.t({ de: "Mannschaftstraining", en: "Team training" });
+    const label = ctx.t({ de: "Teamtraining", en: "Team training" });
     log.info(`training on the pitch: ${x.mode}v${x.mode} with ${list.map((f) => f.name).join(", ")}`);
     Promise.resolve(c.startMatch({ id: run.id, mode: x.mode, friends: list.map((f) => ({ id: f.id, name: f.name, team: x.orange.includes(f.pid) ? 1 : 0 })), cars: cars.map((/** @type {any} */ q) => ({ ...q, name: String(q.name || "Bot").slice(0, 32) })), blueName: ctx.t({ de: "Blau", en: "Blue" }), orangeName: "Orange", seconds: 180, pids: cars.map((/** @type {any} */ q) => Number(q.pid)).filter((/** @type {number} */ n) => n > 0), kind: "career", label })).then(
       (/** @type {any} */ r) => {
@@ -931,7 +931,8 @@ module.exports = function activate(ctx) {
       club,
       match: matchOf(s),
       starts: safe("the first club", () => starts(s), null),
-      story: bk.story.slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp != null ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm != null ? nameOf(m.data.potm) : "" } : m.data })),
+      // mine and my club's: what other clubs went through is theirs
+      story: bk.story.filter((/** @type {any} */ m) => m.who.includes(me) || m.team === s.userTeamId).slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp != null ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm != null ? nameOf(m.data.potm) : "" } : m.data })),
       sum: C.sum(bk, me),
       news: lastNews,
     };
