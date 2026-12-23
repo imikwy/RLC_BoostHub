@@ -1308,6 +1308,7 @@ module.exports = function activate(ctx) {
     const v = await freshView();
     const st = v && v.pending && !v.pending.started ? stageOf(v) : null;
     if (!st) return false;
+    if (elsewhere()) return ctx.ui.toast(t(L("Beende zuerst dein anderes Match.", "Finish your other match first."))), true;
     openMatch(st, v);
     holdStart();
     return true;
