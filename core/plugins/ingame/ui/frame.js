@@ -101,6 +101,9 @@ module.exports = function activate(ctx) {
     for (const s of shell.visibleSections()) {
       if (s.id === "home" || (s.id === "settings" && !withSettings)) continue;
       for (const tab of shell.tabsOf(s.id)) {
+        // a page of this menu that has nothing to show now (its plugin is off): not the hub's old one instead
+        const own = screens.get("tab/" + tab.id);
+        if (own && own.when && ig.career() && !safe(own.when, true)) continue;
         const id = PAGE_OF[/** @type {keyof typeof PAGE_OF} */ (tab.id)] || groupOf(s.id);
         let g = out.find((x) => x.id === id);
         if (!g) out.push((g = { id, icon: s.icon, title: s.title, tabs: [] }));
@@ -177,7 +180,7 @@ module.exports = function activate(ctx) {
     // a page this menu draws itself
     const tab = c && !win ? shell.activeTab() : null;
     // the game's own window, drawn by us (match.js)
-    if (c && win && ig.winFront) front = safe(ig.winFront, "") || front;
+    if (win && ig.winFront && front !== "title") front = safe(ig.winFront, "") || front;
     const run = c && !win && ig.matchFront ? safe(ig.matchFront, "") : "";
     const own = !run && tab && screens.get("tab/" + tab.id);
     if (run) front = run;

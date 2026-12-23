@@ -35,7 +35,8 @@ module.exports = function activate(ctx) {
   const KINDS = ["preview", "seriessim", "fulltime"];
   /** the screen for the game's window that is open, "" when it has none here */
   ig.winFront = () => {
-    if (document.querySelector("#modal-root > *") || (RLC.shell.overlays && RLC.shell.overlays.open)) return "";
+    if (RLC.shell.overlays && RLC.shell.overlays.open) return "";
+    if (ig.modalFront && ig.modalFront()) return ig.modalFront();
     const el = win();
     const kind = el && KINDS.find((k) => el.classList.contains("ow-" + k));
     return kind && q(".mp") ? "win/" + kind : "";

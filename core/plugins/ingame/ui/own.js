@@ -64,6 +64,8 @@ module.exports = function activate(ctx) {
    * @returns {{ list: HTMLElement, detail: HTMLElement, at: () => any }}
    */
   const picked = new Map();
+  /** what a list stands on when it is drawn next */
+  ig.pick = (id, key) => picked.set(id, String(key));
   const listDetail = (o) => {
     const box = h("div", { class: "g-detail" });
     const nodes = [];

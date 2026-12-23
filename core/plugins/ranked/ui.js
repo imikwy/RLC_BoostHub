@@ -1076,6 +1076,15 @@ module.exports = function activate(ctx) {
   }
   function showScrim(r) {
     if (!r || isCard()) return;
+    if (RLC.ingame && RLC.ingame.duel)
+      return RLC.ingame.duel({
+        kicker: `${t(L("Scrim", "Scrim"))} · ${MODE[r.mode]} ${BO(r.bestOf)}`,
+        won: r.won,
+        theirs: r.club,
+        score: r.score,
+        games: r.games,
+        lines: [((r.effects && r.effects.chem) || []).map((c) => `${c.name}: ${t(L("Chemie", "Chemistry"))} ${c.chem > 0 ? "+" : ""}${c.chem}`).join(" · "), L("Kein MMR, keine Statistik. Der Coach zählt es als Vorbereitung.", "No MMR, no stats. The coach counts it as preparation.")],
+      });
     const lines = (r.games || []).map((g, i) => `${t(L("Spiel {n}", "Game {n}"), { n: i + 1 })}: ${g[0]}-${g[1]}${g[2] ? " OT" : ""}`);
     ctx.ui.overlay({
       kind: "popup",

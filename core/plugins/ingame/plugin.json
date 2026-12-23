@@ -43,6 +43,8 @@
     "ui/p-ranked.js",
     "ui/p-together.js",
     "ui/p-setup.js",
+    "ui/windows.js",
+    "ui/after.js",
     "ui/pad.js",
     "ui/free.js"
   ],
@@ -54,6 +56,8 @@
     "css/result.css",
     "css/own.css",
     "css/match.css",
+    "css/windows.css",
+    "css/after.css",
     "css/pre.css",
     "css/p-team.css",
     "css/p-career.css",

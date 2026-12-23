@@ -1247,6 +1247,22 @@ module.exports = function activate(ctx) {
     },
   });
 
+  /** the mail, on one of them; and a talk (coach "manager", agent "agent", a player's id): from wherever */
+  ig.toMail = (id) => {
+    if (id != null) ig.pick("mail", id);
+    if (C().mode === "player") agency.open("mail");
+    else inbox.part = "mail";
+    ig.openPage(C().mode === "player" ? "hub.agency" : "hub.inbox");
+  };
+  ig.toTalk = (who) => {
+    if (C().mode === "player") agency.open(who === "agent" ? "agent" : "manager");
+    else {
+      if (who != null) ig.pick("chat", who);
+      inbox.part = "chat";
+    }
+    ig.openPage(C().mode === "player" ? "hub.agency" : "hub.inbox");
+  };
+
   // ------------------------------------------------------------------ job offers of other clubs (club-offers)
 
   ig.own("club-offers.main", {

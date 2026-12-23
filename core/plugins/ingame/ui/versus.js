@@ -71,7 +71,10 @@ module.exports = function activate(ctx) {
   // a screen of ours in an overlay stands alone: the menu below is gone for as long as one is up
   const layer = RLC.shell.overlays.root;
   const cover = () => {
-    const on = !!layer.querySelector(".ig-clear");
+    const all = /** @type {HTMLElement[]} */ ([...layer.querySelectorAll(".ig-clear")]);
+    // of two whole screens over each other only the newer one shows
+    all.forEach((x, i) => (x.style.display = i < all.length - 1 ? "none" : ""));
+    const on = all.length > 0;
     if (on === document.documentElement.classList.contains("ig-covered")) return;
     document.documentElement.classList.toggle("ig-covered", on);
     if (on) return;
