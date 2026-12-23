@@ -1680,4 +1680,10 @@ module.exports = function activate(ctx) {
       hints: (v, part) => (!transfers.sub && part === "market" ? [["aux", L("Filter", "Filter")], ["aux2", L("Suchen", "Search")]] : []),
     })
   );
+  /** a player with everything a coach can do about him (an offer, his contract), from wherever */
+  ig.toPlayer = (pid) => {
+    // a page opened from elsewhere starts at its beginning: the player comes after that
+    ig.openPage("hub.transfers");
+    transfers.open({ kind: "player", pid });
+  };
 };

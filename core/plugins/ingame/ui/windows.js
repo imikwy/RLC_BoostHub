@@ -12,9 +12,15 @@ module.exports = function activate(ctx) {
   const { h, L, t, safe, text } = ig;
   const root = document.querySelector("#modal-root");
   const office = document.querySelector("#office-root");
-  const modal = () => (root ? [...root.querySelectorAll(".modal")].pop() || root.firstElementChild : null);
+  /** windows with a screen of their own (match.js, the training page) or with a page here they are sent to */
+  const KNOWN = ".ow-preview, .ow-seriessim, .ow-fulltime, .ow-training, .ow-standings, .ow-deal, .fifa-inbox";
+  const other = () => {
+    const el = office && office.querySelector(".office-window[class*='ow-']");
+    return el && !el.matches(KNOWN) ? el : null;
+  };
+  const modal = () => (root && ([...root.querySelectorAll(".modal")].pop() || root.firstElementChild)) || other();
   const words = (el) => (el ? el.textContent : "").replace(/\s+/g, " ").trim();
-  const CLOSE = "[data-action='close-modal'], [data-action$='-close']";
+  const CLOSE = "[data-action='close-modal'], [data-action$='-close'], [data-action='close-office'], .ow-close";
 
   // ------------------------------------------------------------------ what a window says
 
@@ -25,7 +31,7 @@ module.exports = function activate(ctx) {
   function read() {
     const box = modal();
     if (!box) return null;
-    const bar = box.querySelector(".modal-h");
+    const bar = box.querySelector(".modal-h, .ow-title");
     const out = /** @type {any[]} */ ([]);
     const walk = (el) => {
       if (el === bar || el.hidden || (el instanceof SVGElement)) return;
@@ -47,9 +53,13 @@ module.exports = function activate(ctx) {
   /** what opened the window that shows, and the ones it was opened from */
   let last = /** @type {any} */ (null);
   let trail = /** @type {any[]} */ ([]);
+  /** what was pressed last, of anything the game does */
+  let did = /** @type {any} */ ({});
   document.addEventListener("click", (e) => {
-    const b = /** @type {Element} */ (e.target).closest && /** @type {any} */ (e.target).closest("[data-action='player-detail'], [data-action='club-detail']");
-    if (b) last = { ...b.dataset };
+    const b = /** @type {Element} */ (e.target).closest && /** @type {any} */ (e.target).closest("[data-action]");
+    if (!b) return;
+    did = { ...b.dataset };
+    if (/^(player|club)-detail$/.test(did.action)) last = did;
   }, true);
   const press = (el, deeper) => {
     if (!el.isConnected || el.disabled) return;
@@ -61,8 +71,8 @@ module.exports = function activate(ctx) {
     const box = modal();
     const x = box && box.querySelector(CLOSE);
     if (x) x.click();
-    if (modal()) safe(() => ctx.game.get("closeModal")(), null);
-    if (modal()) root.replaceChildren();
+    if (root.firstElementChild) safe(() => ctx.game.get("closeModal")(), null);
+    if (root.firstElementChild) root.replaceChildren();
   }
   function leave() {
     const to = trail.pop();
@@ -193,10 +203,24 @@ module.exports = function activate(ctx) {
   });
   ig.modalFront = () => (modal() ? "win/modal" : "");
 
-  // ------------------------------------------------------------------ the old office
+  // ------------------------------------------------------------------ the old office, the paper of an offer, the big table
 
-  /** the game's office window is open: closed again, and its page here opens instead */
+  /** such a window of the game is open: closed again, and its page here opens instead */
   function moveOffice() {
+    const deal = office && office.querySelector(".ow-deal");
+    if (deal) {
+      const { pid } = did;
+      const x = /** @type {any} */ (deal.querySelector("[data-action='deal-close']"));
+      if (!x) return;
+      x.click();
+      trail = [];
+      if ((ig.career() || {}).mode === "player") return ig.toContract();
+      return pid == null ? ig.openPage("hub.transfers") : ig.toPlayer(Number(pid));
+    }
+    if (office && office.querySelector(".ow-standings")) {
+      RLC.shell.onLeaveOverlay();
+      return ig.openPage("hub.season");
+    }
     const el = office && office.querySelector(".office-window.fifa-inbox");
     if (!el || !ig.toMail) return;
     const g = ctx.game;
@@ -208,6 +232,19 @@ module.exports = function activate(ctx) {
     if (tab === "chat") ig.toTalk(who);
     else ig.toMail(mail);
   }
+
+  // ------------------------------------------------------------------ messages the game knows only in English
+
+  const SAID = [[/^Rocket League (was )?closed while the hub was not running/i, L("Rocket League wurde geschlossen, während der Hub nicht lief. Das unterbrochene Spiel zählt nicht.", "Rocket League was closed while the hub was not running. The interrupted game does not count.")]];
+  const notes = document.querySelector("#toast-root");
+  if (notes)
+    new MutationObserver(() => {
+      const walk = document.createTreeWalker(notes, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const hit = SAID.find(([x]) => /** @type {RegExp} */ (x).test((n.nodeValue || "").trim()));
+        if (hit && n.nodeValue !== t(hit[1])) n.nodeValue = t(hit[1]);
+      }
+    }).observe(notes, { childList: true, subtree: true });
 
   let queued = false;
   const seen = () => {
@@ -221,5 +258,5 @@ module.exports = function activate(ctx) {
     });
   };
   if (root) new MutationObserver(seen).observe(root, { childList: true, subtree: true, characterData: true });
-  if (office) new MutationObserver(() => office.querySelector(".fifa-inbox") && seen()).observe(office, { childList: true });
+  if (office) new MutationObserver(() => (other() || office.querySelector(".fifa-inbox, .ow-deal, .ow-standings")) && seen()).observe(office, { childList: true });
 };

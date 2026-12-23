@@ -1254,6 +1254,10 @@ module.exports = function activate(ctx) {
     else inbox.part = "mail";
     ig.openPage(C().mode === "player" ? "hub.agency" : "hub.inbox");
   };
+  ig.toContract = () => {
+    agency.open("contract");
+    ig.openPage("hub.agency");
+  };
   ig.toTalk = (who) => {
     if (C().mode === "player") agency.open(who === "agent" ? "agent" : "manager");
     else {

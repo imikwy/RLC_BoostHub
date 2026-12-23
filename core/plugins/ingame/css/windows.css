@@ -1,5 +1,5 @@
 /* the game's windows drawn as pages (ui/windows.js): the real ones stay open behind them and are never seen */
-html.rlc-ingame #modal-root, html.rlc-ingame #office-root .fifa-inbox { opacity: 0 !important; pointer-events: none !important; }
+html.rlc-ingame #modal-root, html.rlc-ingame #office-root :is(.fifa-inbox, .ow-deal, .ow-standings) { opacity: 0 !important; pointer-events: none !important; }
 html.ig-covered :is(#app, #office-root, #modal-root) { opacity: 0 !important; pointer-events: none !important; }
 .w-head { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 20px; margin-bottom: 14px; } .w-head > div > b { display: block; font-size: 34px; line-height: 1.15; font-weight: 550; } .w-head small { display: block; margin-top: 3px; font-size: 18.5px; line-height: 1.35; color: var(--dim); }
 .w-pic { width: 112px; height: 112px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; border: 1.5px solid var(--edge); background: var(--glass-2); } .w-pic .crest { width: 88px !important; height: 88px !important; } .w-pic .crest img { width: 100%; height: 100%; object-fit: contain; }

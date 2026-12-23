@@ -45,6 +45,7 @@
     "ui/p-setup.js",
     "ui/windows.js",
     "ui/after.js",
+    "ui/p-log.js",
     "ui/pad.js",
     "ui/free.js"
   ],
@@ -58,6 +59,7 @@
     "css/match.css",
     "css/windows.css",
     "css/after.css",
+    "css/p-log.css",
     "css/pre.css",
     "css/p-team.css",
     "css/p-career.css",
