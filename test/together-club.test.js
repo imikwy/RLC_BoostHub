@@ -83,3 +83,13 @@ test("the calendar: a day ends with everybody, a countdown for the rest, nobody 
   assert.equal(at([P("a", true), P("b", false), P("c", false), P("d", false)], 99999).why, "waiting", "one of four does not hurry the others");
   assert.equal(at([]).go, false);
 });
+
+test("on the pitch: people together on blue, the squad fills up, more than three people are split", () => {
+  assert.deepEqual(C.sides([1, 2], [41, 42, 43, 44]), { mode: 3, blue: [1, 2, 41], orange: [42, 43, 44] });
+  assert.deepEqual(C.sides([1, 2], [41]), { mode: 1, blue: [1], orange: [2] });
+  const four = C.sides([1, 2, 3, 4], [41, 42]);
+  assert.deepEqual([four.mode, four.blue.length, four.orange.length], [3, 3, 3]);
+  assert.ok(four.orange.includes(2) && four.blue.includes(1));
+  assert.equal(C.sides([1], []), null);
+  assert.ok(C.worth({ goals: 2, saves: 1 }, true) > C.worth({ goals: 2, saves: 1 }, false));
+});

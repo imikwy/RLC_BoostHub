@@ -101,6 +101,7 @@ module.exports = function activate(ctx) {
     const next = ctx.game.get("advanceStep");
     if (typeof next === "function") Promise.resolve(next()).then(() => setTimeout(step, 350));
   });
+  ctx.on("pitch", () => ctx.ui.toast(L("Das Spiel kam nicht zustande.", "The match did not come about."), "error"));
   ctx.on("trained", (r) => {
     // the session's own page says it
     if (r && r.xp > 0 && !document.querySelector('.ig-screen[data-screen="tab/over.training"]')) ctx.ui.toast(ctx.t(L("Gemeinsames Training: +{n} XP", "Training together: +{n} XP"), { n: r.xp }), "success");

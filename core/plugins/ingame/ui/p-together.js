@@ -358,7 +358,7 @@ module.exports = function activate(ctx) {
         return {
           left: { title: L("Dabei", "In it"), nodes: people },
           right: { nodes: [goal, tr.in.includes(v.me) ? drill(v, tr) : ig.btn2("train/late", "check", L("Noch mitmachen", "Join in"), () => T().do({ what: "come", yes: true }))] },
-          bar: { say: [t(L("Freies Spiel und Drills zählen auch mit", "Free play and drills count too"))], cta: { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) } },
+          bar: { say: [t(L("Freies Spiel und Drills zählen auch mit", "Free play and drills count too"))], cta: { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) }, more: [ig.btn2("train/pitch", "play", L("Auf den Platz", "On the pitch"), () => pitch(tr))] },
         };
       const r = tr.result || {};
       const up = (r.up || []).filter((x) => x.a === v.me || x.b === v.me);
@@ -369,6 +369,16 @@ module.exports = function activate(ctx) {
       };
     },
   });
+  /** with friends a match of the squad against itself, alone the drills in Rocket League */
+  async function pitch(tr) {
+    const host = (V().people || []).find((p) => p.host);
+    if (tr.in.length > 1 && host && tr.in.includes(host.pid)) {
+      const r = await T().do({ what: "pitch" }).catch(() => null);
+      return r && r.ok ? ctx.ui.toast(L("Gleich geht es auf den Platz", "Off to the pitch in a moment"), "ok") : ctx.ui.toast(L("Das geht gerade nicht.", "Not possible right now."), "error");
+    }
+    ig.leaveOver();
+    ig.openPage("career-ui.training");
+  }
   const quitDrill = () => (game.on = false);
 
   // ------------------------------------------------------------------ the locker room
@@ -554,7 +564,7 @@ module.exports = function activate(ctx) {
       else ctx.ui.toast(t(L("{n} ruft zum Training", "{n} calls for training"), { n: byId(tr.by).name }));
     }
     const k = c.locker;
-    if (k && !k.closed && k.id !== roomFor && k.asked.includes(v.me) && v.together && free()) {
+    if (k && !k.closed && k.id !== roomFor && k.asked.includes(v.me) && (v.together || k.real) && free()) {
       roomFor = k.id;
       locker.show();
     }

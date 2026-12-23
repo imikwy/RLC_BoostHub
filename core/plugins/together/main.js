@@ -535,7 +535,8 @@ module.exports = function activate(ctx) {
       if (C.answer(t, pid, b.yes === true) && t.phase === "call") C.start(t, Date.now());
     } else if (b.what === "add" && t) {
       if (C.add(t, pid, Math.min(120, Number(b.n) || 0))) endTraining(team);
-    } else if (b.what === "end" && t && t.phase === "on" && (t.by === pid || t.in.length === 1)) endTraining(team);
+    } else if (b.what === "pitch" && t) return pitch(t, pid, team);
+    else if (b.what === "end" && t && t.phase === "on" && (t.by === pid || t.in.length === 1)) endTraining(team);
     else if (b.what === "vote" && k) {
       if (C.vote(k, pid, Number(b.pid))) emptyRoom(team);
     } else if (b.what === "cheer" && k) ok = C.cheer(k, pid, Number(b.pid), String(b.kind || ""));
@@ -547,6 +548,56 @@ module.exports = function activate(ctx) {
     push();
     return { ok };
   }
+
+  /** the session's match in Rocket League: { id, team, people: pid by pairing } */
+  /** @type {any} */ let onPitch = null;
+  /**
+   * The squad plays against itself: everybody who came, the club's others as bots with their own strength. It runs in
+   * the career host's Rocket League, like the club's matches, so only for the host's club.
+   */
+  function pitch(/** @type {any} */ t, /** @type {number} */ pid, /** @type {number} */ team) {
+    const s = state();
+    const c = coop();
+    const me = Number(s.userPlayerId);
+    if (!c || !c.startMatch || !host || onPitch || t.phase !== "on" || !t.in.includes(pid) || !t.in.includes(me) || s.pendingMatch != null) return { ok: false, why: "pitch" };
+    const friends = [...host.people.values()].filter((p) => p.online && t.in.includes(p.pid));
+    if (!friends.length) return { ok: false, why: "alone" };
+    const x = C.sides([me, ...friends.map((f) => f.pid)], t.squad);
+    const make = ctx.game.get("main", "botCarFor");
+    if (!x || typeof make !== "function") return { ok: false, why: "pitch" };
+    const club = W.byId(s.teams, team);
+    const diff = { ...league.difficultyOf(s), botSystem: league.botSystemOf(s).id, rlcCoop: true };
+    const cars = safe("the squad's cars", () => [...x.blue.map((id) => [id, 0]), ...x.orange.map((id) => [id, 1])].filter(([id]) => t.squad.includes(id)).map(([id, side], i) => make(W.byId(s.players, id), side, 0, club, side === 0, diff, i, 0)).filter(Boolean), null);
+    if (!cars) return { ok: false, why: "pitch" };
+    const list = friends.filter((f) => x.blue.includes(f.pid) || x.orange.includes(f.pid));
+    const run = (onPitch = { id: `t${Date.now() % 1e8}`, team, people: new Map(list.map((f) => [f.id, f.pid])), orange: x.orange });
+    const label = ctx.t({ de: "Mannschaftstraining", en: "Team training" });
+    log.info(`training on the pitch: ${x.mode}v${x.mode} with ${list.map((f) => f.name).join(", ")}`);
+    Promise.resolve(c.startMatch({ id: run.id, mode: x.mode, friends: list.map((f) => ({ id: f.id, name: f.name, team: x.orange.includes(f.pid) ? 1 : 0 })), cars: cars.map((/** @type {any} */ q) => ({ ...q, name: String(q.name || "Bot").slice(0, 32) })), seconds: 180, pids: cars.map((/** @type {any} */ q) => Number(q.pid)).filter((/** @type {number} */ n) => n > 0), kind: "career", label })).then(
+      (/** @type {any} */ r) => {
+        if (r && r.ok) return;
+        if (onPitch === run) onPitch = null;
+        log.warn(`training on the pitch did not start: ${(r && r.why) || "?"}`);
+        ctx.ui.push("pitch", { ok: false });
+      },
+      (/** @type {any} */ e) => (log.error("training on the pitch:", e), onPitch === run && (onPitch = null))
+    );
+    return { ok: true };
+  }
+  ctx.events.on("coop:result", (/** @type {any} */ ev) => safe("the training match", () => {
+    const run = onPitch;
+    if (!run || !ev || ev.match !== run.id) return;
+    onPitch = null;
+    const t = sessions.get(run.team);
+    if (!t || t.phase !== "on") return;
+    const blue = Number((ev.score || [])[0]) > Number((ev.score || [])[1]);
+    C.add(t, Number(state().userPlayerId), C.worth(ev.me || {}, run.orange.includes(Number(state().userPlayerId)) ? !blue : blue));
+    for (const [id, pid] of run.people) C.add(t, pid, C.worth((ev.friends || {})[id] || {}, run.orange.includes(pid) ? !blue : blue));
+    endTraining(run.team);
+  }));
+  ctx.events.on("coop:failed", (/** @type {any} */ ev) => {
+    if (onPitch && ev && ev.match === onPitch.id) (onPitch = null), ctx.ui.push("pitch", { ok: false });
+  });
 
   function endTraining(/** @type {number} */ team) {
     const s = state();
@@ -617,6 +668,7 @@ module.exports = function activate(ctx) {
     readyFor.clear();
     open = { at: 0, pids: new Set() };
     seats = "";
+    onPitch = null;
     sessions.clear();
     rooms.clear();
     seen.clear();
