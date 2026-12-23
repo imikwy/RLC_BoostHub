@@ -27,7 +27,7 @@ const KEEP_BYTES = 4 * 1024 * 1024;
 /** changes of who is here and what they do go out together, this often at most */
 const SHARE_MS = 700;
 /** people in one message */
-const ROWS = 6;
+const ROWS = 4;
 
 const str = (/** @type {any} */ v, /** @type {number} */ max) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 
@@ -109,8 +109,11 @@ class Host {
         const steps = from > 0 && from < to ? this.days.filter((d) => d.rev > from && d.rev <= to) : [];
         let ok;
         if (steps.length && steps[0].rev === from + 1) {
-          const meta = { from, rev: to, sign: this.sign, sizes: steps.map((d) => d.data.length) };
-          ok = await this.o.parcel(p.id, "days", Buffer.concat(steps.map((d) => d.data)), meta);
+          // the days' lengths go in front of them: the head of a parcel has to stay small
+          const head = Buffer.alloc(4 + 4 * steps.length);
+          head.writeUInt32LE(steps.length, 0);
+          steps.forEach((d, i) => head.writeUInt32LE(d.data.length, 4 + 4 * i));
+          ok = await this.o.parcel(p.id, "days", Buffer.concat([head, ...steps.map((d) => d.data)]), { from, rev: to, sign: this.sign });
         } else ok = await this.o.parcel(p.id, "world", D.pack(W.worldOf(this.o.state())), { rev: to, sign: this.sign, pid: p.pid });
         if (!ok) break;
         p.rev = to;
@@ -261,10 +264,13 @@ class Host {
     }
   }
 
-  /** in pieces that fit the line */
+  /** in pieces that fit the line: the day and the first people, the club's own things, the others */
   tellState(/** @type {string} */ id, /** @type {any} */ rest, /** @type {any[]} */ people, /** @type {string[]} */ gone, /** @type {boolean} */ all) {
-    for (let i = 0; i === 0 || i < people.length; i += ROWS)
-      this.o.tell(id, "s:state", { ...(i ? {} : { ...rest, gone, all }), people: people.slice(i, i + ROWS) });
+    const { club, ...day } = rest;
+    this.o.tell(id, "s:state", { ...day, gone: gone.slice(0, 20), all, people: people.slice(0, 2) });
+    for (let i = 20; i < gone.length; i += 20) this.o.tell(id, "s:state", { gone: gone.slice(i, i + 20), people: [] });
+    this.o.tell(id, "s:state", { club: club === undefined ? null : club, people: [] });
+    for (let i = 2; i < people.length; i += ROWS) this.o.tell(id, "s:state", { people: people.slice(i, i + ROWS) });
   }
 }
 
@@ -323,10 +329,12 @@ class Member {
       this.world = w;
       if (meta.pid) this.pid = Number(meta.pid);
     } else if (kind === "days") {
-      if (!this.world || meta.from !== this.rev || !Array.isArray(meta.sizes)) return void this.again();
+      const count = data.length >= 4 ? data.readUInt32LE(0) : 0;
+      if (!this.world || meta.from !== this.rev || !count || count > 1000 || data.length < 4 + 4 * count) return void this.again();
       const w = structuredClone(this.world);
-      let at = 0;
-      for (const n of meta.sizes) {
+      let at = 4 + 4 * count;
+      for (let i = 0; i < count; i++) {
+        const n = data.readUInt32LE(4 + 4 * i);
         const d = D.unpack(data.subarray(at, at + n));
         if (!d) return void this.again();
         D.apply(w, d);

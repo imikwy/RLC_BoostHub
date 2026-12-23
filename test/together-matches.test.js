@@ -130,3 +130,34 @@ test("host and member: the world comes, a match goes back, both have the same wo
   assert.equal(member.played.size, 0, "the world has it now");
   assert.equal(D.sign(D.index(W.worldOf(mine))), D.sign(D.index(W.worldOf(hostState))), "one world");
 });
+
+test("a hundred people and a long absence: every message still fits one packet of the link", async () => {
+  const { fits } = require("../core/plugins/coop/link");
+  const s = career();
+  const said = [];
+  const boxes = [];
+  const host = new Host({
+    state: () => s,
+    tell: (_id, type, body) => said.push([type, body]),
+    parcel: async (_id, kind, data, meta) => (boxes.push([kind, data, meta]), true),
+    me: () => ({ name: "ikwy" }),
+    later: (fn) => setImmediate(fn),
+    clubOf: () => ({ training: { id: "2026-04-11:10", date: "2026-04-11", team: 10, by: 1, focus: "defence", phase: "on", asked: [1, 1053, 1054, 1055], in: [1, 1053, 1054, 1055], no: [], squad: [40, 41, 42], until: 1798008903627, got: { 1: 70, 40: 17.1, 41: 18.9, 42: 20.7, 1053: 56, 1054: 80, 1055: 120 }, goal: 200, from: 1798008862429, result: { share: 1, xp: 31, mvp: 3, up: [] }, left: null, sum: 206 }, locker: null, trained: null }),
+  });
+  host.open(1);
+  for (let i = 0; i < 99; i++) host.add({ id: "4fbeadd6b" + String(100 + i), name: "Somebody with a name " + i, pid: 1053 + i });
+  host.got("4fbeadd6b100", "w:hello", { v: 1, rev: 1, sign: host.sign });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(said.length > 10);
+  assert.deepEqual(said.filter(([t, b]) => !fits(t, b)).map(([t]) => t), []);
+  assert.equal(new Set(said.flatMap(([, b]) => b.people || []).map((p) => p.id)).size, 100, "everybody is in it");
+  // forty days later
+  host.online("4fbeadd6b100", false);
+  for (let i = 0; i < 38; i++) (s.players[2].form = i + 1), host.changed();
+  host.got("4fbeadd6b100", "w:hello", { v: 1, rev: 1, sign: "x" });
+  await new Promise((r) => setTimeout(r, 20));
+  const [kind, data, meta] = boxes.pop();
+  assert.equal(kind, "days");
+  assert.equal(data.readUInt32LE(0), 38);
+  assert.ok(fits("p:head", { x: "0123456789", kind, meta, n: 999, len: 9999999, size: 620, sum: "0123456789abcdef" }));
+});

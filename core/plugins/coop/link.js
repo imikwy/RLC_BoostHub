@@ -32,6 +32,8 @@ const REPORT_MS = 30 * 1000;
 const GAP_MS = 120;
 /** a message over the link must fit one packet (bigger ones go over the relays only) */
 const MSG_MAX = 1100;
+/** does a message fit one packet? (what sealing it adds: a time, nonce, tag, the packet's head) */
+const fits = (type, body) => Buffer.byteLength(JSON.stringify({ at: 1e13, type, body }) || "", "utf8") + 64 <= MSG_MAX;
 const PUNCH_MS = 300;
 const PUNCH_FOR_MS = 120 * 1000;
 const PING_MS = 2000;
@@ -290,6 +292,8 @@ class Link extends EventEmitter {
 
   /** friend: open 127.0.0.1:<gamePort> for the friend's Rocket League to join */
   openJoin(id) {
+    // both games on this PC (a test with two of them, bakkesmod/src/twin.h): the host's own port is right here
+    if (process.env.BOOSTHUB_TWIN) return true;
     const p = this.peers.get(id);
     if (p && this.gameRoleOf(p) !== "friend") {
       this.closeGame(p);
@@ -377,4 +381,4 @@ class Link extends EventEmitter {
   }
 }
 
-module.exports = { Link, T, GAME_PORT, PUNCH_FOR_MS, GONE_MS, GAP_MS };
+module.exports = { Link, T, GAME_PORT, PUNCH_FOR_MS, GONE_MS, GAP_MS, fits };

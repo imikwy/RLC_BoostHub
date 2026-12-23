@@ -21,7 +21,9 @@ const fs = require("fs");
 const path = require("path");
 
 const PROTOCOL = 1;
-const FOLDER = "rlcareercore";
+/** BOOSTHUB_TWIN: a second pair of hub and Rocket League on one PC, for co-op tests (bakkesmod/src/twin.h) */
+const TWIN = String(process.env.BOOSTHUB_TWIN || "").replace(/[^a-z0-9]/g, "").slice(0, 8);
+const FOLDER = "rlcareercore" + (TWIN ? "-" + TWIN : "");
 const KIND = {
   command: "rlcareercore-command",
   event: "rlcareercore-event",

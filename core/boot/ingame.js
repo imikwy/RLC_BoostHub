@@ -16,8 +16,10 @@ const path = require("path");
 
 const net = require("net");
 
-const VIEW = "\\\\.\\pipe\\boosthub-ingame-view";
-const INPUT = "\\\\.\\pipe\\boosthub-ingame-input";
+/** BOOSTHUB_TWIN: a second pair of hub and Rocket League on one PC, for co-op tests (bakkesmod/src/twin.h) */
+const TWIN = String(process.env.BOOSTHUB_TWIN || "").replace(/[^a-z0-9]/g, "").slice(0, 8);
+const VIEW = "\\\\.\\pipe\\boosthub-ingame-view" + (TWIN ? "-" + TWIN : "");
+const INPUT = "\\\\.\\pipe\\boosthub-ingame-input" + (TWIN ? "-" + TWIN : "");
 const MAGIC = 0x47494842; // "BHIG"
 const COMMAND = 0x43494842; // "BHIC": the same head, then a JSON line of `x` bytes (camera, car)
 const HEAD = 40;

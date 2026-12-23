@@ -72,6 +72,10 @@ class Overlays {
     this.stack = [];
     /** the notifications up now, newest first @type {{ close: () => void, hint: any }[]} */
     this.noteList = [];
+    /** is this a quiet moment? then new cards wait @type {(() => boolean) | null} */
+    this.quiet = null;
+    /** @type {{ def: any, handle: any, off: boolean }[]} */
+    this.waiting = [];
     /** @type {HTMLElement|null} */
     this.notes = null;
     // above the game's dialogs (z-index 55-91) and the core frame
@@ -208,6 +212,12 @@ class Overlays {
    * @param {{ kicker?: any, title: any, text?: any, kind?: "bad", icon?: Node, timeout?: number, action?: { label: any, run: () => void } }} def
    */
   notify(def) {
+    // a moment that belongs to one thing (the locker room, a training): the cards wait, the newest three come after it
+    if (this.quiet && this.quiet()) {
+      const later = { def, handle: /** @type {any} */ (null), off: false };
+      this.waiting = [...(this.waiting || []), later].slice(-3);
+      return { close: () => ((later.off = true), later.handle && later.handle.close()) };
+    }
     const t = (/** @type {any} */ x) => (x == null ? "" : typeof x === "string" ? x : this.t(x));
     if (!this.notes) {
       this.notes = h("div", { class: "rlc-notes" });
@@ -244,6 +254,13 @@ class Overlays {
     this._noteHint();
     timer = setTimeout(close, def.timeout || 9000);
     return { close };
+  }
+
+  /** the quiet moment is over: the cards that waited, one after the other */
+  release() {
+    if (!this.waiting || !this.waiting.length || (this.quiet && this.quiet())) return;
+    const x = /** @type {any} */ (this.waiting.shift());
+    if (!x.off) x.handle = this.notify(x.def);
   }
 
   /** the button bar shows one notification's action, the newest one's: the button can only run one */

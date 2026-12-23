@@ -1844,6 +1844,20 @@ module.exports = function activate(ctx) {
     })
   );
 
+  // the hub restarted while its lobby still waited for friends: nobody starts that match any more, so the game leaves it
+  const leftover = setTimeout(
+    () =>
+      safe("an old lobby", () => {
+        const st = game.pluginStatus();
+        const c = st && st.alive && st.coop;
+        if (!c || c.role !== "host" || c.phase !== "listening" || host.match) return;
+        log.info(`co-op: the lobby of before the restart is closed (plugin match ${c.match})`);
+        bmSend({ cmd: "coop", action: "stop", match: c.match });
+      }),
+    8000
+  );
+  leftover.unref && leftover.unref();
+  ctx.events.on("core:stopping", () => clearTimeout(leftover));
   ctx.events.on("core:stopping", () => clearInterval(gameWatch));
 
   // ------------------------------------------------------------------ the friend in the host's career

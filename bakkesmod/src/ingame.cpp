@@ -1,5 +1,6 @@
 // The hub's picture in Rocket League: the pipes and the texture (see ingame.h).
 #include "ingame.h"
+#include "twin.h"
 
 #include <algorithm>
 #include <chrono>
@@ -56,7 +57,7 @@ void View::stop() {
 void View::readLoop() {
 	std::vector<uint8_t> buf;
 	while (run_) {
-		HANDLE h = openPipe(L"\\\\.\\pipe\\boosthub-ingame-view", GENERIC_READ);
+		HANDLE h = openPipe((L"\\\\.\\pipe\\boosthub-ingame-view" + twin()).c_str(), GENERIC_READ);
 		if (!h) {
 			std::this_thread::sleep_for(std::chrono::milliseconds(300));
 			continue;
@@ -129,7 +130,7 @@ void View::writeLoop() {
 			out_.clear();
 		}
 		if (all.empty()) continue;
-		if (!h) h = openPipe(L"\\\\.\\pipe\\boosthub-ingame-input", GENERIC_WRITE);
+		if (!h) h = openPipe((L"\\\\.\\pipe\\boosthub-ingame-input" + twin()).c_str(), GENERIC_WRITE);
 		DWORD done = 0;
 		if (h && !WriteFile(h, all.data(), static_cast<DWORD>(all.size()), &done, nullptr)) {
 			CloseHandle(h);

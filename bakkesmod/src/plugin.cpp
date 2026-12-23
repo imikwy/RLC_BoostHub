@@ -1,3 +1,4 @@
+#include "twin.h"
 #include "imgui.h"
 
 #include "plugin.h"
@@ -25,7 +26,7 @@ const char* whereName(Where w) {
 }
 
 void RLCareerCore::onLoad() {
-	box_.setDir(gameWrapper->GetDataFolder() / L"rlcareercore");
+	box_.setDir(gameWrapper->GetDataFolder() / (L"rlcareercore" + rlcc::twin()));
 	box_.setPid(static_cast<int>(GetCurrentProcessId()));
 	std::error_code ec;
 	fs::create_directories(box_.inbox(), ec);

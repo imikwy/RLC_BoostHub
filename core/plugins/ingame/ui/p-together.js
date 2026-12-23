@@ -584,12 +584,16 @@ module.exports = function activate(ctx) {
     if (tr.phase === "done") quitDrill();
   }
   let hearing = false;
+  let released = 0;
   setInterval(() => {
     if (!hearing && T()) {
       hearing = true;
       T().on(() => (safe(happen, null), ig.sync()));
     }
     if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
+    const cards = RLC.shell.overlays;
+    if (cards && !cards.quiet) cards.quiet = () => /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || "");
+    if (cards && cards.waiting && cards.waiting.length && Date.now() - released > 900) (released = Date.now()), cards.release();
     // a locker room that opened while the final score was on the screen
     const k = V().on && V().club && V().club.locker;
     if (k && !k.closed && k.id !== roomFor) safe(happen, null);
