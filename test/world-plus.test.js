@@ -1237,6 +1237,17 @@ test("liquipedia: short names, and Liquipedia's own licence field", () => {
   assert.equal(LP.parseLicence(file("cc-by", "Only used with permission of the photographer")).free, false);
 });
 
+test("liquipedia: a logo from the archive, only when it is that club's", () => {
+  const pick = (title, names, comment = "") => LP.logoFiles(title, names.map((name) => ({ name, comment })));
+  assert.deepEqual(pick("Gentle Mates", ["Gentle_Mates_2024_darkmode.png", "Gentle_Mates_2024_lightmode.png", "Gentle_Mates_allmode.png"]), { light: "Gentle Mates 2024 lightmode.png", dark: "Gentle Mates 2024 darkmode.png" });
+  assert.deepEqual(pick("777 (Saudi Arabian Team)", ["777_allmode.png"]), { light: "777 allmode.png", dark: null });
+  assert.equal(pick("Cold", ["Cold_Esports_allmode.png", "Cold_allmode.png"]), null, "a plain word: could be another game's team");
+  assert.ok(pick("Cold", ["Cold_allmode.png"], "{{FileInfo\n|game=rocketleague\n}}"));
+  assert.equal(pick("Red Torch", ["Red_Torch_allmode.png"], "{{FileInfo\n|game=pubgm\n}}"), null);
+  assert.equal(pick("Red Torch", ["Red_Torch_Academy_allmode.png", "Red_Torch_roster.jpg"]), null);
+  assert.ok(pick("Dignitas", ["Dignitas_2021_full_lightmode.png"]));
+});
+
 test("merge: a namesake who stopped does not take the place of a club's player; your own pack does", () => {
   const make = (id, category, players, orgs = []) => ({
     pack: packs.validatePack({ format: "rlc-world-pack", formatVersion: 1, manifest: { id, name: id, category, version: "1", date: "2026-01-01", source: { name: "t", url: "https://x", licence: "CC0" } }, orgs, players }, {}).pack,

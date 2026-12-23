@@ -193,6 +193,10 @@
     "Gentle Mates Alpine",
     "M8"
    ],
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 1,
@@ -461,6 +465,10 @@
     "The General NRG"
    ],
    "tag": "NRG",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "na",
    "status": "active",
    "tier": 1,
@@ -1045,6 +1053,10 @@
     "DIG"
    ],
    "tag": "DIG",
+   "colors": [
+    "#fecd00",
+    "#0f0f0f"
+   ],
    "region": "na",
    "status": "active",
    "tier": 2,
@@ -1286,6 +1298,10 @@
   {
    "name": "M80",
    "tag": "M80",
+   "colors": [
+    "#d6fe01",
+    "#131920"
+   ],
    "region": "na",
    "status": "active",
    "tier": 2,
@@ -1472,6 +1488,10 @@
   },
   {
    "name": "NTX Esports",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "na",
    "status": "active",
    "tier": 2,
@@ -1701,6 +1721,10 @@
   },
   {
    "name": "Space Bound Cowboys",
+   "colors": [
+    "#e503d5",
+    "#000000"
+   ],
    "region": "na",
    "status": "active",
    "tier": 2,
@@ -1920,6 +1944,10 @@
    "aliases": [
     "FOUR GUYS"
    ],
+   "colors": [
+    "#ee8b51",
+    "#989898"
+   ],
    "region": "apac",
    "status": "active",
    "tier": 3,
@@ -1953,6 +1981,10 @@
   },
   {
    "name": "ABS Esports",
+   "colors": [
+    "#2a3992",
+    "#000000"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -1992,6 +2024,10 @@
   },
   {
    "name": "Astellia eSports",
+   "colors": [
+    "#4d0202",
+    "#b2acac"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -2246,6 +2282,10 @@
   },
   {
    "name": "Dead End",
+   "colors": [
+    "#521516",
+    "#f8fafc"
+   ],
    "region": "na",
    "status": "active",
    "tier": 3,
@@ -2279,6 +2319,10 @@
   },
   {
    "name": "Dreamstation",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "sam",
    "status": "active",
    "tier": 3,
@@ -2357,6 +2401,10 @@
   },
   {
    "name": "eighty-six",
+   "colors": [
+    "#060609",
+    "#f5f5f5"
+   ],
    "region": "apac",
    "status": "active",
    "tier": 3,
@@ -2390,6 +2438,10 @@
   },
   {
    "name": "Enisorail",
+   "colors": [
+    "#002450",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -2451,6 +2503,10 @@
   },
   {
    "name": "Exceptional Gaming",
+   "colors": [
+    "#0fb498",
+    "#000000"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -2558,6 +2614,10 @@
   },
   {
    "name": "Heartless Esports",
+   "colors": [
+    "#9209d4",
+    "#030205"
+   ],
    "region": "oce",
    "status": "active",
    "tier": 3,
@@ -2805,6 +2865,10 @@
   },
   {
    "name": "Kuxir's Minions",
+   "colors": [
+    "#b4b000",
+    "#000000"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -2827,6 +2891,10 @@
   },
   {
    "name": "Lilmix",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -3402,6 +3470,10 @@
   },
   {
    "name": "PxR Team",
+   "colors": [
+    "#fb1440",
+    "#151512"
+   ],
    "region": "sam",
    "status": "active",
    "tier": 3,
@@ -3478,6 +3550,10 @@
    "aliases": [
     "RoundsGG"
    ],
+   "colors": [
+    "#06ee0b",
+    "#212321"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 3,
@@ -3541,6 +3617,10 @@
    "aliases": [
     "VBF eSports"
    ],
+   "colors": [
+    "#1c1c1c",
+    "#777777"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -3577,6 +3657,10 @@
   },
   {
    "name": "S.E.A. Dragons",
+   "colors": [
+    "#72c8f9",
+    "#080303"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -3695,6 +3779,10 @@
   },
   {
    "name": "SniR Esport",
+   "colors": [
+    "#d08f30",
+    "#15171c"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -3750,6 +3838,10 @@
   },
   {
    "name": "Str1ve eSports",
+   "colors": [
+    "#4d5036",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -3881,6 +3973,10 @@
   },
   {
    "name": "Team Abyssal",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "oce",
    "status": "active",
    "tier": 3,
@@ -3958,6 +4054,10 @@
   },
   {
    "name": "The Punishers",
+   "colors": [
+    "#f89015",
+    "#15171c"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 3,
@@ -4213,6 +4313,10 @@
   },
   {
    "name": "Wooka Esport",
+   "colors": [
+    "#6d13c0",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 3,
@@ -4385,6 +4489,10 @@
   },
   {
    "name": "12 Bricks",
+   "colors": [
+    "#586dd4",
+    "#000001"
+   ],
    "region": "na",
    "status": "active",
    "tier": 4,
@@ -4445,6 +4553,10 @@
   },
   {
    "name": "5Head",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "mena",
    "status": "active",
    "tier": 4,
@@ -4495,6 +4607,10 @@
   {
    "name": "777",
    "tag": "777",
+   "colors": [
+    "#81e626",
+    "#15171c"
+   ],
    "region": "mena",
    "status": "active",
    "tier": 4,
@@ -4548,6 +4664,10 @@
   },
   {
    "name": "Akimbo Esports",
+   "colors": [
+    "#e0351b",
+    "#f8fafc"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 4,
@@ -4691,6 +4811,10 @@
   },
   {
    "name": "Aucune Chance Esports",
+   "colors": [
+    "#d106fd",
+    "#040306"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -4970,6 +5094,10 @@
   },
   {
    "name": "Bitfix Gaming",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -5348,6 +5476,10 @@
   },
   {
    "name": "COR3 Esport",
+   "colors": [
+    "#ab0000",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -5520,6 +5652,10 @@
   },
   {
    "name": "Detect Esports",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -5773,6 +5909,10 @@
   },
   {
    "name": "Eighty6 Esports",
+   "colors": [
+    "#e0ad48",
+    "#000000"
+   ],
    "region": "sam",
    "status": "active",
    "tier": 4,
@@ -6100,6 +6240,10 @@
   },
   {
    "name": "FIZ6 Gaming",
+   "colors": [
+    "#008fff",
+    "#010101"
+   ],
    "region": "oce",
    "status": "active",
    "tier": 4,
@@ -6187,6 +6331,10 @@
   },
   {
    "name": "For Fun Esports",
+   "colors": [
+    "#f00af9",
+    "#0a082c"
+   ],
    "region": "oce",
    "status": "active",
    "tier": 4,
@@ -6812,6 +6960,10 @@
   },
   {
    "name": "Joga Bonito",
+   "colors": [
+    "#fdd627",
+    "#2a2a2a"
+   ],
    "region": "mena",
    "status": "active",
    "tier": 4,
@@ -6884,6 +7036,10 @@
   },
   {
    "name": "Koji Gaming",
+   "colors": [
+    "#f74b9a",
+    "#f4cae7"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -7169,6 +7325,10 @@
   },
   {
    "name": "LUUXII Esport",
+   "colors": [
+    "#5b3286",
+    "#000000"
+   ],
    "region": "na",
    "status": "active",
    "tier": 4,
@@ -7238,6 +7398,10 @@
   },
   {
    "name": "Mexaclica",
+   "colors": [
+    "#fbd66e",
+    "#ad701b"
+   ],
    "region": "na",
    "status": "active",
    "tier": 4,
@@ -7270,6 +7434,10 @@
   },
   {
    "name": "Midwest Mafia",
+   "colors": [
+    "#ff8e14",
+    "#15171c"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 4,
@@ -7459,6 +7627,10 @@
   },
   {
    "name": "Nimmt55",
+   "colors": [
+    "#f46f00",
+    "#111821"
+   ],
    "region": "apac",
    "status": "active",
    "tier": 4,
@@ -7662,6 +7834,10 @@
   },
   {
    "name": "Omen Esports",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 4,
@@ -7726,6 +7902,10 @@
   },
   {
    "name": "ORYX Esports",
+   "colors": [
+    "#b3885a",
+    "#15171c"
+   ],
    "region": "mena",
    "status": "active",
    "tier": 4,
@@ -7766,6 +7946,10 @@
   },
   {
    "name": "Oxalys Bunch",
+   "colors": [
+    "#a91101",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -8038,6 +8222,10 @@
    "aliases": [
     "Pulse (Women)"
    ],
+   "colors": [
+    "#ec6a9c",
+    "#1d1a24"
+   ],
    "region": "na",
    "status": "active",
    "tier": 4,
@@ -8062,6 +8250,10 @@
   },
   {
    "name": "Qup Mana",
+   "colors": [
+    "#074be7",
+    "#fefeff"
+   ],
    "region": "na",
    "status": "active",
    "tier": 4,
@@ -8187,6 +8379,10 @@
   },
   {
    "name": "Red Torch",
+   "colors": [
+    "#e00101",
+    "#fef7f7"
+   ],
    "region": "apac",
    "status": "active",
    "tier": 4,
@@ -8299,6 +8495,10 @@
   },
   {
    "name": "Rising Esports",
+   "colors": [
+    "#fe0607",
+    "#f8fafc"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 4,
@@ -8359,6 +8559,10 @@
   },
   {
    "name": "Rocket Kickers",
+   "colors": [
+    "#f98cef",
+    "#28c3fe"
+   ],
    "region": "apac",
    "status": "active",
    "tier": 4,
@@ -8402,6 +8606,10 @@
   },
   {
    "name": "Rotation Station",
+   "colors": [
+    "#9f1cfc",
+    "#1e1e1e"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -8500,6 +8708,10 @@
   },
   {
    "name": "SCR Esports",
+   "colors": [
+    "#b01414",
+    "#142e53"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 4,
@@ -8903,6 +9115,10 @@
   },
   {
    "name": "Surge Esports",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "oce",
    "status": "active",
    "tier": 4,
@@ -8958,6 +9174,10 @@
   },
   {
    "name": "T18 Esports",
+   "colors": [
+    "#a1f501",
+    "#15171c"
+   ],
    "region": "sam",
    "status": "active",
    "tier": 4,
@@ -9044,6 +9264,10 @@
   },
   {
    "name": "Team Floeppa",
+   "colors": [
+    "#574f47",
+    "#141418"
+   ],
    "region": "ssa",
    "status": "active",
    "tier": 4,
@@ -9283,6 +9507,10 @@
   },
   {
    "name": "That's Crazy",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "oce",
    "status": "active",
    "tier": 4,
@@ -9611,6 +9839,10 @@
   },
   {
    "name": "Trinitas Esports",
+   "colors": [
+    "#000000",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -9819,6 +10051,10 @@
   },
   {
    "name": "Virtual Esports",
+   "colors": [
+    "#f99074",
+    "#15171c"
+   ],
    "region": "na",
    "status": "active",
    "tier": 4,
@@ -9892,6 +10128,10 @@
    "aliases": [
     "We Don't Know KSA",
     "Qwperotiyfkgmkzldgbsdm"
+   ],
+   "colors": [
+    "#cfccce",
+    "#08040b"
    ],
    "region": "mena",
    "status": "active",
@@ -10193,6 +10433,10 @@
   },
   {
    "name": "Zena Esports",
+   "colors": [
+    "#e3001b",
+    "#f8fafc"
+   ],
    "region": "eu",
    "status": "active",
    "tier": 4,
@@ -10217,6 +10461,10 @@
   },
   {
    "name": "Ziolli's Forbidden Sons",
+   "colors": [
+    "#030303",
+    "#899698"
+   ],
    "region": "sam",
    "status": "active",
    "tier": 4,

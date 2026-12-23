@@ -76,7 +76,7 @@ as of 2026-12-15; the list with nation and category: [docs/MORE-REAL-PLAYERS.md]
 current roster of three or more, with coach, colours, tag and Y handle, and the disbanded ones. Only esports orgs become
 clubs: national, school and women's teams are left out (their players stay free agents). Hardly any team logo has a free
 licence (five do, from Wikimedia Commons), so the others wear a crest drawn for them in their own colours. The pictures'
-authors and licences: `packs/rl-liquipedia/CREDITS.md`.
+authors and licences: `packs/rl-liquipedia/CREDITS.md`. What is still missing, club by club: [docs/WORLD-GAPS.md](../../../docs/WORLD-GAPS.md).
 
 ## Crests
 
@@ -195,7 +195,7 @@ bracket. An open counts as tier 2 for its first 16, one tier less for each step 
 Asia-Pacific and Sub-Saharan Africa. A club without an open or a major this season is tier 4.
 
 **Colours and tags.** The two club colours are read off the logo (`scripts/logo-colors.js`: a small thumbnail is looked
-at, the logo itself is not kept); tags are the short names that lead to the club's page ("KC", "SSG").
+at, the logo itself is not kept). Where the page names no logo, `logoFiles` looks for it in Liquipedia's picture archive; tags are the short names that lead to the club's page ("KC", "SSG").
 
 Licences: Liquipedia's text is CC-BY-SA 3.0; the pack says so in its manifest and the plugin shows the
 attribution. Logos and photos are only downloaded when their file page shows a free licence (CC-BY, CC-BY-SA,

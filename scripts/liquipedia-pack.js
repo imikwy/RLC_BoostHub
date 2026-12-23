@@ -1134,6 +1134,55 @@ async function redirectsTo(client, titles) {
   return out;
 }
 
+/** one-word names that are nobody else's (any other one-word name needs more proof: logoFiles) */
+const OWN_WORDS = new Set(["dignitas", "lilmix", "mexaclica"]);
+
+/**
+ * The logo among the files of Liquipedia's picture archive that start with a club's name: { light, dark } or null.
+ * Many team pages leave their logo to the database too. The archive serves every game, so a plain word ("Cold", "Dawn")
+ * can be another game's team: it only counts with a year from 2024 on, a digit in the name, or Rocket League named.
+ * @param {string} title the page's title @param {{ name: string, comment?: string }[]} files
+ */
+function logoFiles(title, files) {
+  const base = String(title).replace(/\s*\([^)]*\)$/, "").replace(/_/g, " ");
+  const plain = /^\p{L}+$/u.test(base) && !OWN_WORDS.has(base.toLowerCase());
+  const best = new Map();
+  for (const f of files) {
+    const name = String(f.name).replace(/_/g, " ");
+    if (fold(name.slice(0, base.length)) !== fold(base)) continue;
+    const m = /^((?: esports?| gaming)?)(?: (20\d\d))?(?: full)? (light|dark|all)mode(?: full)?\.png$/i.exec(name.slice(base.length));
+    if (!m) continue;
+    const game = ((/\|\s*game\s*=\s*([^\n|}]*)/.exec(f.comment || "") || [])[1] || "").trim();
+    if (game && !/rocket ?league/i.test(game)) continue;
+    const year = Number(m[2]) || 0;
+    if (plain && !/rocket ?league/i.test(game) && (m[1] || year < 2024)) continue;
+    const at = best.get(year) || {};
+    const mode = m[3].toLowerCase();
+    if (!at[mode]) at[mode] = name;
+    best.set(year, at);
+  }
+  const top = [...best].sort((a, b) => b[0] - a[0])[0];
+  if (!top) return null;
+  const { light, dark, all } = top[1];
+  return { light: light || all || dark, dark: dark || null };
+}
+
+/** fill in the logo of the teams whose page names none, from the archive (one small request per team) */
+async function archiveLogos(client, teams, log) {
+  let n = 0;
+  const without = teams.filter((t) => !t.image);
+  for (const t of without) {
+    const base = String(t.page).replace(/\s*\([^)]*\)$/, "");
+    const j = await client.api(COMMONS_API, { action: "query", list: "allimages", aiprefix: base[0].toUpperCase() + base.slice(1), ailimit: "100", aiprop: "comment" });
+    const l = logoFiles(t.page, (j.query && j.query.allimages) || []);
+    if (!l) continue;
+    t.image = l.light;
+    t.imagedark = l.dark;
+    n++;
+  }
+  log(`   ${n} logos found in the archive for ${without.length} clubs whose page names none`);
+}
+
 /** the club colours of these teams, from their logos (small thumbnails, looked at and not kept): page -> [main, second] */
 async function colorsOf(client, teams, log) {
   const count = new Map();
@@ -1327,6 +1376,7 @@ async function run(o) {
   if (extraTeams.length) log(`   without a page of their own: ${extraTeams.map((t) => t.name).join(", ")}`);
   resolveRosters({ teams, players, events, aliases });
   log(`   ${here.filter((t) => t.active.length >= 3).length} of ${here.length} clubs with a roster of three or more`);
+  if (o.colors || o.images) await archiveLogos(client, here.filter((t) => t.active.length >= 3), log);
   const colors = o.colors ? await colorsOf(client, here.filter((t) => t.active.length >= 3), log) : {};
 
   const outDir = path.join(path.dirname(o.out), path.basename(o.out, ".json"));
@@ -1411,6 +1461,7 @@ module.exports = {
   parseEventPage,
   parseLineups,
   tagFrom,
+  logoFiles,
   eventTier,
   eventDate,
   resolveRosters,
