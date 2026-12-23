@@ -200,7 +200,7 @@ module.exports = function roadUi(ctx) {
         h("div", { class: "coop-r-rec" }, h("b", { class: "num" }, `${d.wins}–${d.losses}`), h("span", null, d.streak > 1 ? t("{n} Siege in Folge", "{n} wins in a row", { n: d.streak }) : t("Serien zusammen", "series together"))),
         h("div", { class: "coop-r-stat" }, h("b", null, me), h("span", null, ""), h("b", null, r.host)),
         d.you.games || d.host.games
-          ? [row(t("Tore", "Goals"), d.you.goals, d.host.goals), row(t("Vorlagen", "Assists"), d.you.assists, d.host.assists), row(t("Paraden", "Saves"), d.you.saves, d.host.saves), row(t("Schüsse", "Shots"), d.you.shots, d.host.shots), row(t("Bester der Serie", "Best of the series"), d.you.best, d.host.best)]
+          ? [row(t("Tore", "Goals"), d.you.goals, d.host.goals), row(t("Vorlagen", "Assists"), d.you.assists, d.host.assists), row(t("Paraden", "Saves"), d.you.saves, d.host.saves), row(t("Schüsse", "Shots"), d.you.shots, d.host.shots), row(t("Bester der Serie", "Best of the series"), d.you.best, d.host.best), d.you.cash ? row(t("Preisgeld in $", "Prize money in $"), d.you.cash, d.host.cash) : null]
           : h("p", { class: "coop-r-note" }, t("Nach der ersten Serie in Rocket League stehen hier eure Zahlen.", "After the first series in Rocket League your numbers stand here.")),
         d.rw + d.rl ? row(t("Ranked: Siege und Niederlagen", "Ranked: won and lost"), d.rw, d.rl) : null),
       h("div", null,

@@ -190,6 +190,7 @@ module.exports = function activate(ctx) {
     }
     if (!link) link = new Link(linkOpts);
     await link.start().catch((e) => log.warn("link: " + (e && e.message)));
+    if (!link || !pool) return; // stopped while the link was starting
     link.on("up", (id) => {
       pushView();
       ctx.ui.push("link", { id, up: true });
@@ -308,6 +309,8 @@ module.exports = function activate(ctx) {
       // what this hub can do (an older one sends none): "career-match" = career matches together (match:prepare,
       // the career kind of a result, a team in match:join)
       caps: ["career-match"],
+      // Road to Pro: is the career open here one their player walks with us? (else their road is of another career)
+      road: open ? roadHost(pid) : undefined,
     });
   }
 
@@ -335,6 +338,7 @@ module.exports = function activate(ctx) {
     const caps = Array.isArray(st.caps) ? st.caps.filter((c) => typeof c === "string").map((c) => c.slice(0, 24)).slice(0, 16) : [];
     const peer = setPeer(l.entry, { name: String(st.name || "").slice(0, 32) || was.name || "", career: String(st.career || ""), careerOpen: !!st.careerOpen, you: st.you || null, caps });
     if (st.rating) peer.rating = Number(st.rating);
+    if (st.careerOpen && typeof st.road === "boolean") peer.roadOn = st.road;
     const ranks = P.cleanRanks(st.ranks);
     if (ranks) peer.ranks = ranks;
     // the code's own career has the other side as a player at once (as always); other careers at the first invite
@@ -349,7 +353,13 @@ module.exports = function activate(ctx) {
 
   /** message ids seen lately: the same message comes over the link and over the relays */
   const seenMsgs = new Map();
+  const roadParts = ROAD.makeJoiner();
   function onMessage(l, type, body) {
+    if (type === "road:part") {
+      const whole = roadParts.add(l.entry.id, body);
+      if (whole) onMessage(l, whole.type, whole.body);
+      return;
+    }
     const mid = body && typeof body === "object" && typeof body._m === "string" ? body._m : null;
     if (mid) {
       if (seenMsgs.has(mid)) return;
@@ -400,8 +410,8 @@ module.exports = function activate(ctx) {
     const id = l.entry.id;
     const pid = pidHere(l.entry);
     const name = peerName(l.entry);
-    // a chat line is the host's to keep when the friend's player is on the road open here
-    const mineToHost = ROAD_HOST.has(type) || (type === "road:chat" && roadHost(pid));
+    // a chat line from a friend is for the road open here; one from a host's hub (host) is for the friend's side
+    const mineToHost = ROAD_HOST.has(type) || (type === "road:chat" && !b.host);
     if (mineToHost) {
       if (pid != null) ctx.events.emit("coop:road", { type, id, playerId: pid, name, body: b });
       return;
@@ -410,7 +420,9 @@ module.exports = function activate(ctx) {
     const peer = peerOf(l.entry) || {};
     if (type === "road:view") {
       const { chat, ...v } = b;
-      setPeer(l.entry, { road: v, roadChat: ROAD.mergeChat(peer.roadChat, chat) });
+      // another career of theirs: its own chat
+      const same = peer.road && peer.road.key === v.key;
+      setPeer(l.entry, { road: v, roadOn: true, roadChat: ROAD.mergeChat(same ? peer.roadChat : [], chat) });
       save();
     } else if (type === "road:chat") {
       if ((peer.roadChat || []).some((x) => x.id === b.id)) return;
@@ -694,7 +706,10 @@ module.exports = function activate(ctx) {
     const l = lineOf(id);
     if (!l) return;
     const b = body && typeof body === "object" && !Array.isArray(body) ? { ...body, _m: require("crypto").randomBytes(6).toString("hex") } : body;
-    if (link) safe("link message", () => link.sendMsg(id.slice(0, 12), type, b));
+    // a road is too big for one packet of the link: in parts (road.js), so the friend sees it at once
+    const parts = link && type.startsWith("road:") ? ROAD.split(type, b) : [];
+    if (parts.length) for (const p of parts) safe("link message", () => link.sendMsg(id.slice(0, 12), "road:part", p));
+    else if (link) safe("link message", () => link.sendMsg(id.slice(0, 12), type, b));
     l.ch.send(type, b).catch(() => {});
   };
 
@@ -2110,8 +2125,8 @@ module.exports = function activate(ctx) {
           you: peer.you || null,
           path: peer.path || null,
           // Road to Pro together: the road as the host shows it, the team's chat, the last series
-          road: peer.road || null,
-          roadChat: peer.road ? (peer.roadChat || []).slice(-40) : null,
+          road: peer.roadOn === false ? null : peer.road || null,
+          roadChat: peer.road && peer.roadOn !== false ? (peer.roadChat || []).slice(-40) : null,
           roadRecap: peer.roadRecap || null,
           roadAsked: peer.roadAsked && Date.now() - peer.roadAsked.at < 5 * 60 * 1000 ? peer.roadAsked : null,
           playerId: cid ? pidOf(e, cid) : null,

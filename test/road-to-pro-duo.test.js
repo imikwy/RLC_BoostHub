@@ -3,6 +3,7 @@
 // the friend with the co-op plugin only. Rocket League is a stand-in; everything between the two hubs is the real thing.
 
 const test = require("node:test");
+const { describe, it } = test;
 const assert = require("node:assert/strict");
 const Duo = require("./fixtures/road-duo");
 const D = require("../core/plugins/road-to-pro/duo");
@@ -25,7 +26,9 @@ const playAsked = (duo, id) => {
   return duo.act("cup", { type: "play", how: "rl", eventId: id, round: en.rounds.length, stageIdx: en.stageIdx });
 };
 
-test("road together: the friend picked in the setup is in the team from day one, on the user's rank, a person and not a bot", async () => {
+// every story has two hubs, a relay and a career of its own and mostly waits for messages: side by side
+describe("road together", { concurrency: true }, () => {
+it("the friend picked in the setup is in the team from day one, on the user's rank, a person and not a bot", async () => {
   const duo = await Duo.start();
   try {
     const r = duo.scene(), p = duo.zen();
@@ -53,7 +56,7 @@ test("road together: the friend picked in the setup is in the team from day one,
   }
 });
 
-test("road together: the friend suggests a cup, the user says yes, both play it in Rocket League; the series, its numbers and the recap reach both hubs", async () => {
+it("the friend suggests a cup, the user says yes, both play it in Rocket League; the series, its numbers and the recap reach both hubs", async () => {
   const duo = await Duo.start();
   try {
     const road = await until(() => duo.road(), "road");
@@ -105,7 +108,7 @@ test("road together: the friend suggests a cup, the user says yes, both play it 
   }
 });
 
-test("road together: a comeback from 0-2 is a moment, also in 6Mans, where the friend always stands on the user's side", async () => {
+it("a comeback from 0-2 is a moment, also in 6Mans, where the friend always stands on the user's side", async () => {
   const duo = await Duo.start();
   try {
     const r = duo.scene();
@@ -131,7 +134,7 @@ test("road together: a comeback from 0-2 is a moment, also in 6Mans, where the f
   }
 });
 
-test("road together: a start that fails or is called off frees the cup at once, with the score so far", async () => {
+it("a start that fails or is called off frees the cup at once, with the score so far", async () => {
   const duo = await Duo.start();
   try {
     const id = await cupDay(duo), r = duo.scene();
@@ -156,7 +159,7 @@ test("road together: a start that fails or is called off frees the cup at once, 
   }
 });
 
-test("road together: the friend is away: the user plays with their car driven by the AI, the game's own way; it still counts for the team", async () => {
+it("the friend is away: the user plays with their car driven by the AI, the game's own way; it still counts for the team", async () => {
   const duo = await Duo.start();
   try {
     const id = await cupDay(duo);
@@ -176,7 +179,7 @@ test("road together: the friend is away: the user plays with their car driven by
   }
 });
 
-test("road together: the team's chat is typed by people and reaches the other hub; nobody answers for a person", async () => {
+it("the team's chat is typed by people and reaches the other hub; nobody answers for a person", async () => {
   const duo = await Duo.start();
   try {
     await until(() => duo.road(), "road");
@@ -204,7 +207,7 @@ test("road together: the team's chat is typed by people and reaches the other hu
   }
 });
 
-test("road together: a trial is played side by side, and the contract is for both; on free agency again they walk on together", async () => {
+it("a trial is played side by side, and the contract is for both; on free agency again they walk on together", async () => {
   const duo = await Duo.start();
   try {
     const s = duo.state(), d = duo.data(), zen = duo.zen();
@@ -250,7 +253,7 @@ test("road together: a trial is played side by side, and the contract is for bot
   }
 });
 
-test("road together: a friend who joins later takes a place, or one of the bots' when the team is full; taken out, they stay out", async () => {
+it("a friend who joins later takes a place, or one of the bots' when the team is full; taken out, they stay out", async () => {
   const duo = await Duo.start({ late: true });
   try {
     const r = duo.scene(), s = duo.state();
@@ -284,6 +287,34 @@ test("road together: a friend who joins later takes a place, or one of the bots'
   } finally {
     await duo.stop();
   }
+});
+
+it("another career of the host's is another road: the friend's view, its chat and old suggestions do not mix", async () => {
+  const duo = await Duo.start();
+  try {
+    await until(() => duo.road(), "road");
+    const pair = (await duo.mate()).id;
+    await duo.act("duo", { type: "say", text: "first career" });
+    await until(async () => (await duo.mate()).roadChat?.length === 1, "the line");
+    await duo.coop("roadAsk", { pair, what: "six" });
+    await until(async () => (await duo.act("view")).scene.duo.asks.length, "asked");
+    // the same career comes in again (loaded once more): the suggestion was for then
+    duo.host.events.emit("game:career-loaded", { state: duo.state(), type: "player" });
+    assert.equal((await duo.act("view")).scene.duo.asks.length, 0);
+    // a new road with the same friend
+    duo.scene().duo.key = "other";
+    duo.scene().duo.chat = [];
+    duo.advance();
+    await until(async () => (await duo.road()).key === "other", "the new road");
+    assert.equal((await duo.mate()).roadChat.length, 0);
+    // a career the friend does not walk: no road to show
+    duo.data().scene = null;
+    duo.host.events.emit("game:career-loaded", { state: duo.state(), type: "player" });
+    await until(async () => (await duo.mate()).road === null, "no road");
+  } finally {
+    await duo.stop();
+  }
+});
 });
 
 // ------------------------------------------------------------------ the rules
@@ -339,4 +370,19 @@ test("road together: what comes from the other hub is read with fixed fields and
   // the same line twice stays one line, in order
   const m = ROAD.mergeChat([{ id: "a", at: 2, text: "2", me: true }], [{ id: "b", at: 1, text: "1" }, { id: "a", at: 2, text: "2" }]);
   assert.deepEqual(m.map((x) => x.id), ["b", "a"]);
+});
+
+test("road together: a road too big for one packet of the direct link goes in parts and comes back whole, in any order", () => {
+  const body = { _m: "abc123", team: { name: "Übung " + "x".repeat(4000) } };
+  const parts = ROAD.split("road:view", body);
+  assert.ok(parts.length > 5 && parts.every((p) => JSON.stringify(p).length < 700));
+  assert.deepEqual(ROAD.split("road:chat", { _m: "a", text: "short" }), [], "small ones go as they are");
+  const j = ROAD.makeJoiner();
+  const got = [...parts].reverse().map((p) => j.add("f1", p)).filter(Boolean);
+  assert.deepEqual(got, [{ type: "road:view", body }]);
+  assert.equal(j.size(), 0);
+  // a lost part, somebody else's parts and junk: nothing comes out, nothing piles up
+  for (let i = 0; i < 30; i++) assert.equal(j.add("f1", { ...parts[0], m: "lost" + i }), null);
+  assert.ok(j.size() <= 8);
+  for (const bad of [null, {}, { m: "a", i: 5, n: 2, d: "" }, { m: "a", i: 0, n: 999, d: "" }, { m: "a", i: 0, n: 2, d: "x".repeat(2000) }]) assert.equal(j.add("f1", bad), null);
 });

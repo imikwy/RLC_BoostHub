@@ -29,7 +29,7 @@ const WINS = [10, 25, 50, 100, 250, 500];
 const STREAKS = [3, 5, 10, 15, 25];
 
 const low = (x) => String(x || "").toLowerCase();
-const num = () => ({ games: 0, goals: 0, assists: 0, saves: 0, shots: 0, best: 0 });
+const num = () => ({ games: 0, goals: 0, assists: 0, saves: 0, shots: 0, best: 0, cash: 0 });
 const add = (to, line) => {
   to.games++;
   for (const k of ["goals", "assists", "saves", "shots"]) to[k] += Number(line?.[k]) || 0;
@@ -43,6 +43,7 @@ function ensure(r) {
   for (const k of ["series", "wins", "losses", "streak", "top", "rw", "rl"]) d[k] = Number(d[k]) || 0;
   for (const k of ["moments", "recaps", "chat"]) if (!Array.isArray(d[k])) d[k] = [];
   d.votes ||= {};
+  d.key ||= Math.random().toString(36).slice(2, 12); // which road this is, for the friend's hub
   return d;
 }
 
@@ -95,9 +96,13 @@ function series(r, pids, x) {
   return recap;
 }
 
-/** a cup the team finished: what it became goes onto its last recap */
-function cupOver(r, x) {
+/** a cup the team finished: what it became goes onto its last recap, everybody's share onto their account */
+function cupOver(r, x, pids = []) {
   const d = ensure(r);
+  if (x.money > 0) {
+    d.me.cash = (d.me.cash || 0) + Math.round(x.money);
+    for (const pid of pids) if (d.people[pid]) (d.people[pid].stats ||= num()).cash = (d.people[pid].stats.cash || 0) + Math.round(x.money);
+  }
   const recap = d.recaps.find((y) => y.kind === "cup" && String(y.id).startsWith(x.id + "/"));
   if (recap) Object.assign(recap, { champion: Boolean(x.champion), place: x.place || null, money: Math.round(x.money || 0) });
   if (x.champion) moment(r, "cup:" + x.id, "cup", { x: x.title });
@@ -277,7 +282,8 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     return series(r, pids, x);
   }
   function onCup(state, r, roster, x) {
-    if (among(state, roster).length) cupOver(r, x);
+    const pids = among(state, roster);
+    if (pids.length) cupOver(r, x, pids);
   }
   function onRanked(state, r, mates, won) {
     if (!among(state, mates).length) return;
@@ -305,6 +311,7 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
   // ---- the friend asks, votes and writes; the user answers
 
   const asks = new Map();
+  const sent = new Map(); // pid -> the view as last sent
   const askKey = (pid, b) => [pid, b.what, b.id || "", b.mode || ""].join("|");
   const prune = () => {
     for (const [k, x] of asks) if (Date.now() - x.at > ASK_MS) asks.delete(k);
@@ -341,7 +348,7 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     keep(r, line);
     if (feed && !r.club && r.stack.length) Discord.post(r, "group:stack", clean, r.name);
     let sent = 0;
-    for (const p of mates(state, r)) if (safe("chat", () => svc()?.roadTell(p.id, "road:chat", { id: line.id, text: clean, from: r.name, at: line.at }), false)) sent++;
+    for (const p of mates(state, r)) if (safe("chat", () => svc()?.roadTell(p.id, "road:chat", { id: line.id, text: clean, from: r.name, at: line.at, host: true }), false)) sent++;
     return { ok: true, sent };
   }
   /** a line of the team chat on Discord (its own post is made there): the friends read it too */
@@ -359,7 +366,7 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
         ensure(r).unread = (r.duo.unread || 0) + 1;
         if (!r.club && r.stack.includes(p.name)) Discord.post(r, "group:stack", b.text, p.name, { real: true, pingUser: true });
         // the other friends of the team read it too
-        for (const o of mates(state, r)) if (o.id !== p.id) svc()?.roadTell(o.id, "road:chat", { id: b.id, text: b.text, from: p.name, at: Date.now() });
+        for (const o of mates(state, r)) if (o.id !== p.id) svc()?.roadTell(o.id, "road:chat", { id: b.id, text: b.text, from: p.name, at: Date.now(), host: true });
         safe("toast", () => svc()?.toast?.(p.name, b.text));
         push("duoChat", { name: p.name, text: b.text });
       } else if (m.type === "road:vote") {
@@ -385,6 +392,13 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     return { key: x.key, what: x.what, id: x.id || null, mode: x.mode || null, name: x.name, title: e?.title || null };
   };
 
+  // another career: nothing of the last one hangs over
+  ctx.events.on("game:career-loaded", () => {
+    asks.clear();
+    sent.clear();
+    for (const k of Object.keys(tally)) delete tally[k];
+    changed(true);
+  });
   for (const ev of ["coop:party", "coop:friend-online"]) ctx.events.on(ev, (m) => safe("friend's state", () => (push("duo", {}), m?.online === true || m?.kind === "join" ? changed(true) : null)));
   ctx.events.on("coop:friend-player", () => safe("friend's player", () => {
     const state = ctx.game.state(), r = dataOf(state)?.scene;
@@ -423,6 +437,7 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     const deal = data.offer ? { ...data.offer, kind: "offer" } : data.trial ? { ...data.trial, kind: "trial" } : data.invite ? { ...data.invite, kind: "invite" } : null;
     return {
       at: Date.now(),
+      key: d.key,
       date: state.currentDate,
       season: Number(state.season) || 1,
       host: r.name,
@@ -442,7 +457,6 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
     };
   }
 
-  const sent = new Map();
   function sendView(state, r, pid, force) {
     const s = svc();
     if (!s || !live(pid)?.online) return false;

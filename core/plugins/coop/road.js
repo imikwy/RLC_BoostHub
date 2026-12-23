@@ -7,7 +7,8 @@
  *
  *   host -> friend   road:view     the road as the friend sees it: the team, the next match, the cups, what the two did
  *   host -> friend   road:recap    one series the two just played, with everybody's lines
- *   both ways        road:chat     { id, text, from }          a line of the team's chat, typed by a person
+ *   both ways        road:chat     { id, text, from, host }    a line of the team's chat, typed by a person; host: it
+ *                                                              comes from the career's hub
  *   friend -> host   road:ask      { what, id, mode }          "let's do this": the host says yes or no
  *   host -> friend   road:answer   { what, id, yes, why }      what the host said to it
  *   friend -> host   road:vote     { key, yes }                for or against (a cup, an offer)
@@ -37,7 +38,7 @@ const MOMENTS = ["start", "win", "wins", "streak", "reverse", "org", "cup", "mon
 const stat = (v) => {
   const x = obj(v) || {};
   const out = {};
-  for (const k of ["games", "goals", "assists", "saves", "shots", "best"]) out[k] = int(x[k], 0, 99999, 0);
+  for (const k of ["games", "goals", "assists", "saves", "shots", "best", "cash"]) out[k] = int(x[k], 0, 99999, 0);
   return out;
 };
 const line = (v) => {
@@ -68,7 +69,7 @@ const chatLine = (v) => {
   const x = obj(v) || {};
   const text = str(x.text, CHAT_MAX);
   const id = str(x.id, 24);
-  return text && id ? { id, text, from: str(x.from, 32), at: int(x.at, 0, 9e15, 0), me: x.me === true } : null;
+  return text && id ? { id, text, from: str(x.from, 32), at: int(x.at, 0, 9e15, 0), me: x.me === true, ...(x.host === true ? { host: true } : {}) } : null;
 };
 const moment = (v) => {
   const x = obj(v) || {};
@@ -90,6 +91,7 @@ function view(body) {
   const u = obj(b.duo) || {};
   return {
     at: int(b.at, 0, 9e15, 0),
+    key: str(b.key, 16),
     date: day(b.date),
     season: int(b.season, 0, 999, 0),
     host: str(b.host, 32),
@@ -137,6 +139,46 @@ function clean(type, body) {
   }
 }
 
+/**
+ * The hubs' direct link takes one packet per message (link.js MSG_MAX, about 1 KB); a whole road is 2 to 6 KB and would
+ * only go over the relays, seconds later. So it is cut into parts for the link: { m: the message's id, i, n, d }.
+ */
+const PART = 600;
+const PARTS_MAX = 60;
+function split(type, body) {
+  const m = body && body._m;
+  const text = Buffer.from(JSON.stringify({ type, body }), "utf8").toString("base64");
+  const n = Math.ceil(text.length / PART);
+  if (typeof m !== "string" || n < 2 || n > PARTS_MAX) return [];
+  return Array.from({ length: n }, (_, i) => ({ m, i, n, d: text.slice(i * PART, (i + 1) * PART) }));
+}
+/** puts parts together again: add(from, part) gives { type, body } with the last one, else null. A few at a time, for a
+ *  short while: what does not get here whole comes over the relays */
+function makeJoiner(now = Date.now) {
+  const open = new Map();
+  return {
+    size: () => open.size,
+    add(from, part) {
+      const p = obj(part) || {};
+      if (typeof p.m !== "string" || p.m.length > 24 || !Number.isInteger(p.n) || p.n < 2 || p.n > PARTS_MAX || !Number.isInteger(p.i) || p.i < 0 || p.i >= p.n || typeof p.d !== "string" || p.d.length > PART) return null;
+      for (const [k, x] of open) if (now() - x.at > 10000) open.delete(k);
+      const key = `${from}:${p.m}:${p.n}`;
+      if (!open.has(key) && open.size >= 8) open.delete(open.keys().next().value);
+      const x = open.get(key) || { at: now(), got: new Map() };
+      open.set(key, x);
+      x.got.set(p.i, p.d);
+      if (x.got.size < p.n) return null;
+      open.delete(key);
+      try {
+        const v = JSON.parse(Buffer.from(Array.from({ length: p.n }, (_, i) => x.got.get(i)).join(""), "base64").toString("utf8"));
+        return /^road:(view|recap)$/.test(v && v.type) && obj(v.body) ? { type: v.type, body: v.body } : null;
+      } catch (e) {
+        return null;
+      }
+    },
+  };
+}
+
 /** lines of a chat put together: each once, in the order they were written, the newest kept */
 function mergeChat(a, b) {
   const by = new Map();
@@ -144,4 +186,4 @@ function mergeChat(a, b) {
   return [...by.values()].sort((x, y) => (x.at || 0) - (y.at || 0)).slice(-CHAT_KEEP);
 }
 
-module.exports = { clean, view, mergeChat, ASKS, MOMENTS, CHAT_MAX, CHAT_KEEP };
+module.exports = { clean, view, split, makeJoiner, mergeChat, ASKS, MOMENTS, CHAT_MAX, CHAT_KEEP };

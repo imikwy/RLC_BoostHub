@@ -335,7 +335,8 @@ function team(r, state, events) {
       mmr1: st.mmr1 || null, mmr2: st.mmr2 || null, mmr3: st.mmr3 || null, peak: st.peakMmr || null, six: st.sixRank || null,
       sessions: (st.sessions || []).slice(0, 8).map(session),
       releases: parent ? upcoming.map((e) => ({ id: e.id, title: e.title, start: e.start, given: Boolean(r.permits?.[e.id]?.includes(p.id)), ...(r.permits?.[e.id]?.includes(p.id) ? {} : { ask: plan(r, "permit", e.id + "|" + p.id) }) })) : [],
-      actions: r.club ? [] : [
+      // a friend from co-op plans their own evenings (duo-ui.js has what you can do with them)
+      actions: r.club || r.humans?.includes(p.name) ? [] : [
         { ...plan(r, "book", p.name), label: T("Für morgen verabreden", "Book for tomorrow"), off: Boolean(l.booking || l.arrangement) },
         { ...plan(r, "mentor", p.name), label: l.protege === p.id ? T(`Zusammen trainieren (${l.mentored || 0}/3)`, `Train together (${l.mentored || 0}/3)`) : T("Zusammen trainieren", "Train together"), off: l.slots.length >= 3 },
         ...(l.protege === p.id && l.mentored >= 3 && !l.referral ? [{ ...plan(r, "recommend", p.name), label: T("Den Scouts empfehlen", "Recommend to scouts") }] : []),

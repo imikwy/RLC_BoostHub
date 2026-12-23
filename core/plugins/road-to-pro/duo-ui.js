@@ -123,7 +123,7 @@ module.exports = function duoUi(ctx) {
       L("Ihr zwei", "The two of you"), d.series ? T(`${d.series} Serien`, `${d.series} series`) : null,
       h("div", { class: "rp-duo-names" }, h("b", null, road.scene().name), h("b", null, m.name)),
       me.games || he.games
-        ? [statRow(L("Tore", "Goals"), me.goals, he.goals), statRow(L("Vorlagen", "Assists"), me.assists, he.assists), statRow(L("Paraden", "Saves"), me.saves, he.saves), statRow(L("Schüsse", "Shots"), me.shots, he.shots), statRow(L("Bester der Serie", "Best of the series"), me.best, he.best)]
+        ? [statRow(L("Tore", "Goals"), me.goals, he.goals), statRow(L("Vorlagen", "Assists"), me.assists, he.assists), statRow(L("Paraden", "Saves"), me.saves, he.saves), statRow(L("Schüsse", "Shots"), me.shots, he.shots), statRow(L("Bester der Serie", "Best of the series"), me.best, he.best), me.cash ? road.kv(L("Preisgeld für jeden", "Prize money each"), road.money(me.cash)) : null]
         : note(L("Nach der ersten Serie in Rocket League stehen hier eure Zahlen nebeneinander.", "After the first series in Rocket League your numbers stand side by side here.")),
       d.ranked[0] + d.ranked[1] ? road.kv(L("Ranked zusammen", "Ranked together"), `${d.ranked[0]}–${d.ranked[1]}`) : null
     );

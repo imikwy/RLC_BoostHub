@@ -1167,7 +1167,7 @@ function handleAction(r, q, members = [], events = []) {
     const agreePool = Dialogue.GROUP_BANTER_REPLIES.agree;
     const disagreePool = Dialogue.GROUP_BANTER_REPLIES.disagree;
     let totalChem = 0;
-    mates.forEach((mn, idx) => {
+    mates.filter((mn) => !r.humans?.includes(mn)).forEach((mn, idx) => {
       const agreed = rand() < agreeRate;
       const pool = agreed ? agreePool : disagreePool;
       const raw = pool[Math.floor(rand() * pool.length)];

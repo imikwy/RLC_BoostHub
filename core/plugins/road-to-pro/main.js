@@ -1974,7 +1974,17 @@ module.exports = function activate(ctx) {
         ],
       };
 
-      const usedHub = new Set([r.name]);
+      // the two of you are one name in the scene
+      const pair = duo.among(state, en.roster).map((id) => player(state, id)?.name).filter(Boolean);
+      if (pair.length) {
+        const both = [`@${r.name}`, ...pair.map((n) => `@${n}`)].join(" & "), who = pickFrom(srvPool, new Set([...usedSrv, ...pair]), 80);
+        const say = champion
+          ? [`${both} is an actual problem in ${modeTag}, that chemistry is not normal`, `how long have ${both} been playing together?? they rotate like one guy`, `${both} winning ${e.title} together, love to see it`]
+          : [`${both} are so close to a title, that duo is going places`, `did not have ${both} on my bracket but here we are, wp`];
+        if (who) Discord.post(r, genCh, say[Math.floor(rand() * say.length)], who, { pingUser: true, congrats: true });
+      }
+
+      const usedHub = new Set([r.name, ...pair]);
       const hubLines = champion
         ? (hubLinesByScale[scaleKey] || hubLinesByScale.G)
         : [`huge ${stageName.toLowerCase()} finish by @${r.name} at ${e.title}, wp!`, `so close @${r.name}, massive run at ${e.title} 🔥`];
@@ -3786,6 +3796,7 @@ module.exports = function activate(ctx) {
       if (!both && r.stack.every((n) => duo.isHuman(state, n))) return duo.say(state, r, q.text);
       duo.tellChat(state, r, q.text);
     }
+    if (q?.type === "replyMsg" && q.channel === "group:stack" && duo.mates(state, r).length) duo.tellChat(state, r, q.text);
     if (q && q.type === "partyRanked") {
       const partyRes = joinFriendsInRanked(state, r, q.names || [q.name], Number(q.mode) === 3 ? 3 : 2, members);
       if (partyRes?.why === "offline") return ERR("offline", "Your friend is not online right now.");
