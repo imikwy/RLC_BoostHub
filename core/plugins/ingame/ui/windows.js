@@ -127,7 +127,11 @@ module.exports = function activate(ctx) {
     const img = el.querySelector(".pp-face img, .chat-face img");
     const crest = el.querySelector(".crest");
     const name = words(el.querySelector(".pp-name, .club-name"));
-    const subs = [...el.querySelectorAll(".pp-sub, .club-sub, .club-form-row, .fame-head")].map(words).filter(Boolean);
+    const subs = /** @type {any[]} */ ([...el.querySelectorAll(".pp-sub, .club-sub, .club-form-row, .fame-head")].map(words).filter(Boolean));
+    // the last results: marks in their colour, not letters
+    const form = el.querySelector(".club-form-row");
+    const at = form ? subs.indexOf(words(form)) : -1;
+    if (at >= 0 && /^[WLD\s]+$/.test(subs[at])) subs[at] = h("span", { class: "m-form" }, [...subs[at].replace(/\s/g, "")].map((x) => h("i", { class: x === "W" ? "w" : x === "L" ? "l" : "" })));
     return h("div", { class: "w-head" }, crest ? h("span", { class: "w-pic" }, crest.cloneNode(true)) : ig.photo(img && img.src, "w-pic"), h("div", null, h("b", null, name), subs.map((x) => h("small", null, x))));
   }
   function tableOf(el, id) {

@@ -56,3 +56,13 @@ test("match report: ranked 2v2 winners share the title", () => {
   const r = { team: 0, score: [3, 1], players: [{ name: "ikwy", team: 0, you: true }, { name: "Zen", team: 0 }, { name: "A", team: 1 }, { name: "B", team: 1 }], heat: { samples: 1 } };
   assert.equal(report(r).career.team, "ikwy / Zen win!");
 });
+
+test("match report: the user is known by the career's name when Rocket League does not say who it is", () => {
+  const { report } = boot(career([{ id: 8, rlcRanked: { id: "r1" } }], 8));
+  const r = report({ team: 0, score: [2, 1], players: [{ name: "[GHT] ikwy", team: 0, bot: false, you: false }, { name: "Zen", team: 0, bot: true, you: false }, { name: "A", team: 1, bot: true, you: false }], heat: { samples: 1 } });
+  assert.equal(r.players[0].you, true);
+  assert.equal(r.career.team, "ikwy / Zen win!");
+  // a bot with the same name is not the user
+  const b = report({ team: 0, score: [2, 1], players: [{ name: "ikwy", team: 1, bot: true, you: false }], heat: { samples: 1 } });
+  assert.equal(b.players[0].you, false);
+});

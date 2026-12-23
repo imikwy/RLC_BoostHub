@@ -145,6 +145,20 @@ module.exports = function activate(ctx) {
     if (r && r.xp > 0 && !document.querySelector('.ig-screen[data-screen="tab/over.training"]')) ctx.ui.toast(ctx.t(L("Gemeinsames Training: +{n} XP", "Training together: +{n} XP"), { n: r.xp }), "success");
   });
 
+  // the window's own line-up is the coach's; on a day the people play together it is the one the match really has:
+  // the preview shows them and says "play", not "watch"
+  try {
+    ctx.hooks.around("hub:squadStartingIds", (next, team, ...rest) => {
+      const ids = next(team, ...rest);
+      const m = RLC.together && RLC.together.v && RLC.together.v.on ? RLC.together.v.match : null;
+      const c = (ctx.game.snapshot() || {}).career;
+      if (!m || m.cup || !c || !team || team.id !== c.userTeamId || !Array.isArray(ids) || !(m.starts || []).length) return ids;
+      const line = m.starts.filter((id) => (team.playerIds || []).includes(id));
+      return line.length ? [...line, ...ids.filter((id) => !line.includes(id))].slice(0, ids.length) : ids;
+    });
+  } catch (e) {
+    ctx.log.warn("the preview's line-up was not found:", e);
+  }
   RLC.together = {
     get v() {
       return v;
