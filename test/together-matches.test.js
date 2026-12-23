@@ -179,3 +179,11 @@ test("crests and photos: a member asks for what is missing, the host sends only 
   assert.deepEqual(ART.clean(s, { ...art, [c]: art[a], [b]: "javascript:1" }), { [a]: art[a] });
   for (const d of [dir, other]) fs.rmSync(d, { recursive: true });
 });
+
+test("the last match of a friend's club, from their side", () => {
+  const s = career();
+  Object.assign(s.fixtures[1], played(s.fixtures[1]));
+  const last = M.lastOf(s, new Set([20, 30, 40]));
+  assert.deepEqual(last.get(20), { id: 2, us: 2, them: 0, opp: "Club 30", date: "2026-04-11" });
+  assert.deepEqual([last.get(30).us, last.get(30).them, last.has(40)], [0, 2, false]);
+});

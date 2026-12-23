@@ -9,7 +9,7 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**A career together** *(planned for v0.3.0-beta.2; only with the menu inside Rocket League, so for testers first; checked with two hubs next to each other and in Rocket League up to the host's match, not yet with two people in one match)*
+**A career together** *(planned for v0.3.0-beta.2; only with the menu inside Rocket League, so for testers first; checked with two hubs and two Rocket Leagues on one PC, not yet with many people over the internet)*
 - **One world everybody lives in, up to 100 people:** a friend who joins gets a save of their own with their own player, contract, manager, mail, money and path. Before, a friend was a guest in the host's matches.
 - **Everybody plays their own club's matches,** at the same club, at another one or against each other. The result goes into the one world, also in the middle of a tournament day.
 - **One calendar:** "End the day", or "To the match" and your days end by themselves until something waits for you. The day passes when everybody is done.
@@ -17,6 +17,11 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Locker room after a match:** marks, a vote for the player of the match, a word to a mate.
 - **Ready check on match day,** and with more than three friends at a club they take turns.
 - **One code for the whole career** instead of one per friend, and "With friends" in the main menu. Newcomers choose their first club.
+- **How it goes for the others:** the last result of friends at other clubs in the clubhouse, and a short word when they have just won or lost.
+- **Home-made crests and player photos come along** to everybody in the career.
+- **Setup inside Rocket League is one page of the menu** and only shows by itself when something is missing.
+- **Fix: with many people or after a long break, messages between two hubs could get lost** without a word (too big for one packet).
+- **Fix: after a restart of the hub, a co-op lobby that still waited for friends stayed open** in Rocket League.
 - **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
 
 **The menu inside Rocket League, for testers** *(planned for v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; ranked and Kick Off matches played from it and back; a real controller in the hands, other screen sizes, a career series and a real co-op match from it not yet)*

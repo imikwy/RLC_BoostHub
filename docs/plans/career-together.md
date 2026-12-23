@@ -46,14 +46,13 @@ others with the same code cannot read along. A newcomer chooses the first club; 
 - Two real hubs next to each other: joining by code, first club, training, ready check, own matches at two clubs, a match
   against each other, locker room, five weeks of calendar.
 - Without the game's window: 8 people for 20 days, about 67 people for 10 days, a whole season with a new one after it.
-- In Rocket League: the pages, and the start of the host's career match.
+- In Rocket League, two games on one PC (`BOOSTHUB_TWIN`, see `bakkesmod/src/twin.h`): ready check, the career match with both in it and four bots, both scoreboards.
 
 ## Not checked yet
 
-- A match with two people in two Rocket Leagues started from here, and the training match on the pitch.
+- The training match on the pitch.
 - Many people over the real internet.
 
 ## Next
 
 - The career's host can only be one hub. Handing it to somebody else for good.
-- The setup assistant still has the look of the hub's window inside Rocket League.

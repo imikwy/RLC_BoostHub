@@ -5,6 +5,7 @@
 .tg-face > i { position: absolute; right: -4%; bottom: -4%; display: grid; place-items: center; width: 38%; height: 38%; border-radius: 50%; background: var(--green); color: #08210f; animation: tg-pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes tg-pop { from { transform: scale(0); } }
 .g-row .g-art .tg-face { width: var(--s) !important; height: var(--s) !important; }
+.tg-last { padding: 3px 12px; border-radius: 7px; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; } .tg-last.w { background: rgba(95, 211, 141, .22); color: #9ff0bf; } .tg-last.l { background: rgba(255, 140, 120, .18); color: #ffc4b6; }
 .tg-ovr { font-size: 26px !important; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .tg-bond { position: relative; display: block; width: 132px; height: 8px; border-radius: 5px; overflow: hidden; background: rgba(146, 178, 208, .2); } .tg-bond > i { display: block; height: 100%; width: calc(var(--p) * 1%); border-radius: 5px; background: linear-gradient(90deg, #4aa3f0, var(--cyan)); transition: width .7s var(--out); animation: tg-grow .9s var(--out) both; } .tg-bond.big { width: 100%; height: 11px; }

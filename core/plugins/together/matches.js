@@ -79,6 +79,24 @@ function lineup(ids, o) {
   return [...out, ...team];
 }
 
+/** the last match of each of these clubs @param {any} state @param {Set<number>} teams @returns {Map<number, { id: number, us: number, them: number, opp: string, date: string }>} */
+function lastOf(state, teams) {
+  const out = new Map();
+  const all = state.fixtures || [];
+  for (let i = all.length - 1; i >= 0; i--) {
+    const f = all[i];
+    if (!f || !f.played || !ofClubs(f)) continue;
+    for (const team of [f.homeId, f.awayId]) {
+      if (!teams.has(team)) continue;
+      const old = out.get(team);
+      if (old && (old.date > f.date || (old.date === f.date && old.id > f.id))) continue;
+      const { us, them } = seriesOf(f, team);
+      out.set(team, { id: f.id, us, them, opp: String((byId(state.teams, team === f.homeId ? f.awayId : f.homeId) || {}).name || ""), date: f.date });
+    }
+  }
+  return out;
+}
+
 const KEEP = ["bestOf", "overtime", "games", "homeWins", "awayWins", "homeGoals", "awayGoals", "scorerIds", "assistIds", "mvpId", "matchLength", "arena"];
 
 /** a played match as it travels: without what is only one person's ("you", what the scoreboard file said) */
@@ -163,4 +181,4 @@ function put(state, r, o) {
   return { ok: true, fixture: f };
 }
 
-module.exports = { ours, ofClubs, sides, held, openOf, leadOf, lineup, resultOf, put, seriesOf };
+module.exports = { lastOf, ours, ofClubs, sides, held, openOf, leadOf, lineup, resultOf, put, seriesOf };

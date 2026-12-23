@@ -91,7 +91,9 @@ module.exports = function activate(ctx) {
     if (ig.feel) ig.feel("confirm");
   };
 
-  const personRow = (p, i) => ig.row({ i, cls: "tg-p", art: face(p, 52, ringOf(p)), title: p.me ? `${p.name} (${t(L("du", "you"))})` : p.name, sub: [doing(p), p.club && p.team !== V().team.id ? p.club : ""].filter(Boolean).join("  ·  ") });
+  /** a friend's last match, when they are at another club */
+  const lastOf = (p) => (p.last ? h("span", { class: ["tg-last", p.last.us > p.last.them ? "w" : "l"], title: p.last.opp }, `${p.last.us}:${p.last.them}`) : null);
+  const personRow = (p, i) => ig.row({ i, cls: "tg-p", art: face(p, 52, ringOf(p)), title: p.me ? `${p.name} (${t(L("du", "you"))})` : p.name, sub: [doing(p), p.club && p.team !== V().team.id ? p.club : "", p.last ? "vs " + p.last.opp : ""].filter(Boolean).join("  ·  "), side: lastOf(p) });
 
   function todayView(v, pg) {
     const f = ig.facts() || {};
@@ -469,7 +471,7 @@ module.exports = function activate(ctx) {
       };
     }
     // a club-mate's cup match: theirs to play, the day is everybody's
-    if (m && m.theirs) return { main: { title: v.day && v.day.mine ? L("Doch nicht", "Not yet") : L("Tag beenden", "End the day"), icon: "calendar", sub: t(L("{n} spielt heute allein", "{n} plays on their own today"), { n: m.leadName }), run: () => (v.day && v.day.mine ? T().done(false) : endDay()) }, more: [], say: null };
+    if (m && m.theirs) return { main: { title: v.day && v.day.mine ? L("Doch nicht", "Not yet") : L("Tag beenden", "End the day"), icon: "calendar", sub: m.cup ? t(L("{n} spielt heute allein", "{n} plays on their own today"), { n: m.leadName }) : t(L("Heute auf der Bank, {n} spielt", "On the bench today, {n} plays"), { n: m.leadName }), run: () => (v.day && v.day.mine ? T().done(false) : endDay()) }, more: [], say: null };
     if (today || !T().company()) return null;
     const d = v.day || {};
     const n = left(d.left);

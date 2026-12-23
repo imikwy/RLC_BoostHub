@@ -20,12 +20,23 @@ module.exports = function activate(ctx) {
   };
   const take = (x) => {
     if (!x) return v;
+    results(v, x);
     v = x;
     at = Date.now();
     pictures();
     say();
     return v;
   };
+  /** a friend at another club has just played: a word about it (only what happens while we look, not what we missed) */
+  function results(was, now) {
+    if (!was.on || !now.on || was.date !== now.date || !was.people) return;
+    for (const p of now.people || []) {
+      const old = was.people.find((o) => o.id === p.id);
+      if (!p.last || !p.online || p.me || !old || old.team !== p.team || (old.last && old.last.id === p.last.id)) continue;
+      ctx.ui.toast(ctx.t(p.last.us > p.last.them ? L("{n} gewinnt {a}:{b} gegen {o}", "{n} wins {a}:{b} against {o}") : L("{n} verliert {a}:{b} gegen {o}", "{n} loses {a}:{b} against {o}"), { n: p.name, a: p.last.us, b: p.last.them, o: p.last.opp }));
+    }
+  }
+
   /** the people's pictures, asked for when somebody came */
   let faces = {};
   let facesFor = "";

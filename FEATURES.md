@@ -373,6 +373,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Forfeits in every match.** The same in career series, tournaments, showmatches and Kick Off: weak and shaky players give up sooner, pros rarely, everybody at 10:0. The game ends with its score and counts as normal. Both sides can be switched off.
 - 🛠️ **Team names on the Tab scoreboard, as in Rocket League:** your club and the opponent when club mates play together (league, tournaments, Majors, national team, Kick Off), otherwise Blue and Orange.
 - 🛠️ **Keys in Rocket League:** search again, search in free play, forfeit and the quick replies on keys you choose (controller and keyboard); the hints name them. The queue bar at a spot of its own, also above the training tracker.
+- 🛠️ **A career together (with the menu in the game):** one world for up to 100 people, each with a save, club, contract and path of their own, in one calendar; own matches at every club, team training, locker room, bonds, one code for everybody. The clubhouse works alone too.
 - 🛠️ **Co-op ranked, one shared queue:** everybody in a co-op career searches on their own; who searches the same mode near your MMR lands in your match, as your mate or your opponent, at random.
 - 🛠️ **Co-op streams:** see when a friend is live on Twitch and write in their stream's chat (in the hub and in Rocket League); every player sees their own stream's chat in a match together.
 - 🛠️ **A career with friends from day one:** pick paired friends or make a code in the new career's start step.

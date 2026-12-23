@@ -237,12 +237,18 @@ module.exports = function activate(ctx) {
     const all = folk();
     const me = Number(s.userPlayerId);
     // the one I am in first; a cup match of a club-mate is theirs
+    /** the people who really play in it: with more than three at a club some sit out, and nobody starts it from the bench */
+    const lead = (/** @type {any} */ f) => {
+      if (!M.ofClubs(f)) return M.leadOf(s, f, all, hostPid());
+      const line = new Set([f.homeId, f.awayId].flatMap((id) => safe("a line-up", () => league.lineupFor(s, W.byId(s.teams, id), f), []) || []).map(Number));
+      return M.leadOf(s, f, new Map([...all].filter(([pid]) => line.has(Number(pid)))), hostPid()) || M.leadOf(s, f, all, hostPid());
+    };
     for (const f of today) {
-      const l = M.leadOf(s, f, all, hostPid());
+      const l = lead(f);
       if (l && (l.pid === me || l.with.includes(me))) return { fixture: f, lead: l.pid, with: l.with, mine: l.pid === me, theirs: false };
     }
     const f = today[0];
-    const l = M.leadOf(s, f, all, hostPid());
+    const l = lead(f);
     return l ? { fixture: f, lead: l.pid, with: l.with, mine: false, theirs: true } : null;
   }
 
@@ -881,6 +887,9 @@ module.exports = function activate(ctx) {
     const club = host ? clubOf(me) : (shared && shared.club) || null;
     const bk = bookOf(s);
     const people = ((shared && shared.people) || []).map((/** @type {any} */ p) => ({ ...p, me: Number(p.pid) === me, team: teamOfPlayer(p.pid), club: (W.byId(s.teams, teamOfPlayer(p.pid)) || {}).name || "" }));
+    // how it goes for the friends at other clubs
+    const lasts = M.lastOf(s, new Set(people.filter((/** @type {any} */ p) => p.team !== s.userTeamId).map((/** @type {any} */ p) => p.team)));
+    for (const p of people) if (lasts.has(p.team)) p.last = lasts.get(p.team);
     const played = new Map(people.map((/** @type {any} */ p) => [Number(p.pid), p]));
     const line = new Set((safe("line-up", () => league.sideLineup(s, null), null) || team.lineup || []).slice(0, 3).map(Number));
     const squad = (team.playerIds || []).map((/** @type {number} */ id) => card(s, id)).filter(Boolean).map((/** @type {any} */ p) => ({ ...p, me: p.id === me, starts: line.has(p.id), person: played.get(p.id) || null, bond: p.id === me ? null : C.bond(bk, me, p.id), level: p.id === me ? null : C.level(C.bond(bk, me, p.id)) }));
@@ -932,7 +941,7 @@ module.exports = function activate(ctx) {
     const line = safe("line-up", () => league.sideLineup(s, m.fixture), []) || [];
     const all = folk();
     const who = [m.lead, ...m.with].map((pid) => ({ pid, name: (all.get(pid) || {}).name || nameOf(pid), club: teamOfPlayer(pid), ready: readyFor.get(pid) === m.fixture.id, me: pid === Number(s.userPlayerId) }));
-    return { id: m.fixture.id, lead: m.lead, leadName: who[0].name, mine: m.mine, theirs: m.theirs, who, starts: line.map(Number), bench: !line.map(Number).includes(Number(s.userPlayerId)) };
+    return { id: m.fixture.id, lead: m.lead, leadName: who[0].name, mine: m.mine, theirs: m.theirs, cup: !M.ofClubs(m.fixture), who, starts: line.map(Number), bench: !line.map(Number).includes(Number(s.userPlayerId)) };
   }
 
   /** the careers of friends that can be joined (the main menu shows them) */
