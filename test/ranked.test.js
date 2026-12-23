@@ -1035,7 +1035,7 @@ function fakeWindow(kernel, assets) {
     on: (n, fn) => (handlers[n] = handlers[n] || []).push(fn),
     events: { on() {} },
     hooks: { around() {} },
-    game: { snapshot: () => ({ matchStatus: win.status }), get: () => undefined, set() {}, render() {}, refresh: async () => {} },
+    game: { snapshot: () => ({ matchStatus: win.status, career: win.career }), get: () => undefined, set() {}, render() {}, refresh: async () => {} },
     ui: {
       addSection() {},
       addTab: (d) => tabs.push(d),
@@ -1265,17 +1265,26 @@ test("ranked: the window after a reload and a failed launch: a found match waits
     };
     require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
     await wait(1350);
-    assert.match(win.text(), /Match found/);
-    assert.deepEqual(win.keys(), ["ranked/ms/go"]);
-    assert.doesNotMatch(win.text(), /starts by itself/, "after a reload Rocket League waits for the button");
-    assert.equal(win.pics(win.top().body), "", "a core without pictures: none asked for");
-    assert.ok(win.find(win.top().body, (n) => /viewBox="0 0 64 64"/.test(n.innerHTML || "")).length > 0, "the drawn crest instead");
-    assert.equal(win.top().def.dismiss, false);
-    // the play page meanwhile: only the way back to the screen
+    assert.equal(win.text(), "", "a waiting match never opens over what the player is doing");
+    // the play page: only the way to the screen
     const host = win.mk("div");
     win.tabs.find((d) => d.id === "ranked.play").render(host);
     await wait(60);
     assert.deepEqual(win.buttons(host).map((b) => b.attrs["data-focus-key"]), ["ranked/match/open"]);
+    // while a match of the career runs it stays away
+    win.career = { pendingMatch: 999999, fixtures: [] };
+    await win.click(host, "ranked/match/open");
+    await wait(60);
+    assert.equal(win.text(), "", "not over a match of the career");
+    win.career = null;
+    await win.click(host, "ranked/match/open");
+    await wait(60);
+    assert.match(win.text(), /Match found/);
+    assert.deepEqual(win.keys(), ["ranked/ms/go"]);
+    assert.doesNotMatch(win.text(), /starts by itself/, "Rocket League waits for the button");
+    assert.equal(win.pics(win.top().body), "", "a core without pictures: none asked for");
+    assert.ok(win.find(win.top().body, (n) => /viewBox="0 0 64 64"/.test(n.innerHTML || "")).length > 0, "the drawn crest instead");
+    assert.equal(win.top().def.dismiss, false);
     // start now; the launch fails in the game
     await win.click(win.top().body, "ranked/ms/go");
     await wait(100);
@@ -3256,7 +3265,11 @@ test("ranked: Leave Match pauses tracking and Start again keeps the same queue w
     };
     try {
       require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
+      const host = win.mk("div");
+      win.tabs.find((d) => d.id === "ranked.play").render(host);
       await new Promise((resolve) => setTimeout(resolve, 1350));
+      await win.click(host, "ranked/match/open");
+      await new Promise((resolve) => setTimeout(resolve, 60));
       assert.deepEqual(win.keys(), ["ranked/ms/go"]);
       assert.doesNotMatch(win.text(), /No result recorded/);
       await win.click(win.top().body, "ranked/ms/go");

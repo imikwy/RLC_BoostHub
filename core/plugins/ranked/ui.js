@@ -1280,8 +1280,46 @@ module.exports = function activate(ctx) {
     ms.until = yes ? Math.max(ms.until, now + 25000 + Math.random() * 20000) : Math.min(ms.until, now + 1500 + Math.random() * 2500);
   }
   const waitOf = (v) => Math.max(5000, Number(v && v.pending && v.pending.wait) || 5000 + Math.floor(Math.random() * 4000));
+  /** another match is on: one of the career or a Kick Off in Rocket League, or the game's own match window is open */
+  function elsewhere() {
+    const c = (ctx.game.snapshot() || {}).career;
+    if (c && c.pendingMatch != null) {
+      const f = (c.fixtures || []).find((x) => x && x.id === c.pendingMatch);
+      if (!f || !f.rlcRanked) return true;
+    }
+    return typeof document !== "undefined" && !!(document.querySelector && document.querySelector("#office-root .ow-preview, #office-root .ow-seriessim, #office-root .ow-fulltime"));
+  }
+  /** a match that was found and not started: it says so and waits, it never lies over what the player is doing */
+  let told = null;
+  function waiting(v) {
+    const p = v.pending;
+    if (told === p.id) return;
+    told = p.id;
+    const against = (p.opps || []).map((x) => x && x.name).filter(Boolean).join(", ");
+    ctx.ui.notify({
+      kicker: L("Ranked", "Ranked"),
+      title: L("Dein Ranked-Match wartet noch", "Your ranked match is still waiting"),
+      text: against ? t(L("Gegen {name}. Du findest es auch unter Ranked.", "Against {name}. You find it under Ranked too."), { name: against }) : L("Du findest es auch unter Ranked.", "You find it under Ranked too."),
+      action: { label: L("Zum Match", "To the match"), run: () => back() },
+    });
+  }
+  /** back to the queued match, when there is one that has not started. @returns {Promise<boolean>} */
+  async function back() {
+    const v = await freshView();
+    const st = v && v.pending && !v.pending.started ? stageOf(v) : null;
+    if (!st) return false;
+    openMatch(st, v);
+    holdStart();
+    return true;
+  }
+  function holdStart() {
+    if (!ms || ms.stage !== "found" || !ms.cdUntil) return;
+    ms.cdUntil = null;
+    drawMatch();
+  }
   function openMatch(stage, v, err) {
     if (isCard()) return;
+    if (!ms && (stage === "search" || stage === "found") && elsewhere()) return v && v.pending && v.pending.found ? waiting(v) : undefined;
     if (ms) {
       const was = ms.stage;
       ms.stage = stage;
@@ -1394,6 +1432,8 @@ module.exports = function activate(ctx) {
 
   function tickMatch() {
     if (!ms) return;
+    // a match of the career began meanwhile: this one steps aside
+    if ((ms.stage === "search" || ms.stage === "found") && !ms.busy && !ms.locking && !ms.guest && elsewhere()) return closeMatch();
     const r = ms.refs;
     if (ms.stage === "search") {
       if (r.clock) r.clock.textContent = clock(Date.now() - ms.t0);
@@ -1854,6 +1894,8 @@ module.exports = function activate(ctx) {
 
   /** how: "rl" (Rocket League) or "sim" (the quick sim), chosen on the mode card before the search */
   async function queue(mode, withPid, how) {
+    // one is waiting already: that one, not an error
+    if (await back()) return;
     const r = await call("queue", { mode, with: withPid, how: how === "sim" ? "sim" : "rl" });
     if (!r) return;
     const v = await freshView();
@@ -2122,7 +2164,7 @@ module.exports = function activate(ctx) {
       h(
         "div",
         { class: "rk-actions" },
-        h("button", { class: "rlc-btn gold", "data-focus-key": "ranked/match/open", onclick: () => openMatch(stageOf(v) || "found", v) }, t(L("Match-Bildschirm öffnen", "Open the match screen"))),
+        h("button", { class: "rlc-btn gold", "data-focus-key": "ranked/match/open", onclick: async () => (await back()) || openMatch(stageOf(v) || "found", v) }, t(L("Match-Bildschirm öffnen", "Open the match screen"))),
         st === "search" ? h("button", { class: "rlc-btn", "data-focus-key": "ranked/cancel", onclick: () => leaveQueue() }, t(L("Suche abbrechen", "Cancel search"))) : null
       )
     );
@@ -3063,13 +3105,9 @@ module.exports = function activate(ctx) {
     else if (v.pending && !ms) {
       const st = stageOf(v);
       if (!st) return;
+      // a match found earlier waits until the player goes to it: Rocket League never starts by itself
+      if (st === "found") return waiting(v);
       openMatch(st, v);
-      // a found match after a reload (or a loaded save) waits for "start now": Rocket League never starts by
-      // itself without the countdown on screen first
-      if (ms && ms.stage === "found" && ms.cdUntil) {
-        ms.cdUntil = null;
-        drawMatch();
-      }
     }
   }
   ctx.events.on("game:career-loaded", () => setTimeout(resume, 400));
