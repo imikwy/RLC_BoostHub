@@ -9,7 +9,7 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**After beta.74: community bugs, December 22** *(not released yet; tests pass (1251), the relay's 82 (13 skipped) and the plugin's self test (988); not yet played in Rocket League)*
+**After beta.74: community bugs, December 22** *(not released yet; tests pass (1251), the relay's 82 (13 skipped) and the plugin's self test (988); the scoreboard fix checked in Rocket League with RL Career+'s plugin loaded, the other fixes not yet)*
 - **Fix: two scoreboards on top of each other** (Super Shad) with RL Career+'s BakkesMod plugin installed. It drew its own scoreboard under ours, and it turned RL Career Hub's score line on again whenever its own went away. BoostHub now switches RL Career+'s scoreboard off before its own matches, and the hub's score line stays off while ours shows. A player name RL Career+ left behind is cleared too, and Settings → Setup says when its plugin still loads and how to stop it.
 - **Fix: a 99-rated player lost simulated games to 85s** (Riesxz).
   - Ranked 3v3: unknown players were measured on another scale than pros, so an 85 counted as better than a 99. In 2v2 it was the other way round.
