@@ -144,7 +144,7 @@ test("setup checks: plugins that are off, bots missing, the game not telling", (
   assert.deepEqual(s.plugins.items.map((x) => x.label), ["Rivalen"], "community plugins are the player's choice");
   assert.ok(s.plugins.notes.length, "restart note");
   assert.equal(s.bots.state, "you");
-  assert.match(s.bots.notes[0].text.en, /Install RL Career Hub again/);
+  assert.match(s.bots.notes[0].text.en, /offers to install them there.*install RL Career Hub again/i);
   assert.ok(v.summary.missing.some((m) => m.step === "plugins" && /Rivalen/.test(m.means.en)));
   assert.equal(v.summary.restartNeeded, true);
   const unknown = byId(checks.view({ hub: false, plugins: null }));

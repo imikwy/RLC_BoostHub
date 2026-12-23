@@ -45,6 +45,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Settings in eight groups with a search,** the rest by feature one step deeper. "Rocket League's own settings" opens Rocket League's menu over the arena; close it and you are back, nothing is shut down.
 - **The garage shows every part on your real car** while you move through the list, and the camera goes to the wheels, the boost or the topper. Paints of single parts are not shown.
 - **For supporters and testers, for now:** Settings → Rocket League & bots → "Menu in the game" takes your code. From then on it is the menu; the setting "Menu" (in the game too, it is kept) goes back to the old one in its own window. Without a code nothing changes for anybody.
+- **Rocket League opens for the menu even when the community bots are not installed yet;** the setup page says how to get them.
 - **One switch between both:** the menu behind your avatar and the game menu change between them too. Nothing else shows on the desktop, and the hub ends when you close Rocket League. Only when Rocket League does not come up, a small window says so and offers the old menu.
 - **Road to Pro has its own pages** there: the way, 6Mans with its match screen, your team, cups, the career, and choosing the region at the start.
 - **The rest of the hub's windows are pages there now:** backups, World plus, My world with its forms, your ranked matches and seasons, the season's rewards, the ranked party and its invites, scrims, and what a co-op friend sees of the host's search and match.

@@ -224,7 +224,9 @@ module.exports = function activate(ctx) {
     if (!machine || !machine.rl || !open) return;
     if (!machine.bmDir) return ctx.log.info("Rocket League with the hub: BakkesMod is not set up yet, the hub waits for the first match");
     const bots = mainFn("rlbotAvailable");
-    if (bots && !bots()) return ctx.log.info("Rocket League with the hub: the community bots are not installed yet, the hub waits for the first match");
+    // the menu inside Rocket League is nowhere without the game: it opens whatever is still missing
+    const inGame = !!(/** @type {any} */ (globalThis).__rlcIngameHost);
+    if (!inGame && bots && !bots()) return ctx.log.info("Rocket League with the hub: the community bots are not installed yet, the hub waits for the first match");
     if (module.exports.rlRunning()) {
       if (await module.exports.startedForRlbot()) trust("it is open already, started for RLBot: the hub uses it");
       else ctx.log.info("Rocket League with the hub: it is open already without RLBot's link (started by hand or for basic bots): left as it is");
@@ -259,7 +261,8 @@ module.exports = function activate(ctx) {
       rlTick();
       return ctx.log.warn("Rocket League with the hub: it closed again right after it opened; the next match opens it");
     }
-    trust("open and ready for every match");
+    if (bots && !bots()) ctx.log.info("Rocket League with the hub: open for the menu (the community bots are not installed yet)");
+    else trust("open and ready for every match");
     // the hub is where the player is now: back in front of the game that just opened
     if (setting("hubToFront") !== false) setTimeout(() => toHub(), 1500);
   }
