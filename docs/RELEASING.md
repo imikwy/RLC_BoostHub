@@ -137,3 +137,14 @@ gh release create v0.2.0-beta.2 dist/RLC-BoostHub-v0.2.0-beta.2.zip dist/update/
   (saves, settings and plugin choices stay).
 - A developer install (`--dev`, core linked to the repository) never updates itself: it follows git.
 - Answer issues about the release; a fix goes into the next `-beta.N`.
+
+## A release for people with an access code
+
+Some versions go to supporters or testers first. They are normal GitHub releases, but sealed: without a code nobody can open the files, and installs without a code do not even offer them (core/boot/access.js).
+
+1. The codes: `node scripts/access-codes.js` lists them, `new <name> [TAG]` makes one for a person or a group, `off <name>` leaves it out of the next sealed release. They live in `Documents/BoostHub-Codes/codes.json` on the owner's PC, never in the repository.
+2. Build with `node scripts/make-release.js --access`. Upload **every file of `dist/access` and nothing else**. The open ZIP lands in `dist/private` and stays there.
+3. Mark it as a pre-release, not as "latest": the newest open release stays the one new players download.
+4. Do not push the source of a sealed version to the public repository before it is meant for everybody: whoever can read the branch does not need the code.
+
+People need an open version with the code card first (0.3.0-beta.2 or newer): Settings → Updates → "Enter a code". New players install that ZIP and enter the code. When the version is meant for everybody, release it once more the normal way, with the next number.
