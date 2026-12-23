@@ -75,7 +75,7 @@ module.exports = function activate(ctx) {
     "road-to-pro.stack": L("Mitspieler, Tryouts, Abmachungen", "Teammates, tryouts, agreements"),
     "road-to-pro.cups": L("Vom offenen Cup bis zur RLCS", "From the open cup to the RLCS"),
     "road-to-pro.career": L("Ansehen, Angebote, Geld", "Standing, offers, money"),
-    "ranked.play": L("1v1, 2v2 und 3v3 um deinen Rang", "1v1, 2v2 and 3v3 for your rank"),
+    "ranked.play": L("1v1, 2v2 oder 3v3", "1v1, 2v2 or 3v3"),
     "ranked.boards": L("Die besten Spieler der Welt", "The best players in the world"),
     "stats.me": L("Deine Zahlen, Saison und Karriere", "Your numbers, season and career"),
     "career-history.main": L("Jede Saison, jeder Verein", "Every season, every club"),

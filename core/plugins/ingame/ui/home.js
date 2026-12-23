@@ -64,7 +64,7 @@ module.exports = function activate(ctx) {
       const d = day();
       const items = ig.groups().map((g) => ({
         id: g.id,
-        title: g.id === "play" ? L("Spielen", "Play match") : g.title,
+        title: g.id === "play" ? L("Spielen", "Play") : g.title,
         icon: g.id === "play" ? "play" : null,
         hero: g.id === "play",
         sub: g.id === "play" ? (d.over ? L("Saison beendet", "Season complete") : f.next ? "vs " + f.next.name : L("Match, Ranked, Training", "Match, ranked, training")) : null,
@@ -149,7 +149,7 @@ module.exports = function activate(ctx) {
       // Road to Pro: the cup of the day
       const cup = ig.roadToday ? ig.roadToday() : null;
       if (cup) cards.push({ key: "play/road", on: !cards.length, first: !cards.length, art: ctx.icon("trophy", 78), title: cup.title, lines: [cup.sub], side: [ig.tag(L("Spieltag", "Match day"))], run: cup.run });
-      for (const tab of (ig.groups()[0] || { tabs: [] }).tabs) cards.push({ key: "play/" + tab.id, art: ctx.icon(ICON[/** @type {keyof typeof ICON} */ (tab.id)] || "medal", 78), title: ig.nameOf(tab), lines: [ig.subOf(tab)], side: t(L("Öffnen", "Open")), run: () => ig.openPage(tab.id) });
+      for (const tab of (ig.groups()[0] || { tabs: [] }).tabs) cards.push({ key: "play/" + tab.id, art: ctx.icon(ICON[/** @type {keyof typeof ICON} */ (tab.id)] || "medal", 78), title: ig.nameOf(tab), lines: [ig.subOf(tab)], side: [ctx.icon("chevron", 26)], run: () => ig.openPage(tab.id) });
       if (RLC.shell.sideTabs.has("coop.side")) cards.push({ key: "play/coop", art: ctx.icon("users", 78), title: L("Mit Freunden", "With friends"), lines: [t(L("Zusammen in eine Karriere", "One career together"))], side: t(L("Einladen", "Invite")), run: () => (ig.clubOn && ig.clubOn() ? ig.club("invite") : ctx.ui.openSide("coop.side")) });
       el.classList.add("g-two");
       el.append(ig.head(L("Spielen", "Play"), [f.club, f.date].join(" • "), () => up("root")));
