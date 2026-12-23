@@ -1015,6 +1015,31 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
+## [0.3.0-beta.2] – The menu inside Rocket League and a career together, for supporters first (2026-12-23)
+
+Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugins stay). Friends in co-op need this version too.
+
+**For supporters and testers** (with their code: Settings → Rocket League & bots → "Menu in the game"; for everybody else the hub stays as it is)
+- **The menu inside Rocket League:** your car in the arena, the whole career around it, made for a controller. BoostHub opens right in the game.
+- **A career together:** one world, everybody with their own player, contract and path, up to 100 people. At the same club or at different ones, with one calendar for all.
+- **Clubhouse, team training, locker room:** call the squad to training, play it out on the pitch, get ready on match day, vote for the best after the match.
+- **One code for the whole career**, and "With friends" in the main menu to join.
+- **A real chat** with the people of your career and with everybody at your club.
+- **Friends, Chats, News:** three clear tabs instead of seven.
+
+**For everybody**
+- **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.**
+- **Fix: after a second match in a row, the end screen showed the first one's score and players.**
+- **Fix: a match length under 5 minutes did nothing in a match with friends.**
+- **Fix: a friend whose PC cannot be reached no longer stops the match for everybody:** it goes on with a bot, and both read why.
+- **Fix: in a match with friends the bots could have the names of the last opponents,** and a series could go on in the wrong match.
+- **Fix: generated player names could spell something rude.**
+- **Polish, Portuguese and Russian are complete again:** about 2,300 texts each.
+
+**Good to know**
+- The career together was played with two hubs and two Rocket Leagues on one PC, and joining, chat and calendar over the internet relays. Many people at once are only simulated so far. Tell us what you see.
+- The world of a career together goes on while its host is there. The host's own 1v1 and 2v2 cups are the host's to play.
+
 ## [0.3.0-beta.1] – Club editor, save backups, co-op and bots (2026-12-23)
 
 Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugin choices stay).
