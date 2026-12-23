@@ -331,6 +331,7 @@ module.exports = function activate(ctx) {
     const secret = Buffer.from(entry.secret, "hex");
     const peer = role === "host" ? (entry.friend && entry.friend.pub) || null : (entry.host && entry.host.pub) || null;
     const ch = new Channel({ pool, secret, key: keyBuf(), role, peer, heartbeatMs: allEntries().length > MANY ? 170 * 1000 : undefined }).start();
+    ch.direct = () => !!(link && link.linked(entry.id.slice(0, 12)));
     const l = { ch, role, entry };
     lines.set(entry.id, l);
     ch.on("bound", (pub) => {

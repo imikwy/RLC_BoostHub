@@ -321,7 +321,11 @@ module.exports = function activate(ctx) {
       const score = say(".ft-score").replace(ot, "").split(":").map((x) => x.trim());
       const names = qa(".ft-club-name").map((x) => x.textContent);
       const list = tabs();
-      const rows = qa(".ft-row").map((r) => ({ k: (r.querySelector(".ft-k") || {}).textContent, v: [...r.querySelectorAll(".ft-n")].map((x) => x.textContent) }));
+      const rows = qa(".ft-row").map((r) => ({
+        k: (r.querySelector(".ft-k") || {}).textContent,
+        // own goals can make more goals than shots: a share stays a share
+        v: [...r.querySelectorAll(".ft-n")].map((x) => (/%/.test(x.textContent) && parseFloat(x.textContent) > 100 ? "100%" : x.textContent)),
+      }));
       const num = (x) => parseFloat(String(x).replace(",", ".")) || 0;
       const sheet = (s, side) => {
         const heads = [...s.querySelectorAll(".ft-sheet-h > span")].map((x) => x.textContent.trim());

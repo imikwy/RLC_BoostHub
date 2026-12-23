@@ -288,6 +288,11 @@ test("channel: one code binds host and friend, states and messages sealed, offli
   friend.ch.checkOnline();
   await off;
   assert.equal(friend.ch.online, false);
+  // the relays are away, but the other PC still answers on the direct link: here (nobody drops out of a series for that)
+  friend.ch.direct = () => true;
+  assert.equal(friend.ch.online, true);
+  friend.ch.theirs = { ...friend.ch.theirs, online: false };
+  assert.equal(friend.ch.online, false, "who said goodbye is gone");
 
   friend.ch.stop(false);
   host.pool.stop();

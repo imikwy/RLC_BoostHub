@@ -118,7 +118,7 @@ class Pool extends EventEmitter {
       if (was) this.emit("status", this.connected);
       if (this.stopped || this.conns.get(url) !== c) return;
       c.tries++;
-      const wait = Math.min(5 * 60 * 1000, this.retryMs * 2 ** Math.min(8, c.tries - 1));
+      const wait = Math.min(60 * 1000, this.retryMs * 2 ** Math.min(8, c.tries - 1));
       this.log.debug(`relay ${url}: ${why}; again in ${Math.round(wait / 1000)} s`);
       c.timer = setTimeout(() => this.dial(url), wait);
       c.timer.unref && c.timer.unref();
