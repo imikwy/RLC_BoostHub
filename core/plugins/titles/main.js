@@ -21,6 +21,7 @@
  */
 const logic = require("./logic");
 const R = require("./rewards");
+const S = require("./seasons");
 
 const EARN_PREFIX = "earn:";
 
@@ -41,7 +42,12 @@ function catalog() {
 }
 
 module.exports = function activate(ctx) {
-  const store = ctx.store.define({ version: 1, defaults: () => ({ picks: {}, imported: false, custom: [], earned: {} }) });
+  const store = ctx.store.define({
+    version: 2,
+    defaults: () => ({ picks: {}, imported: false, custom: [], earned: {}, seasons: {} }),
+    // v2: ranked season titles as a short text per player (seasons.js), they were megabytes of the save
+    migrations: { 2: (data) => S.compactAll(data) },
+  });
   const on = (key) => ctx.settings.get(key) !== false;
 
   const T = (name) => ctx.game.get("titles", name);
@@ -114,12 +120,20 @@ module.exports = function activate(ctx) {
   }
   // ---------------------------------------------------------------- titles earned with us
 
-  /** the stored earned titles of a career: { [playerId]: [{ code, text, look, rank, src, at }] } */
+  /**
+   * the stored earned titles of a career: written out { [playerId]: [{ code, text, look, rank, src, at }] } (events,
+   * effects), and the ranked seasons { [playerId]: "1-3:7 1/2#10" } (seasons.js)
+   */
   function earnedStore(state) {
-    if (!state || !ctx.game.runsFor(state)) return {};
+    if (!state || !ctx.game.runsFor(state)) return { earned: {}, seasons: {} };
     const data = store.get(state);
-    if (!data.earned || typeof data.earned !== "object") data.earned = {};
-    return data.earned;
+    for (const k of ["earned", "seasons"]) if (!data[k] || typeof data[k] !== "object") data[k] = {};
+    return data;
+  }
+  /** every stored title and tracker colour of a player */
+  function storedOf(state, pid) {
+    const d = earnedStore(state);
+    return S.expand(d.seasons[pid]).concat((d.earned[pid] || []).filter(Boolean));
   }
   /** a player's numbers for the trackers: the career's matches (player.career) and ranked matches (ranked keeps them) */
   function statsOf(p) {
@@ -166,28 +180,47 @@ module.exports = function activate(ctx) {
   /** a player's earned titles, best first: stored (seasons, events) and the trackers that are unlocked */
   function earnedOf(state, p) {
     if (!p || !on("earned")) return [];
-    const stored = earnedStore(state)[p.id] || [];
+    const stored = storedOf(state, p.id);
     // colour records (a ranked season's tracker colour) colour the trackers; they are no titles of their own
-    const list = stored.filter((x) => x && !x.color);
-    const colors = stored.filter((x) => x && x.color).map((x) => x.color);
+    const list = stored.filter((x) => !x.color);
+    const colors = stored.filter((x) => x.color).map((x) => x.color);
     if (on("trackers")) list.push(...R.trackerTitles(statsOf(p), lang(), colors));
-    return list.map(entryOf).sort((a, b) => b.rank - a.rank);
+    return list.sort((a, b) => (b.rank || 0) - (a.rank || 0) || S.older(a, b)).map(entryOf);
   }
   /** the best stored title (a season, an event) for a player without a pick and without a game title; never a tracker */
   const bestEarned = (state, p) => earnedOf(state, p).find((e) => !e.live) || null;
+  /** the notice for the user's own player: a title or a tracker colour earned */
+  function tellUser(t) {
+    const look = entryOf(t.color ? { code: t.code, text: "", look: t.color } : t);
+    ctx.log.info(`title earned: ${t.text || "tracker colour " + t.color}`);
+    ctx.ui.push("earned", { text: t.text || null, color: t.color || null, src: srcFor(t.src), look });
+  }
   /** give a player a title (once per code); a notice for the user's own player */
   function award(state, pid, t) {
     if (!state || !t || !on("earned")) return false;
-    const all = earnedStore(state);
-    const had = (all[pid] || []).some((x) => x && x.code === t.code);
-    if (had) return false;
+    if (storedOf(state, pid).some((x) => x.code === t.code)) return false;
+    const all = earnedStore(state).earned;
     all[pid] = R.addTo(all[pid], t, state.currentDate || null);
-    if (pid === state.userPlayerId) {
-      const look = entryOf(t.color ? { code: t.code, text: "", look: t.color } : t);
-      ctx.log.info(`title earned: ${t.text || "tracker colour " + t.color}`);
-      ctx.ui.push("earned", { text: t.text || null, color: t.color || null, src: srcFor(t.src), look });
-    }
+    if (pid === state.userPlayerId) tellUser(t);
     return true;
+  }
+  /**
+   * a ranked season's end for a player: its titles and tracker colours (rewards.js seasonTitles), stored as the
+   * season's result only (seasons.js). Returns how many of them are new.
+   */
+  function awardSeason(state, pid, season, level, positions) {
+    if (!state || pid == null || !on("earned")) return 0;
+    const stored = storedOf(state, pid);
+    const had = new Set(stored.map((x) => x.code));
+    const fresh = R.seasonTitles(season, level, positions).filter((t) => !had.has(t.code));
+    if (!fresh.length) return 0;
+    const d = earnedStore(state);
+    // a season that already gave something (never in a normal career): what is new is written out beside it
+    if (S.has(d.seasons[pid], season) || stored.some((x) => String(x.code).startsWith(`rs:${Number(season)}:`))) {
+      for (const t of fresh) d.earned[pid] = R.addTo(d.earned[pid], t, state.currentDate || null);
+    } else d.seasons[pid] = S.add(d.seasons[pid], season, level, positions);
+    if (pid === state.userPlayerId) for (const t of fresh) tellUser(t);
+    return fresh.length;
   }
   /** give every player of a club a title (an event's winners) */
   function awardTeam(state, teamId, t) {
@@ -359,6 +392,7 @@ module.exports = function activate(ctx) {
 
   ctx.events.on("game:career-loaded", ({ state }) => {
     if (!state || !ctx.game.runsFor(state)) return;
+    if (store.has(state)) store.get(state); // an older save's titles get small now, not at the first match
     catchUp(state);
     // an older mod's picks are taken over as soon as the career is opened
     if (!store.has(state) && Object.keys(logic.oldPicks(state)).length) picksOf(state);
@@ -723,6 +757,8 @@ module.exports = function activate(ctx) {
     award: (state, pid, t) => award(state, pid, t),
     /** give every player of a club a title */
     awardTeam: (state, teamId, t) => awardTeam(state, teamId, t),
+    /** a ranked season's end for a player, stored small: how many titles and tracker colours are new */
+    awardSeason: (state, pid, season, level, positions) => awardSeason(state, pid, season, level, positions),
     /** the titles of a ranked season end (rewards.js seasonTitles) */
     seasonTitles: (season, level, positions) => R.seasonTitles(season, level, positions),
     /** a won event's title (rewards.js eventTitle) */

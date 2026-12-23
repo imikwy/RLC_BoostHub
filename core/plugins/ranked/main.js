@@ -557,7 +557,11 @@ module.exports = function activate(ctx) {
     return !!end && state.currentDate >= end;
   }
   const titlesSvc = () => (ctx.services.has("titles") ? safe("titles service", () => ctx.services.get("titles"), null) : null);
-  /** the pros' season titles: their best final rank (Champion and up) and a top 100 or #1 place per mode */
+  /** a season's titles for one player: how many are new. The titles plugin stores the result, not every title */
+  function giveSeason(ts, state, pid, season, level, positions) {
+    if (typeof ts.awardSeason === "function") return ts.awardSeason(state, pid, season, level, positions);
+    return ts.seasonTitles(season, level, positions).filter((t) => ts.award(state, pid, t)).length; // an older titles plugin
+  }
   /**
    * the pros' season titles: their best final rank (Champion and up) and a top 100, top 10 or #1 place per mode.
    * `userAt`: the user's final place per mode ({ [mode]: place | null }): the ladder here is everyone but the user,
@@ -585,7 +589,7 @@ module.exports = function activate(ctx) {
     for (const [pid, x] of byPid) {
       const p = playerOf(state, pid);
       if (!isPro(state, p)) continue;
-      for (const t of ts.seasonTitles(season, x.level, x.positions)) if (ts.award(state, pid, t)) n++;
+      n += giveSeason(ts, state, pid, season, x.level, x.positions);
     }
     if (n) ctx.log.info(`ranked season ${season}: ${n} title(s) for pros`);
   }
@@ -660,7 +664,7 @@ module.exports = function activate(ctx) {
       const ts = titlesSvc();
       const u = userOf(state);
       if (!ts || !u) return;
-      for (const t of ts.seasonTitles(old, entry.level, positions)) ts.award(state, u.id, t);
+      giveSeason(ts, state, u.id, old, entry.level, positions);
     });
     const lines = Object.entries(entry.m).map(([mode, v]) => `${R.MODE_KEYS[mode]}: ${v[2] >= 0 ? R.rankName(R.TIERS[v[2]], lang()) : tx(X.T.unplaced)}${v[3] ? ` (#${v[3].toLocaleString("en-US")})` : ""}`);
     if (lines.length) {
