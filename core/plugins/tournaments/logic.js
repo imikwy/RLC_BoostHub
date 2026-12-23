@@ -1758,6 +1758,7 @@ function daily(state, data, env) {
   if (typeof env.hostEnv === "function") answerAsks(state, data, env);
   for (const t of data.list.slice()) {
     if (t.status !== "announced") continue;
+    if (t.mixed) mixedReseat(state, t, env);
     // an answer or a pick of the user is still open shortly before the deadline: one reminder
     if (t.ai && !t.reminded && daysBetween(today, t.startDate) <= 4) {
       const row = t.invites.find((r) => r.teamId === state.userTeamId && r.userInvite);
@@ -1933,7 +1934,32 @@ function mixedWithoutUser(state, t, env) {
   syncMixed(state, t);
   return true;
 }
+/**
+ * The user changed clubs since the event was announced: his drafted team goes with him, and his new club carries no
+ * other team. Without a club (or, as manager, without the player) he is out of it.
+ */
+function mixedReseat(state, t, env) {
+  const m = t.mixed;
+  const at = m.me ? m.teams[m.me.team] : null;
+  const mineNow = m.teams.find((x) => x.carrier === state.userTeamId) || null;
+  // a captain's team is known, a drafted one too; nobody's team at the user's club is wrong as well
+  if ((at || null) === mineNow) return;
+  const cands = candidates(state, 1);
+  const row = t.invites.find((r) => r.userInvite) || null;
+  const club = cands.some((c) => c.id === state.userTeamId);
+  const star = m.me ? playerOf(state, m.me.id) : null;
+  if (m.me && state.mode !== "player" && star && star.teamId !== state.userTeamId) m.me = null; // a manager at another club
+  if (m.me && !club) {
+    mixedWithoutUser(state, t, env);
+    return;
+  }
+  if (!m.me && m.draft && !m.draft.done) MIX.runDraft(state, m, env.rand(`tour:${t.id}:draft:moved`), false);
+  MIX.settleCarriers(state, m, { cands });
+  if (row) row.teamId = state.userTeamId;
+  syncMixed(state, t, m.me ? row : null);
+}
 function mixedReady(state, t, env) {
+  mixedReseat(state, t, env);
   const row = t.invites.find((r) => r.teamId === state.userTeamId);
   if (row && row.status === "pending") mixedWithoutUser(state, t, env);
   if (t.mixed.draft && !t.mixed.draft.done) {
@@ -2251,7 +2277,24 @@ function archive(data, t) {
     data.list.splice(data.list.indexOf(x), 1);
     data.archive.push(summaryOf(x));
   }
-  if (data.archive.length > 60) data.archive.splice(0, data.archive.length - 60);
+  trimArchive(data);
+}
+
+/**
+ * The archive's size: a season has up to 33 circuit events. The oldest ones the user had no part in go first; what he
+ * hosted or played stays much longer (My career reads his titles from here), his wins longest.
+ */
+const ARCHIVE_MAX = 60;
+const ARCHIVE_OWN_MAX = 200;
+function trimArchive(data) {
+  const place = (x) => (x.result && x.result.own ? x.result.own.place : null);
+  const drop = (test, max) => {
+    let over = data.archive.filter(test).length - max;
+    if (over > 0) data.archive = data.archive.filter((x) => !(over > 0 && test(x) && over--));
+  };
+  drop((x) => x.ai && place(x) == null, ARCHIVE_MAX);
+  drop((x) => !(x.ai && place(x) == null) && place(x) !== 1, ARCHIVE_OWN_MAX);
+  drop((x) => place(x) === 1, ARCHIVE_OWN_MAX);
 }
 
 /** a finished tournament in a few lines (the archive) */
@@ -2733,7 +2776,7 @@ function cardOf(state, t, info) {
     userInvite: userRow && userRow.userInvite ? userRow.status : null,
     own: ownStanding,
     champion: t.result ? t.result.champion : null,
-    championName: t.result ? info.name(t.result.champion) : null,
+    championName: t.result ? (t.camps && t.camps[t.result.camp] ? t.camps[t.result.camp].label : info.name(t.result.champion)) : null,
     ownPlace: t.result && t.result.own ? t.result.own.place : null,
     net: t.budget && t.budget.net != null ? t.budget.net : null,
     flop: t.result ? !!t.result.flop : false,
@@ -2829,6 +2872,8 @@ module.exports = {
   finishQualifier,
   syncMixed,
   mixedWithoutUser,
+  mixedReseat,
+  trimArchive,
   draftPick,
   pointsFor,
   FORMAT_TYPES,

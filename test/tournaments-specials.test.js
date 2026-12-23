@@ -491,6 +491,62 @@ for (const mode of ["player", "manager"]) {
   });
 }
 
+test("archive: a season of thirty events does not push the user's titles out, drafted teams keep their names", () => {
+  const data = T.newData();
+  const mk = (i, place) => ({ id: `T${i}`, name: `Cup ${i}`, status: "done", ai: true, season: 1, host: {}, cfg: { size: 8, teamSize: 3, prize: 1 }, startDate: "2026-01-01", endDate: "2026-01-02", budget: {}, invites: [], sponsors: [], result: { champion: 2, own: place ? { teamId: 2, place } : null, placings: [] } });
+  const state = career({ user: 2 });
+  data.archive.push(T.summaryOf(mk(1, 1)));
+  for (let i = 2; i < 150; i++) data.archive.push(T.summaryOf(mk(i, null)));
+  T.trimArchive(data);
+  assert.ok(data.archive.some((x) => x.id === "T1"), "the title stays");
+  assert.equal(data.archive.filter((x) => !x.result.own).length, 60);
+  assert.equal(data.archive[data.archive.length - 1].id, "T149", "the newest stay");
+  const t = C.instantiate(state, T.newData(), planned(state, "captains-draft"), ctxOf(state));
+  const s = T.summaryOf(t);
+  for (const x of t.mixed.teams) assert.equal(s.names[x.carrier], x.name);
+});
+
+test("a transfer before the event: the drafted team goes with the user, without a club somebody else plays", () => {
+  const state = career({ mode: "player", user: 2 });
+  const data = T.newData();
+  const t = C.instantiate(state, data, planned(state, "mixed-duos"), ctxOf(state));
+  const env = { rand: () => rng(6), fx: null };
+  T.answerInvite(state, data, t.id, true, env);
+  while (M.onClock(t.mixed)) T.draftPick(state, data, t.id, M.choices(state, t.mixed)[0], env);
+  // to a club that carries another team
+  const to = t.mixed.teams.find((x) => x.carrier !== 2).carrier;
+  state.userTeamId = to;
+  playerIn(state, state.userPlayerId).teamId = to;
+  T.mixedReseat(state, t, env);
+  checkTeams(state, t.mixed, 2);
+  assert.ok(M.teamOf(t, to).players.includes(state.userPlayerId));
+  assert.equal(t.invites.find((r) => r.teamId === to).status, "accepted");
+  assert.equal(new Set(t.invites.map((r) => r.teamId)).size, 16);
+  state.userTeamId = -5; // a free agent
+  T.mixedReseat(state, t, env);
+  assert.equal(t.mixed.me, null);
+  assert.ok(!t.mixed.teams.some((x) => x.players.includes(state.userPlayerId)));
+  checkTeams(state, t.mixed, 2);
+});
+
+test("the mode changes in a running season: the Midweek nights to come keep coming", async () => {
+  const state = career({ user: 2 });
+  const g = boot(state);
+  const find = (o) => (o && typeof o === "object" ? (o.circuit && o.circuit.plan ? o : Object.values(o).map(find).find(Boolean)) : null);
+  while (state.currentDate < "2026-03-01") g.engine.advance(state);
+  const nights = () => Object.keys(find(state.rlcCore).circuit.made).filter((k) => /midweek-\d/.test(k)).length;
+  const had = nights();
+  assert.ok(had >= 2);
+  g.kernel.settings.set("tournaments", "circuit", "advanced", state);
+  g.engine.advance(state);
+  const c = find(state.rlcCore).circuit;
+  const next = c.plan.events.filter((e) => /^midweek-\d/.test(e.series));
+  assert.ok(next.length >= 3);
+  assert.ok(next.every((e) => !c.made[e.key] || e.startDate > state.currentDate));
+  assert.equal(next[0].series, `midweek-${had + 1}`);
+  g.kernel.stop();
+});
+
 test("a running career planned by an older version gets the new events from today on, with a mail", async () => {
   const state = career({ user: 2, date: "2026-02-25" });
   const g = boot(state);

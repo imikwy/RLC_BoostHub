@@ -693,7 +693,7 @@ module.exports = function activate(ctx) {
         return [];
       }
     })();
-    const p = C.plan({ year: Number(last.slice(0, 4)), mode, region: hostOf(state).region, to: last, busy, today: state.currentDate, seed: seedOf(state), last: c && !sameSeason && c.plan ? c.plan.series : null, hosts });
+    const p = C.plan({ year: Number(last.slice(0, 4)), mode, region: hostOf(state).region, to: last, busy, today: state.currentDate, seed: seedOf(state), last: c && !sameSeason && c.plan ? c.plan.series : null, nights: sameSeason ? Object.keys(c.made || {}).filter((k) => /:midweek-\d+$/.test(k)).length : 0, hosts });
     data.circuit = {
       version: C.PLAN_VERSION,
       season: state.season,

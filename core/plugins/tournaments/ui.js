@@ -284,6 +284,9 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ small controls
 
   const btn = (label, onclick, opts = {}) => h("button", { class: ["rlc-btn", opts.kind, opts.small && "small", opts.big && "big", opts.active && "active"], "data-focus-key": opts.key, disabled: !!opts.disabled, onclick }, label);
+  /** a team of an archived tournament: a drafted team's own name, else the club */
+  const archName = (a, id) => (a.names && a.names[id]) || teamName(id);
+  const archWinner = (a) => (a.camps && a.result && a.camps[a.result.camp] ? a.camps[a.result.camp].label : archName(a, a.result.champion));
   /** the page's one secondary button, top right in the head (History-style pill, gold border) */
   const headBtn = (label, onclick, key, ic) => btn([ic ? icon(ic, 18) : null, label], onclick, { kind: "secondary", big: true, key });
   /** sub-views and filters: the core's segmented switch (.rlc-pills); keys `${key}/${id}` */
@@ -458,7 +461,7 @@ module.exports = function activate(ctx) {
                     { class: "tour-li" },
                     h("span", { class: "tour-li-name" }, a.name),
                     h("span", { class: "tour-dim" }, `${shortDate(a.startDate)} · ${a.size} ${t(L("Teams", "teams"))} · ${money(a.prize)}`),
-                    h("span", { class: "tour-dim" }, a.status === "cancelled" ? t(L("abgesagt", "cancelled")) : a.result ? t(L("Sieger: {c}", "Winner: {c}"), { c: teamName(a.result.champion) }) : ""),
+                    h("span", { class: "tour-dim" }, a.status === "cancelled" ? t(L("abgesagt", "cancelled")) : a.result ? t(L("Sieger: {c}", "Winner: {c}"), { c: archWinner(a) }) : ""),
                     a.money && a.money.net != null ? h("span", { class: ["tour-net", a.money.net >= 0 ? "pos" : "neg"] }, signed(a.money.net)) : h("span"),
                     btn(t(L("Ansehen", "View")), () => open(a.id), { small: true, key: `tour/arch/${a.id}` })
                   )
@@ -1961,12 +1964,22 @@ module.exports = function activate(ctx) {
       )
     );
     if (d.internal) out.push(h("div", { class: "tour-note" }, cfg.nations ? t(L("Die Spiele der Nationalteams werden simuliert.", "The national teams' matches are simulated.")) : t(L("{n}v{n} wird simuliert: Resultate kommen per Mail.", "{n}v{n} is simulated: results come by mail."), { n: cfg.teamSize })));
-    if (d.result && d.result.champion != null) {
+    const won = d.camps && d.result && d.result.camp != null ? d.result.camp : null;
+    if (won != null && d.camps[won]) {
+      // a clash of two regions: a side won on points, there was no final between two clubs
+      out.push(
+        section(
+          t(L("Sieger", "Champion")),
+          h("div", { class: "tour-champ" }, h("b", null, d.camps[won].label), h("span", { class: "tour-dim" }, `${d.result.score} · ${d.camps[1 - won].label}`)),
+          d.result.own ? h("div", { class: "tour-dim" }, t(L("Dein Team: {p}, {m}", "Your team: {p}, {m}"), { p: place(d.result.own.place > 1 ? 2 : 1), m: money(d.result.own.prize) })) : null
+        )
+      );
+    } else if (d.result && d.result.champion != null) {
       out.push(
         section(
           t(L("Sieger", "Champion")),
           h("div", { class: "tour-champ" }, crest(d.result.champion), h("b", null, teamName(d.result.champion)), h("span", { class: "tour-dim" }, d.result.score ? t(L("{s} im Final gegen {r}", "{s} in the final against {r}"), { s: d.result.score, r: teamName(d.result.runnerUp) }) : "")),
-          d.result.own ? h("div", { class: "tour-dim" }, t(L("Dein Team: {p}, {m}", "Your team: {p}, {m}"), { p: place(d.result.own.place), m: money(d.result.own.prize) })) : null,
+          d.result.own ? h("div", { class: "tour-dim" }, t(L("Dein Team: {p}, {m}", "Your team: {p}, {m}"), { p: place(d.result.own.place), m: money(d.mixed ? Math.floor(d.result.own.prize / Math.max(1, d.mixed.size)) : d.result.own.prize) })) : null,
           d.result.flop ? h("div", { class: "tour-clash bad" }, t(L("Das Turnier gilt als Flop: das kostet Ansehen.", "The tournament counts as a flop: that costs reputation."))) : null
         )
       );
@@ -2122,7 +2135,7 @@ module.exports = function activate(ctx) {
       "div",
       { class: "tour-page" },
       pageHead(api, { kicker: t(L("Archiv", "Archive")), title: s.name, sub: `${shortDate(s.startDate)} – ${shortDate(s.endDate)} · ${s.size} ${t(L("Teams", "teams"))} · ${money(s.prize)}`, action: backBtn() }),
-      s.result ? section(t(L("Platzierungen", "Placings")), h("div", { class: "tour-list" }, s.result.placings.map((p) => h("div", { class: ["tour-li", mine(p.teamId) && "me"] }, h("span", { class: "num" }, place(p.place)), h("span", { class: "tour-li-name" }, teamName(p.teamId)), h("b", { class: "tour-money" }, p.prize ? money(p.prize) : "–"))))) : null,
+      s.result ? section(t(L("Platzierungen", "Placings")), h("div", { class: "tour-list" }, s.result.placings.map((p) => h("div", { class: ["tour-li", mine(p.teamId) && "me"] }, h("span", { class: "num" }, place(p.place)), h("span", { class: "tour-li-name" }, archName(s, p.teamId)), h("b", { class: "tour-money" }, p.prize ? money(p.prize) : "–"))))) : null,
       s.money ? section(t(L("Abrechnung", "Money sheet")), h("div", { class: "tour-list" }, s.money.lines.map((l) => h("div", { class: "tour-li" }, h("span", { class: "tour-dim" }, shortDate(l.date)), h("span", { class: "tour-li-name" }, t((LINE[l.key] || [L(l.key, l.key)])[0])), h("b", { class: ["num", l.amount >= 0 ? "pos" : "neg"] }, signed(l.amount)))))) : null
     );
   }

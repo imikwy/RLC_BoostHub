@@ -410,6 +410,7 @@ function matchDays(ev) {
  *   busy         [{ startDate, endDate }] the game's events (and the plugins'): nothing is put on them
  *   today        nothing starts before today + 4 days
  *   seed         the career's seed (the same career always gets the same plan)
+ *   nights       the Midweek nights the season already had (a new plan in a running season)
  *   last         the series of the season before (later seasons rotate away from it)
  * }
  * Returns { version, year, mode, events: [...], free: [{ startDate, endDate }], debut: series or null }.
@@ -584,7 +585,8 @@ function plan(opts) {
   }
 
   // 5) the Midweek Series: its nights, then its finals
-  let night = 0;
+  // (planned again in a running season: the nights that were already there keep their numbers)
+  let night = Math.max(0, Number(opts.nights) || 0);
   const base = { tier: "region", lan: false, entry: "open", field: { kind: "region" }, real: false, night: true, points: true, lead: 10 };
   for (const w of NIGHTS[mode]) {
     const teamSize = NIGHT_SIZES[(night + year) % NIGHT_SIZES.length];

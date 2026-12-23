@@ -102,7 +102,10 @@ function createSeason(kit) {
         const all = events();
         if (!P.sel || !all.some((e) => e.id === P.sel)) P.sel = d ? d.focus : null;
       })
-      .catch(() => (P.err = true))
+      .catch(() => {
+        P.err = true;
+        P.sig = sig; // tried for this day: the next change tries again, not the next drawing
+      })
       .finally(() => {
         P.busy = false;
         refresh();
