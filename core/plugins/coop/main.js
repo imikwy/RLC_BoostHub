@@ -227,6 +227,7 @@ module.exports = function activate(ctx) {
     const stunOn = setting("stun") !== false;
     myAddrs = stunOn ? await link.addresses({ upnp: setting("upnp") !== false }).catch(() => []) : await require("./net").candidates(link.port, []).catch(() => []);
     if (setting("localhost")) myAddrs = [`127.0.0.1:${link.port}`]; // tests: both hubs on one PC
+    if (process.env.BOOSTHUB_NOLINK) myAddrs = []; // tests: two who cannot reach each other, everything over the relays
     publishAll();
   }
 

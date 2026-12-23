@@ -1,14 +1,14 @@
 {
   "id": "ingame",
-  "name": "Menü im Spiel (Tester)",
+  "name": "Menü im Spiel (Supporter)",
   "title": {
-    "de": "Menü im Spiel (Tester)",
-    "en": "Menu in the game (testers)"
+    "de": "Menü im Spiel (Supporter)",
+    "en": "Menu in the game (supporters)"
   },
   "version": "0.1.0",
   "description": {
-    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Noch in Arbeit und nur für die Tester: ein Tester-Code schaltet es frei.",
-    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. Still being built and for the testers only: a tester code unlocks it."
+    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Vorerst für BoostHubs Supporter und Tester: ein Code schaltet es frei.",
+    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. For BoostHub's supporters and testers for now: a code unlocks it."
   },
   "author": "BoostHub",
   "license": "BoostHub License",
@@ -82,12 +82,12 @@
       "default": "",
       "showIf": { "key": "tester", "is": false },
       "label": {
-        "de": "Tester-Code",
-        "en": "Tester code"
+        "de": "Supporter-Code",
+        "en": "Supporter code"
       },
       "description": {
-        "de": "Nur für BoostHubs Tester: schaltet Dinge frei, die noch in Arbeit sind.",
-        "en": "For BoostHub's testers only: unlocks things that are still being built."
+        "de": "Für BoostHubs Supporter und Tester: schaltet das Menü in Rocket League frei, mit der Karriere zusammen mit Freunden.",
+        "en": "For BoostHub's supporters and testers: unlocks the menu inside Rocket League, with the career together with friends."
       }
     },
     {

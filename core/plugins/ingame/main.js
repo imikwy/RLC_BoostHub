@@ -15,9 +15,13 @@ const { next, sceneOf, shotOf, arenaAfter, ARENAS } = require("./scene");
 const DRILL_BUSY = new Set(["preparing", "launching", "loading", "ready", "running", "choice", "between", "restarting", "closing"]);
 const COOP_BUSY = new Set(["wait", "opening", "listening", "joining", "joined", "playing"]);
 
-/** the testers' code, as its SHA-256: this menu is not finished, only they get it (the owner hands the code out) */
-const CODE = "9df6a320766d88f1279264ce40c76e86c4216dc44df569967208a59560c111fd";
-const isCode = (/** @type {any} */ v) => require("crypto").createHash("sha256").update(String(v || "").trim().toUpperCase()).digest("hex") === CODE;
+/** who has this menu, by the SHA-256 of their code: it is not finished, the owner hands the codes out */
+const CODES = new Set([
+  "9df6a320766d88f1279264ce40c76e86c4216dc44df569967208a59560c111fd", // testers
+  "cfdf99fc6025d80a78e3aa2108a25173f4f39fc2ae7980f31d6185e24e375477", // supporters
+]);
+/** as it was typed or pasted: spaces, long dashes and small letters do not matter */
+const isCode = (/** @type {any} */ v) => CODES.has(require("crypto").createHash("sha256").update(String(v || "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, "").toUpperCase()).digest("hex"));
 
 /** after the last whistle Rocket League has its own moment (the winners' cars): the menu comes after it */
 const PODIUM_MS = 8500;
