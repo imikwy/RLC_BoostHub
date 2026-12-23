@@ -3001,6 +3001,36 @@ test("ranked seasons: on the career's calendar, the settings, the reset button, 
   again.kernel.stop();
 });
 
+test("ranked seasons: a season's end hands each pro's result to the titles plugin (and every title to an older one)", async () => {
+  const run = async (service) => {
+    const game = fakeGame(playerCareer());
+    const { kernel, inv } = boot(game, { placements: 1 });
+    await inv("start", { tier: R.GC1 });
+    await inv("queue", { mode: 2 });
+    await inv("play", { how: "sim" });
+    // a week of the pros' ranked games: the ladder's titles go to who played this season
+    for (let d = 11; d <= 17; d++) {
+      game.run(`state.currentDate = '2026-01-${d}'`);
+      kernel.events.emit("game:day-advanced", { state: game.state() });
+    }
+    kernel.services.provide("titles", "test", service);
+    assert.ok((await inv("seasonNow")).ok);
+    kernel.stop();
+  };
+  const TR = require("../core/plugins/titles/rewards");
+  const seasons = [];
+  await run({ seasonTitles: TR.seasonTitles, seasonPreview: () => [], award: () => assert.fail("not one by one"), awardSeason: (st, pid, season, level, positions) => (seasons.push({ pid, season, level, positions }), 1) });
+  assert.ok(seasons.length >= 1);
+  assert.ok(seasons.every((x) => x.season === 1 && Number.isFinite(x.level)));
+  assert.equal(new Set(seasons.map((x) => x.pid)).size, seasons.length, "each player once");
+  assert.ok(seasons.some((x) => x.pid === 1), "the user too");
+  const single = [];
+  await run({ seasonTitles: TR.seasonTitles, seasonPreview: () => [], award: (st, pid, t) => single.push([pid, t.code]) > 0 });
+  const want = seasons.flatMap((x) => TR.seasonTitles(x.season, x.level, x.positions).map((t) => `${x.pid} ${t.code}`));
+  assert.ok(want.length > 10);
+  assert.deepEqual(single.map((x) => x.join(" ")), want, "the same titles either way");
+});
+
 test("ranked seasons: the Ranked screen shows the season, its end and the season reward level", async () => {
   const game = fakeGame(playerCareer());
   const { kernel, inv } = boot(game, { placements: 1 });
