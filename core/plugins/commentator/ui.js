@@ -183,6 +183,8 @@ module.exports = function activate(ctx) {
     icon: "chat",
     title: L("Kommentar", "Commentary"),
     subtitle: L("Die Caster live und das Interview nach dem Spiel", "The casters live and the post-match interview"),
+    // in the menu inside Rocket League only while an interview waits
+    visible: () => !(RLC.ingame && RLC.ingame.club) || !!snap().pending || ui.sideTab === TAB,
     badge: () => (snap().pending ? 1 : 0),
     render: (el) => void draw(el),
   };

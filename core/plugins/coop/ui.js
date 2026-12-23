@@ -764,7 +764,11 @@ module.exports = function activate(ctx) {
     icon: "globe",
     title: L("Co-op", "Co-op"),
     subtitle: L("Deine Karriere mit Freunden spielen", "Play your career with friends"),
-    visible: () => true,
+    visible: () => {
+      if (!(RLC.ingame && RLC.ingame.club && RLC.together && RLC.together.v && RLC.together.v.on)) return true;
+      const x = v || {};
+      return ui.sideTab === TAB || Date.now() - asked < 1500 || !!((x.invites || []).length || (x.party && x.party.kind !== "career"));
+    },
     render: (el, api) => {
       draw(el, api);
       return () => {};
@@ -909,7 +913,10 @@ module.exports = function activate(ctx) {
   });
 
   // ---- news for the friend, wherever they are in the hub
+  // in the menu inside Rocket League the friends have their own pages: this tab is only there while it is needed
+  let asked = 0;
   const openTab = () => {
+    asked = Date.now();
     if (ui.openSide && ui.openSide(TAB)) return;
     if (!ui.sideOpen) openDialog();
   };

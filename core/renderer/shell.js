@@ -400,14 +400,15 @@ class Shell {
     if (!tab) return;
     const t = this.t;
     clear(this.sideTitle);
-    this.sideTitle.append(h("b", null, t(tab.title)));
-    if (tab.subtitle) this.sideTitle.append(h("span", null, t(tab.subtitle)));
+    this.sideTitle.append(h("b", null, t(typeof tab.title === "function" ? tab.title() : tab.title)));
+    const sub = typeof tab.subtitle === "function" ? safe(() => tab.subtitle(), null) : tab.subtitle;
+    if (sub) this.sideTitle.append(h("span", null, t(sub)));
     clear(this.sideKey);
     this.sideKey.append(...keys(this.mode, "aux2"));
     clear(this.sideTabsEl);
     const tabs = this.visibleSideTabs();
     for (const x of tabs) {
-      const title = t(x.title);
+      const title = t(typeof x.title === "function" ? x.title() : x.title);
       this.sideTabsEl.append(
         h(
           "button",
@@ -418,6 +419,7 @@ class Shell {
         )
       );
     }
+    this.sideTabsEl.classList.toggle("few", tabs.length <= 4); // room for their names
     const many = tabs.length > 1;
     this.sidePrev.classList.toggle("hidden", !many);
     this.sideNext.classList.toggle("hidden", !many);

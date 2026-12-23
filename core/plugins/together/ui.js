@@ -131,6 +131,14 @@ module.exports = function activate(ctx) {
     const next = ctx.game.get("advanceStep");
     if (typeof next === "function") Promise.resolve(next()).then(() => setTimeout(step, 350));
   });
+  // somebody wrote: a card with an answer, unless their conversation is open
+  /** @type {Map<string, any[]>} */ const saidCards = new Map();
+  ctx.on("said", (m) => {
+    if (!m || RLC.shell.sideOpen) return; // the panel shows it itself
+    // one card per conversation: the newest line
+    for (const c of saidCards.get(m.key) || []) c.close();
+    saidCards.set(m.key, [ctx.ui.notify({ kicker: m.club ? v.team && v.team.name : L("Nachricht", "Message"), title: m.name, text: m.text, timeout: 9000, action: { label: L("Antworten", "Answer"), run: () => ctx.events.emit("social:open", { talk: m.key }) } })].filter(Boolean));
+  });
   ctx.on("pitch", () => ctx.ui.toast(L("Das Spiel kam nicht zustande.", "The match did not come about."), "error"));
   ctx.on("trained", (r) => {
     // the session's own page says it
@@ -157,6 +165,14 @@ module.exports = function activate(ctx) {
     clip: (text) => ctx.invoke("clip", text == null ? {} : { text }),
     alone: () => ctx.invoke("alone"),
     begin: (team) => ctx.invoke("begin", { team }),
+    /** a real message: to a player's human (their player's id) or to "club" */
+    say: (to, text) => ctx.invoke("say", { to, text }),
+    /** a conversation ("p12", "club:3"), read by opening it */
+    talk: (key) => {
+      for (const c of saidCards.get(key) || []) c.close();
+      saidCards.delete(key);
+      return ctx.invoke("talk", { key });
+    },
     coop: (what, q) => ctx.invoke("coop", { ...(q || {}), what }),
     get ahead() {
       return ahead;

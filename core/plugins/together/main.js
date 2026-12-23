@@ -23,6 +23,7 @@ const D = require("./delta");
 const C = require("./club");
 const M = require("./matches");
 const ART = require("./art");
+const TALK = require("./talk");
 const path = require("path");
 const { Host, Member } = require("./session");
 const { Parcels } = require("./parcel");
@@ -36,7 +37,7 @@ module.exports = function activate(ctx) {
     version: 1,
     // role: "member" in a save that lives in somebody else's career; link: the pairing; keep: which world it holds
     // fresh: just arrived, their first club is still to be chosen
-    defaults: () => ({ role: null, link: null, host: "", keep: null, book: null, fresh: false }),
+    defaults: () => ({ role: null, link: null, host: "", keep: null, book: null, talk: null, fresh: false }),
   });
   const safe = (/** @type {string} */ what, /** @type {() => any} */ run, /** @type {any} */ fallback = undefined) => {
     try {
@@ -100,6 +101,7 @@ module.exports = function activate(ctx) {
       const known = active() && ((visit && id === visit.id) || (member && id === memberLink) || mineHere(id));
       if (type.startsWith("p:")) return void (known && line(id).got(type, body));
       if (member && id === memberLink && type === "s:bye") return void ((member.shared = null), push());
+      if (talkGot(id, type, body)) return;
       if (member && id === memberLink && (type.startsWith("s:") || type === "w:did" || type === "m:did")) {
         living = true;
         try {
@@ -743,6 +745,10 @@ module.exports = function activate(ctx) {
     lastNews = null;
     meDone = ""; // whoever comes back has the day before them again, as the host sees it
     introduced.clear();
+    clearTimeout(talkSave);
+    talkSave = null;
+    pace.clear();
+    heard.clear();
     readyFor.clear();
     open = { at: 0, pids: new Set() };
     seats = "";
@@ -867,6 +873,107 @@ module.exports = function activate(ctx) {
     return { ok: false };
   }
 
+  // ------------------------------------------------------------------ messages between the people (talk.js)
+
+  const talkOf = (/** @type {any} */ s) => {
+    const box = store.get(s);
+    if (!box.talk || !box.talk.chats) box.talk = TALK.book();
+    return box.talk;
+  };
+  const crowd = () => [...folk().values()].map((h) => ({ pid: Number(h.pid), team: teamOfPlayer(h.pid) }));
+  /** @type {Map<number, number[]>} */ const pace = new Map();
+  let talkSave = /** @type {any} */ (null);
+  /** soon into the save, once for several */
+  function keepTalk() {
+    if (talkSave) return;
+    talkSave = setTimeout(() => {
+      talkSave = null;
+      if (isPlayer(state()) && (host || member) && !ctx.game.matchRunning()) safe("the messages", () => ctx.game.save());
+    }, 4000);
+  }
+  /** I write: to a player's human ("to": their player) or to my club ("club") */
+  function say(/** @type {any} */ q) {
+    const s = state();
+    const text = TALK.clean(q && q.text);
+    if (!isPlayer(s) || (!host && !member) || !text) return { ok: false };
+    const me = Number(s.userPlayerId);
+    const to = q.to === "club" ? "club" : Number(q.to);
+    if (!TALK.targets(to, me, crowd()).length) return { ok: false, why: "gone" };
+    const b = talkOf(s);
+    const m = { id: `${me}-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, to, text };
+    TALK.add(b, TALK.keyOf(to, teamOfPlayer(me)), { id: m.id, by: "me", from: me, name: nameOf(me), text, at: Date.now(), date: s.currentDate });
+    if (host) route(me, m);
+    else {
+      b.out.push(m);
+      if (b.out.length > TALK.WAIT) b.out.shift();
+      if (member.shared) tell(memberLink, "c:say", m);
+    }
+    keepTalk();
+    push();
+    return { ok: true };
+  }
+  /** the host: a message to those it is for */
+  function route(/** @type {number} */ from, /** @type {any} */ m) {
+    const s = state();
+    const b = talkOf(s);
+    const team = teamOfPlayer(from);
+    const x = { id: String(m.id), from, name: nameOf(from), club: m.to === "club" ? team : 0, text: TALK.clean(m.text), date: s.currentDate };
+    for (const pid of TALK.targets(m.to, from, crowd())) {
+      if (pid === Number(s.userPlayerId)) {
+        hear(x);
+        continue;
+      }
+      TALK.keep(b, pid, x);
+      const p = [...host.people.values()].find((h) => Number(h.pid) === pid);
+      if (p && p.online) tell(p.id, "s:say", x);
+    }
+    keepTalk();
+  }
+  /** one for me */
+  function hear(/** @type {any} */ x) {
+    const s = state();
+    const text = TALK.clean(x && x.text);
+    if (!x || !text || !Number(x.from)) return;
+    const key = x.club ? `club:${Number(x.club)}` : `p${Number(x.from)}`;
+    const m = { id: String(x.id).slice(0, 40), by: "them", from: Number(x.from), name: nameOf(x.from) || TALK.clean(x.name).slice(0, 32), text, at: Date.now(), date: s.currentDate };
+    if (!TALK.add(talkOf(s), key, m)) return;
+    keepTalk();
+    ctx.ui.push("said", { key, from: m.from, name: m.name, text, club: !!x.club });
+    push();
+  }
+  function talkGot(/** @type {string} */ id, /** @type {string} */ type, /** @type {any} */ b) {
+    if (!/^(c:say|s:say|s:got|w:got)$/.test(type)) return false;
+    const s = state();
+    if (!isPlayer(s) || !b || typeof b !== "object") return true;
+    if (member && id === memberLink) {
+      if (type === "s:got") talkOf(s).out = talkOf(s).out.filter((/** @type {any} */ m) => m.id !== b.id);
+      if (type === "s:say") tell(id, "w:got", { id: b.id }), hear(b);
+      return true;
+    }
+    const p = host && mineHere(id) ? host.people.get(id) : null;
+    if (!p) return true;
+    if (type === "w:got") TALK.got(talkOf(s), Number(p.pid), String(b.id));
+    if (type === "c:say") {
+      if (!TALK.allowed(pace, Number(p.pid), Date.now())) return true; // too many at once: it comes again, not confirmed yet
+      tell(id, "s:got", { id: b.id });
+      const key = String(b.id).slice(0, 40);
+      if (heard.has(key)) return true;
+      heard.add(key);
+      if (heard.size > 500) heard.delete(heard.values().next().value);
+      route(Number(p.pid), { id: key, to: b.to === "club" ? "club" : Number(b.to), text: b.text });
+    }
+    return true;
+  }
+  /** @type {Set<any>} */ const heard = new Set();
+  /** what is not confirmed yet goes out again */
+  function talkAgain() {
+    const s = state();
+    if (!store.has(s) || !store.get(s).talk) return;
+    const b = talkOf(s);
+    if (member && member.shared) for (const m of b.out.slice(0, 5)) tell(memberLink, "c:say", m);
+    if (host) for (const p of host.people.values()) if (p.online) for (const x of (b.post[p.pid] || []).slice(0, 5)) tell(p.id, "s:say", x);
+  }
+
   let ticks = 0;
   let lastMark = "";
   const timer = setInterval(() => safe("together", () => {
@@ -890,6 +997,7 @@ module.exports = function activate(ctx) {
       if (ticks % 20 === 0) changed();
     }
     seat();
+    if (ticks % 6 === 0) talkAgain();
     if (host && ticks % 5 === 0) introduce();
     if (member) {
       if (ticks % 3 === 0) {
@@ -975,6 +1083,7 @@ module.exports = function activate(ctx) {
       story: bk.story.filter((/** @type {any} */ m) => m.who.includes(me) || m.team === s.userTeamId).slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp != null ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm != null ? nameOf(m.data.potm) : "" } : m.data })),
       sum: C.sum(bk, me),
       news: lastNews,
+      talks: store.has(s) && store.get(s).talk ? TALK.list(store.get(s).talk).slice(0, 40) : [],
     };
   }
 
@@ -1088,6 +1197,16 @@ module.exports = function activate(ctx) {
     return r;
   });
   ctx.actions.register("ready", () => sayReady(), { duringMatch: true });
+  ctx.actions.register("say", (/** @type {any} */ q) => say(q), { duringMatch: true });
+  /** a conversation, read by opening it */
+  ctx.actions.register("talk", (/** @type {any} */ q) => {
+    const s = state();
+    if (!isPlayer(s) || (!host && !member)) return { ok: false };
+    const key = String((q && q.key) || "");
+    const b = talkOf(s);
+    if (TALK.read(b, key)) keepTalk(), push();
+    return { ok: true, key, messages: (b.chats[key] || { m: [] }).m.map((/** @type {any} */ m) => ({ ...m, name: nameOf(m.from) || m.name })) };
+  }, { duringMatch: true });
   ctx.actions.register("done", (/** @type {any} */ q) => {
     const yes = !(q && q.yes === false);
     const s = state();
@@ -1127,6 +1246,8 @@ module.exports = function activate(ctx) {
     /** is somebody else here now */
     company: () => !!(host ? [...host.people.values()].some((p) => p.online) : member && member.shared),
     view,
+    /** the players in this career somebody real plays (never the game's to speak for), without oneself */
+    people: () => new Set(host || member ? [...folk().keys()].map(Number).filter((id) => id !== Number((state() || {}).userPlayerId)) : []),
     /** does this friend live in the career that is open here (as its host or in it) */
     lives: (/** @type {string} */ id) => (host ? host.people.has(id) : !!member && id === memberLink),
     /** do we live in the career of this pairing's other end, or did we meet them in it */

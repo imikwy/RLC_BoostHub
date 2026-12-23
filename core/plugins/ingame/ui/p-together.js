@@ -629,7 +629,7 @@ module.exports = function activate(ctx) {
     }
     if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
     const cards = RLC.shell.overlays;
-    if (cards && !cards.quiet) cards.quiet = () => T().ahead || /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || ""); // days that fly by too
+    if (cards && !cards.quiet) cards.quiet = () => RLC.shell.sideOpen || T().ahead || /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || ""); // days that fly by too
     // the ones that were up already step aside too
     if (cards && cards.notes) cards.notes.style.visibility = cards.quiet() ? "hidden" : "";
     if (cards && cards.waiting && cards.waiting.length && Date.now() - released > 900) (released = Date.now()), cards.release();

@@ -26,7 +26,7 @@ module.exports = function activate(ctx) {
     return;
   }
 
-  const TABS = { friends: "social.friends", messages: "social.messages", invites: "social.invites", y: "social.y", inbox: "social.inbox" };
+  const TABS = { friends: "social.friends", messages: "social.messages", invites: "social.invites", y: "social.y", inbox: "social.inbox", news: "social.news" };
 
   // ------------------------------------------------------------------ data
 
@@ -331,17 +331,17 @@ module.exports = function activate(ctx) {
 
   const view = { friends: { pid: null }, messages: { pid: null, pick: false, reveal: null, staff: null, game: null }, lastRow: {} };
 
-  function personRow(p, onOpen, keyPrefix) {
+  function personRow(p, onOpen, keyPrefix, quiet) {
     const chips = [];
     if (p.unread) chips.push(h("span", { class: "sx-count" }, String(p.unread)));
     if (p.rival) chips.push(h("span", { class: "sx-chip bad" }, p.rival === "nemesis" ? t("Erzfeind", "Nemesis") : t("Rivale", "Rival")));
-    else if (p.group !== "known") chips.push(relChip(p.him));
+    else if (p.group !== "known" && !(quiet && Math.abs(Number(p.him) || 0) <= 8)) chips.push(relChip(p.him)); // "neutral" says nothing
     const fk = `${keyPrefix}/${p.id}`;
     return h(
       "button",
-      { class: ["sx-row", p.unread && "unread"], "data-focus-key": fk, "data-focus-default": view.lastRow[keyPrefix] === p.id ? "" : null, onclick: () => onOpen(p) },
-      face(p.name, p.id, 40),
-      h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, p.displayName || p.name), crewIcon(p.id), p.org ? h("small", null, p.org) : null), h("span", { class: "sx-sub" }, p.status || "")),
+      { class: ["sx-row", quiet && "one", p.unread && "unread"], "data-focus-key": fk, "data-focus-default": view.lastRow[keyPrefix] === p.id ? "" : null, onclick: () => onOpen(p) },
+      face(p.name, p.id, quiet ? 34 : 40),
+      h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, p.displayName || p.name), crewIcon(p.id), p.org ? h("small", null, p.org) : null), quiet ? null : h("span", { class: "sx-sub" }, p.status || "")),
       h("span", { class: "sx-right" }, chips)
     );
   }
@@ -553,6 +553,7 @@ module.exports = function activate(ctx) {
   }
 
   function drawMessages(el, api) {
+    if (view.messages.talk) return drawTalk(el, api, view.messages.talk);
     if (view.messages.staff) return drawStaffChat(el, api, view.messages.staff);
     if (view.messages.game) return drawGameChat(el, api, view.messages.game);
     if (view.messages.pick) return drawPick(el, api);
@@ -564,7 +565,7 @@ module.exports = function activate(ctx) {
         h(
           "button",
           {
-            class: "sx-btn wide gold",
+            class: ["sx-btn wide", !lean() && "gold"],
             "data-focus-key": "msg/new",
             "data-focus-default": view.lastRow.m == null ? "" : null,
             onclick: () => {
@@ -576,13 +577,16 @@ module.exports = function activate(ctx) {
           t("Neue Nachricht", "New message")
         )
       );
-      for (const x of v?.open || []) if (x.kind==="clan") box.append(clanInvite(x,api));
+      if (!lean()) for (const x of v?.open || []) if (x.kind==="clan") box.append(clanInvite(x,api));
+      // the real people first
+      const own = lean() ? talkRows(api) : [];
+      if (own.length) box.append(sec(t("Deine Karriere", "Your career"), 0), h("div", { class: "sx-list" }, own));
       const unreadAll = (Number(snap().unread) || 0) + staffUnread();
       const msgRead = readAllBtn("messages", unreadAll, api);
       if (msgRead) box.append(msgRead);
       const staff = staffRows();
       const ownStaff = plugin("player-staff");
-      const hire = ownStaff && !(Array.isArray(ownStaff.people) && ownStaff.people.length) ? { key: "own-hire", name: t("Eigener Staff", "Your own staff"), role: t("Coach, Mentalcoach, Physio, Analyst, Social-Media-Manager", "Coach, mental coach, physio, analyst, social media manager"), unread: 0, last: t("Noch niemand eingestellt: Team → Staff", "Nobody hired yet: Team → Staff"), run: () => { leave(); ctx.ui.select("player-staff.staff"); } } : null;
+      const hire = !lean() && ownStaff && !(Array.isArray(ownStaff.people) && ownStaff.people.length) ? { key: "own-hire", name: t("Eigener Staff", "Your own staff"), role: t("Coach, Mentalcoach, Physio, Analyst, Social-Media-Manager", "Coach, mental coach, physio, analyst, social media manager"), unread: 0, last: t("Noch niemand eingestellt: Team → Staff", "Nobody hired yet: Team → Staff"), run: () => { leave(); ctx.ui.select("player-staff.staff"); } } : null;
       const staffRow = (r) =>
         h(
           "button",
@@ -611,16 +615,18 @@ module.exports = function activate(ctx) {
           h("span", { class: "sx-right" }, th.open ? h("span", { class: "sx-chip gold" }, t("Einladung", "Invite")) : null, th.unread ? h("span", { class: "sx-count" }, String(th.unread)) : null)
         );
       // every conversation in one list, newest first: staff, coach, agent, creators and players alike (contacts.js)
-      const threads = v ? v.threads : [];
+      const threads = v ? v.threads.filter((x) => !realOf(x.pid)) : [];
       const today = v ? v.today : (S().career || {}).currentDate;
       // rows first (contacts.js), the hint or "loading" only after all of them, as one small line
       const blocks = C && typeof C.messageBlocks === "function" ? C.messageBlocks({ staff, threads, today, extra: hire, loading: !v }) : staff.map((row) => ({ kind: "staff", row })).concat(threads.map((row) => ({ kind: "player", row })), hire ? [{ kind: "staff", row: hire }] : []);
-      const rows = blocks.filter((x) => x.kind === "staff" || x.kind === "player");
+      const every = blocks.filter((x) => x.kind === "staff" || x.kind === "player");
+      const rows = lean() && !all.chats ? every.slice(0, 7) : every;
       const count = staff.length + threads.length;
       box.append(h("div", { class: "sx-sec" }, t("Gespräche", "Conversations"), count ? h("i", null, String(count)) : null));
       if (rows.length) box.append(h("div", { class: "sx-list" }, rows.map((x) => (x.kind === "staff" ? staffRow(x.row) : playerRow(x.row)))));
+      if (rows.length < every.length) box.append(more("chats", every.length, api));
       if (blocks.some((x) => x.kind === "loading")) box.append(loadingEl());
-      else if (blocks.some((x) => x.kind === "hint")) box.append(h("div", { class: "sx-hint" }, h("b", null, t("Noch keine Gespräche mit Spielern.", "No conversations with players yet.")), " ", t("Schreib jemandem mit «Neue Nachricht», oder warte: Spieler melden sich auch selbst.", "Write to someone with \"New message\", or wait: players get in touch too.")));
+      else if (!lean() && blocks.some((x) => x.kind === "hint")) box.append(h("div", { class: "sx-hint" }, h("b", null, t("Noch keine Gespräche mit Spielern.", "No conversations with players yet.")), " ", t("Schreib jemandem mit «Neue Nachricht», oder warte: Spieler melden sich auch selbst.", "Write to someone with \"New message\", or wait: players get in touch too.")));
       el.append(box);
     });
   }
@@ -665,6 +671,7 @@ module.exports = function activate(ctx) {
   /** a conversation: cached per player, fetched when opened and after every message */
   const threads = new Map();
   function openThread(api, pid) {
+    if (realOf(pid)) return openTalk(`p${pid}`, api); // somebody real: they answer themselves
     view.messages.pid = pid;
     view.messages.pick = false;
     view.lastRow.m = pid;
@@ -1359,6 +1366,248 @@ module.exports = function activate(ctx) {
     return m ? `${m[3]}.${m[2]}.` : "";
   };
 
+  // ------------------------------------------------------------------ the menu inside Rocket League: three tabs
+  // Friends (real people first), Chats (every conversation, real ones too) and News (what waits for an answer, Y and
+  // mail). The hub's own window keeps its tabs.
+
+  const lean = () => !!(RLC.ingame && RLC.ingame.club);
+  /** the career together (plugin "together"), when one is open */
+  const TG = () => (RLC.together && RLC.together.v && RLC.together.v.on ? RLC.together : null);
+  /** the people in it, without me */
+  const real = () => (TG() ? (TG().v.people || []).filter((p) => !p.me) : []);
+  const realOf = (pid) => real().find((p) => Number(p.pid) === Number(pid)) || null;
+  const talks = () => (TG() && TG().v.talks) || [];
+  const talkUnread = () => talks().reduce((n, x) => n + (x.unread || 0), 0);
+  const mateHere = () => real().some((p) => TG() && p.team === TG().v.team.id);
+  const clubKey = () => `club:${TG().v.team.id}`;
+  const all = { friends: false, chats: false };
+
+  const doing = (p) =>
+    !p.online ? t("Nicht da", "Not here") : p.doing === "match" ? t("Im Match", "In a match") : p.doing === "training" ? t("Beim Training", "Training") : t("Ist da", "Here");
+  const more = (key, n, api) =>
+    h("button", { class: "sx-btn wide sx-more", "data-focus-key": `more/${key}`, onclick: () => ((all[key] = true), api.refresh()) }, t("Alle zeigen ({n})", "Show all ({n})", { n }));
+  const sec = (title, n) => h("div", { class: "sx-sec" }, title, n ? h("i", null, String(n)) : null);
+  const faceOf = (p, size) => {
+    const pic = TG() && TG().face(p.pid);
+    const f = face(p.name || "?", p.pid, size);
+    if (pic) f.replaceChildren(h("img", { src: pic, alt: "", draggable: "false" }));
+    f.classList.toggle("here", !!p.online);
+    return f;
+  };
+  const talkOf = (key) => talks().find((x) => x.key === key) || null;
+  const lastText = (x) => (x && x.last ? (x.last.by === "me" ? t("Du: ", "You: ") : x.key.startsWith("club:") ? `${x.last.name}: ` : "") + x.last.text : "");
+
+  /** a real person, or everybody at the club */
+  function talkRow(key, name, pic, sub, api) {
+    const x = talkOf(key);
+    return h(
+      "button",
+      { class: ["sx-row", "real", x && x.unread && "unread"], "data-focus-key": `talk/${key}`, "data-focus-default": view.lastRow.m === key ? "" : null, onclick: () => openTalk(key, api) },
+      pic,
+      h("span", { class: "sx-main" }, h("span", { class: "sx-line" }, h("span", { class: "sx-name" }, h("b", null, name))), h("span", { class: "sx-sub" }, sub)),
+      h("span", { class: "sx-right" }, x && x.unread ? h("span", { class: "sx-count" }, String(x.unread)) : icon("chevron", 16))
+    );
+  }
+
+  function leanFriends(el, api) {
+    if (view.friends.pid != null) return drawPerson(el, api, view.friends.pid);
+    withData(api, (v) => {
+      el.textContent = "";
+      const box = h("div", { class: "sx lean" });
+      const mates = real().sort((a, b) => Number(!!b.online) - Number(!!a.online) || String(a.name).localeCompare(String(b.name)));
+      if (TG()) {
+        box.append(sec(t("In deiner Karriere", "In your career"), mates.length));
+        if (mates.length)
+          box.append(h("div", { class: "sx-list" }, mates.map((p) => talkRow(`p${p.pid}`, p.name, faceOf(p, 44), [doing(p), p.team === TG().v.team.id ? "" : p.club].filter(Boolean).join(" · "), api))));
+        box.append(h("button", { class: "sx-btn wide", "data-focus-key": "friends/invite", onclick: () => (api.close(), RLC.ingame.club("invite")) }, icon("plus", 16), t("Freunde einladen", "Invite friends")));
+      }
+      if (!v) return void el.append(box, loadingEl());
+      const ids = new Set(mates.map((p) => Number(p.pid)));
+      const seen = new Set();
+      const circle = ["party", "rivals", "friends", "team", "known"].flatMap((g) => v.people[g] || []).filter((p) => !ids.has(p.id) && !seen.has(p.id) && seen.add(p.id));
+      const list = all.friends ? circle : circle.slice(0, 5);
+      if (circle.length) {
+        box.append(sec(t("Spieler, die du kennst", "Players you know"), 0));
+        box.append(h("div", { class: "sx-list" }, list.map((p) => personRow(p, (x) => ((view.lastRow.f = x.id), (view.friends.pid = x.id), api.refresh()), "f", true))));
+        if (circle.length > list.length) box.append(more("friends", circle.length, api));
+      } else if (!mates.length) box.append(empty(t("Noch niemand", "Nobody yet"), t("Wer mit dir spielt oder dir auf Y folgt, steht hier.", "Who plays with you or follows you on Y is here.")));
+      el.append(box);
+    });
+  }
+
+  /** the real conversations: the club's first, then people (those who are here, and everybody already written to) */
+  function talkRows(api) {
+    if (!TG()) return [];
+    const out = [];
+    if (mateHere()) out.push(talkRow(clubKey(), TG().v.team.name, h("span", { class: "sx-face staff", style: { width: "40px", height: "40px" } }, icon("users", 20)), lastText(talkOf(clubKey())) || t("Alle in deinem Verein", "Everybody at your club"), api));
+    const people = real().filter((p) => p.online || talkOf(`p${p.pid}`));
+    const at = (p) => ((talkOf(`p${p.pid}`) || {}).last || {}).at || 0;
+    for (const p of people.sort((a, b) => at(b) - at(a))) out.push(talkRow(`p${p.pid}`, p.name, faceOf(p, 40), lastText(talkOf(`p${p.pid}`)) || doing(p), api));
+    return out;
+  }
+
+  // ---- a conversation with real people
+  const lines = { key: "", id: "", list: /** @type {any[] | null} */ (null) };
+  let draft = "";
+  let writing = false;
+  function openTalk(key, api) {
+    view.messages = { pid: null, pick: false, reveal: null, staff: null, game: null, talk: key };
+    view.lastRow.m = key;
+    draft = "";
+    lines.key = "";
+    if (ui.sideOpen && ui.sideTab === TABS.messages) return api ? api.refresh() : ui.refreshSide();
+    if (api && api.open) api.open(TABS.messages);
+    else ui.openSide(TABS.messages);
+  }
+  const QUICK = [L("Bereit fürs Match?", "Ready for the match?"), L("Training?", "Training?"), L("Gleich da", "Be right there"), L("GG!", "GG!")];
+  function drawTalk(el, api, key) {
+    api.onBack(() => {
+      view.messages.talk = null;
+      api.refresh();
+      return true;
+    });
+    const club = key.startsWith("club:");
+    const p = club ? null : realOf(key.slice(1));
+    if (!TG() || (!club && !p)) {
+      view.messages.talk = null;
+      return drawMessages(el, api);
+    }
+    const now = ((talkOf(key) || {}).last || {}).id || "";
+    if (lines.key !== key || lines.id !== now || (talkOf(key) || {}).unread) {
+      if (lines.key !== key) lines.list = null;
+      lines.key = key;
+      lines.id = now;
+      TG().talk(key).then((r) => {
+        if (lines.key !== key || !r || !r.ok) return;
+        lines.list = r.messages;
+        if (view.messages.talk === key && ui.sideOpen) api.refresh();
+      });
+    }
+    const at = /** @type {any} */ (el.getRootNode()).activeElement; // the panel is in a tree of its own
+    const typing = !!at && at.classList.contains("sx-write");
+    const caret = typing ? at.selectionStart : 0;
+    el.textContent = "";
+    const box = h("div", { class: "sx lean talk" });
+    box.append(
+      h(
+        "div",
+        { class: "sx-head" },
+        club ? h("span", { class: "sx-face staff", style: { width: "46px", height: "46px" } }, icon("users", 22)) : faceOf(p, 46),
+        h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, club ? TG().v.team.name : p.name)), h("span", { class: "sx-sub" }, club ? t("Alle in deinem Verein", "Everybody at your club") : doing(p)))
+      )
+    );
+    const msgs = h("div", { class: "sx-msgs" });
+    let who = null;
+    for (const m of lines.list || []) {
+      if (club && m.by === "them" && who !== m.from) msgs.append(h("div", { class: "sx-from" }, m.name));
+      who = m.by === "me" ? null : m.from;
+      msgs.append(h("div", { class: ["sx-msg", m.by] }, m.text));
+    }
+    if (lines.list && !lines.list.length) msgs.append(h("div", { class: "sx-empty" }, club || p.online ? t("Schreib die erste Nachricht.", "Write the first message.") : t("{n} bekommt deine Nachricht beim nächsten Mal.", "{n} gets your message next time.", { n: p.name })));
+    const send = async (text) => {
+      if (!String(text || "").trim() || writing) return;
+      writing = true;
+      const r = await TG().say(club ? "club" : p.pid, text).catch(() => null);
+      writing = false;
+      if (!r || !r.ok) return toast(t("Das ging nicht raus.", "That was not sent."), "error");
+      draft = "";
+      api.refresh();
+    };
+    const field = /** @type {any} */ (h("input", { class: "sx-write", type: "text", maxlength: "240", placeholder: t("Nachricht schreiben", "Write a message"), "data-focus-key": "talk/write", "data-focus-default": "" }));
+    field.value = draft;
+    field.addEventListener("input", () => (draft = field.value));
+    field.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      send(field.value);
+    });
+    box.append(
+      msgs,
+      h("div", { class: "sx-quick" }, QUICK.map((q, i) => h("button", { class: "sx-chip", "data-focus-key": `talk/q${i}`, onclick: () => send(ctx.t(q)) }, ctx.t(q)))),
+      h("div", { class: "sx-writes" }, field, h("button", { class: "sx-btn gold", "data-focus-key": "talk/send", onclick: () => send(draft) }, t("Senden", "Send")))
+    );
+    el.append(box);
+    if (typing) field.focus(), field.setSelectionRange(caret, caret);
+    const scroller = el.closest(".rlc-side-body");
+    if (scroller) requestAnimationFrame(() => (scroller.scrollTop = scroller.scrollHeight));
+  }
+
+  // ---- news: what waits for an answer first, then what is new
+  /** a number only for what somebody waits for; new mail and Y are a dot */
+  const newsCount = () => Number(snap().open) || ((plugin("y-social") ? yBadge() : 0) + unreadMails() ? "dot" : 0);
+  function leanNews(el, api) {
+    withData(api, (v) => {
+      el.textContent = "";
+      const box = h("div", { class: "sx lean" });
+      const ys = plugin("y-social");
+      const waits = (v && v.open) || [];
+      if (waits.length) {
+        const cards = h("div");
+        drawInvites(cards, api);
+        box.append(sec(t("Wartet auf dich", "Waiting for you"), waits.length), cards);
+      }
+      const row = (key, cls, pic, name, sub, right, run) =>
+        h("button", { class: ["sx-row", cls], "data-focus-key": key, onclick: run }, pic, h("span", { class: "sx-main" }, h("span", { class: "sx-line" }, h("span", { class: "sx-name" }, h("b", null, name))), h("span", { class: "sx-sub" }, sub)), h("span", { class: "sx-right" }, right));
+      const post = mails().slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.id || 0) - (a.id || 0));
+      const fresh = post.filter((m) => m.unread);
+      const mail = (fresh.length ? fresh : post).slice(0, fresh.length ? 5 : 3);
+      if (mail.length) box.append(sec(t("Post", "Mail"), fresh.length), h("div", { class: "sx-list" }, mail.map((m) => row(`mail/${m.id}`, m.unread && "unread", h("span", { class: "sx-ico" }, icon(MAIL_ICON[m.type] || "inbox", 17)), translate(m.title), shortDate(m.date), m.unread ? h("span", { class: "sx-dot" }) : null, () => openOffice("inbox", { mail: m.id })))));
+      const open = (ys && Array.isArray(ys.open) ? ys.open : []).slice(0, 3);
+      const follows = ys ? Number((S().social || {}).unseenFollows) || 0 : 0;
+      if (open.length || follows) box.append(sec("Y", yBadge()));
+      if (open.length) box.append(h("div", { class: "sx-list" }, open.map((m) => row(`y/m/${m.id}`, m.unseen && "unread", face(m.name, m.kind === "player" ? m.authorId : null, 40), m.name, m.text || "", icon("chevron", 16), () => ctx.events.emit("y-social:answer", { id: m.id, where: m.where, here: true })))));
+      if (follows) box.append(h("div", { class: "sx-hint" }, follows === 1 ? t("1 neuer Follower", "1 new follower") : t("{n} neue Follower", "{n} new followers", { n: follows })));
+      box.append(
+        h("div", { class: "sx-two" },
+          h("button", { class: "sx-btn", "data-focus-key": "mail/open", onclick: () => openOffice("inbox") }, t("Ganze Post", "All mail")),
+          ys ? h("button", { class: "sx-btn", "data-focus-key": "y/open", onclick: () => (leave(), ctx.events.emit("y-social:open", { where: "notifications" })) }, t("Y öffnen", "Open Y")) : null
+        )
+      );
+      const n = unreadMails() + (ys ? yBadge() : 0);
+      if (n)
+        box.append(
+          h("button", { class: "sx-btn wide sx-readall", "data-focus-key": "news/read-all", onclick: async () => {
+            for (const what of ["mail", "y"]) await ctx.invoke("readAll", { what }).catch(() => null);
+            ctx.events.emit("y-social:seen", { where: "read-all" });
+            cache = null;
+            await refreshGame();
+            api.refresh();
+          } }, icon("check", 16), t("Alles gelesen", "Mark all as read"))
+        );
+      if (!waits.length && !mail.length && !ys) box.append(empty(t("Nichts Neues", "Nothing new"), ""));
+      el.append(box);
+    });
+  }
+  ui.addStyle(`
+    .sx.lean .sx-row { padding: 11px 14px; }
+    .sx.lean .sx-face.here { box-shadow: 0 0 0 2px #7fdcf0; border-color: transparent; }
+    .sx-two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+    .sx.lean .sx-row.one { padding: 8px 14px; }
+    .sx .sx-more { background: transparent; color: var(--rlc-text-dim); }
+    .sx.lean .sx-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.05); color: var(--rlc-text-dim); }
+    .sx-from { margin: 6px 0 -2px 6px; color: var(--rlc-text-faint); font-size: 12px; font-weight: 700; }
+    .sx-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sx-quick .sx-chip { padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 650; color: var(--rlc-text); }
+    .sx-writes { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .sx-write { min-width: 0; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--rlc-line-2); background: rgba(0,0,0,.25); color: var(--rlc-text); font: inherit; font-size: 14.5px; outline: none; }
+    .sx-write:focus, .sx-write.gp-focus { border-color: var(--rlc-gold); }
+    .sx.talk .sx-msg { overflow-wrap: anywhere; }
+  `);
+  // a new message, somebody came or went: the open tab follows; nothing else is drawn again
+  let talkSig = "";
+  const hearTogether = () => {
+    if (!RLC.together || !RLC.together.on) return void setTimeout(hearTogether, 1500);
+    RLC.together.on(() => {
+      const sig = JSON.stringify([talks().map((x) => [x.key, x.unread, x.last && x.last.id]), real().map((p) => [p.pid, p.online, p.doing, p.team])]);
+      if (sig === talkSig) return;
+      talkSig = sig;
+      ui.update();
+      if (ui.sideOpen && lean() && (ui.sideTab === TABS.friends || (ui.sideTab === TABS.messages && !view.messages.pid && !view.messages.staff && !view.messages.game && !view.messages.pick))) ui.refreshSide();
+    });
+  };
+  hearTogether();
+
   // ------------------------------------------------------------------ the tabs
 
   const visible = () => on();
@@ -1367,19 +1616,28 @@ module.exports = function activate(ctx) {
     order: 10,
     icon: "users",
     title: L("Freunde", "Friends"),
-    subtitle: L("Wen du kennst und wie ihr zueinander steht", "Who you know and where you stand"),
+    subtitle: () => (lean() ? null : L("Wen du kennst und wie ihr zueinander steht", "Who you know and where you stand")),
     visible,
-    render: drawFriends,
+    render: (el, api) => (lean() ? leanFriends(el, api) : drawFriends(el, api)),
   });
   ui.addSideTab({
     id: TABS.messages,
     order: 20,
     icon: "chat",
-    title: L("Nachrichten", "Messages"),
-    subtitle: L("Staff, Creator und alle Spieler, die du kennst", "Staff, creators and every player you know"),
+    title: () => (lean() ? L("Chats", "Chats") : L("Nachrichten", "Messages")),
+    subtitle: () => (lean() ? null : L("Staff, Creator und alle Spieler, die du kennst", "Staff, creators and every player you know")),
     visible,
-    badge: () => (Number(snap().unread) || 0) + staffUnread(),
+    badge: () => (Number(snap().unread) || 0) + staffUnread() + (lean() ? talkUnread() : 0),
     render: drawMessages,
+  });
+  ui.addSideTab({
+    id: TABS.news,
+    order: 30,
+    icon: "inbox",
+    title: L("Neues", "News"),
+    visible: () => visible() && lean(),
+    badge: newsCount,
+    render: leanNews,
   });
   ui.addSideTab({
     id: TABS.invites,
@@ -1387,7 +1645,7 @@ module.exports = function activate(ctx) {
     icon: "calendar",
     title: L("Einladungen", "Invites"),
     subtitle: L("Clan-Einladungen, Ranked, Scrims und 1v1", "Clan invites, Ranked, scrims and 1v1s"),
-    visible,
+    visible: () => visible() && !lean(),
     badge: () => Number(snap().open) || 0,
     render: drawInvites,
   });
@@ -1397,7 +1655,7 @@ module.exports = function activate(ctx) {
     glyph: "Y",
     title: L("Y-Mitteilungen", "Y notifications"),
     subtitle: L("Erwähnungen, Antworten und neue Follower", "Mentions, replies and new followers"),
-    visible: () => on() && !!plugin("y-social"),
+    visible: () => on() && !lean() && !!plugin("y-social"),
     badge: yBadge,
     render: drawY,
   });
@@ -1407,7 +1665,7 @@ module.exports = function activate(ctx) {
     icon: "inbox",
     title: L("Posteingang", "Inbox"),
     subtitle: L("Mails von Club, Agent und Sponsoren", "Mail from your club, agent and sponsors"),
-    visible,
+    visible: () => visible() && !lean(),
     badge: unreadMails,
     render: drawInbox,
   });
@@ -1417,6 +1675,8 @@ module.exports = function activate(ctx) {
   /** open the panel on a conversation (another plugin: ctx.events.emit("social:open", { pid })) */
   function openFor(pid) {
     if (!on()) return;
+    if (realOf(pid)) return openTalk(`p${Number(pid)}`, null);
+    view.messages.talk = null;
     view.messages.pid = Number(pid);
     view.messages.pick = false;
     view.lastRow.m = Number(pid);
@@ -1435,6 +1695,8 @@ module.exports = function activate(ctx) {
     else ui.openSide(TABS.messages);
   }
   ctx.events.on("social:open", (e) => {
+    // real people of the career together: { talk: "p12" | "club:3" }
+    if (e && e.talk) return openTalk(String(e.talk), null);
     // your own staff's chat (plugin player-staff): { staff: "coach" }
     if (e && e.staff) return openStaffFor(e.staff);
     // the game's own chats: { game: "coach" | "agent" } or { game: "creator", cid }
