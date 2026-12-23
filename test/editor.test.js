@@ -62,6 +62,8 @@ test("editor: the actions change the career and save it", async () => {
   };
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-editor-"));
   fs.cpSync(PLUGIN_DIR, path.join(base, "builtin", "editor"), { recursive: true });
+  // the limits of names and tags are "My world"'s: a file of World plus the editor reads
+  fs.cpSync(path.join(PLUGIN_DIR, "..", "world-plus", "lib"), path.join(base, "builtin", "world-plus", "lib"), { recursive: true });
   const kernel = new Kernel({ coreVersion: "0.2.0-beta.22", gameVersion: "0.2.0-beta.38", dataDir: path.join(base, "data"), logger: new Logger({ console: false }), pluginDirs: [{ path: path.join(base, "builtin"), source: "builtin" }] });
   let saves = 0;
   kernel.game = { state: () => state, careerType: (s) => (s ? (s.mode === "player" ? "player" : "manager") : null), save: () => (saves++, true), scopeGet: () => undefined, scopeSet: () => {}, scopes: {} };

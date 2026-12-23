@@ -159,9 +159,24 @@ module.exports = function activate(ctx) {
     const key = art.registerCrest(crestKey(name), spec);
     return { key, colors: spec.colors, tag: spec.tag };
   }
+  /** the crest of a club whose name, tag or colours were changed by hand (the editor): a picture of its own per look */
+  const lookKey = (t) => artKey("world-plus", "crest", CREST.VERSION, fold(t.name), t.abbrev || "", (t.colors || []).join());
+  function lookSpec(t) {
+    const spec = CREST.crestSpec(t.name, []);
+    if (t.abbrev) spec.tag = String(t.abbrev).slice(0, 5);
+    if (Array.isArray(t.colors) && t.colors.length >= 2) spec.colors = t.colors.slice(0, 2);
+    spec.text = CREST.light(spec.colors[0]) ? "#111318" : "#ffffff";
+    return spec;
+  }
+  /** does this club wear one of our crests (not a real logo) */
+  const wearsCrest = (t) => !!t && (t.logo === "custom:" + crestKey(t.name) || t.logo === "custom:" + lookKey(t));
   /** the crests a career's clubs wear (after a restart the bank knows them again; their pictures are drawn when missing) */
   function crestsOf(state) {
     for (const t of (state && state.teams) || []) {
+      if (t && typeof t.logo === "string" && t.logo === "custom:" + lookKey(t)) {
+        art.registerCrest(lookKey(t), lookSpec(t));
+        continue;
+      }
       if (!t || typeof t.logo !== "string" || t.logo !== "custom:" + crestKey(t.name)) continue;
       const spec = CREST.crestSpec(t.name, []);
       if (t.abbrev) spec.tag = String(t.abbrev).slice(0, 5);
@@ -330,6 +345,11 @@ module.exports = function activate(ctx) {
   function useCareer(state) {
     appliedState = applied(state) ? state : null;
     yMap = null;
+    // crests the editor gave clubs, in every career (made with packs or not)
+    if (state && !appliedState) {
+      crestsOf(state);
+      art.ensure(ArtBank.keysOf(null, state));
+    }
     if (!appliedState) return;
     if (S("yProfiles", true) !== false) {
       yMap = new Map();
@@ -561,10 +581,13 @@ module.exports = function activate(ctx) {
       if (!plan) return res;
       const q = plan.userRegion ? qualOf(plan) : null;
       const played = q && q.status === "done" ? q.through || [] : null;
+      const exist = new Set(plan.rows.map((t) => t.id));
+      // a club of this field was closed since (the editor) and the Open is drawn again: another club gets its place
+      const kept = plan.data.fields[plan.region];
+      if (Array.isArray(kept) && ev.stage === "pending") plan.data.fields[plan.region] = kept.filter((x) => !x || x.key !== plan.key || x.ids.every((id) => exist.has(id)));
       const ids = rememberedField(plan.data.fields, plan.region, plan.key, (history) =>
         qualifierField({ teams: plan.rows, size: plan.size, slots: plan.slots, userTeamId: plan.user, key: plan.key, history, played, lost: played ? q.lost || [] : null }).ids
       );
-      const exist = new Set(plan.rows.map((t) => t.id));
       const field = ids.filter((id) => exist.has(id));
       return field.length >= Math.min(4, plan.size) ? field : res;
     } catch (e) {
@@ -592,6 +615,13 @@ module.exports = function activate(ctx) {
   ctx.services.provide("world-plus", {
     /** the career setup: an org of your own ("My world"), saved like the editor saves it; { ok, error, message } */
     saveOwnOrg: (q) => saveMineOrg(q),
+    /** the editor: a drawn crest in a club's own tag and colours ("custom:<key>"), and does it wear one of ours */
+    crest(t) {
+      const key = art.registerCrest(lookKey(t), lookSpec(t));
+      art.ensure([key]);
+      return "custom:" + key;
+    },
+    wearsCrest: (t) => wearsCrest(t),
     /** is World plus on for new careers (an org of your own needs it) */
     activeForNew: () => !!active(),
     /** a staff name from the packs that `used` does not have yet, or null (the caller then uses its own pool) */
@@ -736,11 +766,24 @@ module.exports = function activate(ctx) {
       })),
       staff: p.staff,
       career: !!(ctx.game.state() && ctx.game.state().userTeamId != null),
+      // the editor can put an org into the loaded career
+      intoCareer: !!(editor() && editor().ready()),
+      inCareer: ((ctx.game.state() && ctx.game.state().teams) || []).filter((t) => t && !t.rlcClosed && !t.national && !t.duelSide).map((t) => fold(t.name)).filter((k) => p.orgs.some((o) => fold(o.name) === k)),
       ...extra,
     };
   }
   const mineResult = (r) => (r && r.ok ? (writeMine(r.pack), mineView({ moved: r.moved || [] })) : { ok: false, error: r.error, message: { de: r.de, en: r.en } });
   ctx.actions.register("mine.get", () => mineView(), { duringMatch: true });
+  function editor() {
+    return ctx.services.has("editor") ? ctx.services.get("editor") : null;
+  }
+  /** one of your orgs joins the career you have loaded (the editor makes the club) */
+  ctx.actions.register("mine.intoCareer", (q) => {
+    const org = mineView().orgs.find((o) => fold(o.name) === fold(q && q.name));
+    const ed = editor();
+    if (!org || !ed) return { ok: false, error: "missing", message: { de: "Das geht nicht: der Editor ist aus.", en: "That does not work: the editor is off." } };
+    return ed.addClub({ name: org.name, tag: org.tag, region: org.region, colors: org.colors, coach: org.coach, roster: org.roster });
+  });
   function saveMineOrg(q) {
     const world = gameWorld();
     const name = String((q && q.name) || "");

@@ -232,6 +232,7 @@ module.exports = function activate(ctx) {
 
   // the window: the EWC view and the calendar entries of every event plugin
   engine.addCalendar("ewc", (state) => (on(state) ? EWC.calendar(state, store.get(state)) : []));
+  engine.addClubBusy("ewc", (state, teamId) => (on(state) ? EWC.clubBusy(store.get(state), teamId) : null));
   ctx.events.on("game:snapshot", ({ state, core }) => {
     if (!core || !core.plugins || !isManager(state)) return;
     try {

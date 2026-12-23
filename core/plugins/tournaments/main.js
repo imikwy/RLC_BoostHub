@@ -1170,6 +1170,9 @@ module.exports = function activate(ctx) {
     /** an RLCS Open's played qualifier (World plus): made once per Open; see openQualifier above */
     openQualifier: (state, q) => safe("open qualifier", () => openQualifier(state, q), null),
     openQualifierResult: (state, key) => safe("open qualifier result", () => openQualifierResult(state, key), null),
+    /** the editor closes a club: the running cup it plays in (its name) or null; and out of the cups to come */
+    clubBusy: (state, teamId) => safe("club busy", () => (store.has(state) ? T.clubBusy(store.get(state), teamId) : null), null),
+    clubGone: (state, teamId) => safe("club gone", () => (store.has(state) ? T.clubGone(state, store.get(state), teamId) : null), null),
     /** the career setup (career-setup): a new career's calendar and money ({ circuit, money }); unknown values stay */
     configureNew: (state, o) => {
       const ok = { circuit: ["realistic", "advanced", "off"], money: ["normal", "easy"] };

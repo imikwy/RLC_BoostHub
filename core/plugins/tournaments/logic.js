@@ -1701,6 +1701,21 @@ function cancel(state, data, id, reason, env) {
   return { ok: true, refund };
 }
 
+/** the running cup a club plays in (its name), null when it is in none: the editor closes a club only after it */
+function clubBusy(data, teamId) {
+  const t = (data.list || []).find((x) => x && x.status === "running" && x.event && (x.event.field || []).includes(teamId));
+  return t ? String(t.name || "") : null;
+}
+
+/** a club was closed: it is out of every cup that has not started (a reserve club takes its place, see daily) */
+function clubGone(state, data, teamId) {
+  for (const t of data.list || []) {
+    if (!t || t.status !== "announced") continue;
+    if (Array.isArray(t.reserve)) t.reserve = t.reserve.filter((id) => id !== teamId);
+    for (const row of t.invites || []) if (row.teamId === teamId && (row.status === "accepted" || row.status === "pending")) Object.assign(row, { status: "declined", answered: state.currentDate });
+  }
+}
+
 /** the host in relations: its club, or the solo player */
 const hostKey = (t) => (t.host.teamId != null ? `club:${t.host.teamId}` : t.host.playerId);
 
@@ -2637,6 +2652,8 @@ const MIGRATIONS = {};
 
 module.exports = {
   STORE_VERSION,
+  clubBusy,
+  clubGone,
   ORGANIZED_PER_SEASON,
   organizedIn,
   announceOrganized,

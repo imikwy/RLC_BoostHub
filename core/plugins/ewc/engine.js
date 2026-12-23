@@ -1001,6 +1001,7 @@ function standing(ev, teamId) {
 function createEngine(game) {
   const lib = bracketLib(game);
   const sources = new Map();
+  const busy = new Map();
   return {
     lib,
     dates: { addDays, daysBetween, cmpDate },
@@ -1033,6 +1034,18 @@ function createEngine(game) {
     addCalendar(owner, fn) {
       sources.set(owner, fn);
       return () => sources.delete(owner);
+    },
+    /** plugins say which of their events a club still plays in: fn(state, teamId) -> the event's name or null */
+    addClubBusy(owner, fn) {
+      busy.set(owner, fn);
+      return () => busy.delete(owner);
+    },
+    clubBusy(state, teamId) {
+      for (const fn of busy.values()) {
+        const name = fn(state, teamId);
+        if (name != null) return name;
+      }
+      return null;
     },
     calendar(state) {
       const out = [];

@@ -9,7 +9,14 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**After beta.73** *(not released yet; tests pass (1082) and the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; not yet played in Rocket League)*
+**After beta.73** *(not released yet; tests pass (1090; four of them read this PC's own save and fail on the state before too) and the bot's own 46 Python tests with the hub's Python 3.12 and rlbot; not yet played in Rocket League; the clubs in the editor tried with the game's own engine over whole seasons and in the hub)*
+- **Clubs in the editor: change the teams of your running career** (idea: mafe). Settings → Editor now also has:
+  - **Name, tag, colours and logo** of every club: your own picture (PNG, JPEG, WebP or SVG) or a crest drawn in its colours. "Original" brings back what it was. Matches, tables and records follow; news already written keep the old name.
+  - **Transfers**: any player to any club or to the free agents, without a fee and on the same contract, or as a swap when the squad is full. Your own player too (to another region once the running event is over). A club left with fewer than three players signs a free agent of its level.
+  - **New club**: name, region, colours, logo, coach and 3 to 5 players; a known name brings that player over, a new one becomes a new player with your rating. It plays from the next event that is not drawn yet, and can go into "My world" for new careers too.
+  - **Delete a club**: its players become free agents, past results stay, and "Bring back" undoes it. A club that is still in an event is deleted when that is over. Your own club cannot be deleted, and a region keeps at least 8 clubs.
+  - "My world" has **"Into this career"**: one of your orgs joins the career you have loaded.
+- **Fix: a new player without a rating in "My world" got 40** instead of the game's estimate.
 - **BoostHub Brain: our own bot** (pull request #13; idea and design: Mr Figg [DUCK]), opt-in under Settings → Bots (off by default, every other bot unchanged). A utility AI without machine learning: it plays Bronze to SSL like people of that rank (later reactions, a steady aim error and more human choices lower down; powerslides, half-flips, flicks, air roll and wavedashes as the rank grows), each career player in their own style the same way every match, never double-committing with team-mates, behind our relay so team rules and quick chat keep working.
 
 **After beta.72** *(released in v0.2.0-beta.73; tests pass (1074); the Open qualifier checked with the game's own engine over half a season (won: in the Open, lost: out of it, every Open of the split); the scoreboard and caster fixes not yet in the game)*

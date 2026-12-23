@@ -97,7 +97,7 @@ function saveOrg(pack, input, { known = () => false, today } = {}) {
 
   const places = (Array.isArray(input && input.roster) ? input.roster : [])
     .map((r) => (typeof r === "string" ? { handle: r } : r || {}))
-    .map((r) => ({ handle: clean(r.handle, LIMIT.name), rating: Number(r.rating), nation: clean(r.nation, 48) || null, isNew: r.new === true }))
+    .map((r) => ({ handle: clean(r.handle, LIMIT.name), rating: r.rating == null || r.rating === "" ? NaN : Number(r.rating), nation: clean(r.nation, 48) || null, isNew: r.new === true }))
     .filter((r) => r.handle)
     .slice(0, LIMIT.roster);
   const seen = new Set();
@@ -180,4 +180,4 @@ function deleteStaff(pack, name, { today } = {}) {
 /** is this loaded pack entry "my world"? */
 const isMine = (entry) => !!(entry && entry.pack && entry.pack.manifest && entry.pack.manifest.id === MY_PACK_ID);
 
-module.exports = { MY_PACK_ID, FILE, REGIONS, STAFF_ROLES, LIMIT, emptyPack, normalize, saveOrg, deleteOrg, saveStaff, deleteStaff, isMine, tagOf };
+module.exports = { MY_PACK_ID, FILE, REGIONS, STAFF_ROLES, LIMIT, emptyPack, normalize, saveOrg, deleteOrg, saveStaff, deleteStaff, isMine, tagOf, clean, hex };
