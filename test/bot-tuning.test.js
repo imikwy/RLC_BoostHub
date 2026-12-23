@@ -413,6 +413,8 @@ function fakeGame(ladder, opts = {}) {
     function lineupFor(s, team, fx) { return team ? team.lineup.slice() : []; }
     function sideLineup(s, fx) { return teamById(s, s.userTeamId).lineup.slice(); }
     function botRating(r, difficulty) { return r; }
+    const BOT_SYSTEMS = [{ id: "classic", name: "V1" }, { id: "players", name: "V2" }, { id: "switching", name: "V3" }];
+    function botSystemOf(s) { return BOT_SYSTEMS.find(function (b) { return b.id === (s && s.botSystem); }) || BOT_SYSTEMS[2]; }
   `);
   // the engine's exports: the same functions as the league file's top level
   const engine = { botRating: league.run("botRating") };
@@ -566,6 +568,30 @@ test("bot-tuning: a manager career only gets steadier bots, no chemistry", () =>
   const call = game.main.run("calls")[0];
   assert.equal(call.points, 0);
   assert.ok(call.own.strength.hesitate < game.original.playerStrength(null, 60).strength.hesitate);
+  kernel.stop();
+});
+
+test("bot-tuning: co-op: a ranked match together has no strength settings, a career match lifts the AI team-mate to the opponents' steps", () => {
+  const game = fakeGame(packLadder());
+  const kernel = start(game, { chemistry: false, rival: false, dayForm: "off", nativeFirst: false, teamBots: false });
+  const points = (diff, i, slot) => game.main.run(`calls.length = 0; botTomlFor(state.players[${i}], 0, ${JSON.stringify(diff)}, "${slot}"); calls[0].points`);
+  // the defaults (team-mates 0, opponents +3) in the user's own match
+  assert.equal(points({}, 1, "t0s0"), 0);
+  assert.equal(points({}, 3, "t1s0"), 3);
+  // a ranked match together: no fixture of the career is pending, only the mark says what it is
+  game.main.run("state.pendingMatch = null");
+  assert.equal(points({}, 3, "t1s0"), 3, "without the mark it looked like a career match");
+  assert.equal(points({ rlcRanked: true }, 3, "t1s0"), 0, "the MMR decides alone");
+  assert.equal(points({ rlcRanked: true }, 1, "t0s0"), 0);
+  game.main.run("state.pendingMatch = 5");
+  // a career match with a friend: the one AI beside two people
+  assert.equal(points({ rlcCoop: true }, 1, "t0s0"), 3);
+  assert.equal(points({ rlcCoop: true }, 3, "t1s0"), 3);
+  kernel.settings.set("bot-tuning", "strengthMates", 5);
+  assert.equal(points({ rlcCoop: true }, 1, "t0s0"), 5, "more of its own stays");
+  kernel.settings.set("bot-tuning", "strengthMates", 0);
+  kernel.settings.set("bot-tuning", "coopMates", false);
+  assert.equal(points({ rlcCoop: true }, 1, "t0s0"), 0, "the setting off: as before");
   kernel.stop();
 });
 
@@ -1006,9 +1032,111 @@ test("bot-tuning: BoostHub Brain is off by default; switched on it plays its sid
   }
 });
 
+test("bot-tuning: BH_BrainV1 is a fourth bot system in the hub's list: every bot is the Brain, taken back on stop", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-brain-"));
+  const appData = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-brain-app-"));
+  const before = process.env.APPDATA;
+  process.env.APPDATA = appData;
+  const game = fakeGame(packLadder(), { tomlDir: dir, python: process.execPath });
+  const kernel = start(game, { rlBots: "off", communityBots: false });
+  const ids = () => plainOf(game.league.run("BOT_SYSTEMS.map(function (b) { return b.id; })"));
+  try {
+    assert.deepEqual(ids(), ["classic", "players", "switching", "bh-brain-v1"], "V1 to V3 as they were, ours behind them");
+    const entry = game.league.run("BOT_SYSTEMS[3]");
+    assert.equal(entry.name, "BH_BrainV1");
+    assert.match(entry.blurb, /^Experiment/);
+    const car = (i, team, system, seat = 0) => game.main.run(`botCarFor(state.players[${i}], ${team}, 0, null, false, { id: "professional", botSystem: "${system}" }, ${seat})`);
+    // the Brain's own setting stays off: the career's bot system alone decides, for both sides
+    assert.equal(kernel.settings.get("bot-tuning", "brainBot"), "off");
+    assert.equal(car(4, 1, "bh-brain-v1").brain, true);
+    assert.equal(car(1, 0, "bh-brain-v1").brain, true);
+    assert.equal(game.main.run("calls").at(-1).system, "players", "the hub gets a system it knows for the stand-in");
+    for (const s of ["classic", "players", "switching"]) assert.ok(!car(4, 1, s).brain, `${s} stays the hub's`);
+    // original bots are about V1 to V3: the Brain still plays its career
+    kernel.settings.set("bot-tuning", "originalBots", true);
+    assert.equal(car(4, 1, "bh-brain-v1").brain, true);
+    kernel.settings.set("bot-tuning", "originalBots", false);
+    // a preset with a rank sets the Brain's strength; one that names another bot gets that bot
+    game.main.run("state.pendingMatch = null");
+    const ranked = (await kernel.invoke("bot-tuning", "presets.save", { preset: { name: "Gold", rank: "gold-2" } })).id;
+    const named = (await kernel.invoke("bot-tuning", "presets.save", { preset: { name: "Nexto", bot: "nexto" } })).id;
+    await kernel.invoke("bot-tuning", "presets.assign", { target: "opponents", id: ranked });
+    await kernel.invoke("bot-tuning", "presets.assign", { target: "mates", id: named });
+    // the page knows it from the career's own bot system
+    game.main.run('state.botSystem = "bh-brain-v1"');
+    assert.equal((await kernel.invoke("bot-tuning", "presets.state")).brain.system, "BH_BrainV1");
+    game.main.run('state.botSystem = "switching"');
+    assert.equal((await kernel.invoke("bot-tuning", "presets.state")).brain.system, null);
+    game.main.run("state.pendingMatch = 5");
+    const opp = car(4, 1, "bh-brain-v1");
+    assert.equal(opp.brain, true);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(path.dirname(opp.botToml), "t1s0.profile.json"), "utf8")).difficulty_tier, "Gold_2");
+    assert.ok(!car(1, 0, "bh-brain-v1").brain, "the preset's own bot");
+  } finally {
+    kernel.stop();
+    if (before === undefined) delete process.env.APPDATA;
+    else process.env.APPDATA = before;
+    fs.rmSync(appData, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  assert.deepEqual(ids(), ["classic", "players", "switching"], "the hub's list as it was");
+  assert.equal(game.league.run('botSystemOf({ botSystem: "bh-brain-v1" }).id'), "switching", "a career on it plays V3 without the plugin");
+});
+
+test("bot-tuning: original bots: V1 to V3 exactly as without the plugin, whatever else is set", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-orig-"));
+  const build = `
+    calls.length = 0;
+    ["classic", "players", "switching"].map(function (s) {
+      return state.players.slice(1).map(function (p, i) { return botCarFor(p, i < 2 ? 0 : 1, 4, null, false, { id: "professional", botSystem: s }, i); });
+    })`;
+  const read = () => fs.readdirSync(dir).filter((f) => f.endsWith(".toml")).sort().map((f) => fs.readFileSync(path.join(dir, f), "utf8"));
+  // the hub alone
+  const plain = fakeGame(packLadder(), { tomlDir: dir, python: process.execPath });
+  const want = { cars: plainOf(plain.main.run(build)), calls: plainOf(plain.main.run("calls")), tomls: read() };
+  // with the plugin, everything that changes a bot switched on
+  const game = fakeGame(packLadder(), { tomlDir: dir, python: process.execPath });
+  const kernel = start(game, { originalBots: true, brainBot: "all", rlBots: "diamond", communityBots: true, strengthMates: 5, strengthOpponents: 5, lightBots: "lightest", chatAmount: "many", dayForm: "strong" });
+  try {
+    kernel.settings.set("bot-tuning", "presetAll", "builtin:ssl");
+    kernel.career.relate(2, 1, 70, "test");
+    kernel.career.relate(1, 4, -60, "test");
+    const got = { cars: plainOf(game.main.run(build)), calls: plainOf(game.main.run("calls")), tomls: read() };
+    assert.deepEqual(got, want);
+    assert.ok(!fs.readdirSync(dir).some((f) => f.endsWith(".bots.json")), "no relay of ours");
+
+    // ranked reads the match through its one marked opponent: that relay only watches
+    game.main.run(`state.fixtures[0].rlcRanked = { timeline: "${"ab".repeat(16)}" }; state.fixtures[0].lineups = { 10: [1, 2, 3], 20: [4, 5, 6] };`);
+    game.main.run(build);
+    const specs = fs.readdirSync(dir).filter((f) => f.endsWith(".bots.json"));
+    assert.equal(specs.length, 1, "one watcher");
+    const spec = JSON.parse(fs.readFileSync(path.join(dir, specs[0]), "utf8"));
+    assert.ok(spec.timeline);
+    assert.deepEqual([spec.hold, spec.human, spec.chat.amount, spec.perf.level, spec.ready.box, spec.quick], [0, null, "off", "off", null, undefined]);
+    for (const k of ["noBump", "yieldBall", "boostDiscipline", "passHelp", "teamwork"]) assert.equal(spec.rules[k], false, k);
+
+    // switched off again: BoostHub's bots
+    kernel.settings.set("bot-tuning", "originalBots", false);
+    assert.notDeepEqual(plainOf(game.main.run(build)), want.cars);
+  } finally {
+    kernel.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("bot-tuning: BoostHub Brain's Python tests (decisions, controllers, pilot)", (t) => {
   if (!fs.existsSync(HUB_PYTHON)) return t.skip("the hub's Python is not installed here");
   const r = spawnSync(HUB_PYTHON, ["-B", "-m", "unittest", "discover", "-s", path.join(PLUGIN, "brain"), "-p", "test_*.py"], {
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stderr, /OK/);
+});
+
+test("bot-tuning: BoostHub Brain's actions work on the drills' physics", (t) => {
+  if (!fs.existsSync(HUB_PYTHON)) return t.skip("the hub's Python is not installed here");
+  const r = spawnSync(HUB_PYTHON, ["-B", "-m", "unittest", "discover", "-s", path.join(__dirname, "..", "scripts", "brain-drills"), "-p", "test_*.py"], {
     encoding: "utf8",
     timeout: 120000,
   });

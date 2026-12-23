@@ -1262,11 +1262,19 @@ function poisson(lambda, rand) {
 }
 
 /**
- * One ranked game simulated: the skills of both sides today (MMR scale, the match form already in them) and the
- * luck of the game. Returns { won, score: [mine, theirs], ot }.
+ * How much a skill gap means in the quick simulation of the user's games: ten to one per SIM_POINTS career rating
+ * points between the sides. Steeper than the ladder's Elo scale (which made a 99 lose one game in four to an 85); at
+ * an even match nothing changes, so nobody but the clearly better player climbs higher than before.
+ */
+const SIM_POINTS = 14.7;
+const simChance = (mySkill, oppSkill, mode) => 1 / (1 + Math.pow(10, (oppSkill - mySkill) / (SIM_POINTS * R.perPoint(mode))));
+
+/**
+ * One ranked game simulated: the skills of both sides today (compact MMR scale, the match form already in them) and
+ * the luck of the game. Returns { won, score: [mine, theirs], ot }.
  */
 function simulateGame(mySkill, oppSkill, mode, rand) {
-  const p = R.expected(mySkill, oppSkill, mode);
+  const p = simChance(mySkill, oppSkill, mode);
   const won = rand() < p;
   const lam = mode === 1 ? 2.1 : mode === 2 ? 2.6 : 3.0;
   const w = Math.min(9, 1 + poisson(lam * 0.8, rand));
@@ -1394,6 +1402,22 @@ function partyAnswer(o, rand) {
   if (r() < chance) return { yes: true, why: "yes", chance };
   const why = x.official ? "match" : fatigue >= 60 ? "tired" : gap > 250 ? "gap" : him < 10 ? "rel" : "busy";
   return { yes: false, why, chance };
+}
+
+/** 1v1 duels against the same pro before one of you wants to settle it in a showmatch, and between two such wishes */
+const REMATCH_AFTER = 3;
+/**
+ * The chance that a pro asks for a showmatch after a ranked 1v1 against the user. h: the user's [wins, losses]
+ * against the pro, this game counted; won: the user won it; rel: what the pro thinks of the user.
+ * Who lost and is behind wants it most, a level score calls for a decider, who is ahead rarely bothers.
+ */
+function rematchChance(h, won, rel) {
+  const [w, l] = h;
+  if (w + l < REMATCH_AFTER) return 0;
+  if (won && rel <= -20) return 1; // bad blood: always
+  if (w === l) return 0.35;
+  if (won) return w > l ? 0.35 : 0.05;
+  return l > w && rel <= -20 ? 0.12 : 0.03; // rubbing it in
 }
 
 /**
@@ -1731,6 +1755,7 @@ module.exports = {
   creatorMmr,
   withCreator,
   simulateGame,
+  simChance,
   fameTier,
   dailyFame,
   milestoneFame,
@@ -1741,6 +1766,8 @@ module.exports = {
   mateRelation,
   PARTY,
   partyAnswer,
+  REMATCH_AFTER,
+  rematchChance,
   partyRelation,
   partyLeaves,
   chemForm,

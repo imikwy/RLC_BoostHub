@@ -1,6 +1,6 @@
 void RLCareerCore::configureChat(const Json& config) {
 	auto token = config["token"].str();
-	if (token == qc_.token) return;
+	if (token == qc_.token) return qc_.repeated();
 	qc_ = {};
 	pendingGgs_.clear();
 	if (token.size() != 32 || token.find_first_not_of("0123456789abcdef") != std::string::npos) return;
@@ -18,6 +18,7 @@ void RLCareerCore::configureChat(const Json& config) {
 	i = 0;
 	for (auto key : {"One","Two","Three","Four","XboxTypeS_DPad_Up","XboxTypeS_DPad_Left","XboxTypeS_DPad_Down","XboxTypeS_DPad_Right"})
 		qc_.keys[i++] = gameWrapper->GetFNameIndexByString(key);
+	qc_.file = config["file"].asBool(true);
 	qc_.token = token;
 }
 
@@ -40,7 +41,7 @@ void RLCareerCore::chatKey(void* params) {
 	const auto [id, team, blocked, warn] = qc_.press(dir, now, ctrl);
 	if (id < 0) return;
 	if (warn) gameWrapper->LogToChatbox("Chat disabled for 3 seconds.", "Quick Chat");
-	if (!qc_.post) {
+	if (!qc_.post && qc_.file) {
 		std::error_code ec;
 		auto folder = std::filesystem::temp_directory_path(ec);
 		if (!ec) {
@@ -63,6 +64,7 @@ void RLCareerCore::chatKey(void* params) {
 	bcPending_.push_back({sender, qc_.words[id], pri.GetTeamNum(), now});
 	if (bcPending_.size() > 16) bcPending_.erase(bcPending_.begin());
 	gameWrapper->LogToChatbox(qc_.words[id], sender);
+	coopChatToFriends(pri, qc_.words[id], pri.GetTeamNum(), team);  // co-op host: the friends in the match see it too
 }
 
 void RLCareerCore::renderChat() {

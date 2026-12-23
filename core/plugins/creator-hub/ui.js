@@ -1577,7 +1577,7 @@ module.exports = function activate(ctx) {
     .shb-col { display: flex; flex-direction: column; gap: 22px; min-width: 0; min-height: 0; max-height: max(460px, calc(100vh - 424px)); }
     .shb-col > .rlc-card { flex: none; margin: 0; }
     .shb-col > .rlc-card.shb-fill { flex: 0 1 auto; min-height: 150px; display: flex; flex-direction: column; }
-    .shb-fill > .shb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin-right: -12px; padding-right: 12px; }
+    .shb-fill > .shb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-right: -12px; padding-right: 12px; }
     .shb-card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
     .shb-card-h h3 { flex: 1; min-width: 0; margin: 0; font-size: 19px; font-weight: 700; }
 
@@ -1642,7 +1642,7 @@ module.exports = function activate(ctx) {
     .shb-mine .shb-rank { border-top: 0; }
     .shb-big > .rlc-pills { margin-bottom: 18px; }
     .shb-biglist { display: flex; flex-direction: column; }
-    .shb-biglist > .shb-scroll { max-height: max(320px, calc(100vh - 470px)); overflow-y: auto; scrollbar-width: thin; }
+    .shb-biglist > .shb-scroll { max-height: max(320px, calc(100vh - 470px)); overflow-y: auto; }
 
     /* videos: thumbnails in one calm look (your face, the title on it) */
     .shb-vids { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-content: start; }
@@ -1750,7 +1750,7 @@ module.exports = function activate(ctx) {
     .shb-raid .rlc-pills { margin: 8px 0 14px; }
     .shb-chat { display: flex; flex-direction: column; height: max(360px, calc(100vh - 400px)); overflow: hidden; border-radius: 22px; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.25); }
     .shb-chat-head { padding: 16px 22px 12px; border-bottom: 1px solid var(--rlc-line); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 12.5px; color: var(--rlc-text-dim); }
-    .shb-chat-lines { flex: 1; overflow-y: auto; scrollbar-width: thin; padding: 10px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.35; }
+    .shb-chat-lines { flex: 1; overflow-y: auto; padding: 10px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.35; }
     .shb-chat-line { word-break: break-word; color: var(--rlc-text-dim); }
     .shb-chat-line > b { color: var(--rlc-text); }
     .shb-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 4px; font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 1; vertical-align: -2px; color: #fff; }

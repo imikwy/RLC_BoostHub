@@ -55,7 +55,7 @@ def _num(v, lo, hi, default):
 
 class Profile:
     __slots__ = ("name", "tier", "rank", "temperature", "reaction_delay_ms", "aim_noise", "traits", "skills",
-                 "decide_hz", "seed", "yield_margin")
+                 "decide_hz", "seed", "yield_margin", "misread")
 
     def __init__(self, raw=None):
         raw = raw if isinstance(raw, dict) else {}
@@ -66,6 +66,9 @@ class Profile:
         self.temperature = _num(raw.get("temperature"), 0.02, 3.0, row["temperature"])
         self.reaction_delay_ms = _num(raw.get("reaction_delay_ms"), 0.0, 600.0, row["reaction_delay_ms"])
         self.aim_noise = _num(raw.get("aim_noise_radians"), 0.0, 0.6, row["aim_noise_radians"])
+        # misjudging the ball belongs to the aim error: the plugin's setting for that one (in %) counts for both
+        aim = row["aim_noise_radians"]
+        self.misread = row.get("misread", 0.0) * (self.aim_noise / aim if aim > 0.0 else 1.0)
         traits = raw.get("traits") if isinstance(raw.get("traits"), dict) else {}
         self.traits = {k: _num(traits.get(k), TRAIT_MIN, TRAIT_MAX, 1.0) for k in TRAITS}
         self.skills = {k: v for k, v in row.items() if k not in ("tier", "rank", "temperature", "reaction_delay_ms",

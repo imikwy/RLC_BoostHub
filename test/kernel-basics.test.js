@@ -67,6 +67,24 @@ test("hooks: a crashing handler is skipped", () => {
   assert.equal(obj.f(5), 11);
 });
 
+test("hooks: an error of the game's own function reaches the game, no plugin is blamed", () => {
+  const errors = [];
+  const obj = {
+    f: () => {
+      throw new Error("the game's own");
+    },
+  };
+  const hooks = new HookRegistry({ logger: { ...quiet, error: (...m) => errors.push(m) } });
+  hooks.define("f", objectTarget(obj, "f"));
+  hooks.around("f", "outer", (next) => next());
+  hooks.after("f", "inner", (r) => r);
+  assert.throws(() => obj.f(), /the game's own/, "not undefined, as if all was well");
+  assert.deepEqual(errors, []);
+  // a handler that fails on its own is still skipped, and one that handles the error may
+  hooks.around("f", "careful", (next) => { try { return next(); } catch (e) { return "handled"; } }, { priority: 10 });
+  assert.equal(obj.f(), "handled");
+});
+
 test("hooks: after works with promises", async () => {
   const obj = { f: async (x) => x };
   const hooks = new HookRegistry({ logger: quiet });
@@ -101,4 +119,14 @@ test("services: one owner per capability", () => {
   assert.equal(s.get("ratings").x, 1);
   s.removeOwner("a");
   assert.equal(s.get("ratings"), null);
+});
+
+test("pages: no scrollbar-width: thin, it switches the dark scroll bars of the theme off (white ones appear)", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const dir = path.join(__dirname, "..", "core", "plugins");
+  for (const d of fs.readdirSync(dir)) {
+    const f = path.join(dir, d, "ui.js");
+    if (fs.existsSync(f)) assert.doesNotMatch(fs.readFileSync(f, "utf8"), /scrollbar-width:\s*thin/, d);
+  }
 });

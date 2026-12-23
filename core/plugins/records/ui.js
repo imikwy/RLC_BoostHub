@@ -442,7 +442,7 @@ const CSS = `
 
 .rec-split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(400px, 32%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 28px; }
 .rec-master { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.rec-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; scrollbar-width: thin; }
+.rec-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; }
 .rec-group-h { padding: 16px 14px 6px; font-size: 12.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--rlc-text-dim); }
 .rec-group-h:first-child { padding-top: 10px; }
 /* rows with thin lines; the chosen one like your own row on the leaderboard */
@@ -476,7 +476,7 @@ const CSS = `
 
 /* the leaderboard: one table card like Ranked's, only the rows scroll */
 .rec-table { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 8px 22px 10px; }
-.rec-rows { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.rec-rows { min-height: 0; overflow-y: auto; }
 .rec-tr { display: grid; grid-template-columns: 56px 80px 26px minmax(160px, 1fr) minmax(0, 1.5fr); align-items: center; gap: 14px; padding: 7px 8px; border-top: 1px solid rgba(255,255,255,.05); font-size: 16px; }
 .rec-rows > .rec-tr:first-child { border-top: 0; }
 .rec-tr.head { padding: 12px 8px; border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); color: var(--rlc-text-faint); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }

@@ -13,6 +13,7 @@
  *          (tpl, vars) so main.js can put it into the game's other languages (ctx.t looks them up by the English)
  * A tracker colour won in a ranked season is stored as { code: "tc:<look>", color: <look> }: it colours every
  * tracker title. Tracker titles themselves are not stored: their number is read again before every match.
+ * The titles and colours of a ranked season are not stored one by one either: seasons.js keeps the season's result.
  */
 
 /** the looks (Rocket League title ids of each colour), from plain to the brightest glow */

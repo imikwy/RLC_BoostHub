@@ -58,7 +58,8 @@ module.exports = function activate(ctx) {
       trials: [], // manager career: unknown players invited to a trial { rid, until, tag }
       notes: [],
       noteSeq: 0,
-      rivalQueue: [], // pros who may challenge the user to a 1v1 after ranked duels: { pid, date }
+      rivalQueue: [], // pros who will challenge the user to a 1v1 after ranked duels: { pid, date, duels: [w, l] }
+      asked: {}, // pid -> ranked duels against the pro when he last wanted a showmatch
       yDay: null, // the day of the last Y reaction of a pro to the user
       postDay: null, // the day of the last post after a ranked game (posts.js)
       last: null, // the last result of a ranked game in Rocket League, until the window has shown it
@@ -229,7 +230,7 @@ module.exports = function activate(ctx) {
     if (!d.me || typeof d.me !== "object") d.me = W.newUser();
     const fresh = W.newUser();
     for (const k of Object.keys(fresh)) if (d.me[k] == null || typeof d.me[k] !== typeof fresh[k] || Array.isArray(fresh[k]) !== Array.isArray(d.me[k])) d.me[k] = fresh[k];
-    for (const k of ["no1", "orgs"]) if (!d[k] || typeof d[k] !== "object") d[k] = k === "orgs" ? { last: null, season: null, count: 0, log: [] } : {};
+    for (const k of ["no1", "orgs", "asked"]) if (!d[k] || typeof d[k] !== "object") d[k] = k === "orgs" ? { last: null, season: null, count: 0, log: [] } : {};
     for (const k of ["notes", "trials", "rivalQueue"]) if (!Array.isArray(d[k])) d[k] = [];
     if (!Array.isArray(d.orgs.log)) d.orgs.log = [];
     if (!Array.isArray(d.me.asked.who)) d.me.asked.who = [];
@@ -590,7 +591,11 @@ module.exports = function activate(ctx) {
     return !!end && state.currentDate >= end;
   }
   const titlesSvc = () => (ctx.services.has("titles") ? safe("titles service", () => ctx.services.get("titles"), null) : null);
-  /** the pros' season titles: their best final rank (Champion and up) and a top 100 or #1 place per mode */
+  /** a season's titles for one player: how many are new. The titles plugin stores the result, not every title */
+  function giveSeason(ts, state, pid, season, level, positions) {
+    if (typeof ts.awardSeason === "function") return ts.awardSeason(state, pid, season, level, positions);
+    return ts.seasonTitles(season, level, positions).filter((t) => ts.award(state, pid, t)).length; // an older titles plugin
+  }
   /**
    * the pros' season titles: their best final rank (Champion and up) and a top 100, top 10 or #1 place per mode.
    * `userAt`: the user's final place per mode ({ [mode]: place | null }): the ladder here is everyone but the user,
@@ -618,7 +623,7 @@ module.exports = function activate(ctx) {
     for (const [pid, x] of byPid) {
       const p = playerOf(state, pid);
       if (!isPro(state, p)) continue;
-      for (const t of ts.seasonTitles(season, x.level, x.positions)) if (ts.award(state, pid, t)) n++;
+      n += giveSeason(ts, state, pid, season, x.level, x.positions);
     }
     if (n) ctx.log.info(`ranked season ${season}: ${n} title(s) for pros`);
   }
@@ -693,7 +698,7 @@ module.exports = function activate(ctx) {
       const ts = titlesSvc();
       const u = userOf(state);
       if (!ts || !u) return;
-      for (const t of ts.seasonTitles(old, entry.level, positions)) ts.award(state, u.id, t);
+      giveSeason(ts, state, u.id, old, entry.level, positions);
     });
     const lines = Object.entries(entry.m).map(([mode, v]) => `${R.MODE_KEYS[mode]}: ${v[2] >= 0 ? R.rankName(R.TIERS[v[2]], lang()) : tx(X.T.unplaced)}${v[3] ? ` (#${v[3].toLocaleString("en-US")})` : ""}`);
     if (lines.length) {
@@ -798,12 +803,12 @@ module.exports = function activate(ctx) {
         }
       }
     }
-    // a pro who lost ranked duels with bad blood may challenge the user (rivals plugin)
+    // a pro after a few ranked duels: a showmatch settles it (rivals plugin); never on a match day
     const rivals = ctx.services.get("rivals");
-    if (rivals && typeof rivals.challenge === "function" && d.rivalQueue.length) {
+    if (rivals && typeof rivals.challenge === "function" && d.rivalQueue.length && !officialToday(state)) {
       const q = d.rivalQueue.shift();
       if (q && W.daysBetween(q.date, today) <= 5) {
-        const r = safe("rivals challenge", () => rivals.challenge({ from: q.pid, to: u.id, format: "1v1", why: "ranked" }), null);
+        const r = safe("rivals challenge", () => rivals.challenge({ from: q.pid, to: u.id, format: "1v1", why: "ranked", duels: q.duels }), null);
         if (r && r.ok) ctx.log.info(`ranked duels: pro ${q.pid} challenged the user (rivals)`);
       }
     }
@@ -1355,7 +1360,8 @@ module.exports = function activate(ctx) {
       if (row) {
         const r = W.randomOf(row);
         const team = W.randomSkill(r.ceiling, W.ageOf(r.born, state.currentDate), r.prime);
-        return mode === 1 ? W.soloOf(team) + r.soloOff : team;
+        // on the world's scale like everybody else (without it an unknown player beat better pros in 3v3, whose top is narrow)
+        return mode === 1 ? W.soloOf(team) + r.soloOff : W.toWorld(w, mode, team);
       }
     }
     return e.mmr;
@@ -1366,10 +1372,12 @@ module.exports = function activate(ctx) {
     const p = d.pending;
     const u = userOf(state);
     const pp = R.perPoint(p.mode);
-    const skill = (e) => entrySkill(state, w, e, p.mode) + (Number(e.form) || 0) * pp;
+    // compared on the compact scale, where a rating point is worth the same everywhere (the world's top is stretched)
+    const flat = (v) => W.fromWorld(w, p.mode, v);
+    const skill = (e) => flat(entrySkill(state, w, e, p.mode)) + (Number(e.form) || 0) * pp;
     // a pro mate plays with his chemistry with the user, as his bot does in Rocket League (bot-tuning)
     const mateSkill = (e) => skill(e) + (e.kind === "p" && u ? W.chemForm(chemOf(u.id, e.id)) * pp : 0);
-    const mine = R.avg([userSkill(state, u, p.mode) + (Number(p.myForm) || 0) * pp, ...p.mates.map(mateSkill)]);
+    const mine = R.avg([flat(userSkill(state, u, p.mode)) + (Number(p.myForm) || 0) * pp, ...p.mates.map(mateSkill)]);
     const theirs = R.avg(p.opps.map(skill));
     const rand = ctx.career.rand(`ranked:sim:${p.id}:${state.currentDate}`);
     return W.simulateGame(mine, theirs, p.mode, rand);
@@ -1615,7 +1623,11 @@ module.exports = function activate(ctx) {
       ctx.career.relate(e.id, u.id, res.won ? -1.2 : 0.3, res.won ? "ranked: lost a 1v1 duel" : "ranked: won a 1v1 duel");
       ctx.career.relate(u.id, e.id, res.won ? 0.3 : -1, res.won ? "ranked: won a 1v1 duel" : "ranked: lost a 1v1 duel");
       const h = d.me.h2h[e.key] || [0, 0];
-      if (res.won && h[0] + h[1] >= 3 && score(e.id, u.id) <= -20 && !d.rivalQueue.some((q) => q.pid === e.id)) d.rivalQueue.push({ pid: e.id, date: state.currentDate });
+      // a few duels in: a showmatch settles it (rivals plugin; the next one after three more duels)
+      if (h[0] + h[1] - (Number(d.asked[e.id]) || 0) < W.REMATCH_AFTER || d.rivalQueue.some((q) => q.pid === e.id)) continue;
+      if (ctx.career.rand(`ranked:rematch:${p.id}:${e.id}`)() >= W.rematchChance(h, !!res.won, score(e.id, u.id))) continue;
+      d.asked[e.id] = h[0] + h[1];
+      d.rivalQueue.push({ pid: e.id, date: state.currentDate, duels: [h[0], h[1]] });
     }
     if (d.rivalQueue.length > 3) d.rivalQueue.splice(0, d.rivalQueue.length - 3);
   }
@@ -2267,7 +2279,7 @@ module.exports = function activate(ctx) {
       const p = playerOf(state, id);
       if (!p) return 0;
       const base = id === u.id ? userSkill(state, u, s.mode) : W.toWorld(world(state, d), s.mode, R.skillOfRating(effRating(p), s.mode));
-      return base + (id !== u.id && mine.includes(id) ? W.chemForm(chemOf(u.id, id)) * R.perPoint(s.mode) : 0);
+      return W.fromWorld(world(state, d), s.mode, base) + (id !== u.id && mine.includes(id) ? W.chemForm(chemOf(u.id, id)) * R.perPoint(s.mode) : 0);
     };
     const rand = ctx.career.rand(`ranked:scrim-sim:${s.id}:${state.currentDate}`);
     const r = W.simulateSeries(R.avg(mine.map(skillOf)), R.avg(theirs.map(skillOf)), s.mode, s.bestOf, rand);
@@ -2805,12 +2817,8 @@ module.exports = function activate(ctx) {
       ? ctx.services.get("career-portrait").forPlayer(userOf(state)?.name)
       : null);
     let avatar = "";
-    if (typeof image === "string" && /^data:image\/(png|jpeg|webp);base64,/i.test(image) && image.length < 6000000) {
-      const bytes = Buffer.from(image.slice(image.indexOf(",")+1), "base64");
-      avatar = "bh-user-" + require("crypto").createHash("sha256").update(bytes).digest("hex").slice(0,16) + (image.startsWith("data:image/jpeg") ? ".jpg" : ".png");
-      const file = path.join(dir, avatar);
-      if (!fs.existsSync(file)) fs.writeFileSync(file, bytes);
-    }
+    // car-presets makes the picture a file the game can load ("" while a WebP is still being turned into a PNG)
+    if (image && ctx.services.has("board-picture")) avatar = ctx.services.get("board-picture").file(dir, image);
     const row = (p,team,me=false) => {
       const rank = me && !r.placed ? null : R.rankOf(p.mmr,r.mode);
       const icon = rankIcon(rank);
@@ -3350,6 +3358,23 @@ module.exports = function activate(ctx) {
   // the host's side: every mate's rank in the party's mode, for the friends' screens (the same numbers everywhere)
   const lendRanks = () => {
     const s = CO().svc();
+    // our own ranks, for the friends' leaderboards (they play careers of their own, we are not in them)
+    if (s && typeof s.useMyRanks === "function")
+      s.useMyRanks(() => {
+        const state = ctx.game.state();
+        if (!isCareer(state)) return null;
+        const out = { region: "", org: "", modes: {} };
+        const u = userOf(state);
+        if (!on(state) || !isPlayer(state) || !u) return out;
+        const d = data(state);
+        out.region = regionOf(state, u);
+        out.org = (teamOf(state, u.teamId) || {}).abbrev || "";
+        for (const mode of R.MODES) {
+          const e = userLadderEntry(state, d, mode);
+          if (e) out.modes[mode] = { mmr: Math.round(e.mmr), peak: Math.round(Number(e.peak) || e.mmr), games: e.games || 0 };
+        }
+        return out;
+      });
     if (!s || typeof s.useMateInfo !== "function") return;
     s.useMateInfo((pid, mode) => {
       const state = ctx.game.state();
@@ -3365,6 +3390,16 @@ module.exports = function activate(ctx) {
     });
   };
   ctx.events.on("services:provided", ({ name }) => name === "coop" && lendRanks());
+  // the MMR moves in many places (a match, a co-op result, the season's end, a new start): compared now and then, the
+  // coop plugin sends only a change
+  const tellRanks = () =>
+    safe("coop my ranks", () => {
+      const s = CO().svc();
+      if (s && typeof s.ranksChanged === "function") s.ranksChanged();
+    });
+  const ranksTimer = setInterval(tellRanks, 5000);
+  if (ranksTimer.unref) ranksTimer.unref();
+  ctx.events.on("core:stopping", () => clearInterval(ranksTimer));
   setTimeout(() => safe("coop ranks", lendRanks), 0);
   ctx.events.on("coop:party", (ev) =>
     safe("coop party", () => {
@@ -4088,16 +4123,39 @@ module.exports = function activate(ctx) {
       known: e.kind === "p" ? (p && (p.followers || 0) >= 15000) || false : false,
       crew: e.kind === "p" ? crewOf(e.id) : null,
       real: e.kind === "r" && W.isReal(w, e.id),
+      friend: isCoop(p),
     };
   }
 
-  /** a leaderboard: { mode, region, filter: all|fa|pros|unknown, limit } */
+  /**
+   * The co-op friends on a leaderboard. A friend with a player in this career is on the ladder already; one who plays a
+   * career of their own (the host, seen from a friend's hub: ale's report) is not in this world at all: their row has
+   * the MMR of their own career. It takes nobody's place, so every other position stays as the rest of ranked has it.
+   */
+  function friendRows(state, w, list, mode, region, reg) {
+    const sorted = list.map((e) => e.mmr);
+    const posOf = (mmr, own) => {
+      const all = own ? sorted.filter((x, i) => i !== sorted.indexOf(mmr)) : sorted;
+      return R.position(mmr, all, mode, { dense: W.denseOf(w), top: w.top, share: region ? W.REGION_SHARE[region] || 0.1 : 1 });
+    };
+    const here = list.filter((e) => e.kind === "p" && CO().isCoopId(state, e.id)).map((e) => rowOf(state, w, e, posOf(e.mmr, true), reg));
+    const away = CO()
+      .linked()
+      .filter((f) => f.modes[mode] && (!region || f.region === region))
+      .map((f) => {
+        const r = R.rankOf(f.modes[mode].mmr, mode);
+        return { pos: posOf(f.modes[mode].mmr), key: "f" + f.id, kind: "f", id: f.id, name: f.name, org: f.org || null, orgName: null, fa: !f.org, region: f.region, mmr: f.modes[mode].mmr, tier: r.i, div: r.div, trend: 0, rating: null, known: false, crew: null, real: false, friend: true };
+      });
+    return [...here, ...away].sort((a, b) => b.mmr - a.mmr);
+  }
+
+  /** a leaderboard: { mode, region, filter: all|fa|pros|unknown|friends, limit } */
   function leaderboard(state, q) {
     const d = data(state);
     const w = world(state, d);
     const mode = R.MODES.includes(Number(q && q.mode)) ? Number(q.mode) : 2;
     const region = q && W.REGIONS.includes(q.region) ? q.region : null;
-    const filter = ["fa", "pros", "unknown"].includes(q && q.filter) ? q.filter : "all";
+    const filter = ["fa", "pros", "unknown", "friends"].includes(q && q.filter) ? q.filter : "all";
     const limit = R.clamp(Number(q && q.limit) || 100, 10, 200);
     const showRandoms = setting("showRandoms", state) !== false;
     const reg = regionMap(state, w);
@@ -4112,7 +4170,7 @@ module.exports = function activate(ctx) {
     if (filter === "fa") rows = ranked.filter(({ e }) => e.kind === "r" || (e.kind === "p" && (playerOf(state, e.id) || {}).teamId === -1));
     else if (filter === "pros") rows = ranked.filter(({ e }) => e.kind === "p" || e.kind === "u");
     else if (filter === "unknown") rows = ranked.filter(({ e }) => e.kind === "r");
-    const out = rows.slice(0, limit).map(({ e, pos }) => rowOf(state, w, e, pos, reg));
+    let out = rows.slice(0, limit).map(({ e, pos }) => rowOf(state, w, e, pos, reg));
     let mine = null;
     if (userE) {
       const sorted = list.filter((e) => e.kind !== "u").map((e) => e.mmr);
@@ -4128,9 +4186,23 @@ module.exports = function activate(ctx) {
       const m = d.me.modes[mode];
       mine = { pos: null, placement: R.placement(m ? m.placed : 0, placements(state)) };
     }
+    // the co-op friends: always there, those below the list's end under it (friends); "friends" shows only them and you
+    const pals = safe("friend rows", () => friendRows(state, w, list, mode, region, reg), []);
+    let friends = [];
+    if (filter === "friends") {
+      const self = list.some((e) => e.kind === "u") ? [rowOf(state, w, { ...userE, mode }, mine.pos, reg)] : [];
+      out = [...pals, ...self].sort((a, b) => b.mmr - a.mmr);
+      if (mine) mine = { ...mine, inList: true, around: undefined };
+    } else if (filter !== "unknown" && filter !== "fa") {
+      const end = rows.length > limit && out.length ? out[out.length - 1].mmr : -1;
+      const inside = pals.filter((x) => x.kind === "f" && x.mmr >= end);
+      // at the same MMR the career's own players come first
+      if (inside.length) out = [...out, ...inside].sort((a, b) => b.mmr - a.mmr || (a.kind === "f") - (b.kind === "f"));
+      friends = pals.filter((x) => !out.some((o) => o.key === x.key));
+    }
     const realOf = d.real && Array.isArray(d.real[mode]) ? d.real[mode] : [];
     const real = { count: realOf.length, on: setting("realPlayers", state) !== false, at: (d.real && d.real.at) || null };
-    return { mode, region, filter, rows: out, me: mine, total: list.length, showRandoms, real, career: isPlayer(state) ? "player" : "manager", season: state.season };
+    return { mode, region, filter, rows: out, me: mine, friends, hasFriends: pals.length > 0, total: list.length, showRandoms, real, career: isPlayer(state) ? "player" : "manager", season: state.season };
   }
 
   /** a profile: a pro ("p<id>"), an unknown player ("r<id>") or the user ("u") */
@@ -4150,6 +4222,18 @@ module.exports = function activate(ctx) {
         out.modes[mode] = s.mmr == null ? null : { mmr: s.mmr, tier: s.tier, div: s.div, peak: s.peak, peakRank: s.peakRank, games: s.w + s.l, trend: 0, pos: s.pos, placement: s.placement };
       }
       out.seasons = d.me.seasons.slice(0, 8);
+      return out;
+    }
+    if (kind === "f") {
+      // a co-op friend with a career of their own: what their hub told us
+      const f = CO().linked().find((x) => x.id === key.slice(1));
+      if (!f) return X.ERR("player");
+      Object.assign(out, { name: f.name, org: f.org || null, region: f.region || null, online: f.online });
+      for (const mode of R.MODES) {
+        const m = f.modes[mode];
+        const r = m ? R.rankOf(m.mmr, mode) : null;
+        out.modes[mode] = m ? { mmr: m.mmr, tier: r.i, div: r.div, peak: m.peak, peakRank: peakRank(m.peak, mode), games: m.games, trend: 0, pos: R.position(m.mmr, W.ladder(w, mode).map((e) => e.mmr), mode, { dense: W.denseOf(w), top: w.top }) } : null;
+      }
       return out;
     }
     if (kind === "p") {

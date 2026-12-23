@@ -40,7 +40,7 @@ module.exports = function activate(ctx) {
     .bp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
     .bp-col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
     .bp-col > .rlc-card { margin: 0; }
-    .bp-scroll { overflow-y: auto; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 400px); }
+    .bp-scroll { overflow: hidden auto; margin: 0 -12px; padding: 0 12px; max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 400px); }
     .bp-scroll.short { max-height: calc(100vh - var(--rlc-header-h) - var(--rlc-tabs-h) - var(--rlc-hints-h) - 620px); min-height: 180px; }
     .bp-scroll::-webkit-scrollbar { width: 8px; }
     .bp-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 4px; }
@@ -110,7 +110,8 @@ module.exports = function activate(ctx) {
   const rankById = (id) => (st ? st.ranks.find((r) => r.id === id) : null) || null;
   /** our own bot (BoostHub Brain): not one of the game's eleven, it plays any rank by its own profile */
   const BRAIN = { id: "brain", name: "BoostHub Brain", brain: true };
-  const brainOn = () => !!(st && st.brain && st.brain.mode && st.brain.mode !== "off");
+  /** on by its setting, or the career plays on it (bot system BH_BrainV1) */
+  const brainOn = () => !!(st && st.brain && (st.brain.system || (st.brain.mode && st.brain.mode !== "off" && !st.original)));
   const botById = (id) => (id === BRAIN.id ? BRAIN : (st ? st.bots.list.find((b) => b.id === id) : null) || null);
   const fmt1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
   const signed = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : "±0");
@@ -213,6 +214,17 @@ module.exports = function activate(ctx) {
           icon: "info",
           actions: [kit.button(L("Weiter bearbeiten", "Keep editing"), { small: true, kind: "secondary", key: "bp/draft", onClick: () => nav.open("edit", { id: draft.id || "" }) })],
         })
+      );
+    }
+
+    // the original bots, or the Brain for the whole career: say so, or the presets below look broken
+    if (st.original) {
+      body.append(
+        kit.banner(t(L("Original-Bots sind an: Presets und alle anderen Bot-Einstellungen wirken nicht, nur der Schnelltest. Ausschalten: Einstellungen → Bots → «V1 bis V3 wie im Original».", "Original bots are on: presets and every other bot setting have no effect, only the quick test. Switch it off: Settings → Bots → \"V1 to V3 as in the original\".")), { icon: "info" })
+      );
+    } else if (st.brain && st.brain.system) {
+      body.append(
+        kit.banner(t(L("Diese Karriere spielt mit {name}: Presets bestimmen Stärke, Teamspiel und Quick-Chat; wählt eins einen bestimmten Bot, spielt der.", "This career plays on {name}: presets set the strength, team play and quick chat; where one picks a certain bot, that bot plays."), { name: st.brain.system }), { icon: "info" })
       );
     }
 
@@ -507,8 +519,8 @@ module.exports = function activate(ctx) {
             title: BRAIN.name,
             text: t(
               L(
-                "Unser eigener Bot ohne maschinelles Lernen: spielt jeden Rang von Bronze bis SSL wie ein Mensch dieses Rangs, jeder Spieler in seiner eigenen Spielweise (aggressiv, mechanisch, positionell, boosthungrig, Spielmacher). Schwächer heisst später, langsamer und ungenauer, nie zufällige Aussetzer.",
-                "Our own bot without machine learning: plays every rank from Bronze to SSL like a person of that rank, each player in his own style (aggressive, mechanical, positional, boost-greedy, playmaker). Weaker means later, slower and less precise, never random freezes."
+                "Unser eigener Bot ohne maschinelles Lernen, jeder Spieler in seiner eigenen Spielweise (aggressiv, mechanisch, positionell, boosthungrig, Spielmacher). Experimentell: er ist für jeden Rang eingestellt, kommt bisher aber höchstens etwa auf Gold-Niveau und passt darum zu den tieferen Rängen. Schwächer heisst später, langsamer und ungenauer, nie zufällige Aussetzer.",
+                "Our own bot without machine learning, each player in his own style (aggressive, mechanical, positional, boost-greedy, playmaker). Experimental: it is set for every rank, but so far it reaches about Gold level at most, so it suits the lower ranks. Weaker means later, slower and less precise, never random freezes."
               )
             ),
             key: "bp/brain",
@@ -519,8 +531,8 @@ module.exports = function activate(ctx) {
             { class: "bp-note" },
             t(
               L(
-                "Wo er spielt: Einstellungen → Bots → «BoostHub Brain» (aus, nur in Presets, Mitspieler, Gegner, alle). Idee und Design: Mr Figg [DUCK].",
-                "Where it plays: Settings → Bots → \"BoostHub Brain\" (off, only in presets, team-mates, opponents, everybody). Idea and design: Mr Figg [DUCK]."
+                "Wo er spielt: Einstellungen → Bots → «BoostHub Brain» (aus, nur in Presets, Mitspieler, Gegner, alle), oder in der ganzen Karriere mit dem Bot-System BH_BrainV1 (Karriere-Einstellungen). Idee und Design: Mr Figg [DUCK].",
+                "Where it plays: Settings → Bots → \"BoostHub Brain\" (off, only in presets, team-mates, opponents, everybody), or in the whole career with the bot system BH_BrainV1 (Career settings). Idea and design: Mr Figg [DUCK]."
               )
             )
           ),
@@ -759,7 +771,7 @@ module.exports = function activate(ctx) {
           const r = rankById(b.rank);
           return { value: b.id, label: `${b.name} · ${fmt1(b.native)} · ~${r ? t(r.name) : ""}${b.installed === false ? ` · ${t(L("nicht installiert", "not installed"))}` : ""}` };
         }),
-        { value: BRAIN.id, label: `${BRAIN.name} · ${t(L("unser eigener Bot, Bronze bis SSL", "our own bot, Bronze to SSL"))}${brainOn() ? "" : ` · ${t(L("aus", "off"))}`}` },
+        { value: BRAIN.id, label: `${BRAIN.name} · ${t(L("unser eigener Bot, bisher für tiefere Ränge", "our own bot, for the lower ranks so far"))}${brainOn() ? "" : ` · ${t(L("aus", "off"))}`}` },
       ];
       const chosen = p.bot !== "auto" ? botById(p.bot) : null;
       presetRows.push(
@@ -769,8 +781,8 @@ module.exports = function activate(ctx) {
           p.bot === BRAIN.id
             ? brainOn()
               ? L(
-                  "BoostHub Brain spielt den Rang des Presets wie ein Mensch dieses Rangs: später, langsamer und ungenauer statt mit Aussetzern, in der Spielweise des Spielers. Teamspiel und Quick-Chat gelten wie bei jedem Bot.",
-                  "BoostHub Brain plays the preset's rank like a person of that rank: later, slower and less precise instead of with freezes, in the player's style. Team play and quick chat apply as for any bot."
+                  "BoostHub Brain spielt schwächere Ränge wie ein Mensch: später, langsamer und ungenauer statt mit Aussetzern, in der Spielweise des Spielers. Bisher kommt er höchstens etwa auf Gold-Niveau. Teamspiel und Quick-Chat gelten wie bei jedem Bot.",
+                  "BoostHub Brain plays weaker ranks like a person: later, slower and less precise instead of with freezes, in the player's style. So far it reaches about Gold level at most. Team play and quick chat apply as for any bot."
                 )
               : L("BoostHub Brain ist aus: erst unter Einstellungen → Bots → «BoostHub Brain» einschalten, bis dahin spielt der automatisch gewählte Bot.", "BoostHub Brain is off: switch it on under Settings → Bots → \"BoostHub Brain\" first; until then the automatic pick plays.")
             : chosen && chosen.installed === false
@@ -1224,6 +1236,6 @@ module.exports = function activate(ctx) {
 
   // the page is drawn from the main part's state: read it again when the menu opens on it
   ctx.events.on("settings:changed", (e) => {
-    if (e && e.owner === ctx.id && st && ctx.ui.page === TAB) reload();
+    if (e && (e.owner === ctx.id || e.key === "botSystem") && st && ctx.ui.page === TAB) reload();
   });
 };

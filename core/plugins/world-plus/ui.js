@@ -186,6 +186,8 @@ module.exports = function activate(ctx) {
     social: L("Social-Media-Manager", "Social media manager"),
     scout: L("Scout", "Scout"),
   };
+  /** the name as the main part compares it (its list inCareer) */
+  const foldName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ø/g, "o").replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ł/g, "l").replace(/[^a-z0-9]/g, "");
   const msg = (r) => (r && r.message ? say(r.message) : t(L("Das ging nicht.", "That did not work.")));
   const row = (main, sub, ...buttons) => h("div", { class: "wp-pack wp-row" }, h("div", { class: "wp-row-text" }, h("b", {}, main), sub ? h("small", {}, sub) : null), h("div", { class: "wp-row-btns" }, ...buttons));
   const btn = (label, onClick, cls = "rlc-btn small") => h("button", { class: cls, type: "button", onclick: onClick }, say(label));
@@ -229,13 +231,23 @@ module.exports = function activate(ctx) {
       ),
       render(body) {
         for (const n of notes) body.append(h("div", { class: "wp-note wp-warn" }, say(n)));
-        if (v.career) body.append(h("div", { class: "wp-note" }, t(L("Die laufende Karriere bleibt, wie sie ist: starte eine neue, um deine Welt zu spielen.", "The career you have loaded stays as it is: start a new one to play your world."))));
+        if (v.career) body.append(h("div", { class: "wp-note" }, t(L("Neue Karrieren bekommen deine Welt von selbst. Mit «In diese Karriere» kommt eine Org in die laufende.", "New careers get your world by themselves. With \"Into this career\" an org joins the one you have loaded."))));
         body.append(h("div", { class: "wp-h" }, t(L("Deine Orgs", "Your orgs"))));
         const orgs = v.orgs.length
           ? v.orgs.map((o) =>
               row(
                 `${o.name} [${o.tag}]`,
                 `${say(REGION[o.region] || o.region)} · ${o.roster.map((r) => r.handle + (r.new ? (r.rating ? ` (${t(L("neu", "new"))}, ${r.rating})` : ` (${t(L("neu", "new"))})`) : "")).join(", ")}${o.coach ? ` · Coach ${o.coach}` : ""}`,
+                v.intoCareer && !v.inCareer.includes(foldName(o.name))
+                  ? btn(L("In diese Karriere", "Into this career"), async () => {
+                      const r = await ctx.invoke("mine.intoCareer", { name: o.name }).catch((e) => ({ ok: false, message: { de: String(e.message), en: String(e.message) } }));
+                      if (!r.ok) return ctx.ui.toast(r.message ? t(r.message, r.vars) : msg(r), "error");
+                      ctx.ui.toast(t(L("{name} ist jetzt in deiner Karriere.", "{name} is in your career now."), { name: r.name }));
+                      ctx.game.refresh().catch(() => null);
+                      dlg.close();
+                      openMine();
+                    })
+                  : null,
                 btn(L("Ändern", "Edit"), () => orgForm(v, o, () => (dlg.close(), openMine()))),
                 btn(L("Entfernen", "Remove"), async () => {
                   const r = await ctx.invoke("mine.deleteOrg", { name: o.name }).catch((e) => ({ ok: false, message: { de: String(e.message), en: String(e.message) } }));

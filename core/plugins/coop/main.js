@@ -296,10 +296,29 @@ module.exports = function activate(ctx) {
       career: open ? careerName(s) : "",
       careerOpen: open,
       you: you ? { playerId: you.id, name: you.name, rating: you.rating, team: careerName(s) } : null,
+      // our own ranked MMR (ranked's useMyRanks): the friend's leaderboards show us at it. Left out without a career
+      // open: the other side keeps what it knew
+      ranks: open ? ranksNow() : undefined,
       // what this hub can do (an older one sends none): "career-match" = career matches together (match:prepare,
       // the career kind of a result, a team in match:join)
       caps: ["career-match"],
     });
+  }
+
+  /** our own ranked ranks for the friends' leaderboards (party.js cleanRanks), lent by ranked; undefined without it */
+  let myRanks = null;
+  let ranksSent = "";
+  function ranksNow() {
+    const r = myRanks ? safe("my ranks", () => myRanks(), null) : null;
+    ranksSent = JSON.stringify(r || null);
+    return r || undefined;
+  }
+  /** our MMR may have moved: every friend hears it, once per change */
+  function ranksChanged() {
+    if (!myRanks || !isCareer(state())) return;
+    const before = ranksSent;
+    ranksNow();
+    if (ranksSent !== before) for (const l of lines.values()) publish(l);
   }
 
   /** the other sides' addresses as they last said them (for a match link between two friends, made by the host) */
@@ -310,6 +329,8 @@ module.exports = function activate(ctx) {
     const caps = Array.isArray(st.caps) ? st.caps.filter((c) => typeof c === "string").map((c) => c.slice(0, 24)).slice(0, 16) : [];
     const peer = setPeer(l.entry, { name: String(st.name || "").slice(0, 32) || was.name || "", career: String(st.career || ""), careerOpen: !!st.careerOpen, you: st.you || null, caps });
     if (st.rating) peer.rating = Number(st.rating);
+    const ranks = P.cleanRanks(st.ranks);
+    if (ranks) peer.ranks = ranks;
     // the code's own career has the other side as a player at once (as always); other careers at the first invite
     if (isMine(l.entry)) safe("friend player", () => ensureFriendPlayer(l.entry));
     if (st.online) setTimeout(() => safe("career:you", () => sendYou(l.entry, true)), 1000);
@@ -581,8 +602,10 @@ module.exports = function activate(ctx) {
     if (typeof carFor !== "function") return report("failed", { why: "game" });
     let cars;
     try {
+      // ranked: the strengths come from the MMR alone, not from this PC's strength settings (the bots plugin)
+      const diff = { ...(b.diff || {}), rlcRanked: true };
       cars = b.bots.map((x) => {
-        const car = carFor(x.player, x.team, x.points, x.club, x.isHome, b.diff, x.seat, 0);
+        const car = carFor(x.player, x.team, x.points, x.club, x.isHome, diff, x.seat, 0);
         if (!car) throw new Error("botCarFor gave nothing");
         return { ...car, name: String(car.name || x.player.name || "Bot").slice(0, 32) };
       });
@@ -601,7 +624,7 @@ module.exports = function activate(ctx) {
     log.info(`co-op: our own ranked ${b.mode}v${b.mode} ${run.id} from ${hostName || "the host"}'s queue: hosted here with ${cars.length} bots${friends.length ? `, with ${friends.map((f) => f.name).join(", ")}` : ""}`);
     pushView();
     ctx.events.emit("coop:q", { phase: "starting", name: hostName });
-    coopMenu(b.mode, false, "ranked");
+    coopMenu(b.mode, false, "ranked", "", null, true);
     const r = await M.hostMatch(run, {
       lanLobby: setting("lanLobby") === true,
       freeplay: freeplayAfter(),
@@ -698,30 +721,26 @@ module.exports = function activate(ctx) {
   }
 
   /** our menu in Rocket League for a co-op match (pause and end screen), on every PC: the friends' plugins never got
-   *  its settings (only the host had the end menu). canSearch: the host searches again from the end screen. */
-  function coopMenu(mode, canSearch, kind, label, match) {
-    // the user's "our menu in Rocket League" setting (car-presets) is honoured: off, nothing is sent
+   *  its settings (only the host had the end menu). canSearch: the host searches again from the end screen.
+   *  hosting: the match runs in our own game, where Rocket League shows no quick chat of its own: ours, as in every
+   *  other ranked match (it was missing here). A friend's game is an online match: ours stays out of it. */
+  function coopMenu(mode, canSearch, kind, label, match, hosting) {
     const bm = bmSvc();
-    if (bm && typeof bm.gameMenuOn === "function" && !safe("game menu setting", () => bm.gameMenuOn(), true)) return;
     const de = lang() === "de";
     const career = kind === "career";
+    // the user's "our menu in Rocket League" setting (car-presets) is honoured: off, only the quick chat is sent
+    const menuOn = !(bm && typeof bm.gameMenuOn === "function") || safe("game menu setting", () => bm.gameMenuOn(), true);
     // search again from the game: ranked only, and only with ranked's "next match in the game" on
     const rk = ctx.services.has("ranked") ? safe("ranked", () => ctx.services.get("ranked"), null) : null;
     const nextOn = !!(rk && typeof rk.nextOn === "function" && safe("ranked nextOn", () => rk.nextOn(), false));
+    const quick = hosting && !career && rk && typeof rk.quickChat === "function" ? safe("ranked quickChat", () => rk.quickChat(require("crypto").randomBytes(16).toString("hex")), null) : null;
     // the names with clan tags (clan-tag plugin) when the match brought them; the queue's own matches bring none
-    const clans = !career && !!match && !!match.playerName && ctx.services.has("clan-tag");
+    const clans = menuOn && !career && !!match && !!match.playerName && ctx.services.has("clan-tag");
+    const clan = clans ? { playerName: match.playerName, clanNames: match.clanNames, clanScored: match.clanScored, clanChat: ctx.services.get("clan-tag").chatEnabled() } : null;
+    const cmd = M.menuCommand({ on: menuOn, mode, career, label, canSearch: canSearch && nextOn, quick, clan, lang: de ? "de" : "en" });
+    if (!cmd) return;
     if (clans) bmSend({cmd:"team-names",blue:match.blueName || (de?"Blau":"Blue"),orange:match.orangeName || "Orange"});
-    bmSend({
-      cmd: "game-menu",
-      ...(clans ? {playerName:match.playerName, clanNames:match.clanNames, clanScored:match.clanScored,
-        clanChat:ctx.services.get("clan-tag").chatEnabled()} : {}),
-      on: true,
-      title: career ? String(label || "Co-op").slice(0, 60) : `Ranked ${mode}v${mode} · Co-op`,
-      kind: career ? "career" : "ranked",
-      matchKind: career ? "career" : "ranked",
-      canSearch: !career && !!canSearch && nextOn,
-      lang: de ? "de" : "en",
-    });
+    bmSend(cmd);
   }
 
   /** a mate's rank in the party's mode, from ranked (useMateInfo): { mmr, tier, div } or nothing */
@@ -1406,7 +1425,7 @@ module.exports = function activate(ctx) {
       ctx.events.emit("coop:stage", { match: run.id, stage: st, msg: (info && info.msg) || "" });
     };
     await freshPlugin();
-    coopMenu(run.mode, true, run.kind, run.label,run);
+    coopMenu(run.mode, true, run.kind, run.label, run, true);
     // the link: these friends' game data goes to our Rocket League (we host this one, whoever made the code)
     if (link) for (const f of run.friends) link.openHost(String(f.id).slice(0, 12));
     const r = await M.hostMatch(run, {
@@ -1834,6 +1853,50 @@ module.exports = function activate(ctx) {
     list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
     return [{ id: mine.id, name: String(mine.name || ""), mine: true }, ...list.slice(0, 60).map((t) => ({ id: t.id, name: String(t.name || ""), mine: false }))];
   }
+  /** a friend's player to that club, on the same contract; true when they are there */
+  function moveFriend(s, e, p, to) {
+    const move = league("completeTransfer");
+    if (typeof move !== "function") return false;
+    const from = teamOf(s, p.teamId);
+    const seasons = Math.max(1, Number(p.contractSeasons) || 1);
+    safe("friend's club", () => move(s, p, from, to, 0, seasons, Number(p.wage) || 0, ctx.career.rand(`coop-club:${e.id}:${to.id}`)));
+    if (p.teamId !== to.id) return false;
+    ctx.career.remember({ type: "coop.club", text: `${p.name} moved to ${to.name} (co-op)`, players: [p.id], teams: [to.id] });
+    log.info(`co-op: ${p.name} plays for ${to.name} now`);
+    return true;
+  }
+  /**
+   * The host changed clubs (a transfer, a new job): the friends who played beside them come along, else the first
+   * match after the move would be without them (champ: "my friend and I are trying to sign with a different team").
+   * Seen once a day and when the career opens, whatever moved the host. A full squad lets its weakest other player go,
+   * as it does for a manager who brings their own player (club-offers). Setting "moveTogether" (on).
+   */
+  function moveTogether(s) {
+    if (!isCareer(s) || s.userTeamId == null || s.freeAgency || host.match) return; // a match is on: the next day
+    const box = store.get(s);
+    const before = box.club;
+    // out of contract into a team without an org (Road to Pro): the friends keep their club, and come along to the next one
+    if (before != null && before !== s.userTeamId && (teamOf(s, s.userTeamId) || {}).rlcFreeAgent) return;
+    box.club = s.userTeamId;
+    if (before == null || before === s.userTeamId || setting("moveTogether") === false) return;
+    const to = teamOf(s, s.userTeamId);
+    if (!to || to.national) return;
+    const cid = careerId(s);
+    const byPid = new Map(allEntries().map((e) => [Number(pidOf(e, cid)), e]));
+    const steps = LIFE.comeAlong(s, before, to, [...byPid.keys()], Number(safe("roster size", () => ctx.game.get("league", "ROSTER_MAX"), 0)) || 0);
+    const release = league("completeTransfer");
+    for (const x of steps) {
+      const out = x.out != null ? playerOf(s, x.out) : null;
+      if (out && typeof release === "function") safe("make room", () => release(s, out, to, null, 0, null, null, null));
+      const e = byPid.get(x.pid);
+      if (moveFriend(s, e, playerOf(s, x.pid), to)) sendYou(e, true);
+    }
+    if (steps.length) pushView();
+  }
+  ctx.events.on("game:day-advanced", ({ state: s }) => safe("move together", () => moveTogether(s)));
+  ctx.events.on("game:career-loaded", ({ state: s }) => safe("move together", () => moveTogether(s)));
+  ctx.events.on("club-offers:moved", ({ state: s }) => safe("move together", () => moveTogether(s))); // a manager's new job
+
   /**
    * host: a friend's player to another club of the career, or back to the host's. Then they play for that club: with
    * the host when it is the host's, against the host when the two clubs meet (career-play.js). A free move on the
@@ -1849,14 +1912,7 @@ module.exports = function activate(ctx) {
     if (!p || !to || to.national) return { ok: false, error: "stranger" };
     if (host.match) return { ok: false, error: "busy" };
     if (p.teamId === to.id) return { ok: true };
-    const from = teamOf(s, p.teamId);
-    const move = league("completeTransfer");
-    if (typeof move !== "function") return { ok: false, error: "game" };
-    const seasons = Math.max(1, Number(p.contractSeasons) || 1);
-    safe("friend's club", () => move(s, p, from, to, 0, seasons, Number(p.wage) || 0, ctx.career.rand(`coop-club:${e.id}:${to.id}`)));
-    if (p.teamId !== to.id) return { ok: false, error: "game" };
-    ctx.career.remember({ type: "coop.club", text: `${p.name} moved to ${to.name} (co-op)`, players: [p.id], teams: [to.id] });
-    log.info(`co-op: ${p.name} plays for ${to.name} now`);
+    if (!moveFriend(s, e, p, to)) return { ok: false, error: "game" };
     try {
       ctx.game.save();
     } catch (err) {
@@ -2285,6 +2341,34 @@ module.exports = function activate(ctx) {
     useMateInfo: (fn) => {
       mateInfo = typeof fn === "function" ? fn : null;
       partyToAll();
+    },
+    /** ranked: our own ranks for the friends (() -> what party.js cleanRanks reads, or null) */
+    useMyRanks: (fn) => {
+      myRanks = typeof fn === "function" ? fn : null;
+      ranksChanged();
+    },
+    ranksChanged: () => ranksChanged(),
+    /**
+     * ranked's leaderboards: the paired friends who have no player in the career open now, with the ranks of their own
+     * career as they last told them: { id, name, online, region, org, modes }. One person once, however often paired.
+     */
+    friendRanks: () => {
+      const s = state();
+      if (!isCareer(s)) return [];
+      const cid = careerId(s);
+      const who = (e) => (peerOf(e) || {}).pub || e.id;
+      const here = new Set(allEntries().filter((e) => pidOf(e, cid) != null && playerOf(s, pidOf(e, cid))).map(who));
+      const out = new Map();
+      for (const e of allEntries()) {
+        const p = peerOf(e);
+        if (!p || !p.name || !p.ranks || here.has(who(e))) continue;
+        const l = lineOf(e.id);
+        const online = !!(l && l.ch.online);
+        // paired twice: the pairing that is online has the newer ranks
+        if (out.has(who(e)) && !online) continue;
+        out.set(who(e), { id: e.id, name: p.name, online, ...p.ranks });
+      }
+      return [...out.values()];
     },
     /**
      * this hub is a friend in someone's party: { host, mode, kind, phase, mates, game, match } or null. In a party only

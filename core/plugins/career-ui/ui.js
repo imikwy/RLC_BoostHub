@@ -2336,7 +2336,7 @@ const CSS = `
 .cu-me-h b { font-size: 19px; }
 .cu-me-h .rlc-icon { color: var(--rlc-gold); }
 .cu-me-h small { margin-left: auto; color: var(--rlc-text-faint); font-size: 13px; }
-.cu-me-list { display: grid; max-height: calc(100vh - 420px); overflow-y: auto; scrollbar-width: thin; }
+.cu-me-list { display: grid; max-height: calc(100vh - 420px); overflow-y: auto; }
 .cu-me-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 16px; font-weight: 650; }
 .cu-me-item .rlc-icon { color: var(--rlc-gold); }
 .cu-me-empty { margin: 4px 0 10px; color: var(--rlc-text-dim); font-size: 14px; }

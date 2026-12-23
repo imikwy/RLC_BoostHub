@@ -392,8 +392,9 @@ test("ranked together: the match gets our ranked board (with the ranks ranked ha
   const rank = { i: 15, div: 2, de: "Champion I · Div III", en: "Champion I · Div III", icon: "champion-1" };
   const opp = { i: 14, div: 0, de: "Diamond III", en: "Diamond III", icon: "diamond-3" };
   let done = null;
+  const diffs = [];
   const deps = {
-    mainFn: () => (player) => ({ name: player.name }),
+    mainFn: () => (player, team, points, club, home, diff) => (diffs.push(diff), { name: player.name }),
     topAnchor: () => null,
     teamOf: () => ({ id: 10, name: "Club" }),
     awayClub: () => ({ id: 20, name: "Other" }),
@@ -404,6 +405,7 @@ test("ranked together: the match gets our ranked board (with the ranks ranked ha
   };
   const r = co.play(state, d, deps);
   assert.equal(r.ok, true);
+  assert.ok(diffs.length === 2 && diffs.every((x) => x.rlcRanked === true), "the bots are built as ranked ones: no strength settings on top");
   assert.equal(boards.length, 1, "the board goes out (playMatch, which sends it for ranked's own fixtures, never runs here)");
   assert.equal(boards[0].beforeStart, true, "before the coop start, which hands it on to the friend");
   assert.deepEqual([boards[0].m.mode, boards[0].m.rank, boards[0].m.opp], [2, rank, opp]);
@@ -577,4 +579,21 @@ test("party messages: a friends' match (the server's joiners with their link, a 
   assert.deepEqual(Object.keys(r.friends), ["12"]);
   assert.equal(r.friends[12].team, 1);
   assert.equal(P.clean("q:run", { match: "rq9", kind: "join" }).kind, "join");
+});
+
+test("co-op ranked: the host's Rocket League gets the quick chat settings, a career match and a friend's game do not", () => {
+  const quick = { token: "a".repeat(32), slots: Array.from({ length: 16 }, (_, i) => i), teams: [true, false, false, false] };
+  const host = M.menuCommand({ on: true, mode: 2, career: false, canSearch: true, quick, clan: null, lang: "en" });
+  assert.deepEqual(host.quick, { ...quick, file: false });
+  assert.equal(host.matchKind, "ranked"); // the plugin takes the settings in ranked only
+  assert.equal(host.title, "Ranked 2v2 \u00b7 Co-op");
+  assert.equal(host.canSearch, true);
+  // our menu off: the quick chat still goes out, the menu stays off
+  const off = M.menuCommand({ on: false, mode: 2, career: false, canSearch: false, quick, clan: null, lang: "en" });
+  assert.equal(off.on, false);
+  assert.equal(off.quick.token, quick.token);
+  // a friend's game (no settings), a career match
+  assert.equal("quick" in M.menuCommand({ on: true, mode: 2, career: false, quick: null, clan: null, lang: "en" }), false);
+  assert.equal("quick" in M.menuCommand({ on: true, mode: 3, career: true, label: "Major 1", quick, clan: null, lang: "en" }), false);
+  assert.equal(M.menuCommand({ on: false, mode: 2, career: false, quick: null, clan: null, lang: "en" }), null);
 });

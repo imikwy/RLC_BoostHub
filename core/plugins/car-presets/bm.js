@@ -23,6 +23,7 @@ const matchBinds = require("./match-binds");
 const rlKeys = require("./rl-keys");
 const notices = require("./notices");
 const board = require("./board");
+const { boardPictures } = require("./board-picture");
 
 /** commands that belong to one match (payload.match): sent again when Rocket League restarted before it */
 const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu"]);
@@ -205,7 +206,10 @@ module.exports = function bakkes(ctx, api) {
 
   // the setup wizard looks at the install and starts it now (same rules: only while Rocket League is closed)
   const bmPluginState = () => ({ ...installed(), dir: bmDir(), enabled: enabled(), shipped: fs.existsSync(DLL_SRC), alive: !!status().alive, last: lastInstall });
+  // your career picture as a file Rocket League can load (ranked's end screen uses it too)
+  const pictures = boardPictures({ win: () => ctx.game.get("main", "win"), warn: (m, e) => log.warn(m, e) });
   if (ctx.services && typeof ctx.services.provide === "function") {
+    ctx.services.provide("board-picture", pictures);
     ctx.services.provide("bm-plugin", {
       state: bmPluginState,
       /** the user's "our menu in Rocket League" setting (co-op sends the menu itself and must honour it) */
@@ -329,7 +333,7 @@ module.exports = function bakkes(ctx, api) {
     } else if (ev.event === "stream-score") {
       // the score of the hub's match while the user streams (the Social Hub's chat reacts to it); the user's team first
       const n = (x) => Math.max(0, Math.min(99, Math.round(Number(x) || 0)));
-      ctx.events.emit("bm:stream-score", { my: n(ev.my), their: n(ev.their), ot: !!ev.ot, ended: !!ev.ended, start: !!ev.start });
+      ctx.events.emit("bm:stream-score", { my: n(ev.my), their: n(ev.their), ot: !!ev.ot, ended: !!ev.ended, start: !!ev.start, guest: !!ev.guest });
     } else if (ev.event === "coop-result") {
       // the co-op match this game hosted has ended (the coop plugin counts it): passed on as it came
       const n = (x) => Math.max(0, Math.min(99, Math.round(Number(x) || 0)));
@@ -390,6 +394,14 @@ module.exports = function bakkes(ctx, api) {
       publish(state);
     } catch (e) {
       log.warn("presets from Rocket League:", e);
+    }
+    try {
+      // ready before the first match
+      const f = files();
+      const img = f && userPicture(state);
+      if (img) pictures.file(boardDir(f), img);
+    } catch (e) {
+      log.warn("your picture for Rocket League:", e);
     }
   });
 
@@ -600,6 +612,7 @@ module.exports = function bakkes(ctx, api) {
       } else if (src) ok = exportLogo(f, src.file, t.logo);
       if (!ok) delete t.logo;
     }
+    quietCareerPlus(f);
     fromHost = missing ? { shared: sharedIn, at: Date.now() } : null;
     if (missing) ctx.ui.push("bm", { kind: "logos" });
     link.send(f, "board", p);
@@ -614,7 +627,17 @@ module.exports = function bakkes(ctx, api) {
    * League" setting). Off when the setting "gameMenu" is off.
    */
   let menuSent = "";
+  /** the user's picture in the career: a data URL, a file or null */
+  function userPicture(st) {
+    const me = st && Array.isArray(st.players) ? st.players.find((x) => x && x.id === st.userPlayerId) : null;
+    const name = me && typeof me.name === "string" ? me.name.trim() : "";
+    const own = ctx.services && typeof ctx.services.has === "function" && ctx.services.has("career-portrait") ? ctx.services.get("career-portrait") : null;
+    return (st && st.profile && st.profile.avatar) || (st && st.social && st.social.avatar) || (me && (me.avatar || me.photo)) || (own && name ? own.forPlayer(name) : null) || null;
+  }
+  const boardDir = (f) => path.join(f.root || f.dir || (f.inbox ? path.dirname(f.inbox) : ""), "board");
+  let lastMenu = 0;
   function sendGameMenu(f, st, fixtureId, clans) {
+    const match = ++lastMenu;
     const id = Number(fixtureId);
     const fx = st && Array.isArray(st.fixtures) && Number.isFinite(id) ? st.fixtures.find((x) => x && x.id === id) : null;
     const ev = fx && Array.isArray(st.events) ? st.events.find((e) => e && e.id === fx.eventId) : null;
@@ -637,43 +660,9 @@ module.exports = function bakkes(ctx, api) {
     const playerName = mePlayer && typeof mePlayer.name === "string" ? mePlayer.name.trim().slice(0, 32) : "";
     let playerAvatar = "";
     try {
-      const portraitSvc = ctx.services && typeof ctx.services.has === "function" && ctx.services.has("career-portrait") ? ctx.services.get("career-portrait") : null;
-      const img =
-        (st && st.profile && st.profile.avatar) ||
-        (st && st.social && st.social.avatar) ||
-        (mePlayer && (mePlayer.avatar || mePlayer.photo)) ||
-        (portraitSvc && playerName ? portraitSvc.forPlayer(playerName) : null);
-      let bytes = null;
-      let ext = ".png";
-      if (typeof img === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(img) && img.length < 6000000) {
-        bytes = Buffer.from(img.slice(img.indexOf(",") + 1), "base64");
-        if (/^data:image\/jpe?g/i.test(img)) ext = ".jpg";
-      } else if (typeof img === "string" && (img.startsWith("file://") || fs.existsSync(img))) {
-        const cleanPath = img.startsWith("file://") ? require("url").fileURLToPath(img.split("?")[0]) : img;
-        if (fs.existsSync(cleanPath)) {
-          bytes = fs.readFileSync(cleanPath);
-          if (/\.jpe?g$/i.test(cleanPath)) ext = ".jpg";
-        }
-      }
-      if (bytes && bytes.length > 0 && bytes.length < 6000000) {
-        try {
-          const { nativeImage } = require("electron");
-          const ni = nativeImage && nativeImage.createFromBuffer(bytes);
-          if (ni && !ni.isEmpty()) {
-            bytes = ni.resize({ width: 128, height: 128 }).toPNG();
-            ext = ".png";
-          }
-        } catch (e) {
-          /* outside Electron (tests): keep original bytes */
-        }
-        const hash = require("crypto").createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-        playerAvatar = `bh-user-${hash}${ext}`;
-        const baseDir = f.root || f.dir || (f.inbox ? path.dirname(f.inbox) : "");
-        const bdir = path.join(baseDir, "board");
-        fs.mkdirSync(bdir, { recursive: true });
-        const dst = path.join(bdir, playerAvatar);
-        if (!fs.existsSync(dst)) fs.writeFileSync(dst, bytes);
-      }
+      const img = userPicture(st);
+      // not ready yet (a WebP the hub's window turns into a PNG): the menu goes out again with it
+      if (img) playerAvatar = pictures.file(boardDir(f), img, () => { if (match === lastMenu) sendGameMenu(f, st, fixtureId, clans); });
     } catch (e) {
       /* avatar export is optional */
     }
@@ -729,9 +718,41 @@ module.exports = function bakkes(ctx, api) {
     else link.send(f, "game-menu", p);
   }
 
+  /**
+   * RL Career+ (another mod) leaves a BakkesMod plugin with a scoreboard of its own in Rocket League. Under ours it
+   * showed as a second one (Super Shad's report). Its plugin reads its on/off from cp_broadcast\\meta.json; Career+
+   * switches it off there itself when it closes and writes the file anew before each of its own matches, so off here
+   * takes nothing from it. The same plugin renames the player to the name in career_name.txt (its own file): a name
+   * left there from a Career+ career would show in ours, so it is emptied like Career+ does before its own launches.
+   */
+  function quietCareerPlus(f) {
+    const dir = path.join(f.dir, "..", "rlcareermode");
+    const nameFile = path.join(dir, "career_name.txt");
+    try {
+      if (fs.existsSync(nameFile) && fs.readFileSync(nameFile, "utf8").trim()) {
+        fs.writeFileSync(nameFile, "\n", "utf8");
+        log.info("RL Career+'s leftover player name is cleared for BoostHub's matches");
+      }
+    } catch (e) {
+      log.warn("RL Career+'s leftover player name could not be cleared:", e);
+    }
+    const file = path.join(dir, "cp_broadcast", "meta.json");
+    try {
+      if (!fs.existsSync(file)) return;
+      const meta = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (!meta || typeof meta !== "object" || (meta.enabled === false && meta.postGameEnabled === false)) return;
+      const tmp = `${file}.boosthub`;
+      fs.writeFileSync(tmp, JSON.stringify({ ...meta, enabled: false, postGameEnabled: false, ver: Date.now() }, null, 2), "utf8");
+      fs.renameSync(tmp, file);
+      log.info("scoreboard: RL Career+'s own scoreboard in Rocket League is off for BoostHub's matches");
+    } catch (e) {
+      log.warn("RL Career+'s scoreboard could not be switched off:", e);
+    }
+  }
   function sendBoard(state, fixtureId) {
     const f = files();
     if (!f || !enabled() || !installed().dll) return;
+    quietCareerPlus(f);
     const st = state || ctx.game.state();
     const ranked = ctx.services?.has?.("ranked") && ctx.services.get("ranked");
     const clans = ranked?.clanBoard?.(st,fixtureId);
@@ -803,6 +824,7 @@ module.exports = function bakkes(ctx, api) {
   function sendRankedBoard(m) {
     const f = files();
     if (!f || !enabled() || !installed().dll || !m) return false;
+    quietCareerPlus(f);
     // a stand-in fixture for board.profile's ranked branch (no club, no event: only the rank parts and the size)
     const fx = { id: 0, teamSize: Number(m.mode) || 2, bestOf: 1, games: [], rlcRanked: { rank: m.rank || null, opp: m.opp || null } };
     const st = { ...(ctx.game.state() || {}), fixtures: [fx] };

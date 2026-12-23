@@ -337,7 +337,7 @@ const CSS = `
 .ch-split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 24px; align-items: start; }
 
 /* the Ranked card */
-.ch-card { min-height: 0; max-height: 100%; overflow: auto; border-radius: 22px; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.25); scrollbar-width: thin; }
+.ch-card { min-height: 0; max-height: 100%; overflow: auto; border-radius: 22px; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.25); }
 .ch-card::-webkit-scrollbar { width: 8px; height: 8px; }
 .ch-card::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 4px; }
 .ch-master { padding: 8px 10px; }

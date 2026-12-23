@@ -43,7 +43,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Settings search.** Find any setting by name, description, plugin or choice, in German or English.
 - ✅ **A clear word when RL Career Hub is too old.** On a game older than BoostHub is made for (0.2.0-beta.38), a notice at every start says what is missing and what to do (update RL Career Hub, then "Repair or update RLC BoostHub"); features that need the newer game say so instead of failing quietly.
 - 📋 **Plugin browser.** Find, install and update plugins right in the game.
-- 📋 **Save backups** with restore in the menu.
+- 🛠️ **Save backups.** The game's own backups, one at every season start and your own, in one list; restoring makes a new save, also for a deleted career.
 
 ## 🎮 Menu & Controls
 - ✅ **New menu** in the graphite-and-gold look:
@@ -58,6 +58,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **L1/R1 and L2/R2.** Sections and tabs, in game windows too (tournaments, events, tables).
 - ✅ **Quick navigation.** Holding L2 shows every page of the career in one list (on the left).
 - ✅ **Editor.** Settings → Editor: every player's rating, potential, age, form, morale and followers, your chemistry with each team-mate, the teams' budget and followers, your money; saved at once, inside the game's own limits.
+- ✅ **Clubs in the running career** (Settings → Editor). Change a club's name, tag, colours and logo (a picture of yours or a drawn crest) and go back to the original; move or swap players between clubs, yourself included; make a new club with known and new players; delete a club and bring it back. No new career needed.
   - search players by name over every team and the free agents (case and accents don't matter), or pick a team and its players;
   - sliders move with left/right on a controller, big numbers have steps and a field for the exact value.
 - ✅ **Social panel.** Holding △ opens friends, messages, invites, Y and the inbox on the right; L1/R1 switch its tabs. Both held buttons sit in the header with a ring that fills while you hold, so you see they are there.
@@ -75,6 +76,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Kick Off mode and series on the screen.** 1v1, 2v2 or 3v3 and single game, Bo3, Bo5 or Bo7 with ◀ ▶ under the clubs and in the match preview (the hub's own settings; 1v1/2v2 with the community bots).
 - ✅ **Game windows** sit directly on the menu background instead of in large cards.
 - ✅ **Chat choices as a compact menu.** Categories in a row, slim actions below, quick with a controller (left/right switches the category) and a keyboard.
+- 🛠️ **Offers through your agent.** Your agent names clubs that could take you: have him get an offer from one of them. It comes within days while the transfer window is open, then your club decides.
 - ✅ **Who is who in the chats.** Each conversation in Inbox → Chats shows the contact's role next to the name: Coach, Agent, Player.
 - ✅ **To next event.** Next to Advance on the home and on the Today card: moves the calendar day by day to your next match or training and stops there (also on a message that needs an answer, at the latest after 60 days).
 - ✅ **Home fits the window** at 1920x1080, 1600x900 and 1366x768, without scrolling.
@@ -170,7 +172,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Road to Pro.** Start a player career without a club: "Road to Pro" is a mode of its own in the career setup (a third tile beside manager and player career; then the region instead of a club, then your own player). The scouts only look once you are placed in a ranked mode. The calendar keeps running while you grind ranked and the open 1v1 and 2v2 events. In 2.0 a team of three also plays the RLCS from the open bracket on: six Opens, two Majors, the Last Chance Qualifiers and Worlds, on the career's own dates and by the official rules of 2026. Clubs of your region notice you by your ranked rank, your rating and the region ladder, against the bar of their starting spots, and invite you to a trial: one game with two of their players, played in Rocket League or simulated. A good trial brings an offer (starter or squad player, wage, length), signed through the game's own free-agent signing. A bid the game makes itself is signed the same way. The Road to Pro section shows it all. Streaming and videos help a little: a following on Twitch and YouTube gets you noticed a bit earlier (small and capped, never instead of ranked), and an invite may say the scouts saw your stream. **Version 2 (slipz, v0.2.0-beta.74):** six pages (Overview, Discord, 6Mans, Team, Cups & RLCS, Career); 6Mans in six ranks with a monthly table; your own team with a market, trials, an agreement on shares and practice, stand-ins with their club's permission; cups from G-Tier to the RLCS with real brackets; three Opens decide a Major by points, the whole season and the Last Chance Qualifiers decide Worlds; sponsors; back to free agency in the same career.
 - ✅ **Own ranked system** for 1v1, 2v2 and 3v3 with MMR and the real ranks.
   - At the start you choose where you begin (e.g. Champion 1) and work your way up.
-  - Placement matches, streaks, top 100 leaderboards worldwide and per region.
+  - Placement matches, streaks, top 100 leaderboards worldwide and per region; your co-op friends are on them with the MMR of their own career.
   - 🛠️ **Ranked seasons like Rocket League** on the in-game calendar: 4 a year by default (1 to 12 a year, every X days, with the career season, or off); each new season brings a soft reset and new placement matches, a season summary by mail, and a button to reset all ranks now.
   - 🛠️ **MMR like Rocket League** (switchable): Elo-like gains, a wider search at the top (a favourite wins little and loses more), MMR per even game (default 9), every mode's top shaped like the real ladder (2v2 #1 about 2,650, 3v3 #1 about 2,090, 1v1 #1 about 1,830), soft reset or none. "Thin air" and the compact top stay as options.
   - 🛠️ **Real players:** paste a real leaderboard from your browser; its players take over the places of unknown players, pros are recognised by name.
@@ -241,7 +243,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - With the reasons, head-to-head and the last meeting.
   - Matches against your rival's team: pressure on match day, a win lifts you clearly, a loss hits harder.
 - ✅ **1v1 challenges.** Challenge pros and teammates, or they challenge you (on Y too: "@zen come 1v1"). They answer by personality, relation, strength and fame. Followers, head, fans and the relation are at stake; the winner teases on Y.
-- 📋 **Rematches from ranked.** Lose or win a 1s duel a few times and the other one asks for a rematch as a showmatch.
+- 🛠️ **Rematches from ranked.** After a few 1s duels against the same pro they may ask for a showmatch, with your record against each other in the challenge.
 - 🛠️ **Showmatches in Rocket League.** Play the 1v1 yourself against the pro's bot, or simulate it. Pick one game or best of 3, 5 or 7 and 1 to 10 minutes a game before it starts. Never counts for standings or season stats.
 - 📋 **More challenges.** 2v2 challenges; money at stake; your opponent drives their real car preset.
 - 📋 **Creator showmatches.** A host invites you to a 1v1 against a pro, with money at stake. Bo1, Bo3 or Bo5 depending on series length.
@@ -324,7 +326,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **More nations from Liquipedia.** Nations with fewer than four players in the game get their real players from Liquipedia (up to 8 each) in every career: Wales, Russia, Croatia, Egypt, Algeria, Jordan, Bangladesh, Afghanistan, Brunei, Kazakhstan, Serbia, Slovenia, Slovakia, South Korea, Uruguay, United Arab Emirates, United Kingdom. The list: [docs/MORE-REAL-PLAYERS.md](docs/MORE-REAL-PLAYERS.md).
 - 🛠️ **Every real org of the scene** (World plus): up to 96 clubs per region (Europe 64, North America 32 ...) from Liquipedia, each with a crest of its own drawn for it (shape, colours, tag), the colours and tag also its kit and scoreboard tag; clubs past the best 16 play a qualifier for the Opens; your own club plays it itself when it is not seeded (knockout, best of 5, the last 4 standing are in, lose and you miss the Open).
 - ✅ **More real players** (World plus). 935 real players on Liquipedia the game does not have, as free agents of a new career, each with their nation: legends of the early RLCS years (Markydooda, gReazymeister, Deevo, torment, Gibbs, Shogun ...) with the legends switch, active players such as 0ver Zer0 and Alpha54, and a few talents. Ratings estimated from their level.
-- ✅ **My world: your own orgs and staff** (World plus → My world, or Settings → Editor). New orgs (name, tag, region, colours, coach, 3 to 5 players: a pro the game knows moves to you, a new name becomes a new player with the rating you give) come into a new career in addition, never in place of another org, and get their region's place first (up to 32 orgs a region). Your own staff: club coaches, and coaches, mental coaches, physios, analysts, social media managers and scouts who are offered first when a club or you hire someone.
+- ✅ **My world: your own orgs and staff** (World plus → My world, or Settings → Editor). New orgs (name, tag, region, colours, coach, 3 to 5 players: a pro the game knows moves to you, a new name becomes a new player with the rating you give) come into a new career in addition, never in place of another org, and get their region's place first (up to 32 orgs a region); "Into this career" puts one into the career you have loaded. Your own staff: club coaches, and coaches, mental coaches, physios, analysts, social media managers and scouts who are offered first when a club or you hire someone.
 - ✅ **Host a tournament: premium setup.** A template carousel (controller left/right; prize pool, teams, LAN/Online and format big on every card), large choice tiles in every step, step headers and a live summary of your picks and budget.
 - ✅ **1v1 & 2v2 lineup** 🧠. Your 1v1 player and your 2v2 duo for the game's events.
 - 📋 **Tournament builder.** Your own events as a package (community cups, showmatches) with format, prize money and banner.
@@ -344,11 +346,13 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - **Bots & ranks**: the 11 bots strongest first with their own level and the rank each plays at (an estimate), and how far the strongest (GalactusV2) is above a Supersonic Legend.
   - **Quick test**: a Kick Off match 1v1, 2v2 or 3v3 (Bo1) with the preset as it is, saved or not; then save it and assign it. Built in: one preset per rank tier and one "as in the game".
   - **Sharing**: every preset is a file in `Documents\RL Career Core\bot-presets` (send it, drop the ones you get in), or a short code through the clipboard (Copy code / Paste a code).
-- 🛠️ **BoostHub Brain** (off, opt-in). Our own bot, without machine learning and without a GPU, as one more bot to choose next to Nexto and the community bots: it plays every rank from Bronze to SSL like a person of that rank, and each player in their own style. Idea and design by **Mr Figg [DUCK]**. *(not tested in Rocket League yet)*
+- 🛠️ **BoostHub Brain** (off, opt-in). Our own bot, without machine learning and without a GPU, as one more bot to choose next to Nexto and the community bots: each player plays in their own style. Experimental: it is set for every rank, but in Rocket League it reaches about Gold level at most so far, so it suits the lower ranks. Idea and design by **Mr Figg [DUCK]**.
   - A decision brain weighs 13 plays 20 times a second (shoot, clear, save, challenge, pass, dribble, aerial, air dribble, demo, boost, rotate back, shadow, support) by the field, the player's style and the team-mates. A play it has started it finishes while it is still possible (an aerial is kept until the boost or the time runs out) and drops at once when not; it never goes for a ball a team-mate (or you) already goes for.
   - Weaker means later, more human choices and a less precise aim, steadily: Bronze sees the play about 330 ms late and sometimes takes the corner boost instead of rotating, SSL 70 ms and methodical. No random freezes or whiffs.
   - Styles from the players' playstyles in the game (aggressive, mechanical, positional, boost-greedy, playmaker), the same every match. Half-flips, dribbles, flicks, air roll and air dribbles only at the ranks that use them; kickoffs by rank (slow, straight, flip, speed flip), "left goes".
   - Settings → Bots → BoostHub Brain: off, only in bot presets, team-mates, opponents or everybody; human decisions, reaction time and aim error in %; styles on or off. Our relay's team rules and quick chat work with it as with any bot. Runs on the game's Python, nothing to download; light enough for six of them.
+  - As a bot system for a whole career: **BH_BrainV1**, next to the hub's V1, V2 and V3 (new career, save editing, Kick Off, career settings). Experimental; V3 stays the default.
+- 🛠️ **Original bots.** One switch (Settings → Bots → "V1 to V3 as in the original") turns off everything BoostHub changes about the hub's own bots.
 - ✅ **Mates by team chemistry.** With good chemistry your teammate bots play cleaner and sharper with you, with bad chemistry sloppier. Against your rival, the opponent gives everything.
 - ✅ **Rocket League stays open** after series and training; the next match starts in the already open game, and the game comes to the front for the next drill. The drill's loading screen is in the BoostHub look.
   - a match of another team size (a 1v1 or 2v2 ranked game after a 3v3 series) restarts Rocket League first, so it never loads into the old lobby.
@@ -370,13 +374,14 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Team names on the Tab scoreboard, as in Rocket League:** your club and the opponent when club mates play together (league, tournaments, Majors, national team, Kick Off), otherwise Blue and Orange.
 - 🛠️ **Keys in Rocket League:** search again, search in free play, forfeit and the quick replies on keys you choose (controller and keyboard); the hints name them. The queue bar at a spot of its own, also above the training tracker.
 - 🛠️ **Co-op ranked, one shared queue:** everybody in a co-op career searches on their own; who searches the same mode near your MMR lands in your match, as your mate or your opponent, at random.
-- 🛠️ **Co-op streams:** see when a friend is live on Twitch and write in their stream's chat (in the hub and in Rocket League).
+- 🛠️ **Co-op streams:** see when a friend is live on Twitch and write in their stream's chat (in the hub and in Rocket League); every player sees their own stream's chat in a match together.
 - 🛠️ **A career with friends from day one:** pick paired friends or make a code in the new career's start step.
 - 🛠️ **Co-op friends see the standings:** the season standings of their club's region from the host's career on their path card, their club and the host's marked, also at another club.
 - 🛠️ **Co-op friends see the scoreboard too:** the host's hub shares the match's board, each friend's Rocket League draws it with the crests from its own game copy, in the design of the friend's own setting.
 - 🛠️ **Quick Chat like Rocket League's:** 1-4 or the D-pad in a match, four groups, every slot your choice; the bots use it too.
 - 🛠️ **Clan tags:** your own clan or your club's, the tag before your name in the game, on the scoreboard and in the hub.
 - 🛠️ **Co-op from the main menu:** a friend without a career of their own enters the host's code, picks their name and joins the career party from a Co-op button in the main menu.
+- 🛠️ **Co-op friends come along** when the host changes clubs (can be switched off).
 - 🛠️ **Co-op career parties of up to five friends:** the host and five friends, as many as a 3v3 holds.
 - 🛠️ **Scoreboard waits for the countdown** and hides the hub's old score line, so the two never show at once.
 - ✅ **In-game notices without a box.** Forfeit, forfeit offer and kickoff hold as plain text under the scoreboard, or at one of eight spots of your choice ("Notices in the match").

@@ -1,0 +1,56 @@
+{
+  "id": "save-backups",
+  "name": "Spielstand-Backups",
+  "title": { "de": "Spielstand-Backups", "en": "Save backups" },
+  "version": "0.1.0",
+  "description": {
+    "de": "Alle Sicherungen deiner Karrieren an einem Ort: die des Spiels, eine zu jedem Saisonstart und deine eigenen. Zurückholen legt immer einen neuen Spielstand an, nichts wird überschrieben.",
+    "en": "Every backup of your careers in one place: the game's own, one at every season start and those you make. Restoring always creates a new save, nothing is overwritten."
+  },
+  "features": [
+    {
+      "de": "Zeigt die Sicherungen, die das Spiel alle 30 Minuten selbst anlegt",
+      "en": "Shows the backups the game itself makes every 30 minutes"
+    },
+    {
+      "de": "Sichert zu jedem Saisonstart; die letzten fünf bleiben",
+      "en": "Backs up at every season start; the last five are kept"
+    },
+    {
+      "de": "«Jetzt sichern» für eigene Sicherungen, die bleiben, bis du sie löschst",
+      "en": "\"Back up now\" for your own backups, kept until you delete them"
+    },
+    {
+      "de": "Zurückholen als neuer Spielstand, auch bei einer gelöschten Karriere",
+      "en": "Restore as a new save, also for a deleted career"
+    }
+  ],
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": [
+    "ui.js"
+  ],
+  "careers": [
+    "player",
+    "manager"
+  ],
+  "defaultEnabled": true,
+  "settings": [
+    {
+      "key": "seasonStart",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Zu jedem Saisonstart sichern",
+        "en": "Back up at every season start"
+      },
+      "description": {
+        "de": "Legt zum Start jeder neuen Saison eine Sicherung an. Die letzten fünf jeder Karriere bleiben.",
+        "en": "Makes a backup when a new season starts. The last five of every career are kept."
+      }
+    }
+  ]
+}

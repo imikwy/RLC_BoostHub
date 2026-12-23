@@ -2508,9 +2508,10 @@ module.exports = function activate(ctx) {
     ["fa", L("Free Agents", "Free agents")],
     ["pros", L("Profis", "Pros")],
     ["unknown", L("Unbekannte", "Unknown")],
+    ["friends", L("Freunde", "Friends")],
   ];
   function lbFilter(v) {
-    const opts = LB_FILTERS.filter(([k]) => k !== "unknown" || !v || v.showRandoms !== false);
+    const opts = LB_FILTERS.filter(([k]) => (k === "unknown" ? !v || v.showRandoms !== false : k === "friends" ? q.filter === "friends" || !!(v && v.hasFriends) : true));
     const realLabel = v && v.real && v.real.count ? t(L("Echte Spieler ({n}) …", "Real players ({n}) …"), { n: v.real.count }) : t(L("Echte Spieler einfügen …", "Paste real players …"));
     return h(
       "label",
@@ -2561,6 +2562,10 @@ module.exports = function activate(ctx) {
     if (!v) return h("div", { class: "rk-page rk-lb" }, head, h("p", { class: "rk-note" }, t(L("Lädt …", "Loading …"))));
     if (v.error) return h("div", { class: "rk-page rk-lb" }, head, h("p", { class: "rk-note" }, errText(v.error)));
     const me = v.me;
+    // below the list's end: the players around you, and the co-op friends who are further down
+    const tail = [...(me && me.around && !me.inList ? me.around : [])];
+    for (const f of v.friends || []) if (!tail.some((x) => x.key === f.key)) tail.push(f);
+    tail.sort((a, b) => b.mmr - a.mmr);
     return h(
       "div",
       { class: "rk-page rk-lb" },
@@ -2583,7 +2588,7 @@ module.exports = function activate(ctx) {
         "div",
         { class: "rk-lb-table" },
         h("div", { class: "rk-row head" }, h("span", null, "#"), h("span", null, t(L("Rang", "Rank"))), h("span", null, "MMR"), h("span", null, t(L("Spieler", "Player"))), h("span", null, t(L("Org", "Org"))), h("span", null, t(L("Region", "Region"))), h("span", null, t(L("Trend", "Trend")))),
-        h("div", { class: "rk-lb-rows" }, v.rows.map((r) => boardRow(r)), me && me.around && !me.inList ? [h("div", { class: "rk-gap" }, "···"), me.around.map((r) => boardRow(r))] : null)
+        h("div", { class: "rk-lb-rows" }, v.rows.map((r) => boardRow(r)), tail.length ? [h("div", { class: "rk-gap" }, "···"), tail.map((r) => boardRow(r))] : null)
       )
     );
   }
@@ -2616,7 +2621,8 @@ module.exports = function activate(ctx) {
         h("b", null, r.name || "?"),
         crewBadge(r.crew),
         r.kind === "r" && r.real ? verifiedSvg(t(L("Echter Spieler aus deiner Liste", "A real player from your list"))) : null,
-        r.kind === "r" && !r.real ? h("small", null, t(L("unbekannt", "unknown"))) : null
+        r.kind === "r" && !r.real ? h("small", null, t(L("unbekannt", "unknown"))) : null,
+        r.friend ? h("small", { class: "rk-real-tag" }, t(L("Freund", "Friend"))) : null
       ),
       h("span", { class: ["rk-org", r.fa ? "rk-fa" : ""] }, r.org || (r.fa ? t(L("Free Agent", "Free agent")) : "")),
       h("span", { class: "rk-reg" }, REGION[r.region] || ""),
@@ -2648,12 +2654,13 @@ module.exports = function activate(ctx) {
       dismiss: true,
       render: (body) => {
         const facts = [
-          p.org ? p.org : p.kind === "u" ? null : t(L("Free Agent", "Free agent")),
+          p.org ? p.org : p.kind === "u" || p.kind === "f" ? null : t(L("Free Agent", "Free agent")),
           REGION[p.region] || null,
           p.age != null ? t(L("{n} Jahre", "age {n}"), { n: Math.floor(p.age) }) : null,
           p.rating ? t(L("Rating {n}", "rating {n}"), { n: p.rating }) : null,
           p.followers ? t(p.followers === 1 ? L("{n} Follower", "{n} follower") : L("{n} Follower", "{n} followers"), { n: fmt(p.followers) }) : null,
           p.kind === "r" ? t(L("unbekannter Grinder", "unknown grinder")) : null,
+          p.kind === "f" ? t(L("Co-op-Freund, Ränge aus der eigenen Karriere", "co-op friend, ranks from their own career")) : null,
           p.kind === "r" && p.phase ? t(p.phase === "rising" ? L("im Aufstieg", "on the rise") : p.phase === "falling" ? L("auf dem absteigenden Ast", "past his best") : L("in Bestform", "at his best")) : null,
           p.fromRanked ? t(L("kam über Ranked in die Szene", "came up through ranked")) : null,
         ].filter(Boolean);
@@ -2680,7 +2687,7 @@ module.exports = function activate(ctx) {
                         h("div", { class: "rk-faint" }, t((x.games || 0) === 1 ? L("Bestwert {n} · {g} Spiel", "Peak {n} · {g} game") : L("Bestwert {n} · {g} Spiele", "Peak {n} · {g} games"), { n: peakText(x.peak, x.peakRank), g: x.games || 0 })),
                         x.trend ? h("div", { class: x.trend > 0 ? "up" : "down" }, `${x.trend > 0 ? "▲" : "▼"} ${Math.abs(x.trend)} ${t(L("diese Woche", "this week"))}`) : null,
                       ]
-                    : h("div", { class: "rk-faint" }, t(L("Spielt diesen Modus nicht", "Does not play this mode")))
+                    : h("div", { class: "rk-faint" }, t(p.kind === "f" ? L("Noch nicht platziert", "Not placed yet") : L("Spielt diesen Modus nicht", "Does not play this mode")))
                 );
               })
             ),
@@ -3219,7 +3226,7 @@ button.rk-av.ask { border: 2px dashed rgba(240,199,104,.8); color: var(--rlc-gol
 .rk-lb-streak { position: absolute; right: 2%; top: -10%; width: 42%; height: 130%; pointer-events: none; background: radial-gradient(ellipse 60% 6% at 60% 55%, rgba(255,214,120,.95), rgba(240,170,60,.5) 40%, transparent 70%); transform: rotate(-17deg); filter: blur(1px); opacity: .9; }
 .rk-lb-streak::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 25% at 70% 55%, rgba(240,170,60,.22), transparent 70%); }
 .rk-lb-table { display: grid; padding: 8px 22px 10px; border-radius: 20px; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.07); }
-.rk-lb-rows { display: grid; max-height: calc(100vh - 620px); min-height: 180px; overflow-y: auto; scrollbar-width: thin; }
+.rk-lb-rows { display: grid; max-height: calc(100vh - 620px); min-height: 180px; overflow-y: auto; }
 .rk-lb .rk-row { grid-template-columns: 70px 90px 90px minmax(0, 1fr) 140px 110px 90px; gap: 10px; padding: 7px 8px; border-top: 1px solid rgba(255,255,255,.05); font-size: 16px; }
 .rk-lb .rk-row.head { padding: 12px 8px; font-size: 13px; letter-spacing: .08em; border-top: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
 .rk-lb .rk-row > span:nth-child(-n+3), .rk-lb .rk-row > span:nth-child(n+6) { text-align: center; justify-self: center; }

@@ -1,0 +1,62 @@
+{
+  "id": "agent-offers",
+  "name": "Angebote über den Agenten",
+  "title": { "de": "Angebote über den Agenten", "en": "Offers through your agent" },
+  "version": "0.1.0",
+  "description": {
+    "de": "Spieler-Karriere: Nennt dein Agent Clubs, die dich nehmen könnten, kannst du ihn bitten, von einem davon ein Angebot zu holen. Es kommt in ein paar Tagen.",
+    "en": "Player career: when your agent names clubs that could take you, you can ask him to get an offer from one of them. It comes within a few days."
+  },
+  "features": [
+    { "de": "Im Chat mit dem Agenten: \"Hol mir ein Angebot von ...\" für jeden Club, den er nennt", "en": "In the chat with your agent: \"Get me an offer from ...\" for every club he names" },
+    { "de": "\"Such mir einen Club\": einer der Clubs meldet sich innerhalb einer Woche im Transferfenster", "en": "\"Find me a club\": one of the clubs calls within a week of the transfer window" },
+    { "de": "Die Ablöse liegt nahe an dem, was dein Club verlangt, damit der Wechsel selten daran scheitert", "en": "The fee is close to what your club asks, so the move rarely fails there" }
+  ],
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": ["ui.js"],
+  "careers": ["player"],
+  "defaultEnabled": true,
+  "provides": ["agent-offers"],
+  "settings": [
+    {
+      "key": "enabled",
+      "type": "boolean",
+      "default": true,
+      "scope": "save",
+      "section": { "de": "Agent", "en": "Agent" },
+      "label": { "de": "Angebote von genannten Clubs", "en": "Offers from clubs he names" },
+      "description": {
+        "de": "Frag deinen Agenten, wie der Markt aussieht. Von jedem Club, den er nennt, kannst du ein Angebot holen lassen (pro Transferfenster einmal je Club). Aus: Angebote kommen nur zufällig, wie im Spiel.",
+        "en": "Ask your agent how the market is looking. You can have him get an offer from every club he names (once per club and transfer window). Off: offers only come by chance, as in the game."
+      }
+    },
+    {
+      "key": "keepWord",
+      "type": "boolean",
+      "default": true,
+      "scope": "save",
+      "section": { "de": "Agent", "en": "Agent" },
+      "label": { "de": "\"Such mir einen Club\" bringt ein Angebot", "en": "\"Find me a club\" brings an offer" },
+      "description": {
+        "de": "Sucht dein Agent einen Club für dich, bietet in jedem Transferfenster mindestens einer, wenn dich dort jemand brauchen kann.",
+        "en": "While your agent looks for a club, at least one bids in every transfer window, if anybody has a use for you."
+      }
+    },
+    {
+      "key": "fairFee",
+      "type": "boolean",
+      "default": true,
+      "scope": "save",
+      "section": { "de": "Agent", "en": "Agent" },
+      "label": { "de": "Faire Ablöse", "en": "Fair fee" },
+      "description": {
+        "de": "Clubs, die dein Agent bringt, bieten etwa so viel, wie dein Club für dich verlangt (soweit ihr Budget reicht). Dein Club sagt dann meistens ja. Aus: die Ablöse des Spiels, die dein Club oft ablehnt.",
+        "en": "Clubs your agent brings bid about what your club asks for you (as far as their budget goes). Your club then usually says yes. Off: the game's own fee, which your club often turns down."
+      }
+    }
+  ]
+}

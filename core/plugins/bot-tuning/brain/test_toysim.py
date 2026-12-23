@@ -6,6 +6,7 @@ to see that a controller steers the right way, settles without swinging and gets
 """
 
 import math
+from types import SimpleNamespace as NS
 
 from vec import BOOST_ACCEL, GRAVITY, JUMP_SPEED, MAX_SPEED, Vec, throttle_accel, turn_radius, wrap
 from world import Car
@@ -83,3 +84,45 @@ class ToyCar:
             self.jumped = False
             self.rot[0] = self.rot[2] = 0.0
             self.w = [0.0, 0.0, 0.0]
+
+
+# ---------------------------------------------------------------- a toy match, for the play tests
+
+
+def v3(x=0.0, y=0.0, z=0.0):
+    return NS(x=x, y=y, z=z)
+
+
+def player(team, x, y, yaw, bot=True, name="p", boost=33.0):
+    return NS(team=team, is_bot=bot, name=name, boost=boost, demolished_timeout=-1.0, has_jumped=False,
+              has_dodged=False, has_double_jumped=False, air_state="AirState.OnGround", latest_touch=None,
+              player_id=0, physics=NS(location=v3(x, y, 17.0), velocity=v3(), angular_velocity=v3(),
+                                      rotation=NS(pitch=0.0, yaw=yaw, roll=0.0)))
+
+
+def packet(t, phase="Active", ball=(0.0, 0.0, 92.75), players=None):
+    players = players if players is not None else [player(0, -2048, -2560, math.pi / 2),
+                                                   player(1, 2048, 2560, -math.pi / 2)]
+    return NS(match_info=NS(seconds_elapsed=t, frame_num=int(t * 120), match_phase=f"MatchPhase.{phase}"),
+              balls=[NS(physics=NS(location=v3(*ball), velocity=v3(), angular_velocity=v3()))],
+              players=players, boost_pads=[NS(is_active=True, timer=0.0) for _ in range(34)],
+              teams=[NS(score=0), NS(score=0)])
+
+
+PADS = [(Vec(x, y, 73.0), True) for x, y in ((-3584, 0), (3584, 0), (-3072, -4096), (3072, -4096), (-3072, 4096),
+                                             (3072, 4096))]
+
+
+def hit(c, p, v):
+    """A toy car `c` (ToyCar) touching the toy ball at p with velocity v: the ball's new (p, v), or None. A ground hit
+    sends the ball along the line from the car's centre, mostly flat, a little up (as RL's hits from a car's nose)."""
+    d = p - c.pos
+    if d.length() >= 92.75 + 70.0:
+        return None
+    n = Vec(d.x, d.y, d.z * 0.35).normal()
+    rel = (c.vel - v).dot(n)
+    if rel <= -50.0:
+        return None
+    v = v + n * (max(rel, 0.0) * 1.4 + 300.0)
+    p = c.pos + n * (92.75 + 71.0)
+    return Vec(p.x, p.y, max(92.75, p.z)), Vec(v.x, v.y, min(v.z, 900.0))

@@ -605,6 +605,27 @@ test("main: LIVE in Rocket League: live goals make the chat react, the game is n
   api.deactivate();
 });
 
+test("main: LIVE in a co-op match as a friend: the chat goes on, no match of the own career is taken for it", async () => {
+  const main = loadMain(DIR);
+  const state = main.newCareer({ currentDate: "2026-03-10" });
+  state.fixtures = [{ id: 5, homeId: 1, awayId: 2, date: "2026-03-10", played: false, bestOf: 5, games: [] }];
+  const sent = [];
+  main.services.set("bm-plugin", { state: () => ({ alive: true }), send: (cmd, p) => (sent.push({ cmd, p }), true) });
+  assert.equal((await main.invoke("tw.live", { title: "Co-op" })).ok, true);
+  const api = main.instance;
+  // the own career's match was announced on this stream, then the friend's match came
+  main.emit("game:match-starting", { state, args: [5] });
+  api.onScore({ guest: true, start: true, my: 0, their: 0 });
+  api.onScore({ guest: true, my: 1, their: 0 });
+  api.onScore({ guest: true, my: 1, their: 0, ended: true });
+  const t = await main.invoke("tw.tick", { since: 0 });
+  assert.deepEqual([t.live.games, t.live.wins], [1, 1]);
+  assert.ok(t.live.chat.some((l) => l.kind === "goalFor" || l.kind === "firstGoal" || l.kind === "win"), "the chat reacts to it");
+  assert.ok(!t.live.chat.some((l) => /^series/.test(l.kind)), "no series of the own career goes on with it");
+  assert.ok(sent.filter((x) => x.cmd === "stream").pop().p.on, "the overlay goes to this PC's Rocket League");
+  api.deactivate();
+});
+
 test("main: a player's social media manager comes from the player staff; he posts results, announces videos", async () => {
   const main = loadMain(DIR);
   const state = main.newCareer({ currentDate: "2026-03-10" });

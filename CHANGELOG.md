@@ -9,6 +9,72 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Co-op, December 23** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; the leaderboards tried between two test hubs, nothing of it in Rocket League yet; host and friends need this version)*
+- **Fix: a co-op friend did not see the host on the leaderboards** (ale). A friend plays in a career of their own, and the host was not in it. Every hub now tells its paired friends its own ranked MMR (sealed, like everything in co-op), and the leaderboards show them at it, marked "Friend": in the list, or under it when they are below the top 100. The filter has "Friends" (them and you), and their profile shows their ranks. They take nobody's place, and the last known MMR stays while they are offline. Both hubs need this version.
+- **Fix: no Quick Chat box in a ranked 2v2 with a friend** (quindub). A co-op match is started in its own way, and that one never sent the Quick Chat settings to Rocket League. The host now has the same box as in every other ranked match, and the friends in the match see the host's lines.
+- **Fix: Quick Chat could be missing after "search again" from the end screen.** The next match's settings arrived while the last match was still up and were cleared with it. They now wait for their match.
+- **Co-op: your friends come along when you change clubs**: the ones who played at your club move with you; a full squad lets its weakest other player go. Settings → Co-op → "Friends come along".
+- **Fix: the AI team-mate in co-op played far below the opponents.** A ranked match together gave the opponents the +3 of the setting "Opponents' strength", which ranked matches are not supposed to have; now only the MMR counts. In a career match with friends the AI team-mate gets the same steps as the opponents (Settings → Bots → "Co-op: the AI team-mate keeps up"), and when a friend takes a place the weaker of your team-mates sits out, not whoever came last in the list.
+- **Fix: a friend in a co-op match did not see their own stream's chat in Rocket League.** Their game calls the match online, where the overlay stays off; a co-op match counts as the hub's now, and the chat reacts to its goals.
+
+**Career and matches, December 23** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; only the double scoreboard was checked in Rocket League)*
+- **Offers through your agent** (new plugin, player careers; champ: "my friend and I are trying to sign with a team the agent says wants us"). The agent named clubs that could take you, but whether one ever bid was a separate roll of a few percent a day, and your own club turned most of those bids down. Now his chat has "Get me an offer from ..." for every club he names: its offer comes within three days while the transfer window is open, at a fee close to what your club asks. "Find me a club" brings at least one offer per window. Each part can be switched off (Settings → Offers through your agent).
+- **Fix: two scoreboards on top of each other** (Super Shad) with RL Career+'s BakkesMod plugin installed. It drew its own scoreboard under ours, and it turned RL Career Hub's score line on again whenever its own went away. BoostHub now switches RL Career+'s scoreboard off before its own matches, and the hub's score line stays off while ours shows. A player name RL Career+ left behind is cleared too, and Settings → Setup says when its plugin still loads and how to stop it.
+- **Fix: a 99-rated player lost simulated games to 85s** (Riesxz).
+  - Ranked 3v3: unknown players were measured on another scale than pros, so an 85 counted as better than a 99. In 2v2 it was the other way round.
+  - Ranked and scrims: a rating gap counts for more. One on one, a 99 beats an 85 about nine times in ten (before: three in four). Even games stay even.
+  - All other simulated games: the better side wins at least as often as the ratings say, and "goals like the RLCS" no longer adds luck.
+- **Fix: the one bot on a team with two people played far worse than the opponents** (champ). It left the ball to either person all the time and drove back without boost. With two people it now leaves the ball only to one who is clearly first, and defends when they are on the wrong side of the ball.
+- **Fix: bots stood still or played badly on arenas with other boost pads.** The learned bots (Nexto, Ripple, Necto) only start on the usual field of 34 pads and quit on any other. On such an arena they are now told about the field they know, with the pads that are really there. Nothing changes on the usual arenas.
+
+**Clubs in the editor, December 23** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; checked in RL Career Hub, a match with a changed club not yet played in Rocket League)*
+- **Clubs in the editor: change the teams of your running career** (idea: mafe). Settings → Editor now also has:
+  - **Name, tag, colours and logo** of every club: your own picture (PNG, JPEG, WebP or SVG) or a crest drawn in its colours. "Original" brings back what it was. Matches, tables and records follow; news already written keep the old name.
+  - **Transfers**: any player to any club or to the free agents, without a fee and on the same contract, or as a swap when the squad is full. Your own player too (to another region once the running event is over). A club left with fewer than three players signs a free agent of its level.
+  - **New club**: name, region, colours, logo, coach and 3 to 5 players; a known name brings that player over, a new one becomes a new player with your rating. It plays from the next event that is not drawn yet, and can go into "My world" for new careers too.
+  - **Delete a club**: its players become free agents, past results stay, and "Bring back" undoes it. A club that is still in an event is deleted when that is over. Your own club cannot be deleted, and a region keeps at least 8 clubs.
+  - "My world" has **"Into this career"**: one of your orgs joins the career you have loaded.
+- **Fix: a new player without a rating in "My world" got 40** instead of the game's estimate.
+
+**Smaller saves, December 22** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; checked on copies of real saves: no title lost)*
+- **Smaller career saves: the titles no longer take megabytes.** At every ranked season end each pro from Champion up got all their season titles written into the save with the full texts: about 2 MB after the first season, 5 to 8 MB after a year (more than half of the save, written again on every save). Now the save only keeps the season's result per player (rank and places) and the titles are made from it when they are shown: a career with 2 MB of titles has 18 KB. Older saves shrink when the career is opened; every title, pick and tracker colour stays.
+
+**Save backups, December 22** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; checked in RL Career Hub on a copy of real saves)*
+- **Backups in the menu** (behind your avatar, and next to "Update logs" in the main menu): every backup of every career in one place, with its date in the career and its season.
+  - The game itself makes one every 30 minutes and keeps six, but only used them when a save was broken. Now you can pick one.
+  - BoostHub adds one at every season start (the last five stay; can be switched off) and "Back up now" for your own, which stay until you delete them.
+  - **Restoring always makes a new save.** Nothing is overwritten. A deleted career comes back too, as long as the game's backups of it are there.
+- **Fix: the button bar full of "Pick title".** Opening an old career after an update could put the same hint there 14 times, and the button took you to the oldest notice, not the newest. Many titles at once are now one notice.
+- **Fix: an error inside RL Career Hub was hidden by BoostHub** and showed up later as another one, with the wrong plugin blamed in the log. The hub now gets its own error as it would without BoostHub.
+
+**Choose your bots: BH_BrainV1 and the original bots, December 22** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; short matches in Rocket League)*
+- **BH_BrainV1 is a fourth bot system next to V1, V2 and V3.** It is offered wherever the other three are: new career, save editing, Kick Off and Settings → Career settings → Bot system. Every player is then BoostHub Brain, our own bot. It is experimental and suits the lower ranks: in Rocket League it reaches about Gold level at most so far, also when a player's rank is higher. V3 stays the default and you can go back at any time. A later version gets a name of its own, so BH_BrainV1 stays available.
+- **New switch "V1 to V3 as in the original"** (Settings → Bots, off by default): the bots play exactly as RL Career Hub makes them, without any of BoostHub's changes (presets, strength, team play rules, quick chat, form, chemistry, community bots, light bots). In ranked your MMR still decides how strong they are.
+- The bot presets page says when a preset has no effect because of that switch, and which bot system the career plays on.
+- **BoostHub Brain drives and hits much better.** It picks the touch before it goes: which side of the ball, along which way the car can really drive, and where the ball goes then. It no longer circles around slow balls and boost pads, flips into the ball from Bronze III, jumps into bouncing balls, reverses off walls, and lower ranks go for the ball more. It sees when an opponent stands still and attacks instead of falling back. In our drills 62% of the shots go in (40% before, no goalkeeper) and 90% of the challenges are won (78% before).
+
+**BoostHub Brain: plays its actions properly, December 22** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; measured on our own model of Rocket League's physics)*
+- **Practice ground for the bot** (Mr Figg's idea): `scripts/brain-drills` puts the bot into thousands of situations per action and counts how often it works, and lets two versions of it play whole matches. It showed that most actions hardly worked. At Champion I, before → now:
+  - reaches the ball for a shot 57% → 98%, saves a shot 32% → 88%, first at a 50/50 0% → 100%, meets the ball in the air 9% → 88%, kickoff 2.7 → 2.2 seconds.
+  - Against its older self: 39:4 goals in 24 matches 1v1, 10:2 in 16 matches 2v2, with more than twice as many touches.
+- **What was wrong:** it worked out a new meeting point at every look, so the ball stayed out of reach; it circled round a ball it was too fast for; aerials and half-flips turned the wrong way; a shot it could not meet cleanly was let in.
+- **Lower ranks misjudge the ball.** Every rank used to read the ball perfectly. Now a Silver bot expects a moving ball in the wrong place much more often than a Champion one, and corrects on the way (one steady error per action, no freezing). The aim error setting counts for it too.
+- **Kickoffs fit the rank:** the speed flip came too early and was the slowest of all, now it is the fastest; low ranks boost late.
+- Not solved: ranks far apart are clearly different (SSL beats Silver 40:19), neighbours hardly, and SSL is not better than Champion. It seldom goes for aerials in a match (too little boost), and dribbles stay on the ground.
+
+**Your own row on the scoreboard, December 22** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass)*
+- **Fix: in some sessions your player was missing from Rocket League's scoreboard**, as if nobody played against the opponent. The hub opens Rocket League twice: through Epic, then again without anti-cheat with the same sign-in code. Epic takes that code only once. When the first start was slow to close, it used the code up, and Rocket League stayed signed out until it was closed. The hub now reads Rocket League's log after every opening and opens it once more in that case, before a match starts.
+- **Fix: your own career picture shows on Rocket League's scoreboard again.** Two causes. The hub keeps profile pictures as WebP, which Rocket League cannot load; the file is now a real PNG. And the BakkesMod plugin looked for your row in a copy of the window that stands still, so the picture was missing or landed in an old place; it reads the screen now, and a white goal banner no longer counts as your row.
+- **Fix: "open and ready for every match" although Rocket League had closed again** right after it opened: the hub looks once more before it says so.
+- **Fix: the Rocket League chip at the top never said "waiting for BakkesMod"** while the hub opened the game (and the log said "undefined").
+
+**Rematches from ranked, December 22** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; the challenge checked in RL Career Hub, no showmatch played)*
+- **Ranked duels can end in a showmatch.** After three or more 1v1 duels against the same pro they may challenge you, sooner when they are behind or you don't get on. The notice and the Rivals tab show your record against each other. They ask again only after three more duels.
+- **Fix: such challenges ignored the "Pros challenge you" setting** and could come on a match day. Both are respected now.
+- **Fix: a challenge on Y came with two notices.** Now there is one, from Rivals.
+- **Fix: white scroll bars** on the Archive, Awards, Socials, Editor, Leaderboards, Records and World stats pages. They are thin and dark like everywhere else.
+- Polish, Portuguese and Russian: 73 missing texts added (Road to Pro 2.0 and the newest additions still show in English there).
+
 **Road to Pro 2.0** *(slipz, pull request #16; released in v0.2.0-beta.74; tests pass (1243); installed from the ZIP and played in Rocket League: a 6Mans series over two games, cut off by a crash and gone on at 0-1, started with Rocket League closed, a 1v1 cup match; a tryout together and an RLCS Open only simulated)*
 - **A page of its own.** Road to Pro is a section in the menu with six pages: Overview (what to do next and why, your day, what is coming), Discord, 6Mans, Team, Cups & RLCS and Career. All in the hub's own look, in German and English. A result opens where it came from: a cup its rounds and payout, a player the series you share, a rival every meeting.
 - **From solo queue to a club.** Ranked, 6Mans in six ranks with a monthly table, small cups up to the RLCS, your own team with a market for the third player, trials, contracts, sponsors. Only Ranked changes MMR; 6Mans has its own points.
@@ -843,7 +909,6 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Rosters from ranked.** Invites to RLCS teams, recommendations to orgs, rosters with friends, free agents to found one.
 - **Teammates remember** why you left; rivals after roster changes, reunions; AI players with their own duos and friendships; one bad game never ruins a good relationship.
 - **Player profiles, more.** Former teams, match history, teammate chemistry, friends and rivals.
-- **Rematches from ranked** as showmatches.
 
 **Rivals & Challenges**
 - **More challenges.** 2v2 challenges, money at stake, the opponent in their real car preset.
@@ -884,7 +949,37 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Player cards & better ratings** in the squad and in the match preview.
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
-- **Plugin browser** in game, **save backups** with restore.
+- **Plugin browser** in game.
+
+---
+
+## [0.3.0-beta.1] – Club editor, save backups, co-op and bots (2026-12-23)
+
+Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugin choices stay).
+
+**New**
+- **Clubs in the editor:** change the clubs of your running career: name, tag, colours and logo, transfers, new clubs, delete and bring back (Settings → Editor).
+- **Save backups in the menu:** every backup of every career in one place, with "Back up now" and restore. Restoring always makes a new save, nothing is overwritten.
+- **Offers through your agent:** "Get me an offer from ..." in his chat, for every club he names.
+- **BH_BrainV1**, our own bot as a fourth bot system next to V1 to V3 (experimental, for the lower ranks), and a switch for V1 to V3 exactly as in the original.
+- **Ranked duels can end in a showmatch:** a pro you met three times or more may challenge you.
+
+**Co-op** (host and friends need this version)
+- **Friends are on your leaderboards** with the MMR of their own career, below the top 100 too. New filter: "Friends".
+- **Your friends come along when you change clubs** (a setting, on by default).
+- **Fix: no Quick Chat box in a ranked 2v2 with a friend**, and sometimes after "search again".
+- **Fix: a friend did not see their own stream's chat in Rocket League.**
+- **Fix: the AI team-mate played far below the opponents**, and the one bot next to two people left every ball to them.
+
+**Fixes**
+- **Much smaller saves:** season titles took megabytes, now a few KB. Old saves shrink by themselves. A save opened with this version shows no ranked season titles in older versions.
+- **Two scoreboards on top of each other** when RL Career+'s BakkesMod plugin is still installed.
+- **Your player was missing from Rocket League's scoreboard** in some sessions, and your career picture did not show there.
+- **A 99-rated player lost simulated games to 85s** too often.
+- **Bots stood still or played badly on arenas with other boost pads.**
+- One notice instead of fourteen for new titles, dark scroll bars everywhere, more texts in Polish, Portuguese and Russian.
+
+Much of this has not been played in Rocket League yet: please report what goes wrong.
 
 ---
 

@@ -183,6 +183,14 @@ function importOld(state, data) {
   if (data.holder == null && old && old.champion != null && team(state, old.champion)) data.holder = old.champion;
 }
 
+/** the EWC event a club is invited to or plays in and that is not over (its name), else null */
+function clubBusy(data, teamId) {
+  const open = (data.events || []).filter((e) => e.stage !== "done" && e.stage !== "skipped");
+  const asked = (e) => (e.key === "lcq" ? data.lcqField || [] : (data.invites || []).map((r) => r.teamId));
+  const hit = open.find((e) => (e.field || []).includes(teamId) || asked(e).includes(teamId));
+  return hit ? hit.name : null;
+}
+
 const eventOf = (data, key) => (data.events || []).find((e) => e.key === key) || null;
 
 /** invitations: the holder, then every region's best by RLCS points, then the ranking; the next 16 play the LCQ */
@@ -510,6 +518,7 @@ module.exports = {
   INVITES,
   LCQ_FIELD,
   newData,
+  clubBusy,
   plan,
   clubs,
   invitations,

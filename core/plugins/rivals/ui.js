@@ -453,6 +453,14 @@ module.exports = function activate(ctx) {
     return panel(L("Deine Rivalen", "Your rivals"), v.rivals.length, cards);
   }
 
+  /** "3:1 for you in ranked 1v1": what a challenge after ranked duels is about */
+  function duelsText(d) {
+    if (!d) return null;
+    const [w, l] = d;
+    const o = w === l ? L("{w}:{l} in euren Ranked-Duellen", "{w}:{l} in your ranked duels") : w > l ? L("{w}:{l} für dich in euren Ranked-Duellen", "{w}:{l} for you in your ranked duels") : L("{l}:{w} gegen dich in euren Ranked-Duellen", "{l}:{w} against you in your ranked duels");
+    return t(o, { w, l });
+  }
+
   function statusText(c, today) {
     if (c.status === "pending" && c.dir === "in") return t(L("fordert dich zum 1v1 · verfällt {d}", "challenges you to a 1v1 · expires {d}"), { d: day(c.expires, today) });
     if (c.status === "pending") return t(L("Du hast ihn herausgefordert · Antwort {d}", "You challenged him · answer {d}"), { d: day(c.answerOn, today) });
@@ -469,6 +477,7 @@ module.exports = function activate(ctx) {
         { class: ["rv-ch", c.canSim || (c.dir === "in" && c.status === "pending") ? "act" : ""] },
         h("div", { class: "rv-ch-top" }, h("div", { class: "rv-who" }, h("b", null, c.other.name), h("small", null, c.other.team || "")), levelChip(c.level)),
         h("div", { class: "rv-ch-st" }, statusText(c, v.today)),
+        c.duels ? h("div", { class: "rv-faint" }, duelsText(c.duels)) : null,
         c.dir === "in" && c.status === "pending"
           ? h(
               "div",
@@ -649,7 +658,7 @@ module.exports = function activate(ctx) {
         kicker: L("Rivalen & 1v1", "Rivals & 1v1"),
         icon: ctx.icon ? ctx.icon("target", 16) : null,
         title: t(def.title, vars),
-        text: t(def.text, vars),
+        text: key === "challenged" && n.duels ? t(L("{duels}. Er will es in einem Showmatch klären.", "{duels}. They want to settle it in a showmatch."), { duels: duelsText(n.duels) }) : t(def.text, vars),
         action: {
           label: def.action,
           run: () => {

@@ -60,6 +60,13 @@ module.exports = function makeCoop(api) {
     return out;
   }
 
+  /** the paired friends who are not in this career, with the ranks of their own one (coop's friendRanks) */
+  function linked() {
+    const s = v2();
+    const list = s && typeof s.friendRanks === "function" ? safe("coop friend ranks", () => s.friendRanks(), []) : [];
+    return (list || []).filter((f) => f && f.name && f.modes);
+  }
+
   /** the user invites a friend: it goes to their hub; the answer comes later (event coop:party) */
   function invite(state, d, pid, mode) {
     const s = v2();
@@ -158,6 +165,8 @@ module.exports = function makeCoop(api) {
     if (!carFor) return X.ERR("game");
     const engine = safe("engine", () => ctx.game.get("main", "engine"), null);
     const diff = engine ? safe("difficulty", () => Object.assign({}, engine.difficultyOf(state), { botSystem: engine.botSystemOf(state).id }), {}) : {};
+    // for the bots plugin: a ranked match (no fixture of the career says so), so its strength settings stay out
+    diff.rlcRanked = true;
     const w = world(state, d);
     const top = deps.topAnchor(state, w, p.mode);
     const u = userOf(state);
@@ -322,5 +331,5 @@ module.exports = function makeCoop(api) {
     return out;
   }
 
-  return { isCoop, isCoopId, coopMates, humansOf, skipKeys, candidates, invite, onParty, closed, queueCheck, mateStates, phase, play, resultOf, sendResults, mmrBefore, svc: v2 };
+  return { isCoop, isCoopId, coopMates, humansOf, skipKeys, candidates, linked, invite, onParty, closed, queueCheck, mateStates, phase, play, resultOf, sendResults, mmrBefore, svc: v2 };
 };

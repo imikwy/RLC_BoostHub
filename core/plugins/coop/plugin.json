@@ -2,7 +2,7 @@
   "id": "coop",
   "name": "Co-op",
   "title": { "de": "Co-op", "en": "Co-op" },
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": {
     "de": "Mit Freunden in deiner Karriere spielen: einmal einen Code schicken, ab dann seht ihr euch online und spielt Ranked zusammen. Du bist der Host: deine Karriere ist die eine Wahrheit, dein PC startet die Bots.",
     "en": "Play your career with friends: send a code once, from then on you see each other online and play ranked together. You are the host: your career is the one truth, your PC runs the bots."
@@ -135,6 +135,19 @@
       "description": {
         "de": "In einer Karriere-Party geht der Kalender erst weiter, wenn alle Freunde bereit sind: Wer trainiert (Freies Spiel), gerade spielt oder «Noch nicht bereit» gesagt hat, wird abgewartet. Du kannst trotzdem weiter. Wer offline ist, hält nichts auf.",
         "en": "In a career party the calendar goes on once every friend is ready: whoever is training (free play), playing or said \"not ready yet\" is waited for. You can go on anyway. Whoever is offline holds nothing."
+      }
+    },
+    {
+      "key": "moveTogether",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Freunde wechseln mit",
+        "en": "Friends come along"
+      },
+      "description": {
+        "de": "Wechselst du den Club, kommen die Freunde mit, die mit dir im selben Club spielten. Ist der neue Kader voll, geht dafür der schwächste andere Spieler. Aus: sie bleiben, wo sie sind (umstellen geht im Co-op-Tab).",
+        "en": "When you change clubs, the friends who played at your club come with you. If the new squad is full, its weakest other player leaves. Off: they stay where they are (you can move them in the Co-op tab)."
       }
     },
     {

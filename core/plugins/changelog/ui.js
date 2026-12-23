@@ -28,14 +28,14 @@ module.exports = function activate(ctx) {
     .cl-switch button:hover, .cl-switch button.gp-focus, .cl-switch button:focus-visible { background: rgba(255,255,255,.06); }
     .cl-switch button.on { background: linear-gradient(180deg, #f0c768, #d9a943); color: #17130a; }
     .cl-cols { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 22px; min-height: 0; height: 100%; }
-    .cl-list { display: grid; align-content: start; gap: 2px; height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+    .cl-list { display: grid; align-content: start; gap: 2px; height: 100%; min-height: 0; overflow-y: auto; padding-right: 4px; }
     .cl-row { display: grid; gap: 2px; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--rlc-text); font: inherit; text-align: left; cursor: pointer; }
     .cl-row:hover, .cl-row.gp-focus, .cl-row:focus-visible { background: var(--rlc-gold-soft); }
     .cl-row.on { border-color: rgba(240,199,104,.45); background: rgba(240,199,104,.08); }
     .cl-row b { display: flex; align-items: center; gap: 8px; font-family: var(--rlc-font-num); font-size: 14px; }
     .cl-row span { color: var(--rlc-text-dim); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cl-now { padding: 1px 8px; border-radius: 999px; background: rgba(240,199,104,.14); color: var(--rlc-gold); font: 700 10.5px var(--rlc-font); letter-spacing: .06em; text-transform: uppercase; }
-    .cl-detail { min-width: 0; height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 6px; }
+    .cl-detail { min-width: 0; height: 100%; min-height: 0; overflow-y: auto; padding-right: 6px; }
     .cl-detail h3 { margin: 0 0 2px; font-size: 20px; font-weight: 800; }
     .cl-meta { color: var(--rlc-text-faint); font-size: 13px; margin-bottom: 12px; }
     .cl-sec { margin: 14px 0 4px; color: var(--rlc-text-dim); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }

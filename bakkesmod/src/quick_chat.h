@@ -8,6 +8,8 @@ struct QuickChat {
 	std::string token;
 	int slots[16]{}, keys[8]{}, group = -1, lastGroup = -1, lastDir = -1, lastCtrl = -1;
 	bool teams[4]{}, post = false;
+	bool file = true;                     // write what is said to the match's file (the hub and the bots read it)
+	bool played = false, again = false;  // its match has kicked off; sent once more since then (a series' next game)
 	int64_t until = 0, muted = 0, openedAt = 0, closedAt = 0, lastPressAt = 0;
 	std::vector<int64_t> recent;
 	std::vector<std::string> words;
@@ -16,6 +18,32 @@ struct QuickChat {
 		int id;
 		bool team, blocked, warn;
 	};
+
+	/** the hub sent the settings of the same match (or series) once more */
+	void repeated() { again = played; }
+
+	/** a kickoff: these settings are in use now */
+	void kickedOff() {
+		if (again && post) {  // the series' next game, loaded without leaving the match in between
+			post = false;
+			group = -1;
+		}
+		again = false;
+		played = true;
+	}
+
+	/**
+	 * A match was left. The next match's settings can arrive while the last one is still up ("search again" on its end
+	 * screen, a series' next game): those wait for their match. true: they stay; false: the match left was theirs.
+	 */
+	bool keepAfterLeaving() {
+		if (token.empty() || (played && !again)) return false;
+		played = again = post = false;
+		group = lastGroup = -1;
+		until = openedAt = closedAt = muted = 0;
+		recent.clear();
+		return true;
+	}
 
 	Choice press(int dir, int64_t now, int ctrl = -1) {
 		// Guard against dual-input virtual controllers (e.g. DualShock 4 + DS4Windows/Steam XInput Xbox 360)

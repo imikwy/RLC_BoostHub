@@ -272,6 +272,15 @@ void RLCareerCore::coopChatToFriends(const std::string& name, const std::string&
 		botChatNote("coop-nobot", "co-op: no player \"" + name + "\" in the match: the friends do not get its lines");
 		return;
 	}
+	const int sent = coopChatToFriends(bot, text, team, teamOnly);
+	if (sent) botChatNote("coop-first", "co-op: first bot line to " + std::to_string(sent) + " friend(s) (" + name + ": " + text + ")");
+}
+
+/** the same for a player already found (the host's own quick chat); how many friends got it (none in a match without) */
+int RLCareerCore::coopChatToFriends(PriWrapper sender, const std::string& text, int team, bool teamOnly) {
+	ServerWrapper sw = gameWrapper->GetGameEventAsServer();
+	if (sw.IsNull() || sender.IsNull()) return 0;
+	ArrayWrapper<PriWrapper> pris = sw.GetPRIs();
 	const unsigned char ch = teamOnly ? channel("EChatChannel_Team", 1) : channel("EChatChannel_Match", 0);
 	int sent = 0;
 	for (int i = 0; i < pris.Count(); i++) {
@@ -282,10 +291,10 @@ void RLCareerCore::coopChatToFriends(const std::string& name, const std::string&
 		if (car.IsNull()) continue;
 		PlayerControllerWrapper pc = car.GetPlayerController();
 		if (pc.IsNull()) continue;
-		pc.ChatMessage_TA(bot, text, ch, 0);
+		pc.ChatMessage_TA(sender, text, ch, 0);
 		sent++;
 	}
-	if (sent) botChatNote("coop-first", "co-op: first bot line to " + std::to_string(sent) + " friend(s) (" + name + ": " + text + ")");
+	return sent;
 }
 
 }  // namespace rlcc

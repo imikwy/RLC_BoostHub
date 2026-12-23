@@ -1,13 +1,18 @@
 "use strict";
 
+const crypto = require("crypto");
 const E = require("./logic");
+const C = require("./clubs");
 
 /**
  * Editor (main process): the window asks for teams and players and changes one value at a time; every change is
  * saved at once. The game's own data is changed in place, the way the game keeps it (logic.applyPlayer).
+ * Clubs (clubs.js): name, tag, colours, logo, transfers, new clubs and closing one, in the running career.
  */
 /** the reason the relations keep for a change in the editor (wellbeing shows it in plain words) */
 const WHY_CHEM = "editor: set by hand";
+/** a logo at most (the game's own limit for a picture of the world editor) */
+const MAX_LOGO = 716800;
 
 module.exports = function activate(ctx) {
   const on = (state) => !!state && Array.isArray(state.players) && Array.isArray(state.teams) && ctx.game.runsFor(state) && ctx.settings.get("enabled") !== false;
@@ -17,6 +22,8 @@ module.exports = function activate(ctx) {
     return state;
   };
   const isManager = (state) => ctx.game.careerType(state) === "manager";
+  /** per career: { originals: { [clubId]: what it was before }, closing: [{ id, since, waits }] } */
+  const store = ctx.store.define({ version: 1, defaults: () => ({ originals: {}, closing: [] }) });
   const saved = (r) => {
     if (r && r.ok && !ctx.game.matchRunning()) {
       try {
@@ -48,12 +55,28 @@ module.exports = function activate(ctx) {
       .map((p) => ({ id: p.id, name: p.name, rating: Number(p.rating) || 0, chem: E.chemistry(ctx.career.score(uid, p.id), ctx.career.score(p.id, uid)) }))
       .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
   };
-  const teamOut = (t) => ({ id: t.id, name: t.name, abbrev: t.abbrev || null, budget: Math.round(Number(t.budget) || 0), followers: Math.round(Number(t.followers) || 0), players: (t.playerIds || []).length });
+  const teamOut = (t) => {
+    const data = store.get(ctx.game.state());
+    const wait = (data.closing || []).find((c) => c.id === t.id) || null;
+    return {
+      id: t.id,
+      name: t.name,
+      abbrev: t.abbrev || null,
+      region: t.region || null,
+      logo: t.logo || null,
+      colors: Array.isArray(t.colors) ? t.colors.slice(0, 2) : [],
+      budget: Math.round(Number(t.budget) || 0),
+      followers: Math.round(Number(t.followers) || 0),
+      players: (t.playerIds || []).length,
+      changed: !!(data.originals && data.originals[t.id]),
+      closing: wait ? { event: wait.waits || "" } : null,
+    };
+  };
 
   ctx.actions.register("teams", () => {
     const state = current();
     const user = state.players.find((p) => p.id === state.userPlayerId);
-    const teams = state.teams.filter((t) => t && !t.national && !t.duelSide).map(teamOut).sort((a, b) => a.name.localeCompare(b.name));
+    const teams = state.teams.filter(C.isOpen).map(teamOut).sort((a, b) => a.name.localeCompare(b.name));
     return {
       ok: true,
       teams,
@@ -65,7 +88,158 @@ module.exports = function activate(ctx) {
       mates: matesOut(state),
       // "World plus" runs: its "My world" (your own orgs and staff) opens from here
       worldPlus: !!ctx.services.get("world-plus"),
+      regions: (state.regions || []).filter((r) => r && r.id).map((r) => ({ id: r.id, name: r.name || r.id })),
+      closed: state.teams.filter((t) => C.isClub(t) && t.rlcClosed).map((t) => ({ id: t.id, name: t.name, on: t.rlcClosed.on || null, region: t.rlcClosed.region || null })),
+      maxSquad: gameParts().max,
     };
+  });
+
+  // ------------------------------------------------------------------ clubs (clubs.js) with the game's own parts
+
+  const league = (name) => {
+    const f = ctx.game.get("league", name);
+    return typeof f === "function" ? f : null;
+  };
+  const service = (id) => (ctx.services.has(id) ? ctx.services.get(id) : null);
+  function gameParts() {
+    const completeTransfer = league("completeTransfer");
+    const make = league("makePlayer");
+    const used = league("usedNamesSet");
+    const pool = league("nationPool");
+    const undraw = league("undrawEvent");
+    const redraw = league("drawDueEvents");
+    const wp = service("world-plus");
+    const max = Number(ctx.game.get("league", "ROSTER_MAX"));
+    const rand = (key) => ctx.career.rand(`editor:${key}`);
+    return {
+      max: max > 0 ? max : C.MAX_SQUAD,
+      ready: !!completeTransfer,
+      transfer: (state, p, from, to, seasons, wage) => completeTransfer(state, p, from, to, 0, seasons, wage, rand(`move:${p.id}:${to ? to.id : -1}:${state.currentDate}`)),
+      join: league("joinFreeAgentClub"),
+      lineup: league("autoLineup"),
+      wageFor: league("wageFor"),
+      manager: league("newClubManager"),
+      make: make
+        ? (state, o) => {
+            const r = rand(`new:${o.id}:${o.name}`);
+            const nations = pool ? pool(state, o.region) : null;
+            const nation = Array.isArray(nations) && nations.length ? nations[Math.floor(r() * nations.length) % nations.length] : null;
+            return make(r, used ? used(state) : new Set(state.players.map((p) => p && p.name)), { id: o.id, name: o.name, teamId: o.teamId, age: o.age, rating: o.rating, nation });
+          }
+        : null,
+      undraw: undraw && redraw ? undraw : null,
+      redraw,
+      // World plus draws crests and lets clubs past the 16th play a qualifier
+      crest: wp && wp.crest ? (t) => wp.crest(t) : null,
+      wearsCrest: wp && wp.wearsCrest ? (t) => wp.wearsCrest(t) : null,
+      qualifier: !!wp,
+      // cups of the tournaments plugin, the Esports World Cup
+      busy: (state, id) => {
+        for (const s of [service("tournaments"), service("events-engine")]) {
+          const name = s && typeof s.clubBusy === "function" ? s.clubBusy(state, id) : null;
+          if (name != null) return name;
+        }
+        return null;
+      },
+      gone: (state, id) => {
+        const s = service("tournaments");
+        if (s && typeof s.clubGone === "function") s.clubGone(state, id);
+      },
+    };
+  }
+
+  // the game's AI signs players for every club: not for a closed one
+  if (ctx.hooks.has("league:aiManages")) ctx.hooks.around("league:aiManages", (next, state, t, ...rest) => (t && t.rlcClosed ? false : next(state, t, ...rest)));
+  ctx.events.on("game:day-advanced", ({ state }) => {
+    if (!state || !ctx.game.runsFor(state) || !store.has(state)) return;
+    const data = store.get(state);
+    if (!data.closing || !data.closing.length) return;
+    for (const t of C.closeDue(state, data, gameParts())) {
+      ctx.log.info(`editor: ${t.name} closed`);
+      ctx.ui.push("clubClosed", { name: t.name });
+    }
+  });
+
+  /** one change of the clubs: the answer for the window; saved at once */
+  function clubAction(name, run) {
+    ctx.actions.register(name, (q) => {
+      const state = current();
+      const g = gameParts();
+      if (!g.ready) return { ok: false, error: "game", message: { de: "Diese Spielversion kann das nicht.", en: "This game version cannot do that." } };
+      const r = run(state, store.get(state), q || {}, g);
+      if (!r.ok) return r;
+      const out = { ok: true };
+      if (r.team) Object.assign(out, { teamId: r.team.id, name: r.team.name });
+      for (const k of ["signed", "back", "fresh", "waits", "closed", "own", "also"]) if (r[k] !== undefined) out[k] = r[k];
+      if (r.player) Object.assign(out, { player: playerOut(r.player), to: r.to ? r.to.name : null, from: r.from ? r.from.name : null, swap: r.swap ? r.swap.name : null });
+      ctx.log.info(`editor: ${name} ${JSON.stringify(out)}`);
+      ctx.events.emit("editor:clubs", { state, kind: name, teamId: out.teamId == null ? null : out.teamId });
+      return saved(out);
+    });
+  }
+  clubAction("club.edit", (state, data, q, g) => C.editClub(state, data, { id: q.id, name: q.name, tag: q.tag, colors: q.colors }, g));
+  clubAction("club.reset", (state, data, q) => C.resetClub(state, data, q.id));
+  /** a picture (PNG data URL, made small by the window) as the club's logo, kept where the game's world editor keeps its own */
+  function picture(url) {
+    if (typeof url !== "string" || url.length > MAX_LOGO || !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(url)) return null;
+    const w = ctx.game.get("main", "worlds");
+    const art = typeof w === "function" ? w() : null;
+    if (!art || typeof art.materialize !== "function") return null;
+    const key = crypto.createHash("sha1").update(url).digest("hex").slice(0, 20);
+    art.materialize({ [key]: url });
+    return "custom:" + key;
+  }
+  const NO_PICTURE = { ok: false, error: "picture", message: { de: "Dieses Bild geht nicht.", en: "That picture does not work." } };
+  clubAction("club.logo", (state, data, q, g) => {
+    const t = state.teams.find((x) => x && x.id === Number(q.id));
+    // no picture: a drawn crest in the club's colours (World plus), else the game shows the tag
+    const logo = q.url ? picture(q.url) : t && g.crest ? g.crest(t) : null;
+    return q.url && !logo ? NO_PICTURE : C.editClub(state, data, { id: q.id, logo }, g);
+  });
+  clubAction("club.transfer", (state, data, q, g) => {
+    const r = C.transfer(state, q, g);
+    if (r.ok) ctx.career.remember({ type: "editor.transfer", text: `${r.player.name} moved from ${r.from ? r.from.name : "free agency"} to ${r.to ? r.to.name : "free agency"} (editor)`, players: [r.player.id].concat(r.swap ? [r.swap.id] : []), teams: [r.from, r.to].filter(Boolean).map((x) => x.id) });
+    return r;
+  });
+  /** a new club here and, when asked, in "My world" too (for new careers) */
+  function create(state, q, g) {
+    const logo = q.url ? picture(q.url) : null;
+    if (q.url && !logo) return NO_PICTURE;
+    return C.createClub(state, { ...q, logo }, g);
+  }
+  clubAction("club.create", (state, data, q, g) => {
+    const r = create(state, q, g);
+    const wp = service("world-plus");
+    if (!r.ok || !q.also || !wp || typeof wp.saveOwnOrg !== "function") return r;
+    // "My world" keeps it for new careers too (the same form, the same checks)
+    const own = wp.saveOwnOrg({ name: r.team.name, tag: r.team.abbrev, region: r.team.region, colors: r.team.colors, coach: q.coach, roster: q.roster });
+    if (!own || !own.ok) ctx.log.info(`editor: not in "My world": ${own && own.error}`);
+    return { ...r, also: !!(own && own.ok) };
+  });
+  clubAction("club.close", (state, data, q, g) => C.closeClub(state, data, q.id, g));
+  clubAction("club.keep", (state, data, q) => C.keepClub(state, data, q.id));
+  clubAction("club.reopen", (state, data, q, g) => C.reopenClub(state, q.id, g));
+  // "My world" (World plus) puts one of its orgs into the running career through here
+  ctx.services.provide("editor", {
+    /** a new club in the loaded career, as club.create: { ok, name, signed ... } or { ok: false, message, vars } */
+    addClub(q) {
+      if (!on(ctx.game.state())) return { ok: false, error: "career", message: { de: "Lade zuerst eine Karriere.", en: "Load a career first." } };
+      if (ctx.game.matchRunning()) return { ok: false, error: "match", message: { de: "Nicht während einer Partie.", en: "Not during a match." } };
+      const state = current();
+      const g = gameParts();
+      const r = g.ready ? create(state, { ...q, url: null }, g) : { ok: false, error: "game", message: { de: "Diese Spielversion kann das nicht.", en: "This game version cannot do that." } };
+      if (!r.ok) return r;
+      ctx.log.info(`editor: ${r.team.name} joins the career from "My world"`);
+      ctx.events.emit("editor:clubs", { state, kind: "club.create", teamId: r.team.id });
+      return saved({ ok: true, teamId: r.team.id, name: r.team.name, signed: r.signed });
+    },
+    ready: () => on(ctx.game.state()) && gameParts().ready,
+  });
+  /** the players of a club to swap with (never the user) */
+  ctx.actions.register("club.squad", (q) => {
+    const state = current();
+    const t = state.teams.find((x) => C.isOpen(x) && x.id === Number(q && q.id));
+    return { ok: !!t, players: t ? C.squadOf(state, t).filter((p) => !p.isUser).map((p) => ({ id: p.id, name: p.name, rating: Number(p.rating) || 0 })).sort((a, b) => b.rating - a.rating) : [] };
   });
   // ranked (player careers): your MMR per mode, set by hand (ranked's service does it, its data stays its own)
   const rankedSvc = () => (ctx.services.has("ranked") ? ctx.services.get("ranked") : null);
@@ -114,7 +288,7 @@ module.exports = function activate(ctx) {
       return saved({ ok: true, player: playerOut(p) });
     }
     if (kind === "team") {
-      const t = state.teams.find((x) => x && x.id === Number(q.id));
+      const t = state.teams.find((x) => C.isOpen(x) && x.id === Number(q.id));
       if (!t) return { ok: false, error: "team" };
       t[field] = v;
       ctx.log.info(`editor: ${t.name} ${field} = ${v}`);

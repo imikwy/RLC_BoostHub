@@ -261,6 +261,6 @@ function drawCrest(c, spec, size, font) {
   c.restore();
 }
 
-module.exports = { VERSION, crestSpec, tagOf, drawCrest, hash32, PALETTES, SHAPES, PATTERNS };
+module.exports = { VERSION, crestSpec, tagOf, light, drawCrest, hash32, PALETTES, SHAPES, PATTERNS };
 // in the game window the files of a plugin share its ctx (there is no require there): ui.js finds this module there
 if (typeof ctx === "object" && ctx) ctx.worldPlusCrest = module.exports;

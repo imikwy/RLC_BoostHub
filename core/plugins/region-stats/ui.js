@@ -758,7 +758,7 @@ const CSS = `
 .xr-info { margin-left: auto; padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(12,14,20,.55); color: var(--rlc-text-dim); font: inherit; font-size: 13.5px; cursor: pointer; }
 .xr-info:hover, .xr-info:focus-visible, .xr-info.gp-focus { color: var(--rlc-text); border-color: rgba(255,255,255,.3); }
 .xr-table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 22px 10px; }
-.xr-rows { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; }
+.xr-rows { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; overflow-y: auto; }
 .xr-rows::-webkit-scrollbar { width: 8px; }
 .xr-rows::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 4px; }
 .xr-th, .xr-tr { display: grid; grid-template-columns: 70px minmax(180px, 1.5fr) minmax(150px, 1.3fr) minmax(110px, 1fr) 90px 120px; align-items: center; gap: 12px; padding: 0 8px; }
@@ -839,7 +839,7 @@ const CSS = `
 .xr-bar-col i.est { border-radius: 6px 6px 0 0; background: repeating-linear-gradient(135deg, rgba(229,180,83,.45) 0 6px, rgba(229,180,83,.22) 6px 12px); }
 .xr-bar.now > b { color: var(--rlc-gold); }
 .xr-bar small { font-size: 12px; color: var(--rlc-text-faint); white-space: nowrap; }
-.xr-ach-scroll { max-height: 360px; overflow: auto; padding-right: 4px; scrollbar-width: thin; }
+.xr-ach-scroll { max-height: 360px; overflow: auto; padding-right: 4px; }
 /* achievements as rows with thin lines, no boxes */
 .xr-ach { display: flex; flex-direction: column; }
 .xr-ach-i { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.07); }

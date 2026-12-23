@@ -294,7 +294,7 @@ the same name as `ev` too, an alias kept for the first spec.
 | `thumbs` | `want: ["<package>", ...]` | pictures the editor shows but does not have yet (at most 160, every ~1.2 s) |
 | `refused` | `cmd`, `why` | a command could not be done (`online`) |
 | `forfeit` | `match`, `team` (`blue`/`orange`), `score: [blue, orange]`, `elapsed` (game seconds) | a team gave up and the match has ended with that score. The core's `car-presets` plugin passes it on as `bm:forfeit` on the event bus |
-| `stream-score` | `my`, `their` (the user's team first), `ot`, `ended`, `start` (a new match) | the score of the hub's offline match while a stream overlay is on, on every change; never online. Passed on as `bm:stream-score` |
+| `stream-score` | `my`, `their` (the user's team first), `ot`, `ended`, `start` (a new match), `guest` (a friend in a co-op match) | the score of the hub's offline match (or of the co-op match joined as a friend) while a stream overlay is on, on every change; never in another online match. Passed on as `bm:stream-score` |
 | `coop-result` | `match`, `blue`, `orange`, `overtime`, `players: [{ name, team, bot, score, goals, assists, saves, shots }]` | the co-op match this game hosted has ended. Passed on as `bm:coop-result` |
 | `kickoff-released` | `match`, `how` (`input`, `timeout`; `failed` when the game could not be paused), `held` (seconds) | the held first kickoff goes on: its countdown runs. Passed on as `bm:kickoff-released` (`{ match, how }`) |
 
@@ -380,7 +380,8 @@ While the user streams on Twitch in the hub's Social Hub (core plugin `creator-h
   chosen seconds; at most the chosen number of lines show at once. Emoji are left out by the core (the fonts
   have none).
 - **Where and when**: at one of the eight notice spots (default top left), small, medium or large; in the hub's
-  offline matches, freeplay and training, or only in matches. Never online, never in the menu.
+  offline matches, freeplay and training, or only in matches; a friend in a co-op match (their game calls it online)
+  sees their own stream's chat there too. Never in another online match, never in the menu.
 - **The score**: in the hub's offline match the plugin sends `stream-score` on every change (the user's team is
   the local car's). The core's chat reacts at once (a goal, a big deficit, a comeback, overtime, the end) and
   does not go through that game again when the result comes in.
@@ -400,6 +401,12 @@ with that PRI as the sender: the line shows in the game's chat feed like a real 
 do. Team-mates' calls ("I got it!", "Defending...", "Centering!") go on the team channel (`[TEAM]`); praise
 ("Nice shot!", "What a save!") and opponents' lines on the match channel. The channel values come from the game's
 own `EChatChannel` enum. Only in an offline match, never online. Where the chat feed sits is the game's own.
+
+The player's own Quick Chat (`quick_chat.h`, `quick_chat.inl`: 1-4 or the D-pad) needs the `quick` part of a ranked
+match's `game-menu` command: `token` (32 hex digits, one per match or series), `slots` (16 phrase ids), `teams` (four
+groups, true: team only) and `file` (false: what is said is not written to the match's file; co-op). The settings go
+when their match is left. Settings that arrive while the last match is still up stay for the next one. In co-op the
+host gets them (its match is an offline one here) and the friends get the host's lines through `ChatMessage_TA`.
 
 ## Co-op
 
@@ -452,6 +459,9 @@ score line (`rlcareer_scorebug`) off too, so only Rocket League's scorebug is le
   (`board::kNativeW` / `kNativeH`, shares of the screen height). A HUD scaled above 100 % can show at the edges.
 - **Live**: score, clock (`+m:ss` in overtime) and the game's team names and colours come from the server every
   200 ms (`boardTick`). The hub's names, colours and logos win; without them (ranked, Kick Off) the game's.
+- **The hub's score line stays off** while the board shows, also when another plugin turns `rlcareer_scorebug` on again
+  (RL Career+'s does when its own HUD goes off or it is unloaded). The core switches RL Career+'s own HUD off in its
+  `cp_broadcast\meta.json` before each board (`bm.js` `quietCareerPlus`).
 - **When**: only in the offline match the profile was sent for, from its start until the match ends (the
   podium shows no board), never online, in freeplay or training. A profile no match came for goes after 20
   minutes; leaving the match drops it after 8 s. Our window is opened for it like for the notices (no input taken).

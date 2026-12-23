@@ -951,7 +951,7 @@ const CSS = `
 .arc-split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(420px, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 28px; }
 .arc-master { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .arc-list-head { display: flex; justify-content: space-between; padding: 14px 22px 10px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--rlc-text-faint); border-bottom: 1px solid rgba(255,255,255,.07); }
-.arc-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; scrollbar-width: thin; }
+.arc-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; }
 .arc-detail { min-height: 0; overflow: auto; padding: 0 4px 18px 0; display: flex; flex-direction: column; gap: 18px; }
 .arc-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 6px 18px 2px; display: flex; flex-direction: column; gap: 22px; }
 
