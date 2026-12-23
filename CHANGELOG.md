@@ -1022,9 +1022,9 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ## [0.3.0-beta.3] – The menu inside Rocket League and a career together, for supporters first (2026-12-23)
 
-Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugins stay). Friends in co-op need this version too.
+This version is for supporters and testers first: enter your access code under Settings → Updates → **Enter a code** (needs 0.3.0-beta.2 or newer), it is then downloaded and goes in at the next start. Friends in co-op need this version too.
 
-**For supporters and testers** (with their access code: Settings → Updates → "Enter a code"; it brings this version and the menu)
+**New** (the menu needs BakkesMod; Settings → Rocket League & bots → "Menu" goes back to the window)
 - **The menu inside Rocket League:** your car in the arena, the whole career around it, made for a controller. BoostHub opens right in the game.
 - **A career together:** one world, everybody with their own player, contract and path, up to 100 people. At the same club or at different ones, with one calendar for all.
 - **Clubhouse, team training, locker room:** call the squad to training, play it out on the pitch, get ready on match day, vote for the best after the match.
@@ -1034,12 +1034,15 @@ Installs with automatic updates on (and **Beta versions too**) get it by themsel
 - **Free play while you search a ranked match,** and small clicks for every step in the menu.
 - **One menu, one design:** player and club profiles, mail, talks, offers, the interview, the match report, scrim and showmatch results and the update logs are pages of the new menu too, and two screens never lie over each other.
 
-**For everybody**
+**Fixes**
 - **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.**
 - **Fix: after a second match in a row, the end screen showed the first one's score and players.**
 - **Fix: a match length under 5 minutes did nothing in a match with friends.**
 - **Fix: a friend whose PC cannot be reached no longer stops the match for everybody:** it goes on with a bot, and both read why.
 - **Fix: in a match with friends the bots could have the names of the last opponents,** and a series could go on in the wrong match.
+- **Fix: a friend no longer drops out of a series** when the relays between the two hubs are away for a while: the direct link counts too.
+- **Fix: a ranked match that waits no longer opens over what you are doing:** it says so and stays under Ranked.
+- **Fix: a new player in the starting line-up of a career together** was shown on the bench before the match.
 - **Fix: generated player names could spell something rude.**
 - **Polish, Portuguese and Russian are complete again:** about 2,300 texts each.
 
