@@ -22,7 +22,7 @@
 /** the fields of a save that are the world's; every other one belongs to the person */
 const WORLD = [
   "leagueName", "regions", "teams", "players", "fixtures", "events", "regionEvents", "news", "headlines", "intl", "ranking", "splitRanking", "regionResults",
-  "comebacks", "currentDate", "startDate", "season", "seasonStart", "calendar", "economy", "real", "rosterYear", "realism", "seriesLength", "difficulty", "botSystem",
+  "comebacks", "currentDate", "startDate", "season", "seasonStart", "calendar", "economy", "real", "rosterYear", "realism", "seriesLength", "difficulty", "botSystem", "duels",
 ];
 /** of a player's record, what only their own hub changes (training, their audience); the rest is the world's */
 const OWN = ["rating", "ratingExact", "strengthProgress", "potential", "followers", "econ"];
@@ -38,6 +38,9 @@ const byId = (/** @type {any[]} */ list, /** @type {any} */ id) => (Array.isArra
 function worldOf(state) {
   /** @type {any} */ const w = {};
   for (const k of WORLD) if (state[k] !== undefined) w[k] = state[k];
+  // the duels (1v1, 2v2) keep their sides apart from the clubs; which one is "mine" is the host's own matter: a member
+  // is in them like every other player, their matches are the world's
+  if (w.duels && Array.isArray(w.duels.sides) && w.duels.sides.some((/** @type {any} */ x) => x && x.entry)) w.duels = { ...w.duels, sides: w.duels.sides.map((/** @type {any} */ x) => (x && x.entry ? (({ entry, ...rest }) => rest)(x) : x)) };
   w.nextId = state.nextId;
   w.schema = state.schemaVersion;
   const own = (state.rlcCore && state.rlcCore.plugins) || {};

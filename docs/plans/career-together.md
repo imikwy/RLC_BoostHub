@@ -62,4 +62,6 @@ others with the same code cannot read along. A newcomer chooses the first club; 
 
 ## Next
 
+- The game's own duels (1v1, 2v2): members are in them, but their matches are simulated by the world. The cups of the
+  tournaments plugin everybody plays themselves.
 - The career's host can only be one hub. Handing it to somebody else for good.

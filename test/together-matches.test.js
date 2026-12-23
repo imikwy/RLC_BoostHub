@@ -187,3 +187,14 @@ test("the last match of a friend's club, from their side", () => {
   assert.deepEqual(last.get(20), { id: 2, us: 2, them: 0, opp: "Club 30", date: "2026-04-11" });
   assert.deepEqual([last.get(30).us, last.get(30).them, last.has(40)], [0, 2, false]);
 });
+
+test("the duels come along, but nobody else's entry is mine", () => {
+  const s = career();
+  s.duels = { sides: [{ id: 95000, playerIds: [1], entry: true }, { id: 95001, playerIds: [11] }] };
+  const w = W.worldOf(s);
+  assert.deepEqual(w.duels.sides, [{ id: 95000, playerIds: [1] }, { id: 95001, playerIds: [11] }]);
+  assert.equal(s.duels.sides[0].entry, true, "the host keeps theirs");
+  const mine = { inbox: [], rlcCore: { plugins: {} } };
+  W.settle(mine, w, 11, { mine: false });
+  assert.equal(mine.duels.sides.length, 2);
+});
