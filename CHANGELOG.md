@@ -1029,7 +1029,7 @@ For supporters and testers, like 0.3.0-beta.4: with your access code it comes by
 - **You and your friend:** matches, wins, goals and assists side by side. Round numbers make the news and Y.
 - **Training camp:** at the club, by the sea or overseas. Everybody chips in, the squad comes back closer and stronger. If the money does not come together, everybody gets theirs back.
 - **Your day together on the home screen:** who is here, what they are doing, and what is still to do today.
-- **A friend is in your career right now:** that is the first entry of the main menu.
+- **The career with a friend is always in the main menu:** first when they are in it right now, and with the reason when you cannot go in yet. Before, it was left out without a word, and all you saw was your own career. In a career of your own you are told when a friend is waiting in the shared one.
 - **A team-mate's stream chat** shows in your Rocket League while you play together, when you are not live yourself.
 - All of it works with the club's other players too when you are on your own.
 

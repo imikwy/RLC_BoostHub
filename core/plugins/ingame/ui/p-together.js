@@ -656,8 +656,48 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ the careers of friends, in the main menu
 
-  /** entries for the main menu: a friend's career to live in */
-  ig.friendCareers = () => (V().careers || []).filter((c) => !c.old && (c.mine || (c.online && c.open))).slice(0, 2).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), live: !!(c.mine && c.online && c.open), run: () => enter(c) }));
+  /**
+   * Entries for the main menu: the careers of friends. One that cannot be entered right now is there too and says why:
+   * left out, all somebody saw was their own career, and their matches at another club were nowhere to be found.
+   */
+  ig.friendCareers = () => {
+    const can = (c) => !c.old && (c.mine || (c.online && c.open));
+    return (V().careers || []).slice().sort((x, y) => Number(can(y)) - Number(can(x)) || Number(y.online) - Number(x.online)).slice(0, 2).map((c) => {
+      const n = c.name || t(L("einem Freund", "a friend"));
+      const why = can(c) ? "" : !c.online ? L("{n} ist gerade nicht da", "{n} is not here right now") : c.old ? L("{n} braucht noch das Menü im Spiel", "{n} still needs the menu in the game") : L("{n} hat sie gerade nicht offen", "{n} does not have it open right now");
+      return {
+        id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n }), quiet: !can(c),
+        sub: why ? t(why, { n }) : c.home && c.online ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"),
+        live: !!(can(c) && c.online && c.open),
+        run: () => (can(c) ? enter(c) : needs(c, n)),
+      };
+    });
+  };
+  /** what is missing before two can live in one career */
+  const needs = (c, n) =>
+    ctx.ui.choice({
+      title: t(L("Karriere mit {n}", "Career with {n}"), { n }),
+      text: t(c.old && c.online
+        ? L("Für eine gemeinsame Karriere braucht ihr beide die neueste Version mit dem Zugriffscode und das Menü in Rocket League. Bei {n} fehlt das noch. Bis dahin könnt ihr nur in den Matches des anderen aushelfen.", "For a career together you both need the newest version with the access code and the menu inside Rocket League. {n} does not have that yet. Until then you can only help out in each other's matches.")
+        : L("{n} muss BoostHub offen haben und die Karriere geladen. Dann gehst du hier hinein und spielst dort dein eigenes Leben: eigener Verein, eigene Matches, ein gemeinsamer Kalender.", "{n} needs to have BoostHub open and the career loaded. Then you go in here and live your own life there: your own club, your own matches, one shared calendar."), { n }),
+      options: [{ label: L("Alles klar", "Got it"), value: 1, kind: "primary" }],
+    });
+
+  // in a career of my own while a friend waits in the one we share: say so, once for each time they come
+  /** @type {Set<string>} */ const told = new Set();
+  function elsewhere() {
+    const v = V();
+    const list = v.on && v.role === "host" ? (v.careers || []).filter((c) => !c.old && c.online && c.open) : [];
+    for (const id of [...told]) if (!(v.careers || []).some((c) => c.id === id && c.online && c.open)) told.delete(id);
+    if (!v.on || !free() || ig.over) return;
+    for (const c of list) {
+      if (told.has(c.id)) continue;
+      told.add(c.id);
+      const n = c.name || t(L("Ein Freund", "A friend"));
+      ctx.ui.notify({ kicker: L("Gemeinsame Karriere", "Career together"), title: t(L("{n} ist in eurer Karriere", "{n} is in your shared career"), { n }), text: t(L("Hier spielst du deine eigene. Die gemeinsame steht im Hauptmenü ganz oben.", "This one is your own. The shared one is at the top of the main menu.")), timeout: 15000, action: { label: L("Zum Hauptmenü", "To the main menu"), run: () => ig.home("system") } });
+    }
+  }
+  setInterval(() => safe(elsewhere, null), 3000);
   let entering = false;
   async function enter(c) {
     if (entering) return;
