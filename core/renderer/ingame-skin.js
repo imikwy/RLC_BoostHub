@@ -12,7 +12,7 @@
 const KEEP = /medal|trophy|podium|\bcup|coin|star|rank|\bpos|place|gold|laurel|crown|tier|emblem|title-|confetti|xb-|ps-/i;
 /** apps with a window of their own look like themselves, not like the menu: Y (the game's xs-*, xm-* ... and our ys-*) and
  *  the Discord client of Road to Pro (rtp-*, but for its 6Mans match screen) */
-const APP = /\.(?:xs|xm|xc|xa|ys)(?:-|\b)|\.rtp-(?!ms|ov|6m|ghost|live|row-acts)/;
+const APP = /\.(?:xs|xm|xc|xa|ys)(?:-|\b)|\.rtp-(?!(?:ms|ov|6m|ghost|live|row-acts)(?:-|\b))/;
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
 

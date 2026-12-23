@@ -223,10 +223,7 @@ module.exports = function activate(ctx) {
     state.sig = s.sig ? String(safe(() => s.sig(), "")) : "";
     stage.append(el);
     s.draw(el);
-    if (s.shot) {
-      const mid = typeof s.mid === "function" ? s.mid() : s.mid;
-      ig.shot(typeof s.shot === "function" ? s.shot() : s.shot, mid ? { mid } : null);
-    }
+    aim();
     setTimeout(() => el.classList.remove("in"), 900);
     if (ctx.input.pointer) return;
     // what slides in is still invisible: the screen's own start is taken by name, not searched
@@ -236,6 +233,14 @@ module.exports = function activate(ctx) {
       else ctx.focus.ensure();
     });
   }
+  /** the car's place for the screen that shows */
+  function aim() {
+    const s = screens.get(state.front);
+    if (!s || !s.shot) return;
+    const mid = typeof s.mid === "function" ? s.mid() : s.mid;
+    ig.shot(typeof s.shot === "function" ? s.shot() : s.shot, mid ? { mid } : null);
+  }
+  ig.aim = aim;
   /** the same screen with new data: no slide, the selection stays */
   function redraw() {
     const s = screens.get(state.front);

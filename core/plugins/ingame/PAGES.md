@@ -49,6 +49,12 @@ ig.own("stats.me", {
 `page.open(x)` shows a page inside the page (`page.sub === x` in view; Back returns), `page.go(part)`,
 `page.do(fn, okText)` runs an action, says what went wrong and loads again, `page.draw()`.
 
+What the hub shows in a window of its own (backups, My world, the ranked party) is a page over whatever is there:
+`ig.own("over.name", { over: true, ... })`, opened with `page.show()`; Back returns to where it was opened. Its hub
+window hands over when `RLC.ingame.<opener>` is there (see world-plus/ui.js). Forms are lists of values:
+`ig.tools.values(id, [{ type: "text" | "num" | "pick" | "color" | "switch" | "go", ... }])` with `ig.tools.turn` as the
+page's `action` (ui/p-tools.js, ui/p-world.js).
+
 `tab/<id>` screens that are not built with `ig.own` (ui/ranked.js) use the same blocks directly.
 
 ## Blocks

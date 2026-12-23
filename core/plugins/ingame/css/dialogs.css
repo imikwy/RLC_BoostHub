@@ -27,3 +27,5 @@
 :host-context(html.rlc-ingame) .rlc-note.bad { box-shadow: 0 16px 44px rgba(0, 0, 0, .5), inset 4px 0 0 #ff7a7a !important; }
 :host-context(html.rlc-ingame) .rlc-note-k { font-size: 16px; font-weight: 450; letter-spacing: .02em; color: var(--dim) !important; } :host-context(html.rlc-ingame) .rlc-note-t { font-size: 23px; font-weight: 550; } :host-context(html.rlc-ingame) .rlc-note-x { font-size: 18px; color: #d3dce7; }
 :host-context(html.rlc-ingame) .rlc-note-b button { height: 44px; padding: 0 16px; border-radius: 8px; border: 1.5px solid var(--edge) !important; background: var(--glass-2) !important; color: var(--text) !important; font: 550 18px/1 Bahnschrift, sans-serif; } :host-context(html.rlc-ingame) .rlc-note-b button.go { border-color: #ffc0a4 !important; background: var(--cta) !important; color: #2b1210 !important; }
+/* a window of the hub that has no page here: what is in it is written for a desk, not for a screen across the room */
+:host-context(html.rlc-ingame) .rlc-ov:not(.full, .ig-clear, .ig-lay) .rlc-ov-body > :not([class*="ig-"], [class^="gr-"], [class^="tl-"], [class^="g-"]) { zoom: 1.28; }

@@ -76,7 +76,9 @@ module.exports = function activate(ctx) {
     document.documentElement.classList.toggle("ig-covered", on);
     if (on) return;
     shotOf = "";
+    // the camera goes back to the screen below (a cancelled search left it circling the car)
     ig.shot("");
+    ig.aim();
     ig.redraw();
   };
   new MutationObserver(cover).observe(layer, { childList: true });
