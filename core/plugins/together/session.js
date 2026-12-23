@@ -11,7 +11,7 @@
  *   w:did    { ok, why }               host -> member: whether a decision was carried out
  *   match (parcel)                     member -> host: a match of my club that was played in my Rocket League (matches.js)
  *   m:did    { id, ok, why }           host -> member: it is in the world (or not)
- *   d:done   { date, done }            member -> host: my day is over (or not yet)
+ *   d:done   { date, done, owes }          member -> host: my day is over (or not yet)
  *   s:state  { ... }                   host -> all: who is here, what they do, how the day stands, the club's session
  */
 
@@ -134,7 +134,7 @@ class Host {
       this.bring(p);
       this.share();
     } else if (type === "w:me") this.me(p, b);
-    else if (type === "d:done") this.done(id, b.done === true && b.date === (this.o.state() || {}).currentDate);
+    else if (type === "d:done") this.done(id, b.done === true && b.date === (this.o.state() || {}).currentDate, b.owes === true);
     else return false;
     return true;
   }
@@ -173,9 +173,12 @@ class Host {
   }
 
   /** somebody ends the day; id null: the host */
-  done(/** @type {string|null} */ id, /** @type {boolean} */ yes) {
+  done(/** @type {string|null} */ id, /** @type {boolean} */ yes, /** @type {boolean} */ owes = false) {
     const p = id == null ? this.mine : this.people.get(id);
-    if (!p || p.done === yes) return;
+    if (!p) return;
+    // a match of theirs is on its way here: the day waits for it
+    p.owes = yes && owes ? this.now() : 0;
+    if (p.done === yes) return;
     p.done = yes;
     p.doneAt = yes ? this.now() : 0;
     this.share();
@@ -421,7 +424,7 @@ class Member {
 
   done(/** @type {boolean} */ yes) {
     const s = this.o.state();
-    if (s) this.o.tell("d:done", { date: s.currentDate, done: yes });
+    if (s) this.o.tell("d:done", { date: s.currentDate, done: yes, owes: this.played.size > 0 });
   }
 
   got(/** @type {string} */ type, /** @type {any} */ b) {

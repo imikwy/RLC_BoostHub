@@ -18,17 +18,20 @@ const COUNTDOWN_MS = 90 * 1000;
 const BUSY = new Set(["match", "training"]);
 /** for how long at most (a hub that hangs in "match" never stops a career) */
 const BUSY_MAX_MS = 25 * 60 * 1000;
+const OWES_MS = 20 * 1000;
 /** a match of today that nobody has started yet */
 const MATCH_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ id: string, name: string, online: boolean, done: boolean, doing?: string, since?: number, doneAt?: number, match?: boolean }} Person match: one of today's is still theirs to play
+ * @typedef {{ id: string, name: string, online: boolean, done: boolean, doing?: string, since?: number, doneAt?: number, match?: boolean, owes?: number }} Person match: one of today's is still theirs to play
  * @param {Person[]} people
  * @param {{ now: number, countdown?: number }} o countdown: ms, 0 = wait for everybody
  */
 function look(people, o) {
   const here = people.filter((p) => p && p.online);
   const busy = here.filter((p) => BUSY.has(String(p.doing)) && !p.done && o.now - (p.since == null ? o.now : p.since) < BUSY_MAX_MS);
+  // done, but the result of their match is still on its way (a few seconds at most)
+  if (here.some((p) => p.done && p.owes && o.now - p.owes < OWES_MS)) return { here: here.length, done: here.filter((p) => p.done).length, waiting: [], until: null, go: false, why: "result" };
   const done = here.filter((p) => p.done);
   const waiting = here.filter((p) => !p.done);
   const list = waiting.map((p) => ({ id: p.id, name: p.name, doing: p.doing || "" }));

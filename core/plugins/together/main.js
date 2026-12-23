@@ -131,6 +131,7 @@ module.exports = function activate(ctx) {
       countdown: () => Number(ctx.settings.get("countdown")) * 1000,
       clubOf: (pid) => clubOf(pid),
       onReady: () => {
+        log.info(`everybody ends ${state().currentDate}: ${[...host.people.values()].filter((p) => p.online).map((p) => p.name).join(", ") || "alone"}`);
         pass = Date.now() + 15000;
         ctx.ui.push("go", {});
       },
@@ -195,6 +196,7 @@ module.exports = function activate(ctx) {
     const f = x.fixture;
     log.info(`${p.name} played ${(W.byId(s.teams, f.homeId) || {}).name} - ${(W.byId(s.teams, f.awayId) || {}).name}: ${f.homeWins}:${f.awayWins}`);
     open.at = 0;
+    p.owes = 0;
     ctx.game.save();
     ctx.ui.push("world", { days: 0 });
     changed();
@@ -410,6 +412,7 @@ module.exports = function activate(ctx) {
     if (visit && visit.id === id && kind === "world") return void settleIn(data, meta);
     if (host && kind === "match" && mineHere(id)) return void played(id, data);
     if (!member || id !== memberLink || !isPlayer(state())) return;
+    tellPlayed(); // a match that ended just now: the world that comes does not know it yet
     living = true;
     try {
       member.parcel(kind, data, meta);
@@ -639,6 +642,7 @@ module.exports = function activate(ctx) {
   /** the world that came during my match */
   function lateWorld() {
     if (!member || !member.late || !isPlayer(state()) || state().pendingMatch != null) return;
+    tellPlayed();
     living = true;
     try {
       member.live();
@@ -655,12 +659,16 @@ module.exports = function activate(ctx) {
       const today = member || host ? safe("my match today", () => mine(), null) : null;
       if (today && !today.theirs) return next(...args);
       if (member) {
+        tellPlayed(); // before the "done": the day waits for the result
         member.done(true);
         meDone = String(args[0].currentDate);
         push();
         return { stopped: "together" };
       }
-      if (!host || ![...host.people.values()].some((p) => p.online)) return next(...args);
+      if (!host || ![...host.people.values()].some((p) => p.online)) {
+        if (host && host.people.size) log.info(`the day passes on its own (${args[0].currentDate}): nobody else is here`);
+        return next(...args);
+      }
       // everybody is done: what was not played is played by the world
       const over = () => {
         pass = 0;
@@ -673,6 +681,7 @@ module.exports = function activate(ctx) {
         }
       };
       if (Date.now() < pass) return over();
+      log.info(`the day is over for the host (${args[0].currentDate})`);
       host.done(null, true);
       if (Date.now() < pass) return over();
       return { stopped: "together" };
