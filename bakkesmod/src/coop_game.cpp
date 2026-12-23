@@ -316,6 +316,8 @@ void RLCareerCore::coopTick() {
 	// our own name, only in a match and only through our own car: in the menu the player controller's PRI is no valid
 	// object, and reading its name there closed Rocket League (beta.36)
 	if (where_ == Where::Online || where_ == Where::Offline) {
+		// the host goes by the career's name from the lobby on (a match without our scoreboard kept the Epic one)
+		if (coopRole_ == "host" && where_ == Where::Offline) applyCareerName();
 		CarWrapper car = gameWrapper->GetLocalCar();
 		PriWrapper pri = car.IsNull() ? PriWrapper(0) : car.GetPRI();
 		if (!pri.IsNull()) {

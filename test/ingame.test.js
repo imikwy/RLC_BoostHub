@@ -251,7 +251,7 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
     // a training match with friends: the career has no match on, the game does not ask for the hub
     status.where = "offline-match";
     const before = sent.length;
-    for (let i = 0; i < 20; i++) t.mock.timers.tick(1000);
+    for (let i = 0; i < 90; i++) t.mock.timers.tick(1000);
     assert.equal(sent.length, before, "no word from anybody: it stays");
     heard["coop:result"]();
     for (let i = 0; i < 12; i++) t.mock.timers.tick(1000);
