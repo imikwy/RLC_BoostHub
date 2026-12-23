@@ -1,14 +1,16 @@
 """BoostHub Brain: execution, the chosen action as controls 120 times a second (pure Python, test_plays.py).
 
 Two speeds:
-    plan(choice, situation)   at each decision step (15-30 a second), on what the car sees (delayed): where and when
-                              to meet the ball and which way to send it (with the action's aim error), which pad,
-                              which car to demo, which spot to hold
+    plan(choice, situation, live)
+                              at each decision step (15-30 a second). The choice was made on what the car saw
+                              `reaction_delay_ms` ago (situation); the plan is made on the ball as it is now (live):
+                              a person decides late, but once they go they watch the real ball. So where and when to
+                              meet the ball comes from `live`, the way to send it from the choice (with its aim error,
+                              a turn of the direction, never of the contact point).
     tick(me, seen, now)       every tick, on the car's own current state: the controllers of control.py towards that
                               plan; timed sequences (jumps, flips) run to their end once started
 
-The ball's current position, where a play needs it every tick (a dribble), comes from the delayed path read at
-the current time: where the ball should be by now if nobody touched it, as a person predicts it.
+Where a play needs the ball every tick (a dribble), it comes from the live path read at the current time.
 
 Tier gates (tiers.json): half-flips, powerslides, dribbles and flicks, air roll, air dribbles and wavedashes only
 where the tier uses them; aerials only up to the tier's aerial height (actions.py).
@@ -23,7 +25,7 @@ from kickoff import Kickoff
 from perceive import turn
 from vec import (BALL_RADIUS, FIELD_X, FIELD_Y, GOAL_HALF_WIDTH, MAX_SPEED, Vec, ahead, clamp, own_goal, side,
                  their_goal)
-from world import JUMP_REACH_Z, clamp_field
+from world import JUMP_REACH_Z, clamp_field, eta, goal_bound, intercept
 
 CONTACT = BALL_RADIUS + 55.0      # the car's centre this far behind the ball's at a touch
 
@@ -48,6 +50,8 @@ class Executor:
         self.seq = None
         self.plan_ = None
         self.choice = None
+        self.live = None
+        self.chasing = None            # a ball that rolls the wrong way: "past" it first, then "back" at it
         self.kick = Kickoff(profile, seed)
         self.airborne_since = None
         self.jump_t = None             # time since an aerial's takeoff began
@@ -58,15 +62,23 @@ class Executor:
         return bool(self.profile.skill(key, False))
 
     # ---- at each decision step
-    def plan(self, choice, s):
-        """Work out the plan for `choice` from the situation `s` (actions.Situation, delayed)."""
+    def plan(self, choice, s, live=None):
+        """Work out the plan for `choice`, chosen on the situation `s` (actions.Situation, delayed), against the ball
+        as it is now (`live`: the current World; without it the delayed one)."""
         self.choice = choice
+        self.live = live
+        chase = None
         if choice is None:
             self.plan_ = None
             return None
         a = choice.action
         team = s.team
-        it = s.mine
+        aerial_play = a in (A.AERIAL, A.AIR_DRIBBLE)
+        it = s.air if aerial_play else s.mine
+        shot = s.shot
+        if live is not None and a in A.BALL:
+            it = intercept(s.me, live, s.aerial_height if aerial_play else JUMP_REACH_Z)
+            shot = goal_bound(live.path, team)
         p = None
         if a in (A.SHOOT, A.CLEAR, A.SAVE, A.CHALLENGE, A.PASS):
             if a == A.SHOOT:
@@ -76,14 +88,22 @@ class Executor:
             elif a == A.PASS:
                 d = pass_direction(it.pos, s) or A.shot_direction(it.pos, team)
             else:
-                d = (it.pos - s.me.pos).flat().normal(Vec(0.0, side(team), 0.0))
+                # a 50/50: through the ball, leaning towards their half
+                through = (it.pos - s.me.pos).flat().normal(Vec(0.0, side(team), 0.0))
+                d = (through * 2.0 + A.shot_direction(it.pos, team)).normal(through)
             d = turn(d, choice.aim)
             p = Plan("strike", t=it.t, ball=it.pos, dir=d, flip=a != A.PASS)
-            if a == A.SAVE and it.slack < -0.15 and s.shot is not None:
+            # only when defending or when the ball would roll into our goal: any other ball is better met directly
+            chase = live is not None and a != A.CHALLENGE and (shot is not None or a in (A.CLEAR, A.SAVE)) and \
+                self.chase(s.me, live.ball, d)
+            if chase:
+                p.kind = "chase"
+            if shot is not None and (too_late(s.me, shot, live.time) if chase else
+                                     a == A.SAVE and it.slack < -0.15):
                 # too late to reach it on its way: get on the line in front of the goal
                 goal = own_goal(team)
-                spot = Vec(clamp(s.shot.pos.x, -GOAL_HALF_WIDTH + 150, GOAL_HALF_WIDTH - 150), goal.y * 0.97, 0.0)
-                p = Plan("spot", pos=spot, face=s.ball.pos, speed=MAX_SPEED)
+                spot = Vec(clamp(shot.pos.x, -GOAL_HALF_WIDTH + 150, GOAL_HALF_WIDTH - 150), goal.y * 0.97, 0.0)
+                p = Plan("spot", pos=spot, face=it.pos, speed=MAX_SPEED)
         elif a in (A.AERIAL, A.AIR_DRIBBLE):
             d = A.shot_direction(it.pos, team) if ahead(team, it.pos.y) > -1500.0 else A.clear_direction(it.pos, team)
             d = turn(d, choice.aim)
@@ -106,6 +126,8 @@ class Executor:
             p = Plan("spot", pos=support_spot(s), face=s.ball.pos, speed=1600.0 * self.share + 400.0, boost=False)
         elif a == A.KICKOFF:
             p = Plan("kickoff")
+        if not chase:
+            self.chasing = None
         self.plan_ = p
         return p
 
@@ -138,6 +160,8 @@ class Executor:
             c = self.in_air(me, now)
         elif p.kind == "strike":
             c = self.do_strike(me, p, now)
+        elif p.kind == "chase":
+            c = self.do_chase(me, p, now)
         elif p.kind == "dribble":
             c = self.do_dribble(me, seen, now)
         elif p.kind == "demo":
@@ -202,7 +226,8 @@ class Executor:
         ang = abs(me.angle_to(ball))
         # the touch itself: a flip into a low ball for power, a jump for a bouncing one
         near = me.pos.dist2d(ball)
-        if p.flip and ball.z < 200.0 and near < 330.0 and time_left < 0.18 and ang < 0.5:
+        lined_up = (ball - me.pos).flat().normal().dot(p.dir) > 0.75      # coming in along the shot's line
+        if p.flip and lined_up and ball.z < 200.0 and near < 330.0 and time_left < 0.18 and ang < 0.5:
             loc = me.local(ball)
             self.seq = dodge((loc.x, loc.y), jump_time=0.04)
             return self.seq.tick(me)
@@ -212,15 +237,56 @@ class Executor:
         c = self.turn_round(me, contact)
         if c is not None:
             return c
-        # come in along the shot's line: a point behind the ball, closer as the car gets near
-        if dist > 400.0:
-            lead = clamp(dist * 0.45, 0.0, 1100.0)
-            aim = clamp_field(ball - p.dir * (CONTACT + lead))
-        else:
-            aim = contact
-        if time_left <= 0.05:
+        # come in along the shot's line: a point behind the ball, closer as the car gets near, further back the more
+        # the car is off the line (a car beside the ball first backs up to line up, it does not hit it from the side)
+        rel = (me.pos - ball).flat()
+        off_line = abs(rel.x * p.dir.y - rel.y * p.dir.x)
+        lead = clamp(max(dist * 0.45 if dist > 400.0 else 0.0, off_line * 1.3 - 60.0), 0.0, 1100.0)
+        aim = clamp_field(ball - p.dir * (CONTACT + lead)) if lead > 20.0 else contact
+        way = around(me.pos, ball, p.dir, aim)
+        if way is not aim:
+            # still on the way round: no hurry, no touch yet
+            # at a speed that still turns tightly round the ball
+            return drive(me, way, clamp(700.0 + me.pos.dist2d(way) * 0.6, 700.0, 1500.0), boost_ok=False,
+                         powerslide=self.skill("powerslide"))
+        if time_left <= 0.05 and lined_up:
             return drive(me, ball, MAX_SPEED, boost_ok=True, powerslide=self.skill("powerslide"))
         return arrive(me, aim, time_left, boost_ok=True, powerslide=self.skill("powerslide"), early=0.05)
+
+    def chase(self, me, ball, d):
+        """Does the ball roll against `d` (towards our goal) with the car not in its way? Then get "past" it first,
+        clearly goalside, and from there go "back" at it. None: a strike as any other."""
+        speed = ball.vel.flat().length()
+        if -ball.vel.flat().dot(d) <= CHASE_SPEED or ball.pos.z >= JUMP_REACH_Z:
+            self.chasing = None
+            return None
+        past = (me.pos - ball.pos).flat().dot(ball.vel.flat().normal())      # how far the car is ahead of the ball
+        if past < (chase_room(speed) if self.chasing == "past" else CONTACT * 0.5 if self.chasing else CONTACT):
+            self.chasing = "past"
+        elif self.chasing:
+            self.chasing = "back"
+        return self.chasing
+
+    def do_chase(self, me, p, now):
+        """Past a ball that rolls towards our goal, on the car's own side of it and faster than it: aiming at the
+        meeting point itself would keep the car beside the ball at the ball's own speed, all the way in."""
+        ball = self.live.ball_at(now)
+        vel = ball.vel.flat()
+        speed = vel.length()
+        way = vel.normal(Vec(0.0, -side(me.team), 0.0))
+        slide = self.skill("powerslide")
+        if self.chasing == "back":
+            # in the ball's way: brake to turn on the spot, then straight at it
+            dist = me.pos.dist2d(ball.pos)
+            to = ball.pos + vel * clamp(dist / (speed + 1000.0), 0.0, 0.8) - p.dir * (CONTACT * 0.5)
+            turning = abs(me.angle_to(to)) > 0.5
+            return drive(me, clamp_field(to, 0.0), 600.0 if turning else MAX_SPEED, boost_ok=not turning,
+                         powerslide=slide)
+        perp = Vec(-way.y, way.x, 0.0)
+        off = (me.pos - ball.pos).flat().dot(perp)
+        wide = math.copysign(clamp(abs(off), CHASE_WIDE, CHASE_WIDE + 150.0), off)
+        to = ball.pos + vel * 0.4 + perp * wide + way * (chase_room(speed) + 200.0)
+        return drive(me, clamp_field(to, 100.0), max(1400.0, speed + 900.0), boost_ok=True, powerslide=slide)
 
     def do_aerial(self, me, p, now):
         time_left = p.t - now
@@ -249,6 +315,7 @@ class Executor:
         return c
 
     def do_dribble(self, me, seen, now):
+        seen = self.live or seen
         ball = seen.ball_at(now).pos if seen is not None else None
         if ball is None:
             return self.fallback(me, seen, now)
@@ -275,6 +342,7 @@ class Executor:
         return drive(me, Vec(behind.x, behind.y, 0.0), speed, boost_ok=False)
 
     def do_demo(self, me, seen, p, now):
+        seen = self.live or seen
         o = seen.car(p.target) if (seen is not None and p.target is not None) else None
         if o is None:
             return self.fallback(me, seen, now)
@@ -288,11 +356,56 @@ class Executor:
 # ---------------------------------------------------------------- where to stand
 
 
+CLEARANCE = BALL_RADIUS + 140.0   # a car going round the ball keeps its centre this far from the ball's
+
+
+def around(car, ball, d, aim):
+    """The point to drive at for `aim` (behind the ball on the line `d`) without running into the ball on the way: a
+    car in front of or beside the ball goes round it on its own side first, the way a person does."""
+    rel = (car - ball).flat()
+    behind = -rel.dot(d)                      # > 0: the car is behind the ball (on the right side)
+    seg = (aim - car).flat()
+    n = seg.length()
+    if n < 1.0 or behind > CONTACT:
+        return aim
+    # the closest the straight way comes to the ball: from in front keep well clear, from beside or behind only
+    # do not touch it on the way
+    u = seg * (1.0 / n)
+    k = clamp((ball - car).flat().dot(u), 0.0, n)
+    closest = (car + u * k - ball).flat().length()
+    if closest > (CLEARANCE if behind < 0.0 else BALL_RADIUS + 60.0):
+        return aim
+    perp = Vec(-d.y, d.x, 0.0)
+    side_ = 1.0 if rel.dot(perp) >= 0.0 else -1.0
+    way = ball + perp * (side_ * (CLEARANCE + 120.0)) - d * 150.0
+    return clamp_field(Vec(way.x, way.y, 0.0))
+
+
+CHASE_WIDE = 520.0        # it passes the ball this far to the side: the turn back then ends on the ball's line
+CHASE_SPEED = 250.0       # a ball rolling the wrong way at least this fast is chased, a slower one is gone round
+
+
+def chase_room(speed):
+    """How far past the ball the car turns back: room to turn before a ball rolling at `speed` is there."""
+    return clamp(100.0 + speed * 0.6, 400.0, 1300.0)
+
+
+def too_late(me, shot, now):
+    """No time left to get past the ball and turn: straight to the goal line, in the way of the shot."""
+    return eta(me, shot.pos) + 0.6 > shot.t - now
+
+
+ROTATE_DEPTH = 3800.0     # rotating back ends this far behind the ball (towards our goal), not always at our post
+
+
 def back_post(s):
-    """Rotating back: towards the far post as the ball sits, along the side away from the ball."""
+    """Rotating back: towards the far post as the ball sits, along the side away from the ball; with the ball deep in
+    their half, only back to a point ROTATE_DEPTH behind it (in our half or midfield), not to our own goal line."""
     team = s.team
-    goal_y = -side(team) * (FIELD_Y - 350.0)
-    x = -math.copysign(GOAL_HALF_WIDTH - 50.0, s.ball.pos.x if abs(s.ball.pos.x) > 50.0 else 1.0)
+    depth = max(-(FIELD_Y - 350.0), ahead(team, s.ball.pos.y) - ROTATE_DEPTH)
+    goal_y = side(team) * depth
+    deep = clamp((depth + FIELD_Y - 350.0) / 3000.0, 0.0, 1.0)     # 0 at our goal line, 1 well up the pitch
+    x = -math.copysign(GOAL_HALF_WIDTH - 50.0 + 900.0 * deep, s.ball.pos.x if abs(s.ball.pos.x) > 50.0 else 1.0)
     # still far up: aim first at a point on the way, wide of the ball
     if ahead(team, s.me.pos.y) > ahead(team, s.ball.pos.y) - 500.0 and abs(s.me.pos.x - s.ball.pos.x) < 1200.0:
         wide = -math.copysign(2600.0, s.ball.pos.x if abs(s.ball.pos.x) > 50.0 else -s.me.pos.x or 1.0)
@@ -304,7 +417,9 @@ def shadow_spot(s):
     """Between the ball and our goal, a distance in front of the ball that grows with its speed."""
     goal = own_goal(s.team) * 0.95
     ball = s.ball.pos.flat()
-    gap = clamp(1100.0 + s.ball.vel.flat().length() * 0.5, 1100.0, 2600.0)
+    # closer in their half (pressure), further in ours (time to react)
+    base = 800.0 if ahead(s.team, s.ball.pos.y) > 0.0 else 1100.0
+    gap = clamp(base + s.ball.vel.flat().length() * 0.5, base, 2600.0)
     d = (goal - ball).normal()
     spot = ball + d * min(gap, (goal - ball).length() * 0.8)
     return clamp_field(spot, 300.0)

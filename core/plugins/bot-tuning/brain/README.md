@@ -15,6 +15,10 @@ Three layers, each in its own file:
    `U(a) = S_base(a) · W_trait(a) + C · W_lock − P_team(a)`
 
    - `S_base` (0..100) scores the play from the field: intercept times, who is goalside, shots on target, boost.
+     A free ball the bot reaches well before any opponent is worth taking anywhere (the first man goes, also in
+     midfield); a contested one is a challenge for the first man while his mate covers; an opponent with the ball is
+     pressed in their half and shadowed in ours. A bouncing ball is played where it comes down (ground intercept),
+     an aerial looks at where it can be met in the air.
    - `W_trait` comes from the player's traits (aggression, ground and air mechanics, boost greed, defensive
      discipline, teamplay).
    - `C` is continuity: 1 for the action the bot is doing, it falls with the action's feasibility (time constant
@@ -27,16 +31,23 @@ Three layers, each in its own file:
 
    A new action is drawn only when the current one ends, becomes infeasible or `C` drops, from a softmax over the
    actions within 70 points of the best: `P(a) ∝ exp(U(a) / (50 · T))`. A low temperature `T` (SSL 0.1) nearly always
-   picks the best play; a high one (Bronze 1.2) takes the second-best one often, the way people do.
+   picks the best play; a high one (Bronze 1.2) takes the second-best one often, the way people do. The bot's own
+   touch with the ball still its team's does not end a shot or dribble: it follows up (judged once it sees where the
+   ball went; pushing the ball is one touch). Between two positional plays
+   it changes only when the other is clearly better, at every rank.
 
 2. **Execute** (`plays.py`, `control.py`, `kickoff.py`): turns the chosen action into controls 120 times a second:
    driving with powerslides, approach and shot with flips, clears, saves, aerials with a PD air controller, recoveries,
-   half-flips, wavedashes, dribbles and flicks, kickoffs. What a rank can do comes from `tiers.json`.
+   half-flips, wavedashes, dribbles and flicks, kickoffs. A ball rolling towards the own goal
+   with the car upfield of it is overtaken first and then met from the goal side (`do_chase`), not escorted in.
+   What a rank can do comes from `tiers.json`.
 
 3. **Handicaps** (`perceive.py`), all steady, never random freezes:
-   - reaction delay: the bot decides on what it saw `reaction_delay_ms` ago (own car always current),
-   - aim noise: one Gaussian error per committed action (capped at 2.5 σ), so a shot is a little off the whole way,
-     not jittery,
+   - reaction delay: the bot decides on what it saw `reaction_delay_ms` ago (its own car and its own touches always
+     current); where and when it meets the ball is then planned on the ball as it is now: late to decide, but once it
+     goes it watches the real ball,
+   - aim noise: one Gaussian error per committed action (capped at 2.5 σ), a turn of the direction the ball is sent
+     (never of where the car meets it), so a shot is a little off the whole way, not jittery,
    - temperature, see above.
 
 `pilot.py` puts the layers together, `bot.py` is the RLBot entry (`python bot.py <profile.json>`).
@@ -78,12 +89,18 @@ From the repository root (they start no game, no RLBotServer and no hub):
 python -m unittest discover -s core/plugins/bot-tuning/brain -p "test_*.py"
 ```
 
-`test_toysim.py` is a tiny car model used by the tests, not a test itself. One test needs the `rlbot` package (the
+`test_toysim.py` is a tiny car and ball model used by the tests, not a test itself. Its `ToyMatch` plays a toy 2v2
+of four Pilots: a yardstick for how a team plays (time in the own half, touches, shots, a free ball left alone), not
+for mechanics. One toy minute is noisy (0 to 9 shots), so compare the mean of many
+seeds. Diamond I, first version → now (10 and 16 x 60 s): own half 77% → 69%, touches 22 → 28 a minute, shots 2.1 → 4.4
+a minute, a slow free ball in midfield left alone 16% → 2% of the time. One test needs the `rlbot` package (the
 hub's Python has it) and is skipped without it.
 
 ## Known limits
 
-- Not tried in Rocket League yet: everything is tested on synthetic states and a toy simulation.
+- Tried once in Rocket League (2v2, Diamond I-Platinum II): it ran without errors but played far below its rank. The
+  fixes above are tested on synthetic states and the toy match only; the next playtest decides.
+- From right in front of a still ball, at speed, the car goes round it but does not always line up cleanly.
 - A team hand-over (one bot backs off, the other goes) can overlap for one decision step while the message is on its
   way.
 - No replay calibration yet; tier values are estimates.

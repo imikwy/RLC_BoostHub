@@ -6,6 +6,7 @@ Every tick (120 a second):
     at each decision step (profile.decide_hz, 15-30 a second) the brain looks at the FIFO's packet of
     `reaction_delay_ms` ago, with its own car as it is now (a person feels their own car at once), decides
     (decide.Brain) and plans (plays.Executor.plan); the claim goes to the team-mates;
+    the plan (where to meet the ball) is made on the packet of now: the choice is late, the eyes are not;
     the executor turns the plan into controls on the car's current state.
 
 Nothing here ever stops the car: an error is logged once and the car drives on with the last good controls.
@@ -88,10 +89,14 @@ class Pilot:
                 seen.cars = [me if c.index == self.index else c for c in seen.cars]
                 if self.index >= len(seen.cars):
                     seen.cars.append(me)
+                # my own touch I feel at once, the others' I see late
+                if me.touch >= 0.0 and (seen.touch is None or me.touch > seen.touch[1]):
+                    seen.touch = (self.index, me.touch)
                 self.seen = seen
                 choice = self.brain.step(seen, now=now)
                 if choice is not None and self.brain.situation is not None and not seen.kickoff:
-                    self.exe.plan(choice, self.brain.situation)
+                    live = seen if old is packet else from_packet(packet, self.pads, prediction, self.kickoff)
+                    self.exe.plan(choice, self.brain.situation, live)
                 if choice is not None and self.sender.due(choice.action, choice.c, now):
                     hold = choice.c if choice.action not in ("ROTATE_BACK", "SHADOW_DEFEND", "POSITION_PASS") else 0.0
                     sit = self.brain.situation

@@ -285,6 +285,10 @@ def intercept(car, world, aerial_height=2000.0, now=None):
                         break
                 out = Intercept(s.t, s.pos, s.vel, dt, dt - need)
                 break
+            if need == math.inf:
+                # too high for this car: how late it would be under it, plus the height it cannot reach (finite, so
+                # a ball high in the air still has an order of who is nearest)
+                need = eta(car, s.pos) + max(0.0, s.pos.z - min(aerial_height, 2000.0)) / 300.0
             if best is None or need - dt < best[0]:
                 best = (need - dt, s)
             prev = i
@@ -292,7 +296,8 @@ def intercept(car, world, aerial_height=2000.0, now=None):
     if out is None:
         if best is None:
             b = world.ball
-            out = Intercept(now, b.pos, b.vel, 0.0, -reach_time(car, b.pos, aerial_height))
+            late = min(30.0, eta(car, b.pos) + max(0.0, b.pos.z - JUMP_REACH_Z) / 300.0)
+            out = Intercept(now + late, b.pos, b.vel, late, -late)
         else:
             late, s = best
             out = Intercept(s.t + late, s.pos, s.vel, s.t - now + late, -late)
