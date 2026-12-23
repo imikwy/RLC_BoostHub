@@ -1056,6 +1056,7 @@ For supporters and testers, like 0.3.0-beta.4: with your access code it comes by
 - **A friend who joins your career earns what others of their strength earn.** On their first day they had a star's wage, more than the best players of the club.
 - **The day waits until everybody has left the locker room.** When all were done already, it went on right after the final whistle and the match was missing from your story.
 - **The money at the top** is right at once after you pay for something together.
+- **Messages no longer cover the buttons** on the screen before a match, and a rank's emblem stays beside its name.
 - **Your own worlds** are a list when you choose a club; before, they ran out of the screen.
 - **Steam:** BakkesMod starts together with Rocket League when BoostHub opens it, not 20 seconds later (not tried on a Steam PC yet).
 

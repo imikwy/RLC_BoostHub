@@ -41,3 +41,5 @@ html.rlc-ingame #toast-root { display: none !important; } /* the game's own mess
 .ig-item.noted:not(.lead) small { display: block; margin-top: 1px; font-size: 15px; font-weight: 450; line-height: 1.2; color: rgba(255, 255, 255, .72); text-transform: none; letter-spacing: 0; }
 /* long entries in other languages: the whole list gets as wide as they need, so the light covers the row it stands on */
 .ig-screen > .ig-list:not(.g-head ~ .ig-list) { width: max-content; min-width: 330px; max-width: 470px; } .ig-screen > .ig-list:not(.g-head ~ .ig-list) .ig-item small { width: 0; min-width: 100%; }
+/* the screen before a match has its buttons in that corner: what is said stands above them */
+html.rlc-ingame.ig-covered #statusbar:not(.hidden) { bottom: 206px !important; } :host-context(html.rlc-ingame.ig-covered) .rlc-notes { bottom: 206px; }

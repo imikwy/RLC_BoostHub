@@ -32,3 +32,5 @@ html.rlc-ingame input[type="color"]:is(.rlc-gp-focus, .gp-focus), :host-context(
 :host-context(html.rlc-ingame) .rlc-setup-colors { gap: 12px; } :host-context(html.rlc-ingame) .rlc-setup-colors input { flex: 1; min-width: 0; width: auto; height: 50px; }
 :host-context(html.rlc-ingame) .rlc-setup-region { margin: 14px 0 10px; font-size: 18px; color: var(--dim); } :host-context(html.rlc-ingame) .rlc-setup-players { gap: 10px; }
 :host-context(html.rlc-ingame) .rlc-setup-player { grid-template-columns: 74px minmax(0, 1fr) 300px 46px; gap: 16px; font-size: 21px; } :host-context(html.rlc-ingame) .rlc-setup-slot { font-size: 18px; font-weight: 550; color: var(--coral); }
+/* numbers are typed, or changed with the pad: without the browser's white arrows */
+:is(#ig, #ig-over) input[type="number"]::-webkit-inner-spin-button, :host-context(html.rlc-ingame) input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }

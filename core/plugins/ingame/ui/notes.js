@@ -59,6 +59,10 @@ module.exports = function activate(ctx) {
       const c = ig.career();
       const starts = !!c && c.pendingMatch != null;
       line.classList.toggle("ig-stale", !starts && !line.classList.contains("err"));
+      // what the game says there in English only
+      const span = line.querySelector("span");
+      const known = span && SAID.find(([x]) => /** @type {RegExp} */ (x).test((span.textContent || "").trim()));
+      if (span && known && span.textContent !== t(known[1])) span.textContent = t(known[1]);
     }, 400);
 
   // ------------------------------------------------------------------ updates

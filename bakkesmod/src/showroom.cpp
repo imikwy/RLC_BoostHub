@@ -65,7 +65,7 @@ const stage::V3 kSpotStage{0.f, -2300.f, 0.f};
 constexpr float kCamYaw = 90.f;     // direction from the car to the camera
 constexpr float kFov = 55.f;        // a little long, like a garage photo
 constexpr float kLift = 12.f;       // the hub's scene: this far above the pitch (grass is up to 10 high)
-constexpr float kTravel = 12.f;     // how far Rocket League's springs let a wheel drop
+constexpr float kTravel = 12.f;     // never more than this is taken from a wheel's springs
 constexpr float kRestZ = 22.f;      // dropped from here when placed; the suspension finds the ride height
 const Vector kBallPark(0.f, 0.f, 93.f);
 const char* kInputHook = "Function TAGame.Car_TA.SetVehicleInput";
@@ -227,7 +227,8 @@ void RLCareerCore::onVehicleInput(CarWrapper car, void* params) {
 /**
  * In the hub's scene car and platform stand a little above the pitch: the blades of grass would reach over the platform
  * and cover the tyres. Hanging in the air a car's wheels drop out of it by its springs' travel, so that is taken
- * away: every wheel keeps to where all of them stand on one level. Given back when the scene ends (loose).
+ * away: every wheel keeps to where all of them stand on one level. Given back when the scene ends (loose), each wheel
+ * what it had: a car on other springs than its own drives and lands differently.
  * @returns how high the car's origin is over the level its wheels stand on
  */
 float RLCareerCore::stiffWheels(CarWrapper& car, bool loose) {
@@ -244,9 +245,16 @@ float RLCareerCore::stiffWheels(CarWrapper& car, bool loose) {
 	for (int i = 0; i < n; i++) {
 		WheelWrapper w = ws.Get(i);
 		if (w.IsNull()) continue;
-		const float want = loose ? kTravel : std::max(0.f, std::min(kTravel, low - reach(w)));
+		const auto own = wheelTravel_.find(w.memory_address);
+		if (loose) {
+			if (own != wheelTravel_.end()) w.SetSuspensionTravel(own->second);
+			continue;
+		}
+		if (own == wheelTravel_.end()) wheelTravel_[w.memory_address] = w.GetSuspensionTravel();
+		const float want = std::max(0.f, std::min(kTravel, low - reach(w)));
 		if (std::fabs(w.GetSuspensionTravel() - want) > .001f) w.SetSuspensionTravel(want);
 	}
+	if (loose) wheelTravel_.clear();
 	return low;
 }
 

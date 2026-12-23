@@ -132,6 +132,7 @@ private:
 	stage::V3 stageTarget() const;  // the point the camera looks at
 	float stageLift() const;
 	float stiffWheels(CarWrapper& car, bool loose);  // game thread
+	std::map<uintptr_t, float> wheelTravel_;         // game thread: a wheel's own spring travel, before the scene took it away
 	void setShowroom(bool on);
 	void toggleShowroom();                       // the editor's Showroom button (any thread, under mx_)
 	void setShowroomWanted(bool on);             // console / core: on or off, and stays so while the editor is open

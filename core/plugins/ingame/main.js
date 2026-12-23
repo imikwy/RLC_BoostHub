@@ -91,9 +91,13 @@ module.exports = function activate(ctx) {
   let driving = false;
   ctx.actions.register("drive", async (/** @type {any} */ p) => {
     const status = () => (bm() && bm().status()) || {};
-    if (driving || !p || !status().alive || status().where !== "freeplay") return false;
+    if (driving || !p) return false;
     driving = true;
     try {
+      // the plugin reports in once in a while: right after a career opened its last word can be an old one
+      const ready = () => status().alive && status().where === "freeplay";
+      for (let i = 0; i < 12 && !ready(); i++) await new Promise((r) => setTimeout(r, 250));
+      if (!ready()) return false;
       const map = String(p.map || "");
       if (/^[A-Za-z0-9_]{3,48}$/.test(map) && map.toLowerCase() !== arena.toLowerCase()) {
         const o = sceneOf(map);
