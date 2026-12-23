@@ -33,7 +33,7 @@ class Host {
    * @param {{
    *   state: () => any, tell: (id: string, type: string, body: any) => void, parcel: (id: string, kind: string, data: Buffer, meta: any) => Promise<boolean>,
    *   engine?: any, now?: () => number, log?: any, countdown?: () => number, me: () => { name: string, face?: string },
-   *   onReady?: () => void, later?: (fn: () => void, ms: number) => void, onPeople?: () => void, move?: (state: any, pid: number, teamId: number) => { ok: boolean, why?: string }
+   *   onReady?: () => void, clubOf?: (pid: number) => any, later?: (fn: () => void, ms: number) => void, onPeople?: () => void, move?: (state: any, pid: number, teamId: number) => { ok: boolean, why?: string }
    * }} o
    */
   constructor(o) {
@@ -45,8 +45,6 @@ class Host {
     this.sign = "";
     /** @type {{ rev: number, data: Buffer }[]} */ this.days = [];
     this.mine = { done: false, doneAt: 0, doing: "menu", since: 0 };
-    /** what the club does together now (club.js), part of the state everybody gets */
-    /** @type {any} */ this.club = {};
     this.sent = "";
     /** @type {Map<string, string>} */ this.rows = new Map();
     this.waiting = false;
@@ -219,7 +217,6 @@ class Host {
       rev: this.rev,
       day: { here: d.here, done: d.done, why: d.why, left: d.until ? Math.max(0, d.until - this.now()) : null },
       people: this.list().map((p) => ({ id: p.id, pid: p.pid, name: str(p.name, 32), online: !!p.online, done: !!p.done, doing: str(p.doing, 16), host: !!p.host })),
-      club: this.club,
     };
   }
 
@@ -238,19 +235,22 @@ class Host {
   spread() {
     this.waiting = false;
     const { people, ...rest } = this.view();
+    // everybody sees what their own club does
+    /** @type {Map<any, any>} */ const clubs = new Map();
+    for (const p of this.people.values()) if (p.online) clubs.set(p.id, this.o.clubOf ? this.o.clubOf(p.pid) : null);
     const rows = new Map(people.map((p) => [p.id, JSON.stringify(p)]));
     const news = people.filter((p) => this.rows.get(p.id) !== rows.get(p.id));
     const gone = [...this.rows.keys()].filter((id) => !rows.has(id));
     this.rows = rows;
-    const key = JSON.stringify({ ...rest, day: { ...rest.day, left: rest.day.left == null ? null : 1 } });
+    const key = JSON.stringify({ ...rest, clubs: [...clubs], day: { ...rest.day, left: rest.day.left == null ? null : 1 } });
     const same = key === this.sent && !news.length && !gone.length;
     this.sent = key;
     for (const p of this.people.values()) {
       if (!p.online) continue;
       if (p.fresh) {
         p.fresh = false;
-        this.tellState(p.id, rest, people, [], true);
-      } else if (!same) this.tellState(p.id, rest, news, gone, false);
+        this.tellState(p.id, { ...rest, club: clubs.get(p.id) }, people, [], true);
+      } else if (!same) this.tellState(p.id, { ...rest, club: clubs.get(p.id) }, news, gone, false);
     }
   }
 

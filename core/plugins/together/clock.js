@@ -25,7 +25,7 @@ const BUSY_MAX_MS = 25 * 60 * 1000;
  */
 function look(people, o) {
   const here = people.filter((p) => p && p.online);
-  const busy = here.filter((p) => BUSY.has(String(p.doing)) && !p.done && o.now - (p.since || o.now) < BUSY_MAX_MS);
+  const busy = here.filter((p) => BUSY.has(String(p.doing)) && !p.done && o.now - (p.since == null ? o.now : p.since) < BUSY_MAX_MS);
   const done = here.filter((p) => p.done);
   const waiting = here.filter((p) => !p.done);
   const list = waiting.map((p) => ({ id: p.id, name: p.name, doing: p.doing || "" }));

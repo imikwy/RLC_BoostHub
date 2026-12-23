@@ -1,0 +1,619 @@
+// @ts-check
+"use strict";
+
+/**
+ * A career together (main process). What it is made of:
+ *   world.js    one world, many lives        session.js  the host's and the members' side
+ *   delta.js    what changed since           clock.js    the shared calendar
+ *   parcel.js   big things over the line     club.js     training, locker room, bonds
+ *
+ * The one whose career it is hosts: their save is the world. A friend who joins gets a save of their own that holds the
+ * same world and their own life in it; it lies beside their other saves and opens like them. When nobody else is here
+ * everything works the same for one person: the club's other players train along, sit in the locker room and get to know
+ * them.
+ */
+
+const W = require("./world");
+const D = require("./delta");
+const C = require("./club");
+const { Host, Member } = require("./session");
+const { Parcels } = require("./parcel");
+
+const TICK_MS = 1000;
+
+module.exports = function activate(ctx) {
+  const log = ctx.log;
+  const store = ctx.store.define({
+    version: 1,
+    // role: "member" in a save that lives in somebody else's career; link: the pairing; keep: which world it holds
+    defaults: () => ({ role: null, link: null, host: "", keep: null, book: null }),
+  });
+  const safe = (/** @type {string} */ what, /** @type {() => any} */ run, /** @type {any} */ fallback = undefined) => {
+    try {
+      return run();
+    } catch (e) {
+      log.error(`${what} failed:`, e);
+      return fallback;
+    }
+  };
+  const state = () => ctx.game.state();
+  const isPlayer = (/** @type {any} */ s) => !!s && Array.isArray(s.players) && s.mode === "player";
+  const coop = () => (ctx.services.has("coop") ? ctx.services.get("coop") : null);
+  const league = new Proxy({}, { get: (_t, k) => (typeof k === "string" ? ctx.game.get("league", k) : undefined) });
+  const rand = Math.random;
+  const nameOf = (/** @type {number} */ id) => ((W.byId((state() || {}).players, id) || {}).name || "");
+
+  /** @type {Host | null} */ let host = null;
+  /** @type {Member | null} */ let member = null;
+  let memberLink = "";
+  /** a day is being lived through right now (the calendar's own hook lets it pass) */
+  let living = false;
+  /** everybody is done: the host's next day step goes through */
+  let pass = 0;
+
+  const bookOf = (/** @type {any} */ s) => {
+    const box = store.get(s);
+    if (!box.book || !box.book.bonds) box.book = C.book();
+    return box.book;
+  };
+
+  // ------------------------------------------------------------------ lines
+
+  /** @type {Map<string, Parcels>} */ const parcels = new Map();
+  const line = (/** @type {string} */ id) => {
+    let p = parcels.get(id);
+    if (!p) {
+      p = new Parcels({
+        fast: (type, body) => !!(coop() && coop().fast(id, type, body)),
+        sure: (type, body) => (coop() ? coop().send(id, type, body) : Promise.resolve(false)),
+        onParcel: (kind, data, meta) => safe("a parcel", () => arrived(id, kind, data, meta)),
+        onProgress: (_kind, x) => ctx.ui.push("joining", { id, p: x }),
+      });
+      parcels.set(id, p);
+    }
+    return p;
+  };
+  /** a short message: over the link when it is up, else over the relays (never both: the order matters) */
+  const tell = (/** @type {string} */ id, /** @type {string} */ type, /** @type {any} */ body) => {
+    const c = coop();
+    if (!c) return;
+    if (!c.fast(id, type, body)) c.send(id, type, body);
+  };
+
+  ctx.events.on("coop:message", (/** @type {any} */ m) => {
+    const { id, type, body } = m || {};
+    if (!/^[pwdsc]:/.test(String(type))) return;
+    safe(`together: ${type}`, () => {
+      if (line(id).got(type, body)) return;
+      if (member && id === memberLink && type === "s:bye") return void ((member.shared = null), push());
+      if (member && id === memberLink && (type.startsWith("s:") || type === "w:did")) return void member.got(type, body);
+      if (visit && id === visit.id && type.startsWith("s:")) return void visit.member.got(type, body);
+      if (!host || !mineHere(id)) return;
+      if (type === "c:do") return void doing(host.people.get(id), body);
+      host.got(id, type, body);
+    });
+  });
+  ctx.events.on("coop:peer", (/** @type {any} */ p) => safe("somebody came or went", () => peerMoved(p.id, p.online)));
+
+  function peerMoved(/** @type {string} */ id, /** @type {boolean} */ on) {
+    if (host) {
+      people();
+      host.online(id, on && !!host.people.get(id) && !!host.people.get(id).rev);
+    }
+    if (member && id === memberLink) {
+      if (on) member.hello();
+      else member.shared = null;
+      push();
+    }
+    push();
+  }
+  const mineHere = (/** @type {string} */ id) => {
+    if (!host) return false;
+    if (!host.people.has(id)) people();
+    return host.people.has(id);
+  };
+
+  // ------------------------------------------------------------------ the host's side
+
+  function openHost(/** @type {any} */ s) {
+    bookOf(s);
+    host = new Host({
+      state,
+      tell,
+      parcel: (id, kind, data, meta) => line(id).send(kind, data, meta),
+      me: () => ({ name: (W.byId(state().players, state().userPlayerId) || {}).name || "" }),
+      countdown: () => Number(ctx.settings.get("countdown")) * 1000,
+      clubOf: (pid) => clubOf(pid),
+      onReady: () => {
+        pass = Date.now() + 15000;
+        ctx.ui.push("go", {});
+      },
+      onPeople: () => push(),
+      move: (st, pid, to) => move(st, pid, to),
+    });
+    host.open(Date.now() % 1e9);
+    people();
+  }
+
+  /** the friends who live in this career, as co-op knows them */
+  function people() {
+    const c = coop();
+    if (!host || !c) return;
+    const s = state();
+    const now = new Set();
+    for (const p of c.peers()) {
+      if (!p.mine || !p.here || !p.together || p.pid == null || !W.byId(s.players, p.pid)) continue;
+      now.add(p.id);
+      const had = host.people.get(p.id);
+      if (!had || had.name !== p.name || had.pid !== p.pid) host.add({ id: p.id, name: p.name || nameOf(p.pid), pid: Number(p.pid) });
+    }
+    for (const id of [...host.people.keys()]) if (!now.has(id)) host.drop(id);
+  }
+
+  /** a member changes clubs: the game's own transfer, on the terms they agreed on */
+  function move(/** @type {any} */ s, /** @type {number} */ pid, /** @type {number} */ to) {
+    const p = W.byId(s.players, pid);
+    const club = W.byId(s.teams, to);
+    const from = p && W.byId(s.teams, p.teamId);
+    if (!p || !club || !from) return { ok: false, why: "club" };
+    if (s.pendingMatch != null) return { ok: false, why: "match" };
+    const wage = p.wage;
+    const seasons = p.contractSeasons;
+    const done = ctx.game.get("league", "completeTransfer");
+    safe("a member's transfer", () => done(s, p, from, club, 0, rand, wage, seasons));
+    if (p.teamId !== to) {
+      // the game had another view of it (a full squad ...): the friends' choice counts
+      for (const t of [from]) (t.playerIds = (t.playerIds || []).filter((/** @type {number} */ x) => x !== pid)), (t.lineup = (t.lineup || []).filter((/** @type {number} */ x) => x !== pid));
+      if (!club.playerIds.includes(pid)) club.playerIds.push(pid);
+      p.teamId = to;
+    }
+    p.wage = wage;
+    if (seasons) p.contractSeasons = seasons;
+    C.tell(bookOf(s), { date: s.currentDate, kind: "moved", who: [pid], team: to, data: { from: from.id } });
+    return { ok: true };
+  }
+
+  let checkTimer = /** @type {any} */ (null);
+  /** something in the world may be new: soon, and once for several things */
+  function changed() {
+    if (!host || checkTimer) return;
+    checkTimer = setTimeout(() => {
+      checkTimer = null;
+      safe("what changed", () => {
+        if (!host || !isPlayer(state())) return;
+        lockers();
+        if ([...host.people.values()].some((p) => p.online)) host.changed();
+        else if (host.people.size) host.changed();
+        push();
+      });
+    }, 400);
+  }
+
+  // ------------------------------------------------------------------ a member's side
+
+  function openMember(/** @type {any} */ s) {
+    const box = store.get(s);
+    memberLink = String(box.link || "");
+    member = newMember(memberLink, state);
+    member.resume(box.keep || {});
+    if (!member.pid) member.pid = Number(s.userPlayerId);
+    member.hello();
+  }
+
+  function newMember(/** @type {string} */ id, /** @type {() => any} */ st) {
+    return new Member({
+      state: st,
+      tell: (type, body) => tell(id, type, body),
+      engine: league,
+      league,
+      rand,
+      log: (m, e) => log.warn(m, e),
+      // a day the game's own way, with every plugin's part in it
+      day: (s) => league.advance(s, rand, "day"),
+      onWorld: (r) => {
+        const s = state();
+        const box = store.get(s);
+        box.keep = member ? member.keep() : box.keep;
+        ctx.game.save();
+        news(r);
+        ctx.ui.push("world", { days: r.days, season: r.season });
+        push();
+      },
+      onShared: () => push(),
+    });
+  }
+
+  /** @type {{ id: string, member: Member, resolve: Function, at: number } | null} */ let visit = null;
+
+  function arrived(/** @type {string} */ id, /** @type {string} */ kind, /** @type {Buffer} */ data, /** @type {any} */ meta) {
+    if (visit && visit.id === id && kind === "world") return void settleIn(data, meta);
+    if (!member || id !== memberLink || !isPlayer(state())) return;
+    living = true;
+    try {
+      member.parcel(kind, data, meta);
+    } finally {
+      living = false;
+    }
+  }
+
+  /**
+   * The first time in a friend's career: a save of their own, with the world in it and a life that begins there.
+   * It is written like any other save and opened by the window.
+   */
+  function settleIn(/** @type {Buffer} */ data, /** @type {any} */ meta) {
+    const v = /** @type {any} */ (visit);
+    visit = null;
+    const world = D.unpack(data);
+    const pid = Number(meta && meta.pid);
+    const me = world && W.byId(world.players, pid);
+    if (!me) return v.resolve({ ok: false, error: "world" });
+    const peer = (coop() ? coop().peers() : []).find((/** @type {any} */ p) => p.id === v.id) || {};
+    const s = life(world, pid);
+    s.rlcCore = s.rlcCore || { v: 1, settings: {}, plugins: {} };
+    s.rlcCore.plugins = s.rlcCore.plugins || {};
+    const club = W.byId(world.teams, me.teamId) || {};
+    s.rlcCore.plugins.together = { v: 1, data: { role: "member", link: v.id, host: peer.name || "", keep: { rev: Number(meta.rev) || 0, sign: String(meta.sign || ""), pid }, book: world.book || null } };
+    const make = ctx.game.get("main", "makeSaveId");
+    const write = ctx.game.get("main", "writeSave");
+    if (typeof write !== "function") return v.resolve({ ok: false, error: "save" });
+    const name = `${club.name || "BoostHub"} (${peer.name || "Co-op"})`;
+    const saveId = safe("a name for the save", () => make(name), null) || `together-${v.id.slice(0, 8)}`;
+    write(saveId, { name, state: s });
+    log.info(`a career together: ${me.name} joins ${peer.name || v.id} at ${club.name} (${world.currentDate}, save ${saveId})`);
+    v.resolve({ ok: true, save: saveId, club: club.name, date: world.currentDate });
+  }
+
+  /** a life that begins in this world today */
+  function life(/** @type {any} */ world, /** @type {number} */ pid) {
+    const s = { schemaVersion: world.schema || 0, mode: "player", inbox: [], trust: 50, wallet: { balance: 0 }, chats: [], dms: [], offersIn: [], offersOut: [], pendingDeals: [], pendingReplies: [], honours: [], negotiations: {}, ledger: [] };
+    const now = ctx.game.get("league", "SCHEMA_VERSION");
+    if (!s.schemaVersion) s.schemaVersion = Number(now) || 46;
+    W.settle(s, world, pid, { mine: false });
+    safe("a new life", () => league.migrateState(s, rand, null));
+    W.settle(s, world, pid, { mine: false });
+    return s;
+  }
+
+  /** what passed, for the member's screen */
+  let lastNews = /** @type {any} */ (null);
+  function news(/** @type {any} */ r) {
+    if (!r) return;
+    lastNews = { at: Date.now(), days: r.days, season: r.season, matches: (r.matches || []).slice(-3).map((/** @type {any} */ m) => ({ id: m.fixture.id, us: m.us, them: m.them, won: m.won, you: m.you })) };
+  }
+
+  // ------------------------------------------------------------------ the club: training and locker room
+
+  /** @type {Map<number, any>} club id -> the session of today */ const sessions = new Map();
+  /** @type {Map<number, any>} club id -> the open locker room */ const rooms = new Map();
+  /** matches whose locker room was open already */ const seen = new Set();
+
+  /** the players of this career somebody plays, by club: the host's and every member's */
+  const humans = () => {
+    const s = state();
+    /** @type {Map<number, { id: string|null, pid: number, online: boolean }>} */ const m = new Map();
+    if (!s) return m;
+    m.set(Number(s.userPlayerId), { id: null, pid: Number(s.userPlayerId), online: true });
+    if (host) for (const p of host.people.values()) m.set(p.pid, { id: p.id, pid: p.pid, online: !!p.online });
+    return m;
+  };
+  const teamOfPlayer = (/** @type {number} */ pid) => Number((W.byId((state() || {}).players, pid) || {}).teamId);
+
+  /** the club's part of what somebody sees */
+  function clubOf(/** @type {number} */ pid) {
+    const team = teamOfPlayer(pid);
+    const t = sessions.get(team) || null;
+    const k = rooms.get(team) || null;
+    const now = Date.now();
+    return { training: t ? { ...t, left: t.phase === "call" ? Math.max(0, t.until - now) : null, sum: C.total(t) } : null, locker: k ? { ...k, left: Math.max(0, k.until - now) } : null, trained: (bookOf(state()).trained || {})[team] || null };
+  }
+
+  /** what somebody does in the club; who: a member, null for the host's own user @returns {any} */
+  function doing(/** @type {any} */ who, /** @type {any} */ b) {
+    const s = state();
+    if (!host || !isPlayer(s) || !b || typeof b !== "object") return { ok: false };
+    const pid = who ? who.pid : Number(s.userPlayerId);
+    const team = teamOfPlayer(pid);
+    const bk = bookOf(s);
+    const t = sessions.get(team);
+    const k = rooms.get(team);
+    let ok = true;
+    if (b.what === "call") {
+      if ((bk.trained || {})[team] === s.currentDate || (t && t.date === s.currentDate)) return { ok: false, why: "today" };
+      const all = humans();
+      const club = [...all.values()].filter((h) => h.online && teamOfPlayer(h.pid) === team).map((h) => h.pid);
+      const squad = C.comes((W.byId(s.teams, team).playerIds || []).map((/** @type {number} */ id) => W.byId(s.players, id)), new Set(all.keys()));
+      const n = C.call({ by: pid, team, date: s.currentDate, focus: String(b.focus || ""), people: club, squad, now: Date.now() });
+      sessions.set(team, n);
+      if (club.length === 1) C.start(n, Date.now());
+    } else if (b.what === "come" && t) {
+      if (C.answer(t, pid, b.yes === true) && t.phase === "call") C.start(t, Date.now());
+    } else if (b.what === "add" && t) {
+      if (C.add(t, pid, Math.min(120, Number(b.n) || 0))) endTraining(team);
+    } else if (b.what === "end" && t && t.phase === "on" && (t.by === pid || t.in.length === 1)) endTraining(team);
+    else if (b.what === "vote" && k) {
+      if (C.vote(k, pid, Number(b.pid))) emptyRoom(team);
+    } else if (b.what === "cheer" && k) ok = C.cheer(k, pid, Number(b.pid), String(b.kind || ""));
+    else if (b.what === "leave" && k) {
+      k.gone = [...new Set([...(k.gone || []), pid])];
+      if (k.asked.every((/** @type {number} */ id) => k.gone.includes(id) || k.votes[id] != null)) emptyRoom(team);
+    } else return { ok: false };
+    host.share();
+    push();
+    return { ok };
+  }
+
+  function endTraining(/** @type {number} */ team) {
+    const s = state();
+    const t = sessions.get(team);
+    if (!t || t.phase !== "on") return;
+    const r = C.finish(bookOf(s), t);
+    if (t.in.includes(Number(s.userPlayerId))) reward(t);
+    log.info(`training of ${(W.byId(s.teams, team) || {}).name}: ${t.in.length} with ${t.squad.length} of the squad, ${Math.round(r.share * 100)} %, ${r.xp} XP on top`);
+    changed();
+  }
+  /** the extra of a session, on my own player: every hub gives it to its own user, once */
+  let rewarded = "";
+  function reward(/** @type {any} */ t) {
+    if (!t || !t.result || rewarded === t.id) return;
+    rewarded = t.id;
+    if (t.result.xp > 0) ctx.career.train(t.result.xp, "training with the squad");
+    ctx.ui.push("trained", { xp: t.result.xp, share: t.result.share });
+  }
+
+  /** matches that were just played by somebody of us: their locker room opens */
+  function lockers() {
+    const s = state();
+    const all = humans();
+    for (const f of (s.fixtures || []).slice(-400)) {
+      if (!f || !f.played || seen.has(f.id) || f.date !== s.currentDate) continue;
+      seen.add(f.id);
+      for (const team of [f.homeId, f.awayId]) {
+        const line = W.lineOf(f, team);
+        const us = line.filter((id) => all.has(id));
+        if (!us.length) continue;
+        const k = C.locker(f, team, { people: us.filter((id) => /** @type {any} */ (all.get(id)).online), now: Date.now(), name: nameOf });
+        if (rooms.has(team)) emptyRoom(team);
+        rooms.set(team, k);
+      }
+    }
+    if (host) host.share();
+  }
+  function emptyRoom(/** @type {number} */ team) {
+    const k = rooms.get(team);
+    if (!k || k.closed) return;
+    k.closed = true;
+    C.leave(bookOf(state()), k);
+    k.until = Date.now() + 9000; // the player of the match is shown for a moment
+    changed();
+  }
+
+  // ------------------------------------------------------------------ the game
+
+  ctx.events.on("game:career-loaded", (/** @type {any} */ e) => safe("a career opened", () => {
+    close();
+    const s = e.state;
+    if (!isPlayer(s)) return;
+    for (const f of s.fixtures || []) if (f && f.played) seen.add(f.id);
+    if (store.has(s) && store.get(s).role === "member") openMember(s);
+    else openHost(s);
+    push();
+  }));
+  ctx.events.on("game:career-closed", () => safe("the career closed", () => close()));
+  function close() {
+    if (host) for (const p of host.people.values()) if (p.online) tell(p.id, "s:bye", {});
+    host = null;
+    member = null;
+    memberLink = "";
+    lastNews = null;
+    sessions.clear();
+    rooms.clear();
+    seen.clear();
+    for (const p of parcels.values()) p.stop();
+    parcels.clear();
+    push();
+  }
+
+  ctx.events.on("game:day-advanced", (/** @type {any} */ e) => {
+    if (living || !host) return;
+    safe("a day passed", () => {
+      const s = e.state;
+      const bk = bookOf(s);
+      if (bk.day !== s.currentDate) {
+        bk.day = s.currentDate;
+        C.fade(bk, (a, b) => teamOfPlayer(a) === teamOfPlayer(b));
+        for (const [team, t] of sessions) if (t.date !== s.currentDate) sessions.delete(team);
+      }
+      changed();
+    });
+  });
+  ctx.events.on("game:match-finished", () => changed());
+
+  // everybody has the same calendar: a press on "the day" says "I am done", and it passes when everybody is
+  if (ctx.hooks.has("league:advance")) {
+    ctx.hooks.around("league:advance", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
+      if (living || !isPlayer(args[0])) return next(...args);
+      if (member) {
+        member.done(true);
+        meDone = String(args[0].currentDate);
+        push();
+        return { stopped: "together" };
+      }
+      if (!host || ![...host.people.values()].some((p) => p.online)) return next(...args);
+      if (Date.now() < pass) {
+        pass = 0;
+        return next(...args);
+      }
+      host.done(null, true);
+      if (Date.now() < pass) {
+        pass = 0;
+        return next(...args);
+      }
+      return { stopped: "together" };
+    }, { priority: 1200 });
+  } else log.warn("league:advance not found: the calendar cannot be shared");
+
+  /** the date the member said "done" for */
+  let meDone = "";
+
+  // what somebody trains counts for the squad's session
+  if (ctx.hooks.has("league:grantXp"))
+    ctx.hooks.after("league:grantXp", (/** @type {any} */ _r, /** @type {any[]} */ args) => {
+      if (living || !(Number(args[1]) > 0)) return;
+      act({ what: "add", n: Math.round(Number(args[1])) });
+    });
+
+  // two who know each other play better side by side
+  ctx.career.modify("rating", (/** @type {any} */ p, /** @type {any} */ s) => {
+    if (!p || !isPlayer(s) || !store.has(s)) return 0;
+    const box = store.get(s);
+    if (!box.book || !Object.keys(box.book.bonds || {}).length) return 0;
+    const t = W.byId(s.teams, p.teamId);
+    return t ? C.bondRating(box.book, p.id, t.lineup && t.lineup.length ? t.lineup : (t.playerIds || []).slice(0, 3)) : 0;
+  }, "Together: they know each other");
+
+  /** I do something in the club: here when it is my career, else at the host's */
+  function act(/** @type {any} */ b) {
+    if (host) return doing(null, b);
+    if (member && memberLink) {
+      tell(memberLink, "c:do", b);
+      return { ok: true };
+    }
+    return { ok: false };
+  }
+
+  let ticks = 0;
+  const timer = setInterval(() => safe("together", () => {
+    const s = state();
+    if (!isPlayer(s)) return;
+    ticks++;
+    if (host) {
+      for (const [team, t] of sessions) if (t.phase === "call" && Date.now() > t.until) C.start(t, Date.now()), host.share(), push(), team;
+      for (const [team, k] of [...rooms]) if (Date.now() > k.until) k.closed ? (rooms.delete(team), host.share(), push()) : emptyRoom(team);
+      host.doing(now());
+      host.check();
+      if (ticks % 20 === 0) changed();
+    }
+    if (member) {
+      if (ticks % 3 === 0) member.me(now());
+      const c = member.shared && member.shared.club;
+      if (c && c.training && c.training.phase === "done" && c.training.in.includes(member.pid) && c.training.date === s.currentDate) reward(c.training);
+    }
+  }), TICK_MS);
+  if (timer.unref) timer.unref();
+
+  /** what I am doing, for the others */
+  function now() {
+    const s = state();
+    if (s && s.pendingMatch != null) return "match";
+    const bm = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
+    const st = bm && typeof bm.status === "function" ? safe("status", () => bm.status(), null) : null;
+    if (st && st.alive && st.where === "training") return "training";
+    if (st && st.alive && (st.where === "offline-match" || st.where === "online")) return "match";
+    const c = host ? clubOf(Number(s.userPlayerId)) : member && member.shared && member.shared.club;
+    const me = host ? Number(s.userPlayerId) : member ? member.pid : 0;
+    if (c && c.training && c.training.phase === "on" && c.training.in.includes(me)) return "training";
+    return "menu";
+  }
+
+  // ------------------------------------------------------------------ the window
+
+  let pushTimer = /** @type {any} */ (null);
+  function push() {
+    if (pushTimer) return;
+    pushTimer = setTimeout(() => {
+      pushTimer = null;
+      safe("the window", () => ctx.ui.push("view", view()));
+    }, 120);
+  }
+
+  /** a player as a card shows them */
+  const card = (/** @type {any} */ s, /** @type {number} */ id) => {
+    const p = W.byId(s.players, id);
+    return p ? { id: p.id, name: p.name, rating: Math.round(Number(p.rating) || 0), form: Number(p.form) || 0, morale: Math.round(Number(p.morale) || 0), nation: p.nation || "", absent: !!p.absence } : null;
+  };
+
+  function view() {
+    const s = state();
+    const base = { on: false, role: null, visit: visit ? { id: visit.id } : null, careers: careers() };
+    if (!isPlayer(s) || (!host && !member)) return base;
+    const me = Number(s.userPlayerId);
+    const team = W.byId(s.teams, s.userTeamId) || {};
+    const shared = host ? host.view() : member && member.shared;
+    const club = host ? clubOf(me) : (shared && shared.club) || null;
+    const bk = bookOf(s);
+    const people = ((shared && shared.people) || []).map((/** @type {any} */ p) => ({ ...p, me: Number(p.pid) === me, team: teamOfPlayer(p.pid), club: (W.byId(s.teams, teamOfPlayer(p.pid)) || {}).name || "" }));
+    const played = new Map(people.map((/** @type {any} */ p) => [Number(p.pid), p]));
+    const line = new Set((team.lineup || []).slice(0, 3).map(Number));
+    const squad = (team.playerIds || []).map((/** @type {number} */ id) => card(s, id)).filter(Boolean).map((/** @type {any} */ p) => ({ ...p, me: p.id === me, starts: line.has(p.id), person: played.get(p.id) || null, bond: p.id === me ? null : C.bond(bk, me, p.id), level: p.id === me ? null : C.level(C.bond(bk, me, p.id)) }));
+    return {
+      ...base,
+      on: true,
+      role: host ? "host" : "member",
+      linked: host ? true : !!(shared && coop() && coop().peers().some((/** @type {any} */ p) => p.id === memberLink && p.online)),
+      host: member ? store.get(s).host : "",
+      me,
+      date: s.currentDate,
+      team: { id: team.id, name: team.name },
+      together: people.length > 1,
+      people,
+      day: { ...((shared && shared.day) || {}), at: member ? member.sharedAt : Date.now(), mine: host ? host.mine.done : meDone === s.currentDate },
+      squad,
+      club,
+      story: bk.story.slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm ? nameOf(m.data.potm) : "" } : m.data })),
+      news: lastNews,
+    };
+  }
+
+  /** the careers of friends that can be joined (the main menu shows them) */
+  function careers() {
+    const c = coop();
+    return c ? c.peers().filter((/** @type {any} */ p) => !p.mine && p.together).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open, career: p.career, home: p.home, face: p.face })) : [];
+  }
+
+  ctx.actions.register("view", () => view(), { duringMatch: true });
+  ctx.actions.register("do", (/** @type {any} */ b) => act(b || {}), { duringMatch: true });
+  ctx.actions.register("done", (/** @type {any} */ q) => {
+    const yes = !(q && q.yes === false);
+    const s = state();
+    if (member && s) member.done(yes), (meDone = yes ? s.currentDate : "");
+    else if (host) host.done(null, yes);
+    push();
+    return { ok: true };
+  });
+  /** into a friend's career: their world comes, and with it a save of our own */
+  ctx.actions.register("join", (/** @type {any} */ q) => {
+    const c = coop();
+    const id = String((q && q.id) || "");
+    const p = c && c.peers().find((/** @type {any} */ x) => x.id === id && !x.mine);
+    if (!p) return { ok: false, error: "gone" };
+    if (!p.online || !p.open) return { ok: false, error: "offline" };
+    return new Promise((resolve) => {
+      const m = newMember(id, () => null);
+      const me = (visit = { id, member: m, resolve, at: Date.now() });
+      m.hello();
+      push();
+      setTimeout(() => {
+        if (visit !== me) return;
+        visit = null;
+        push();
+        resolve({ ok: false, error: "slow" });
+      }, 90 * 1000);
+    });
+  });
+
+  ctx.services.provide("together", {
+    /** "host", "member" or null */
+    role: () => (member ? "member" : host ? "host" : null),
+    /** is somebody else here now */
+    company: () => !!(host ? [...host.people.values()].some((p) => p.online) : member && member.shared),
+    view,
+  });
+
+  log.info("ready");
+  return () => {
+    clearInterval(timer);
+    clearTimeout(pushTimer);
+    clearTimeout(checkTimer);
+    close();
+  };
+};

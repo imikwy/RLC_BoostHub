@@ -39,9 +39,12 @@ function worldOf(state) {
   /** @type {any} */ const w = {};
   for (const k of WORLD) if (state[k] !== undefined) w[k] = state[k];
   w.nextId = state.nextId;
+  w.schema = state.schemaVersion;
   const own = (state.rlcCore && state.rlcCore.plugins) || {};
   /** @type {any} */ const plugins = {};
   for (const id of WORLD_PLUGINS) if (own[id]) plugins[id] = own[id];
+  // what the people of this world went through together (club.js), kept by this plugin in the same place
+  if (own.together && own.together.data && own.together.data.book) w.book = own.together.data.book;
   w.boost = plugins;
   w.fixtures = (w.fixtures || []).map((/** @type {any} */ f) => {
     if (!f || (!("userPlayed" in f) && !(f.games || []).some((/** @type {any} */ g) => g && g.you))) return f;
@@ -82,6 +85,12 @@ function settle(state, world, pid, o = {}) {
   const club = byId(state.teams, me.teamId);
   if (club && club.region) state.userRegion = club.region;
   state.nextId = Math.max(Number(state.nextId) || 0, Number(world.nextId) || 0);
+  if (world.book) {
+    state.rlcCore = state.rlcCore || {};
+    const p = (state.rlcCore.plugins = state.rlcCore.plugins || {});
+    p.together = p.together || { v: 1, data: {} };
+    p.together.data = { ...(p.together.data || {}), book: copy(world.book) };
+  }
   if (world.boost && Object.keys(world.boost).length) {
     state.rlcCore = state.rlcCore || {};
     state.rlcCore.plugins = { ...(state.rlcCore.plugins || {}), ...copy(world.boost) };

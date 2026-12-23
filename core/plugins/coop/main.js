@@ -240,6 +240,7 @@ module.exports = function activate(ctx) {
     ch.on("state", (st) => onState(l, st));
     ch.on("online", (on) => {
       pushView();
+      ctx.events.emit("coop:peer", { id: entry.id, online: !!on });
       // host: a friend of the party went offline or came back (ranked calls off a match that is not on yet)
       if (host.members.has(entry.id)) ctx.events.emit("coop:party", { kind: "online", id: entry.id, playerId: pidHere(entry), online: !!on });
       // the other side came online: they hear where they stand. Not in our party: "closed" (a friend whose hub still
@@ -301,7 +302,9 @@ module.exports = function activate(ctx) {
       ranks: open ? ranksNow() : undefined,
       // what this hub can do (an older one sends none): "career-match" = career matches together (match:prepare,
       // the career kind of a result, a team in match:join)
-      caps: ["career-match"],
+      caps: ["career-match", "together"],
+      // the career they can live in (together): its club and day, for the screen that offers it
+      home: open && l.role === "host" ? { club: String((teamOf(s, s.userTeamId) || {}).name || "").slice(0, 40), date: String(s.currentDate || ""), season: Number(s.season) || 1 } : null,
     });
   }
 
@@ -329,6 +332,9 @@ module.exports = function activate(ctx) {
     const caps = Array.isArray(st.caps) ? st.caps.filter((c) => typeof c === "string").map((c) => c.slice(0, 24)).slice(0, 16) : [];
     const peer = setPeer(l.entry, { name: String(st.name || "").slice(0, 32) || was.name || "", career: String(st.career || ""), careerOpen: !!st.careerOpen, you: st.you || null, caps });
     if (st.rating) peer.rating = Number(st.rating);
+    const h = st.home && typeof st.home === "object" ? st.home : null;
+    peer.home = h ? { club: String(h.club || "").slice(0, 40), date: /^\d{4}-\d\d-\d\d$/.test(h.date) ? h.date : "", season: Math.max(1, Math.min(999, Number(h.season) || 1)) } : null;
+    ctx.events.emit("coop:peer", { id: l.entry.id, online: !!st.online });
     const ranks = P.cleanRanks(st.ranks);
     if (ranks) peer.ranks = ranks;
     // the code's own career has the other side as a player at once (as always); other careers at the first invite
@@ -1600,6 +1606,9 @@ module.exports = function activate(ctx) {
         const hold = safe(
           "calendar",
           () => {
+            // a career lived in together has one calendar for everybody (the "together" plugin)
+            const tg = ctx.services.has("together") ? ctx.services.get("together") : null;
+            if (tg && tg.role()) return null;
             if (setting("calendarTogether") === false || !isCareer(s) || host.kind !== "career" || !host.members.size || Date.now() < host.forceUntil) return null;
             const list = LIFE.waiting(
               [...host.members].map((id) => {
@@ -2493,6 +2502,21 @@ module.exports = function activate(ctx) {
       if (e) tell(e.id, "match:result", body);
     },
     view: () => view(),
+    /**
+     * everybody at the other end of a pairing, for a career together: { id, mine, name, online, linked, together, pid, careerId, career, home, face }
+     * mine: we made the code (they live in our career), else theirs; pid: their player in the career open now
+     */
+    peers: () => {
+      const s = state();
+      const cid = isCareer(s) ? careerId(s) : null;
+      return allEntries().map((e) => {
+        const l = lineOf(e.id);
+        const p = peerOf(e) || {};
+        return { id: e.id, mine: isMine(e), name: p.name || "", online: !!(l && l.ch.online), linked: !!(link && link.linked(e.id.slice(0, 12))), together: (p.caps || []).includes("together"), pid: cid ? pidOf(e, cid) : null, here: isMine(e) && e.careerId === cid, career: p.career || "", open: !!p.careerOpen, home: p.home || null, face: p.face || null };
+      });
+    },
+    /** a short message over the direct link only: false when there is none (or it does not fit) */
+    fast: (id, type, body) => !!(link && safe("fast", () => link.sendMsg(id.slice(0, 12), type, body), false)),
     /** send a message to the other side of a pairing; resolves true once delivered */
     send: (id, type, body) => {
       const l = lines.get(id);
