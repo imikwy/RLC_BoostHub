@@ -117,17 +117,26 @@ function pageSize(w, h) {
  * panel catches
  * @param {string} lang
  */
-function panelPage(lang) {
+function panelPage(lang, kind) {
   const de = lang === "de";
   const T = de
     ? { h: "Rocket League fehlt noch", s: "Rocket League antwortet nicht. Vielleicht läuft es ohne BakkesMod, oder BakkesMod wartet nach einem Update von Rocket League noch auf seine neue Version. Dieses Fenster geht von selbst zu, sobald das Menü im Spiel da ist.", a: "Rocket League öffnen", b: "Altes Menü im eigenen Fenster", c: "Dieses Fenster zu schliessen beendet den Hub." }
     : { h: "Rocket League is still missing", s: "Rocket League does not answer. It may run without BakkesMod, or BakkesMod is waiting for its new version after a Rocket League update. This window closes by itself as soon as the menu is there in the game.", a: "Open Rocket League", b: "Old menu in its own window", c: "Closing this window quits the hub." };
+  // it runs, but with the plugin of an older BoostHub, or without BakkesMod: this menu cannot be seen in it
+  if (kind === "restart")
+    Object.assign(
+      T,
+      de
+        ? { h: "Rocket League einmal neu starten", s: "BoostHub ist jetzt direkt in Rocket League. Damit das Menü dort erscheint, muss das Spiel einmal neu starten. Bist du gerade in einem Match? Spiel es in Ruhe fertig und drück dann hier.", a: "Rocket League neu starten" }
+        : { h: "Restart Rocket League once", s: "BoostHub now lives right inside Rocket League. For the menu to appear there, the game has to start once more. Are you in a match? Finish it first, then press here.", a: "Restart Rocket League" }
+    );
+  const act = kind === "restart" ? "restart" : "open";
   return `<!doctype html><meta charset="utf-8"><title>BoostHub</title><style>
 body{margin:0;padding:26px 28px;background:#101722;color:#eef3f9;font:14px/1.5 "Segoe UI",sans-serif;user-select:none}
 h1{margin:0 0 8px;font-size:20px;font-weight:650}p{margin:0 0 18px;color:#b9c6d5}small{color:#8fa0b3}
 a{display:block;margin:0 0 10px;padding:11px 14px;border-radius:7px;background:#223145;color:#fff;text-decoration:none;text-align:center;font-weight:600}
 a:first-of-type{background:#c6453a}a:hover{filter:brightness(1.12)}a:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>
-<body><h1>${T.h}</h1><p>${T.s}</p><a href="boosthub:open">${T.a}</a><a href="boosthub:window">${T.b}</a><small>${T.c}</small>`;
+<body><h1>${T.h}</h1><p>${T.s}</p><a href="boosthub:${act}">${T.a}</a><a href="boosthub:window">${T.b}</a><small>${T.c}</small>`;
 }
 
 class Ingame {
@@ -196,13 +205,22 @@ class Ingame {
   }
 
   /** the small window on the desktop, only while Rocket League does not answer */
-  openPanel() {
+  /** Rocket League has to start once more: the player says when */
+  askRestart() {
+    if (this.panel) return;
+    this.dropCover();
+    this.openPanel("restart");
+  }
+
+  /** @param {string} [kind] */
+  openPanel(kind) {
     const { BrowserWindow, app } = this.electron;
-    const p = new BrowserWindow({ width: 420, height: 350, useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: "#101722", title: "BoostHub", webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    const p = new BrowserWindow({ width: 420, height: kind === "restart" ? 410 : 350, useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: "#101722", title: "BoostHub", webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
     this.panel = p;
     p.webContents.on("will-navigate", (/** @type {any} */ e, /** @type {string} */ url) => {
       e.preventDefault();
       if (url === "boosthub:open") this.call("open");
+      if (url === "boosthub:restart") this.call("restart");
       if (url === "boosthub:window") this.call("window");
     });
     p.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -210,7 +228,7 @@ class Ingame {
       this.panel = null;
       app.quit();
     });
-    p.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(panelPage(this.language()))).catch(() => {});
+    p.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(panelPage(this.language(), kind))).catch(() => {});
   }
 
   /**

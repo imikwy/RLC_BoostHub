@@ -579,6 +579,8 @@ module.exports = function activate(ctx) {
     }
   };
   /** @param {"game"|"hub"} to @param {string} why @param {number[]} delays */
+  /** Rocket League is being closed to be opened again: nobody takes it for "the player closed it" */
+  let again = false;
   const svcFocus = (to, why, delays) => {
     if (!setting("enabled")) return false;
     if (to === "game" && !setting("gameToFront")) return false;
@@ -627,7 +629,22 @@ module.exports = function activate(ctx) {
     /** the player quits: it may close by itself first, then it is closed */
     close: () => module.exports.quitRocketLeague(),
     /** surely not running, and nobody opens it right now */
-    closed: () => running === false && !opening && rlNow.state === "closed",
+    closed: () => running === false && !opening && !again && rlNow.state === "closed",
+    /** was the open one started for the hub (with RLBot's link, so without EAC, and BakkesMod loads)? null: cannot be told */
+    forUs: () => module.exports.startedForRlbot(),
+    /** closes it and opens it the hub's way: a new version of our plugin only gets in while it is closed */
+    restart: async () => {
+      if (again || opening) return false;
+      again = true;
+      try {
+        ctx.log.info("Rocket League with the hub: once more, for BoostHub's new plugin");
+        await module.exports.quitRocketLeague();
+      } finally {
+        openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));
+        again = false;
+      }
+      return true;
+    },
     /** opens Rocket League the way the hub does (nothing when it is open) */
     open: () => {
       openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));

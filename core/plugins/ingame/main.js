@@ -46,7 +46,7 @@ module.exports = function activate(ctx) {
     const s = link && typeof link.state === "function" ? link.state() || {} : {};
     return !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "";
   };
-  ctx.actions.register("state", () => ({ active: !!host, tester: ctx.settings.get("tester") === true, needs: needs() }), { duringMatch: true });
+  ctx.actions.register("state", () => ({ active: !!host, visible, tester: ctx.settings.get("tester") === true, needs: needs() }), { duringMatch: true });
   // the access code for early versions unlocks the menu too: nobody types a code twice
   ctx.events.on("core:access", (/** @type {any} */ a) => {
     if (a && a.ok && ctx.settings.get("tester") !== true) ctx.settings.set("tester", true);
@@ -139,6 +139,16 @@ module.exports = function activate(ctx) {
   let coverSeen = false; // Rocket League was there under it
   let coverAsk = false;
   let shownSince = 0;
+  const showCover = () => {
+    coverSince = Date.now();
+    coverSeen = coverAsk = false;
+    try {
+      host.showCover();
+    } catch (e) {
+      coverSince = 0;
+      ctx.log.warn("the title over Rocket League:", e);
+    }
+  };
   const uncover = () => {
     coverSince = 0;
     host.dropCover();
@@ -147,15 +157,55 @@ module.exports = function activate(ctx) {
   const covering = setTimeout(async () => {
     const rl = rlWindow();
     if (typeof host.showCover !== "function" || !rl || typeof rl.running !== "function" || needs()) return;
-    if ((await rl.running()) !== false) return; // it is open already: the menu is there in a moment
-    coverSince = Date.now();
-    try {
-      host.showCover();
-    } catch (e) {
-      coverSince = 0;
-      ctx.log.warn("the title over Rocket League:", e);
-    }
+    if ((await rl.running()) !== false) return void restartFirst(rl); // open already: the menu is there in a moment, or it cannot be
+    showCover();
   }, 150);
+
+  // Rocket League is open, but this menu cannot be seen in it: it still has the plugin of the BoostHub before this one
+  // (the file is locked while the game runs), or it was started without BakkesMod. The hub would be running with nobody
+  // seeing it, only its music could be heard (2026-12-23, right after the update). It has to start once more.
+  let asking = false; // the player says when
+  function restartFirst(/** @type {any} */ rl) {
+    if (typeof rl.restart !== "function") return;
+    const link = bm();
+    const p = (link && typeof link.state === "function" && link.state()) || {};
+    if (p.enabled === false || !p.dir) return;
+    const s = (typeof link.status === "function" && link.status()) || {};
+    if (p.same === false) {
+      // in its menu or in free play nothing is lost
+      if (s.alive && (s.where === "menu" || s.where === "freeplay") && !busy(s)) return void again(rl);
+      return ask();
+    }
+    if (s.alive || typeof rl.forUs !== "function") return;
+    Promise.resolve(rl.forUs()).then((/** @type {any} */ ours) => ours === false && ask(), () => {});
+  }
+  function ask() {
+    if (asking || typeof host.askRestart !== "function") return;
+    asking = true;
+    ctx.log.info("Rocket League is open without this BoostHub's plugin: the player is asked to restart it");
+    host.askRestart();
+  }
+  function again(/** @type {any} */ rl) {
+    asking = false;
+    if (typeof host.tell === "function") host.tell(false);
+    quietSince = Date.now();
+    seen = false;
+    if (typeof host.showCover === "function") showCover();
+    Promise.resolve(rl.restart()).catch((/** @type {any} */ e) => ctx.log.warn("Rocket League could not be restarted:", e));
+  }
+  host.on.restart = () => rlWindow() && again(rlWindow());
+  /** can the player see this menu in Rocket League? The window holds its music until then */
+  let visible = false;
+  let hiddenSince = 0;
+  function look(/** @type {any} */ s, /** @type {number} */ now) {
+    const there = !!s.alive && (typeof host.watched !== "function" || host.watched());
+    hiddenSince = there ? 0 : hiddenSince || now;
+    // another arena, a match loading: gone for a moment only
+    const on = there || (visible && now - hiddenSince < 6000);
+    if (on === visible) return;
+    visible = on;
+    if (ctx.ui) ctx.ui.push("visible", { on });
+  }
   function cover(/** @type {any} */ s, /** @type {number} */ now) {
     if (!coverSince) return;
     const there = s.alive && s.where === "freeplay" && host.watched();
@@ -185,6 +235,12 @@ module.exports = function activate(ctx) {
     if (s.alive) (seen = true), (quietSince = 0);
     else if (!quietSince) quietSince = now;
     closedSince = closed ? closedSince || now : 0;
+    look(s, now);
+    if (asking) {
+      // they closed it themselves: it opens again, now with the new plugin
+      if (closed && now - closedSince >= 3000) again(rl);
+      return;
+    }
     if (seen && closed && now - closedSince >= LEFT_MS && !busy(s)) {
       ctx.log.info("Rocket League was closed: the hub in it ends too");
       seen = false;
@@ -255,7 +311,7 @@ module.exports = function activate(ctx) {
     clearTimeout(opening);
     if (typeof offArena === "function") offArena();
     if (typeof offCode === "function") offCode();
-    host.on.show = host.on.open = host.on.window = host.on.free = null;
+    host.on.show = host.on.open = host.on.window = host.on.free = host.on.restart = null;
     clearTimeout(covering);
     if (coverSince) uncover();
     const link = bm();

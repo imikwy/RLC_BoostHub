@@ -79,8 +79,19 @@ module.exports = function activate(ctx) {
     refresh();
   }
 
+  // the menu inside Rocket League: no music from a hub nobody can see (the game is still opening, or closed)
+  let unseen = typeof document !== "undefined" && !!document.documentElement && !!document.documentElement.classList && document.documentElement.classList.contains("rlc-ingame");
+  if (unseen && typeof RLC !== "undefined") {
+    const see = (on) => {
+      if (unseen === !on) return;
+      unseen = !on;
+      apply();
+    };
+    RLC.events.on("ingame:visible", (p) => see(!!(p && p.on)));
+    RLC.invoke("ingame", "state").then((s) => see(!!(s && s.visible)), () => {});
+  }
   /** may music play right now? */
-  const allowed = () => setting("play", true) !== false && (!match || setting("inMatch", false) === true) && !userPaused && (!away || setting("background", false) === true) && tracks.length > 0;
+  const allowed = () => !unseen && setting("play", true) !== false && (!match || setting("inMatch", false) === true) && !userPaused && (!away || setting("background", false) === true) && tracks.length > 0;
 
   function fadeTo(target, done) {
     clearInterval(fading);

@@ -353,3 +353,59 @@ test("ingame: a PlayStation controller works in the menu, and only while the men
   window.__rlcIngame.pad(null);
   assert.equal(down(), false);
 });
+
+test("ingame: Rocket League is open with an older plugin or without BakkesMod: it starts once more, asked first when a match could be on", async (t) => {
+  const run = async ({ state, status, forUs = true, pending = null, after }) => {
+    t.mock.timers.reset();
+    t.mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
+    const did = [];
+    const rl = { gone: false };
+    const pushed = [];
+    const services = {
+      "bm-plugin": { state: () => ({ dir: "x", enabled: true, ...state }), status: () => status, send: () => true },
+      "rl-window": { running: async () => !rl.gone, closed: () => rl.gone, forUs: async () => forUs, restart: async () => did.push("restart"), open: () => did.push("open"), toGame() {} },
+    };
+    const ctx = {
+      actions: { register() {} }, log: { info() {}, warn: (m, e) => assert.fail(m + e) }, ui: { push: (n, x) => pushed.push([n, x.on]) },
+      services: { has: (n) => n in services, get: (n) => services[n] }, events: { emit() {}, on() {} },
+      settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} }, game: { state: () => ({ pendingMatch: pending }), get: () => null },
+    };
+    const seen = { on: false };
+    globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit: () => did.push("quit") } }, tell() {}, askRestart: () => did.push("ask"), showCover: () => did.push("cover"), dropCover() {}, watched: () => seen.on };
+    const stop = activate(ctx);
+    const pass = async (s) => { for (let i = 0; i < s; i++) { t.mock.timers.tick(1000); await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r)); } };
+    await pass(1);
+    await after({ did, pass, rl, seen, pushed, status, on: globalThis.__rlcIngameHost.on });
+    stop();
+    delete globalThis.__rlcIngameHost;
+  };
+  const old = { same: false };
+  await run({ state: old, status: { alive: true, where: "menu" }, after: async ({ did }) => assert.deepEqual(did, ["cover", "restart"], "in its menu nothing is lost") });
+  await run({ state: old, status: { alive: true, where: "freeplay" }, after: async ({ did }) => assert.deepEqual(did, ["cover", "restart"]) });
+  for (const s of [{ alive: true, where: "online" }, { alive: false }, { alive: true, where: "offline-match" }])
+    await run({ state: old, status: s, after: async ({ did, on }) => {
+      assert.deepEqual(did, ["ask"], "somebody may be playing: " + JSON.stringify(s));
+      on.restart();
+      assert.deepEqual(did, ["ask", "cover", "restart"]);
+    } });
+  await run({ state: old, status: { alive: true, where: "menu" }, pending: 7, after: async ({ did }) => assert.deepEqual(did, ["ask"], "a match of the career waits in it") });
+  // the player closes it while asked: the hub stays and opens it again
+  await run({ state: old, status: { alive: false }, after: async ({ did, pass, rl }) => {
+    rl.gone = true;
+    await pass(5);
+    assert.deepEqual(did.filter((x) => x !== "open"), ["ask", "cover", "restart"]);
+  } });
+  await run({ state: { same: true }, status: { alive: false }, forUs: false, after: async ({ did }) => assert.deepEqual(did, ["ask"], "started without the hub: BakkesMod is not in it") });
+  await run({ state: { same: true }, status: { alive: false }, after: async ({ did, pass }) => { await pass(1); assert.deepEqual(did, [], "it is still loading"); } });
+  // the music waits until the menu can be seen, and stays over a short gap (another arena)
+  await run({ state: { same: true }, status: { alive: true, where: "freeplay" }, after: async ({ pass, seen, pushed, did }) => {
+    assert.deepEqual([did, pushed], [[], []]);
+    seen.on = true;
+    await pass(1);
+    seen.on = false;
+    await pass(3);
+    assert.deepEqual(pushed, [["visible", true]]);
+    await pass(5);
+    assert.deepEqual(pushed, [["visible", true], ["visible", false]]);
+  } });
+});

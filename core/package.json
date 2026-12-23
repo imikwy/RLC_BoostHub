@@ -1,6 +1,6 @@
 {
   "name": "rl-career-core-runtime",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "private": true,
   "description": "BoostHub runtime (this folder is what gets installed next to the game).",
   "homepage": "https://github.com/imikwy/RLC_BoostHub",

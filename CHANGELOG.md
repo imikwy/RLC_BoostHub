@@ -1018,6 +1018,15 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
+## [0.3.0-beta.4] – Fix: the first start inside Rocket League (2026-12-23)
+
+For supporters and testers, like 0.3.0-beta.3: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**Fixes**
+- **Rocket League was open when BoostHub restarted into its new menu:** nothing appeared, only the music played. Rocket League now starts once more by itself when it is in its menu or in free play. When you could be in a match, BoostHub asks first.
+- **The same when Rocket League was opened without BoostHub** (BakkesMod is not in it then): it says so and offers the restart.
+- **The music waits** until the menu can be seen in the game.
+
 ## [0.3.0-beta.3] – The menu inside Rocket League and a career together, for supporters first (2026-12-23)
 
 This version is for supporters and testers first: enter your access code under Settings → Updates → **Enter a code** (needs 0.3.0-beta.2 or newer), it is then downloaded and goes in at the next start. Friends in co-op need this version too.
