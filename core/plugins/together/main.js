@@ -748,10 +748,29 @@ module.exports = function activate(ctx) {
     }
   }
 
+  // After a series the game itself runs up to 14 days ahead, to offer the next one of the same event at once. That is
+  // nobody's "I am done": taken as one it ended the day for two people while a result was still on its way.
+  let looking = 0;
+  for (const name of ["nextUserSeries", "nextUserCupSeries", "nextUserDuelSeries"])
+    if (ctx.hooks.has(`league:${name}`))
+      ctx.hooks.around(`league:${name}`, (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
+        looking++;
+        try {
+          return next(...args);
+        } finally {
+          looking--;
+        }
+      }, { priority: 1200 });
+
   // everybody has the same calendar: a press on "the day" says "I am done", and it passes when everybody is
   if (ctx.hooks.has("league:advance")) {
     ctx.hooks.around("league:advance", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       if (living || !isPlayer(args[0])) return next(...args);
+      if (looking && (member || (host && [...host.people.values()].some((p) => p.online)))) {
+        // the rest of today belongs to it (the next round of the bracket), another day does not
+        const f = host ? safe("the rest of the day", () => league.processDueFixtures(args[0], rand) || league.settleToday(args[0], rand), null) : null;
+        return f ? { stopped: "matchday", fixtureId: f.id } : { stopped: "together" };
+      }
       // my own match of today comes first: the game says so itself
       const today = member || host ? safe("my match today", () => mine(), null) : null;
       if (today && !today.theirs) return next(...args);
