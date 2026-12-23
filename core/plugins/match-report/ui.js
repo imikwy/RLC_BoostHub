@@ -214,14 +214,20 @@ module.exports = function activate(ctx) {
   }
 
   let shown = null;
-  async function open(id) {
+  async function open(id, again) {
     const rep = await ctx.invoke(id ? "get" : "last", id ? { id } : undefined).catch(() => null);
-    if (!rep || shown === rep.id) return;
+    if (!rep || (shown === rep.id && !again)) return;
     shown = rep.id;
     ui.overlay({ kind: "wide", kicker: L("Match-Bericht", "Match report"), title: rep.career && rep.career.team ? rep.career.team : L("Dein Spiel", "Your match"), dismiss: true, render: (body) => render(body, rep) });
   }
 
+  // the menu inside Rocket League has a result screen of its own with a button for this (ingame/ui/result.js, match.js)
+  RLC.matchReport = { at: 0, id: null, open: () => open(RLC.matchReport.id, true) };
+
   ctx.on("report", (m) => {
+    RLC.matchReport.at = Date.now();
+    RLC.matchReport.id = m && m.id;
+    if (RLC.ingame) return;
     if (m && m.auto) return open(m.id);
     if (ui.notify) ui.notify({ kicker: L("Match-Bericht", "Match report"), title: L("Dein Spiel ist ausgewertet", "Your match is ready"), action: { label: L("Ansehen", "View"), run: () => open(m && m.id) }, timeout: 15000 });
   });

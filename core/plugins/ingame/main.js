@@ -19,6 +19,9 @@ const COOP_BUSY = new Set(["wait", "opening", "listening", "joining", "joined", 
 const CODE = "9df6a320766d88f1279264ce40c76e86c4216dc44df569967208a59560c111fd";
 const isCode = (/** @type {any} */ v) => require("crypto").createHash("sha256").update(String(v || "").trim().toUpperCase()).digest("hex") === CODE;
 
+/** after the last whistle Rocket League has its own moment (the winners' cars): the menu comes after it */
+const PODIUM_MS = 8500;
+
 /** Rocket League got this long to open and to answer before the panel offers the normal window */
 const STUCK_MS = 150 * 1000;
 
@@ -65,6 +68,7 @@ module.exports = function activate(ctx) {
   let sentAt = 0;
   let askedAt = 0;
   let pid = 0; // the Rocket League that was told
+  let endedAt = 0; // the last match of the hub was over
   let told = { playing: false, pid: 0 }; // what it knows about a match
 
   /** a match, a drill or a co-op game: the game belongs to it */
@@ -81,6 +85,12 @@ module.exports = function activate(ctx) {
     }
   }
 
+  /** the next ranked match is offered or searched from the end screen (hold Square / X): the player stays there */
+  function searchesInGame() {
+    const r = ctx.services.has("ranked") ? ctx.services.get("ranked") : null;
+    return !!(r && typeof r.nextHolds === "function" && r.nextHolds());
+  }
+
   let quietSince = Date.now(); // no answer from Rocket League since
   function tick() {
     const link = bm();
@@ -93,9 +103,10 @@ module.exports = function activate(ctx) {
     // a match of ours is on: the plugin keeps the menu's "match found" up until the game stands (ingameCurtain)
     const st = ctx.game.state();
     const playing = !!(st && st.pendingMatch != null);
+    if (told.playing && !playing) endedAt = now;
     if (s.alive && (playing !== told.playing || (playing && told.pid !== (s.pid || 0))) && link.send("ingame", { match: playing })) told = { playing, pid: s.pid || 0 };
     menuSince = s.alive && s.where === "menu" ? menuSince || now : 0;
-    const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000, menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000) });
+    const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000 && now - endedAt >= PODIUM_MS && !searchesInGame(), menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000) });
     if (what !== "scene") return;
     const last = arena || ARENAS[Math.floor(Math.random() * ARENAS.length)];
     const map = arenaAfter(String(ctx.settings.get("arena")), last);

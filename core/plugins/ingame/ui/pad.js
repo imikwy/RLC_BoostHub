@@ -105,12 +105,16 @@ module.exports = function activate(ctx) {
     kb = { el, key: el.getAttribute("data-focus-key") || "", box, shown: h("div", { class: "ig-kb-text" }), page: el.type === "number" ? "num" : "abc", shift: el.type !== "number" && !el.value, row: 1, col: 0 };
     if (el.type !== "number") el.setSelectionRange(el.value.length, el.value.length);
     RLC.shell.overlays.root.append(box);
+    // a window with the field goes up: what it offers while you write stays in sight
+    const win = el.closest(".rlc-ov-box");
+    if (win) win.classList.add("ig-kb-above");
     draw();
   }
   function close() {
     if (!kb) return;
     const { box } = kb;
     kb = null;
+    for (const w of RLC.shell.overlays.root.querySelectorAll(".ig-kb-above")) w.classList.remove("ig-kb-above");
     box.classList.add("out");
     setTimeout(() => box.remove(), 180);
   }
@@ -226,6 +230,42 @@ module.exports = function activate(ctx) {
     else return;
     draw();
   }
+
+  // Y opens on its first post, not on the button that closes it
+  ctx.focus.preferStart('[data-focus-key^="ypost/"]');
+
+  // ------------------------------------------------------------------ from the list to its panel and back
+
+  /**
+   * The core only goes sideways to what is at the same height. Here a list stands left and the panel of what is
+   * selected right: "right" always reaches the panel's nearest button, "left" always the selected line of the list. Up and down stay in their column.
+   */
+  /** @type {Element | null} */ let beside = null;
+  const candidates = ctx.focus.candidates.bind(ctx.focus);
+  ctx.focus.candidates = () => (beside ? candidates().filter((/** @type {Element} */ e) => !beside.contains(e)) : candidates());
+  const move = ctx.focus.move.bind(ctx.focus);
+  ctx.focus.move = (/** @type {string} */ dir) => {
+    const was = ctx.focus.current;
+    const column = was && was.isConnected && (dir === "up" || dir === "down") && was.closest(".g-left, .g-right");
+    beside = column && column.parentElement ? column.parentElement.querySelector(column.classList.contains("g-left") ? ":scope > .g-right" : ":scope > .g-left") : null;
+    let moved = false;
+    try {
+      moved = move(dir);
+    } finally {
+      beside = null;
+    }
+    if ((dir !== "left" && dir !== "right") || ctx.focus.current !== was) return moved;
+    const from = was && was.isConnected && was.closest(dir === "right" ? ".g-left" : ".g-right");
+    const to = from && from.parentElement && from.parentElement.querySelector(dir === "right" ? ":scope > .g-right" : ":scope > .g-left");
+    if (!to) return moved;
+    const there = ctx.focus.candidates().filter((/** @type {Element} */ e) => to.contains(e));
+    if (!there.length) return moved;
+    const y = (/** @type {Element} */ e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect());
+    const mine = y(was);
+    const near = there.reduce((/** @type {any} */ a, /** @type {any} */ b) => (Math.abs(y(b) - mine) < Math.abs(y(a) - mine) ? b : a));
+    ctx.focus.mark((dir === "left" && there.find((/** @type {Element} */ e) => e.classList.contains("on"))) || near, true);
+    return true;
+  };
 
   // ------------------------------------------------------------------ first in line for every button
 

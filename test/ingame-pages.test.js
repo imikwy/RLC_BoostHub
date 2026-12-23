@@ -100,3 +100,23 @@ test("ingame: the hub's windows hand over to the menu's own pages", () => {
   // without that menu the hub's own windows still open
   for (const f of ["save-backups/ui.js", "world-plus/ui.js"]) assert.match(plug(f), /if \(RLC\.ingame && RLC\.ingame\./);
 });
+
+test("ingame: the plugin's own words for where the game is are the ones the menu asks for", () => {
+  const cpp = fs.readFileSync(path.join(__dirname, "../bakkesmod/src/plugin.cpp"), "utf8");
+  const words = [...cpp.matchAll(/case Where::\w+: return "([\w-]+)";/g)].map((m) => m[1]);
+  assert.ok(words.includes("offline-match"));
+  const scene = fs.readFileSync(path.join(__dirname, "../core/plugins/ingame/scene.js"), "utf8");
+  for (const [, w] of scene.matchAll(/s\.where === "([\w-]+)"/g)) assert.ok(words.includes(w), `"${w}" is never said by the plugin`);
+});
+
+test("ingame: every text field can be written with a controller", () => {
+  const src = read("pad.js");
+  // each language's letters are all there, and nothing twice on one page
+  const pages = [...src.matchAll(/\["1234567890", "([^"]+)", "([^"]+)", "([^"]+)"\]/g)].map((m) => m.slice(1).join(""));
+  assert.equal(pages.length, 2);
+  for (const p of pages) {
+    for (const c of "abcdefghijklmnopqrstuvwxyz.-_") assert.ok(p.includes(c), c);
+    assert.equal(new Set(p).size, p.length);
+  }
+  for (const c of "äöü") assert.ok(pages[0].includes(c));
+});

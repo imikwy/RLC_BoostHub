@@ -92,6 +92,8 @@ module.exports = function activate(ctx) {
       [L("Par.", "Saves"), "saves"],
       [L("Schüsse", "Shots"), "shots"],
     ];
+    // Rocket League did not send the points: no column of zeros
+    if (![...(x.mine || []), ...(x.theirs || [])].some((p) => p.score)) cols.shift();
     const rows = (list, side) => (list || []).map((p) => h("div", { class: [side, p.me && "me"] }, h("b", null, p.name), cols.map(([, k]) => h("span", null, String(p[k] || 0)))));
     return h("div", { class: "g-glass r-sheet" }, h("div", { class: "top" }, h("b"), cols.map(([l]) => h("span", null, t(l)))), rows(x.mine, "blue"), rows(x.theirs, "orange"));
   }
@@ -127,7 +129,7 @@ module.exports = function activate(ctx) {
       h(
         "div",
         { class: "g-bar g-glass" },
-        h("div", { class: "g-say" }, h("button", { class: "g-btn2", "data-focus-key": "result/close", onclick: () => close() }, ...ig.keys("back"), h("span", null, t(L("Zu Ranked", "To Ranked"))))),
+        h("div", { class: "g-say" }, h("button", { class: "g-btn2", "data-focus-key": "result/close", onclick: () => close() }, ...ig.keys("back"), h("span", null, t(L("Zu Ranked", "To Ranked")))), r.how !== "sim" && RLC.matchReport ? ig.btn2("result/report", "chart", L("Match-Bericht", "Match report"), () => RLC.matchReport.open()) : null),
         h("button", { class: "g-cta", "data-focus-key": "result/again", "data-focus-default": "1", onclick: again }, h("b", null, ctx.icon("play", 26), h("span", null, t(L("Nächstes Match", "Next match")))), h("small", null, party ? t(L("mit deiner Party", "with your party")) : ig.rankedName(r.mode)))
       )
     );

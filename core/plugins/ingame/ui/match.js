@@ -229,12 +229,14 @@ module.exports = function activate(ctx) {
     if (list.length > 1) list[(i + n + list.length) % list.length].click();
     setTimeout(ig.sync, 40);
   };
+  /** it was played in Rocket League just now: there is a report (heatmap, speed, boost) */
+  const played = () => !!RLC.matchReport && Date.now() - RLC.matchReport.at < 600000;
   const lost = () => !!q(".ft-verdict") && !q(".ft-verdict.win");
   ig.screens.set("win/fulltime", {
     shot: () => (lost() ? "lost" : "won"),
     bare: true,
     cls: "r m ft",
-    sig: () => JSON.stringify([say(".ft-board"), tabs().map((x) => x.classList.contains("on")), qa(".ft-actions button").map((x) => x.dataset.action), RLC.shell.mode]),
+    sig: () => JSON.stringify([say(".ft-board"), tabs().map((x) => x.classList.contains("on")), qa(".ft-actions button").map((x) => x.dataset.action), RLC.shell.mode, played()]),
     draw(el) {
       el.classList.toggle("lost", lost());
       const when = say(".ft-when").split("·").map((x) => x.trim());
@@ -276,7 +278,7 @@ module.exports = function activate(ctx) {
               return h("div", null, h("b", null, r.v[0]), h("span", null, r.k), h("b", null, r.v[1]), h("i", { style: { "--a": a + b ? (100 * a) / (a + b) : 50 } }));
             }))
           : null,
-        h("div", { class: "m-act end" }, more.map((b) => ig.btn2("match/" + b.dataset.action, null, b.textContent.trim(), () => press(b.dataset.action))), cta ? h("button", { class: "g-cta", "data-focus-key": "match/go", "data-focus-default": "1", onclick: () => press(cta.dataset.action) }, h("b", null, h("span", null, cta.textContent.trim()))) : null)
+        h("div", { class: "m-act end" }, played() ? ig.btn2("match/report", "chart", L("Match-Bericht", "Match report"), () => RLC.matchReport.open()) : null, more.map((b) => ig.btn2("match/" + b.dataset.action, null, b.textContent.trim(), () => press(b.dataset.action))), cta ? h("button", { class: "g-cta", "data-focus-key": "match/go", "data-focus-default": "1", onclick: () => press(cta.dataset.action) }, h("b", null, h("span", null, cta.textContent.trim()))) : null)
       );
     },
     action(a) {

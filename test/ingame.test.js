@@ -128,12 +128,14 @@ test("ingame: every file of the menu is there, listed and free of syntax errors"
 test("ingame: without the in-game window the plugin does nothing; with it the scene is sent once and taken back", (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1e6 });
   const sent = [];
+  const told = [];
   const status = { alive: true, where: "menu", pid: 5, ingame: false };
   const state = { pendingMatch: null };
   const ctx = {
     actions: { register() {} },
     log: { info() {}, warn: (m, e) => assert.fail(m + e) },
-    services: { has: () => true, get: () => ({ status: () => status, send: (c, p) => (sent.push([c, p.on]), true) }) },
+    services: { has: () => true, get: () => ({ status: () => status, send: (c, p) => (sent.push([c, "match" in p ? { match: p.match } : p.on]), true) }) },
+    events: { emit: (name) => told.push(name) },
     settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
     game: { state: () => state, get: () => null },
   };
@@ -149,8 +151,15 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
     status.where = "offline-match";
     state.pendingMatch = 3;
     globalThis.__rlcIngameHost.on.show();
-    for (let i = 0; i < 5; i++) t.mock.timers.tick(1000);
-    assert.equal(sent.length, 1, "nothing during a match");
+    for (let i = 0; i < 60; i++) t.mock.timers.tick(1000);
+    assert.deepEqual(sent.slice(1), [["ingame", { match: true }]], "a match: its screen stays until the game stands, no arena");
+    state.pendingMatch = null;
+    globalThis.__rlcIngameHost.on.show();
+    for (let i = 0; i < 6; i++) t.mock.timers.tick(1000);
+    assert.deepEqual(sent.slice(2), [["ingame", { match: false }]], "the winners have their moment first");
+    for (let i = 0; i < 6; i++) t.mock.timers.tick(1000);
+    assert.deepEqual(sent.slice(2), [["ingame", { match: false }], ["ingame", true]], "it is over: the menu comes back out of the match's arena");
+    assert.deepEqual(told, ["ingame:scene", "ingame:scene"]);
     stop();
     assert.deepEqual(sent.at(-1), ["ingame", false]);
   } finally {
