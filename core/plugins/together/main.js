@@ -113,7 +113,8 @@ module.exports = function activate(ctx) {
   function peerMoved(/** @type {string} */ id, /** @type {boolean} */ on) {
     if (host) {
       people();
-      host.online(id, on && !!host.people.get(id) && !!host.people.get(id).rev);
+      // their hub going away takes them out; being here is theirs to say (w:hello), a hub in its main menu is not
+      if (!on) host.online(id, false);
     }
     if (member && id === memberLink) {
       if (on) member.hello();
@@ -475,6 +476,7 @@ module.exports = function activate(ctx) {
   function settleIn(/** @type {Buffer} */ data, /** @type {any} */ meta) {
     const v = /** @type {any} */ (visit);
     visit = null;
+    tell(v.id, "w:bye", {}); // only a look so far: here once the save is open
     const world = D.unpack(data);
     const pid = Number(meta && meta.pid);
     const me = world && W.byId(world.players, pid);
@@ -530,7 +532,7 @@ module.exports = function activate(ctx) {
   /** what passed, for the member's screen */
   let lastNews = /** @type {any} */ (null);
   function news(/** @type {any} */ r) {
-    if (!r) return;
+    if (!r || !(r.days || r.season || (r.matches || []).length)) return; // nothing to tell (and not to forget what there was)
     const won = (r.matches || []).filter((/** @type {any} */ m) => m.won).length;
     lastNews = { at: Date.now(), days: r.days, season: r.season, won, lost: (r.matches || []).length - won, club: (W.byId(state().teams, state().userTeamId) || {}).name || "", matches: (r.matches || []).slice(-3).map((/** @type {any} */ m) => ({ id: m.fixture.id, us: m.us, them: m.them, won: m.won, you: m.you })) };
   }
@@ -711,6 +713,7 @@ module.exports = function activate(ctx) {
   ctx.events.on("game:career-closed", () => safe("the career closed", () => close()));
   function close() {
     if (host) for (const p of host.people.values()) if (p.online) tell(p.id, "s:bye", {});
+    if (member && memberLink) tell(memberLink, "w:bye", {});
     host = null;
     member = null;
     memberLink = "";
@@ -1083,6 +1086,7 @@ module.exports = function activate(ctx) {
       setTimeout(() => {
         if (visit !== me) return;
         visit = null;
+        tell(id, "w:bye", {});
         push();
         resolve({ ok: false, error: "slow" });
       }, 90 * 1000);

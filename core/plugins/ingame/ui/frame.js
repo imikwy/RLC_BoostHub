@@ -555,6 +555,8 @@ module.exports = function activate(ctx) {
   const modalUp = () => (ctx.focus.modals || []).some((/** @type {Element} */ x) => x.isConnected);
   const covers = () => !!(state.front || state.drawer) && !(shell.overlays && shell.overlays.open) && !shell.pickerOpen && !shell.sideOpen && !modalUp();
   RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source, /** @type {any} */ e) => {
+    // something covers everything and wants the buttons for itself (joining a friend's career: back gives up)
+    if (ig.grab) return ig.grab(action) !== false;
     if (!covers()) return false;
     if (action === "scroll") return ig.scrollBy && e && ig.scrollBy(e.dx || 0, e.dy || 0) ? true : "stop";
     if (handle(action, source)) return true;

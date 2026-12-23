@@ -11,6 +11,7 @@
  *   w:did    { ok, why }               host -> member: whether a decision was carried out
  *   match (parcel)                     member -> host: a match of my club that was played in my Rocket League (matches.js)
  *   m:did    { id, ok, why }           host -> member: it is in the world (or not)
+ *   w:bye                              member -> host: my hub is on, but I am not in this career any more
  *   d:done   { date, done, owes }          member -> host: my day is over (or not yet)
  *   s:state  { ... }                   host -> all: who is here, what they do, how the day stands, the club's session
  */
@@ -135,8 +136,9 @@ class Host {
       if (p.rev === 0) p.rev = -1;
       p.fresh = true;
       this.bring(p);
-      this.share();
-    } else if (type === "w:me") this.me(p, b);
+      this.share(true); // somebody new sees at once who is here
+    } else if (type === "w:bye") this.online(id, false);
+    else if (type === "w:me") this.me(p, b);
     else if (type === "d:done") this.done(id, b.done === true && b.date === (this.o.state() || {}).currentDate, b.owes === true);
     else return false;
     return true;

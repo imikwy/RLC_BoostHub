@@ -650,10 +650,11 @@ module.exports = function activate(ctx) {
     ig.root.append(el);
     // it can take a while on a slow line: back gives it up, nothing under the cover hears a button meanwhile
     let off = false;
-    const stop = ctx.ui.onAction((a) => {
+    const stop = () => (ig.grab = null);
+    ig.grab = (a) => {
       if (a === "back" && !off) (off = true), (entering = false), el.classList.add("out"), stop(), setTimeout(() => el.remove(), 420);
       return true;
-    }, { first: true });
+    };
     const r = await T().join(c.id).catch((e) => ({ ok: false, error: e.message }));
     if (off) return;
     stop();

@@ -198,3 +198,14 @@ test("the duels come along, but nobody else's entry is mine", () => {
   W.settle(mine, w, 11, { mine: false });
   assert.equal(mine.duels.sides.length, 2);
 });
+
+test("who leaves the career for the main menu is not waited for", () => {
+  const s = career();
+  const host = new Host({ state: () => s, tell() {}, parcel: async () => true, me: () => ({ name: "h" }), later() {} });
+  host.open(1);
+  host.add({ id: "p1", name: "ale", pid: 11 });
+  host.got("p1", "w:hello", { v: 1, rev: 1, sign: host.sign });
+  assert.equal(host.day().here, 2);
+  host.got("p1", "w:bye", {});
+  assert.equal(host.day().here, 1);
+});
