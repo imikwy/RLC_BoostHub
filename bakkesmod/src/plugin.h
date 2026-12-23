@@ -466,6 +466,13 @@ private:
 	int64_t igAsideAt_ = 0;                   // since when (0: the hub is in front)
 	int64_t igAsideShutAt_ = 0;               // Rocket League's menu is closed since
 	bool igAsideSeen_ = false;                // its menu came up
+	// free play while the hub searches a match: the stage goes, the arena is the player's, the search runs in a notice
+	void ingameFree(bool on, bool byPlayer = false);  // game thread
+	void searchKeyNames();                    // searchKeys_ / freeKeys_ from the player's keys (nextmatch_game.cpp)
+	std::atomic<bool> igFree_{false};
+	int igFreeAsk_ = -1;                      // asked for by the hub (1 on, 0 off): done in ingameTick, never inside the stage's own tick
+	int64_t igFreeHold_ = 0;                  // the key that brings the menu back is held since
+	std::string igFreeBack_;                  // under mx_: "Hold {keys} for the menu", in the hub's language
 	std::atomic<bool> igSettle_{false};       // back in front: what is still held down belongs to the menu just closed
 	void hideBallArrow(CarWrapper& car, bool hidden);
 	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform

@@ -171,6 +171,7 @@ module.exports = function activate(ctx) {
       v.coopFriend ? ig.btn2("ranked/host", "users", t(L("Bei {host}", "With {host}"), { host: v.coopFriend.host || "?" }), () => ig.rankedHost()) : null,
     ].filter(Boolean);
     if (!live) for (const x of more) b.insertBefore(x, b.lastChild);
+    else b.insertBefore(ig.freeBtn(), b.lastChild), ig.search({ mode: m, t0: live.t0, el: b, free: live.free });
     el.append(b);
   }
 

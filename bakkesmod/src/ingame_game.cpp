@@ -78,7 +78,7 @@ void RLCareerCore::handleIngame(const Json& c) {
 		if (on != igWant_) logLine(std::string("ingame: ") + (on ? "on" : "off") + ", arena " + igMap_);
 		igWant_ = on;
 		if (on) igView_.start();
-		else showIngame(false), igView_.stop();
+		else igFree_ = false, showIngame(false), igView_.stop();
 	}
 	if (igWant_ && c.has("map") && !igMap_.empty()) {
 		bool plain = true;
@@ -136,6 +136,30 @@ void RLCareerCore::ingameAside(bool aside) {
 		const bool ok = h && reflect_->call(h, "OpenMidgameMenu", none, sizeof none);
 		logLine(std::string("ingame: Rocket League's menu ") + (ok ? "opened" : "did not open"));
 	}, 0.15f);
+}
+
+/**
+ * Free play while the hub looks for a match: the player drives in the arena the menu stood in. The hub's page, its hold
+ * on mouse, keys and controller and the stage with the car go; the search shows in the notice of the next match. Back:
+ * the key held (byPlayer), or the hub says so (a match was found, the search was called off).
+ */
+void RLCareerCore::ingameFree(bool on, bool byPlayer) {
+	if (on == igFree_) return;
+	if (on && (!igOn_ || !igMine_ || where_ != Where::Freeplay)) return logLine("ingame: free play only from our arena");
+	igFree_ = on;
+	igFreeHold_ = 0;
+	if (on) {
+		showIngame(false);
+		showNoticeWindow();
+	} else {
+		{
+			Lock lk(mx_);
+			if (nm_.stage == nextmatch::Stage::Search) nm_ = nextmatch::State{};
+		}
+		if (where_ == Where::Freeplay && igMine_) showIngame(true), showNoticeWindow();
+		if (byPlayer) igView_.send("{\"t\":\"free\"}");
+	}
+	logLine(std::string("ingame: ") + (on ? "free play while the hub searches" : byPlayer ? "the player is back in the menu" : "the menu is back"));
 }
 
 /**
@@ -217,6 +241,30 @@ void RLCareerCore::ingameTick(int64_t now, bool ready) {
 	}
 	// a match, a replay, the player's own training: the game is theirs, without anything of the hub
 	const bool ours = where_ == Where::Menu || (where_ == Where::Freeplay && (igMine_ || igLoadAt_)) || curtain;
+	if (!igFree_ && igFreeAsk_ >= 0) {
+		const bool on = igFreeAsk_ == 1;
+		igFreeAsk_ = -1;
+		if (on) return ingameFree(true);
+	}
+	if (igFree_) {
+		if (!ours || where_ != Where::Freeplay || !igMine_) {
+			ingameFree(false);  // the match loads, or the player went somewhere else
+		} else {
+			ingameCommands(now);  // the scene, which reads them otherwise, is off
+			if (igFreeAsk_ == 0) {
+				igFreeAsk_ = -1;
+				return ingameFree(false);
+			}
+			searchKeyNames();
+			bool held = false;
+			for (int k : freeKeys_)
+				if (k > 0 && gameWrapper->IsKeyPressed(k)) held = true;
+			if (!held) igFreeHold_ = 0;
+			else if (!igFreeHold_) igFreeHold_ = now;
+			if (igFreeHold_ && nextmatch::holdFrac(igFreeHold_, now) >= 1.f) ingameFree(false, true);
+			return;
+		}
+	}
 	if (igAsideAt_ && ours && where_ == Where::Freeplay && igMine_) {
 		ingameCommands(now);  // the scene, which reads them otherwise, is off
 		if (!igAsideAt_) return;
@@ -258,6 +306,20 @@ void RLCareerCore::ingameCommands(int64_t now) {
 			igBoostTill_ = now + 700;
 		} else if (t == "rumble") {
 			ingameRumble(c["big"].asNumber(0), c["small"].asNumber(0), static_cast<int>(c["ms"].asNumber(0)));
+		} else if (t == "free") {
+			const bool on = c["on"].asBool(false);
+			if (on) {
+				Lock lk(mx_);
+				Json n = Json::object();
+				n.set("stage", "search");
+				n.set("title", c["title"].str(""));
+				n.set("sub", c["sub"].str(""));
+				n.set("mode", static_cast<int>(c["mode"].asNumber(0)));
+				nm_ = nextmatch::parse(n);
+				nmAt_ = now - static_cast<int64_t>(std::max(0.0, std::min(3.6e6, c["since"].asNumber(0))));
+				igFreeBack_ = c["back"].str("").substr(0, 120);
+			}
+			igFreeAsk_ = on ? 1 : 0;
 		} else if (t == "rlmenu") {
 			// closed from the hub: the tick sees it gone, as when the player closes it
 			if (!c["on"].asBool(true)) {

@@ -43,7 +43,8 @@
     "ui/p-ranked.js",
     "ui/p-together.js",
     "ui/p-setup.js",
-    "ui/pad.js"
+    "ui/pad.js",
+    "ui/free.js"
   ],
   "styles": [
     "css/look.css",
@@ -159,8 +160,37 @@
         "en": "Sounds in the menu"
       },
       "description": {
-        "de": "Leise Töne beim Bewegen, Auswählen und wenn ein Match gefunden ist.",
-        "en": "Quiet sounds when you move, select and when a match is found."
+        "de": "Kurze Klicks beim Wechseln, Auswählen und Zurückgehen, mit Controller, Tastatur und Maus.",
+        "en": "Short clicks when you move, select and go back, with controller, keyboard and mouse."
+      }
+    },
+    {
+      "key": "soundLevel",
+      "showIf": { "key": "sounds" },
+      "type": "select",
+      "default": "normal",
+      "options": [
+        { "value": "low", "label": { "de": "Leise", "en": "Quiet" } },
+        { "value": "normal", "label": { "de": "Normal", "en": "Normal" } },
+        { "value": "high", "label": { "de": "Laut", "en": "Loud" } }
+      ],
+      "label": {
+        "de": "Lautstärke der Töne",
+        "en": "Volume of the sounds"
+      }
+    },
+    {
+      "key": "searchSound",
+      "showIf": { "key": "sounds" },
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Klang während der Suche",
+        "en": "Sound during the search"
+      },
+      "description": {
+        "de": "Ein ruhiger Klang, solange ein Gegner gesucht wird.",
+        "en": "A calm sound while an opponent is searched."
       }
     },
     {

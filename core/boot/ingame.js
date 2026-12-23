@@ -139,7 +139,7 @@ class Ingame {
     /** @type {any} */ this.panel = null;
     /** @type {any} */ this.cover = null;
     /** the "ingame" plugin listens: the hub wants to be seen (the game's own show / focus, a second start), a button of the panel */
-    /** @type {{ show: Function | null, open: Function | null, window: Function | null }} */ this.on = { show: null, open: null, window: null };
+    /** @type {{ show: Function | null, open: Function | null, window: Function | null, free: Function | null }} */ this.on = { show: null, open: null, window: null, free: null };
     /** @type {any} */ this.win = null;
     /** @type {any} */ this.view = null; // the plugin's connection for the pictures
     this.busy = false;
@@ -409,6 +409,7 @@ class Ingame {
       const modifiers = [e.shift && "shift", e.ctrl && "control"].filter(Boolean);
       if (keyCode) wc.sendInputEvent({ type: e.down ? "keyDown" : "keyUp", keyCode, modifiers });
     } else if (e.t === "char") wc.sendInputEvent({ type: "char", keyCode: String.fromCodePoint(e.c) });
+    else if (e.t === "free") this.on.free && this.on.free(); // the player came back from free play (the search goes on)
     else if (e.t === "pad") wc.executeJavaScript(`window.__rlcIngame && window.__rlcIngame.pad(${JSON.stringify(padState(e))})`).catch(() => {});
   }
 }

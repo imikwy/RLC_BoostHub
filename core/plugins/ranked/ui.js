@@ -1261,6 +1261,15 @@ module.exports = function activate(ctx) {
     return p.found ? "found" : "search";
   }
   /** the search time of the queue: from the main part (the ladder position, the hour), at least 5 s */
+  /**
+   * Free play while the search runs (the menu inside Rocket League): it takes the time a real queue would, or nobody got
+   * to touch the ball. Back in the menu before that, the match is there in a moment. @param {boolean} yes
+   */
+  function searchFree(yes) {
+    if (!ms || ms.stage !== "search" || ms.locking) return;
+    const now = Date.now();
+    ms.until = yes ? Math.max(ms.until, now + 25000 + Math.random() * 20000) : Math.min(ms.until, now + 1500 + Math.random() * 2500);
+  }
   const waitOf = (v) => Math.max(5000, Number(v && v.pending && v.pending.wait) || 5000 + Math.floor(Math.random() * 4000));
   function openMatch(stage, v, err) {
     if (isCard()) return;
@@ -1589,7 +1598,7 @@ module.exports = function activate(ctx) {
     }
     const stage = ms.stage;
     const how = howOf(p);
-    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.match && RLC.ingame.match(body, { stage, v, p, how, t0: ms.t0, cdUntil: ms.cdUntil, cdTotal: ms.cdTotal, busy: !!ms.busy, guest: ms.guest ? { host: (p.guest && p.guest.host) || "Host", hide: () => closeMatch() } : null, coop: p.coop && !ms.guest ? { steps: COOP_STEPS, why: coopWhy, drop: coopDrop, stop: coopStop } : null, load: hubLoad, err: ms.err, go: () => startNow(), stuck: () => crashed(), again: (/** @type {string} */ x) => ms && Date.now() - (ms.errAt || 0) >= ARM_MS && recover(x) })) return;
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.match && RLC.ingame.match(body, { stage, v, p, how, free: searchFree, t0: ms.t0, cdUntil: ms.cdUntil, cdTotal: ms.cdTotal, busy: !!ms.busy, guest: ms.guest ? { host: (p.guest && p.guest.host) || "Host", hide: () => closeMatch() } : null, coop: p.coop && !ms.guest ? { steps: COOP_STEPS, why: coopWhy, drop: coopDrop, stop: coopStop } : null, load: hubLoad, err: ms.err, go: () => startNow(), stuck: () => crashed(), again: (/** @type {string} */ x) => ms && Date.now() - (ms.errAt || 0) >= ARM_MS && recover(x) })) return;
     const titles = {
       search: L("Suche Gegner", "Searching for opponents"),
       found: L("Match gefunden", "Match found"),

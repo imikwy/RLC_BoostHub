@@ -74,6 +74,15 @@ module.exports = function activate(ctx) {
     const s = bm() && bm().status();
     return !!(s && s.alive && s.where === "freeplay") && host.send({ t: "rlmenu" });
   });
+  // free play while a match is searched: the menu steps aside in its own arena; back with a key held there, or from here
+  ctx.actions.register("free", (/** @type {any} */ p) => {
+    if (!p || !p.on) return host.send({ t: "free", on: false });
+    const s = bm() && bm().status();
+    if (!(s && s.alive && s.where === "freeplay")) return false;
+    const text = (/** @type {any} */ v) => String(v == null ? "" : v).slice(0, 120);
+    return host.send({ t: "free", on: true, title: text(p.title), sub: text(p.sub), back: text(p.back), mode: Number(p.mode) || 0, since: Math.max(0, Number(p.since) || 0) });
+  }, { duringMatch: true });
+  host.on.free = () => ctx.ui.push("free", { on: false });
   ctx.actions.register("window", () => host.on.window && host.on.window());
   // "Quit game": Rocket League first, then the hub, also when Rocket League cannot be closed
   ctx.actions.register("quit", async () => {
@@ -242,7 +251,7 @@ module.exports = function activate(ctx) {
     clearTimeout(opening);
     if (typeof offArena === "function") offArena();
     if (typeof offCode === "function") offCode();
-    host.on.show = host.on.open = host.on.window = null;
+    host.on.show = host.on.open = host.on.window = host.on.free = null;
     clearTimeout(covering);
     if (coverSince) uncover();
     const link = bm();

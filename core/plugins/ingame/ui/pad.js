@@ -29,49 +29,182 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ in the ears
 
+  // Small clicks made here, no files: a short knock of noise (the click itself) with a soft tone under it. All of them
+  // go through one volume and a limiter, so nothing ever jumps out.
   /** @type {AudioContext | null} */ let au = null;
-  /** one soft tone: from one height to another @param {{ f: number, to?: number, ms: number, v: number, at?: number, wave?: any }} o */
-  function tone(o) {
-    if (!au) return;
-    const now = au.currentTime + (o.at || 0) / 1000;
-    const end = now + o.ms / 1000;
-    const osc = au.createOscillator();
-    const vol = au.createGain();
-    osc.type = o.wave || "sine";
-    osc.frequency.setValueAtTime(o.f, now);
-    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, end);
-    vol.gain.setValueAtTime(0.0001, now);
-    vol.gain.exponentialRampToValueAtTime(o.v, now + 0.004);
-    vol.gain.exponentialRampToValueAtTime(0.0001, end);
-    osc.connect(vol).connect(au.destination);
-    osc.start(now);
-    osc.stop(end + 0.02);
+  /** @type {GainNode | null} */ let out = null;
+  /** @type {AudioBuffer | null} */ let hiss = null;
+  const LEVEL = { low: 0.6, normal: 1.3, high: 2.2 };
+  const level = () => LEVEL[/** @type {keyof typeof LEVEL} */ (String(ctx.settings.get("soundLevel")))] || 1;
+  function ears() {
+    if (!au) {
+      au = new AudioContext({ latencyHint: "interactive" });
+      out = au.createGain();
+      const top = au.createDynamicsCompressor();
+      top.threshold.value = -10;
+      top.ratio.value = 12;
+      out.connect(top).connect(au.destination);
+      hiss = au.createBuffer(1, Math.round(au.sampleRate * 0.25), au.sampleRate);
+      const d = hiss.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (au.state === "suspended") au.resume();
+    /** @type {GainNode} */ (out).gain.value = level();
+    return au;
   }
+  /** a gain that comes at once and dies away @param {number} at @param {number} v @param {number} ms @param {number} [rise] */
+  function fade(at, v, ms, rise = 0.002) {
+    const g = /** @type {AudioContext} */ (au).createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(v, at + rise);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + ms / 1000);
+    return g;
+  }
+  /** one soft tone, from one height to another @param {{ f: number, to?: number, ms: number, v: number, at?: number, wave?: any, rise?: number }} o @param {AudioNode} [into] */
+  function tone(o, into) {
+    if (!au || !out) return;
+    const at = au.currentTime + (o.at || 0) / 1000;
+    const osc = au.createOscillator();
+    osc.type = o.wave || "sine";
+    osc.frequency.setValueAtTime(o.f, at);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, at + o.ms / 1000);
+    osc.connect(fade(at, o.v, o.ms, o.rise)).connect(into || out);
+    osc.start(at);
+    osc.stop(at + o.ms / 1000 + 0.02);
+  }
+  /** the click: noise through a narrow window @param {{ f: number, to?: number, q?: number, ms: number, v: number, at?: number }} o */
+  function click(o) {
+    if (!au || !out || !hiss) return;
+    const at = au.currentTime + (o.at || 0) / 1000;
+    const src = au.createBufferSource();
+    const band = au.createBiquadFilter();
+    src.buffer = hiss;
+    band.type = "bandpass";
+    band.Q.value = o.q || 1.4;
+    band.frequency.setValueAtTime(o.f, at);
+    if (o.to) band.frequency.exponentialRampToValueAtTime(o.to, at + o.ms / 1000);
+    src.connect(band).connect(fade(at, o.v, o.ms, 0.001)).connect(out);
+    src.start(at, Math.random() * 0.1);
+    src.stop(at + o.ms / 1000 + 0.02);
+  }
+  /** click: the knock(s), tone: what sounds under it @type {Record<string, { click?: any[], tone?: any[] }>} */
   const SOUND = {
-    move: [{ f: 1250, to: 980, ms: 34, v: 0.022, wave: "triangle" }],
-    tab: [{ f: 760, to: 1020, ms: 60, v: 0.03, wave: "triangle" }],
-    confirm: [{ f: 640, to: 700, ms: 55, v: 0.05 }, { f: 1080, ms: 90, v: 0.035, at: 42 }],
-    back: [{ f: 560, to: 390, ms: 80, v: 0.045 }],
-    error: [{ f: 210, to: 170, ms: 150, v: 0.05, wave: "triangle" }],
-    found: [{ f: 392, ms: 200, v: 0.07 }, { f: 587, ms: 220, v: 0.07, at: 110 }, { f: 784, ms: 420, v: 0.075, at: 220 }],
-    won: [{ f: 523, ms: 180, v: 0.06 }, { f: 659, ms: 180, v: 0.06, at: 120 }, { f: 784, ms: 200, v: 0.06, at: 240 }, { f: 1047, ms: 520, v: 0.07, at: 360 }],
-    lost: [{ f: 392, to: 370, ms: 260, v: 0.055 }, { f: 294, to: 277, ms: 480, v: 0.055, at: 220 }],
+    move: { click: [{ f: 3400, ms: 16, v: 0.16 }], tone: [{ f: 1180, to: 900, ms: 26, v: 0.028, wave: "triangle" }] },
+    hover: { click: [{ f: 3800, ms: 12, v: 0.09 }] },
+    tab: { click: [{ f: 1500, to: 3600, q: 1, ms: 60, v: 0.12 }], tone: [{ f: 700, to: 980, ms: 62, v: 0.035, wave: "triangle" }] },
+    confirm: { click: [{ f: 2300, ms: 20, v: 0.24 }], tone: [{ f: 523, ms: 80, v: 0.07, wave: "triangle" }, { f: 784, ms: 150, v: 0.065, at: 46 }] },
+    back: { click: [{ f: 1700, ms: 20, v: 0.18 }], tone: [{ f: 520, to: 330, ms: 110, v: 0.06, wave: "triangle" }] },
+    error: { click: [{ f: 700, ms: 26, v: 0.2 }], tone: [{ f: 196, ms: 90, v: 0.07, wave: "triangle" }, { f: 165, ms: 160, v: 0.07, wave: "triangle", at: 100 }] },
+    search: { click: [{ f: 900, to: 4200, q: 0.8, ms: 260, v: 0.1 }], tone: [{ f: 392, ms: 160, v: 0.06, wave: "triangle" }, { f: 587, ms: 260, v: 0.06, at: 90 }] },
+    found: { tone: [{ f: 392, ms: 200, v: 0.09 }, { f: 587, ms: 220, v: 0.09, at: 110 }, { f: 784, ms: 520, v: 0.1, at: 220 }, { f: 1175, ms: 620, v: 0.035, at: 230 }] },
+    won: { tone: [{ f: 523, ms: 180, v: 0.08 }, { f: 659, ms: 180, v: 0.08, at: 120 }, { f: 784, ms: 200, v: 0.08, at: 240 }, { f: 1047, ms: 560, v: 0.09, at: 360 }] },
+    lost: { tone: [{ f: 392, to: 370, ms: 260, v: 0.07 }, { f: 294, to: 277, ms: 480, v: 0.07, at: 220 }] },
   };
   let lastAt = 0;
   function sound(kind) {
-    const list = SOUND[/** @type {keyof typeof SOUND} */ (kind)];
-    if (!list || !on("sounds")) return;
+    const s = SOUND[kind];
+    if (!s || !on("sounds")) return;
     const now = performance.now();
-    if (kind === "move" && now - lastAt < 40) return;
+    const small = kind === "move" || kind === "hover";
+    if (small && now - lastAt < 45) return;
     lastAt = now;
     try {
-      au = au || new AudioContext();
-      if (au.state === "suspended") au.resume();
-      list.forEach(tone);
+      ears();
+      for (const o of s.click || []) click(o);
+      for (const o of s.tone || []) tone(o);
     } catch (e) {
       /* no sound card: no sounds */
     }
   }
+
+  // ---- the search: a calm pad that breathes, and a far ping every bar. It comes and goes softly
+  const BAR_MS = 2400;
+  /** @type {{ vol: GainNode, stop: () => void } | null} */ let humming = null;
+  function hum() {
+    const a = ears();
+    const now = a.currentTime;
+    const vol = a.createGain();
+    vol.gain.setValueAtTime(0.0001, now);
+    vol.gain.exponentialRampToValueAtTime(1, now + 1.4);
+    vol.connect(/** @type {GainNode} */ (out));
+    const soft = a.createBiquadFilter();
+    soft.type = "lowpass";
+    soft.frequency.value = 520;
+    soft.connect(vol);
+    // the breath: the filter opens and closes once a bar
+    const breath = a.createOscillator();
+    const deep = a.createGain();
+    breath.frequency.value = 1000 / BAR_MS;
+    deep.gain.value = 240;
+    breath.connect(deep).connect(soft.frequency);
+    const nodes = /** @type {OscillatorNode[]} */ ([breath]);
+    for (const [f, v, d] of [[110, 0.024, -3], [110, 0.024, 4], [164.8, 0.016, 2], [246.9, 0.009, -4]]) {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = "triangle";
+      o.frequency.value = f;
+      o.detune.value = d;
+      g.gain.value = v;
+      o.connect(g).connect(soft);
+      nodes.push(o);
+    }
+    // the ping, with its echo
+    const echo = a.createDelay(1);
+    const again = a.createGain();
+    echo.delayTime.value = 0.3;
+    again.gain.value = 0.34;
+    echo.connect(again).connect(echo);
+    echo.connect(vol);
+    const bus = a.createGain();
+    bus.connect(vol);
+    bus.connect(echo);
+    let n = 0;
+    const ping = () => tone({ f: [659.3, 587.3, 659.3, 493.9][n++ % 4], ms: 620, v: 0.022, rise: 0.012 }, bus);
+    const timer = setInterval(ping, BAR_MS);
+    const first = setTimeout(ping, 500);
+    nodes.forEach((o) => o.start(now));
+    return {
+      vol,
+      stop() {
+        clearInterval(timer);
+        clearTimeout(first);
+        const t0 = a.currentTime;
+        vol.gain.cancelScheduledValues(t0);
+        vol.gain.setValueAtTime(Math.max(0.0001, vol.gain.value), t0);
+        vol.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+        nodes.forEach((o) => o.stop(t0 + 0.5));
+        setTimeout(() => vol.disconnect(), 1400);
+      },
+    };
+  }
+  /** the search's sound on or off @param {boolean} yes */
+  ig.searching = (yes) => {
+    const want = !!yes && on("sounds") && ctx.settings.get("searchSound") !== false;
+    if (want === !!humming) return;
+    try {
+      if (want) sound("search"), (humming = hum());
+      else if (humming) humming.stop(), (humming = null);
+    } catch (e) {
+      humming = null;
+    }
+  };
+  // ---- the mouse: a click sounds like a press, a button under the pointer like a step
+  const PRESS = "button, [data-action], [role=button], .ig-item, select, input[type=checkbox]";
+  const buttonOf = (/** @type {any} */ e) => e.composedPath().find((/** @type {any} */ x) => x.matches && x.matches(PRESS)) || null;
+  let under = /** @type {any} */ (null);
+  document.addEventListener("pointerover", (e) => {
+    if (!e.isTrusted || e.pointerType !== "mouse") return;
+    const b = buttonOf(e);
+    if (b === under) return;
+    under = b;
+    if (b && !b.disabled) sound("hover");
+  }, true);
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.isTrusted || e.button !== 0) return;
+    const b = buttonOf(e);
+    if (b && !b.disabled) sound(b.closest(".g-back, .rlc-back") ? "back" : "confirm");
+  }, true);
+
   /** what just happened: confirm, back, error, found (a match), won, lost */
   ig.feel = (kind) => (sound(kind), knock(kind));
   const toast = ctx.ui.toast;

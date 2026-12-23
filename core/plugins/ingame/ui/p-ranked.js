@@ -319,6 +319,8 @@ module.exports = function activate(ctx) {
         tick();
         const id = setInterval(() => (clock.isConnected ? tick() : clearInterval(id)), 500);
       }
+      const drive = q ? ig.freeBtn() : null;
+      if (drive) ig.search({ mode, t0: Number(q.since) || Date.now(), el: drive });
       const search = async () => {
         const r = q ? await R().invoke("coopUnqueue").catch(() => null) : await R().invoke("coopQueue", { mode }).catch(() => null);
         if (!q && (!r || !r.ok)) ctx.ui.toast(t(L("Die Suche ging nicht los", "The search did not start")), "error");
@@ -327,7 +329,7 @@ module.exports = function activate(ctx) {
       return {
         left: { title: L("Playlist wählen", "Choose playlist"), nodes: h("div", { class: "g-cards g-tight" }, [1, 2, 3].map((m, i) => ig.card({ key: "rhost/" + m, i, first: m === mode, on: m === mode, art: emblem(-1, 80), title: ig.rankedName(m), plain: true, lines: [], side: m === mode ? ig.tag(L("Gewählt", "Selected")) : t(L("Wählen", "Select")), run: () => q || ((hostMode = m), page.draw()) }))) },
         right: { title: L("So läuft es", "How it works"), nodes: ig.panel(null, ig.line(t(L("Wer in der Karriere von {host} dasselbe sucht und deine MMR hat, landet in deinem Match: mit dir oder gegen dich.", "Whoever in {host}'s career searches the same near your MMR lands in your match: with you or against you."), { host: fp.host || "?" }))) },
-        bar: { say: [[t(L("Karriere: ", "Career: ")), h("strong", null, fp.host || "?")]], cta: { key: "rhost/find", icon: q ? "close" : "search", busy: !!q, title: q ? L("Abbrechen", "Cancel") : L("Match suchen", "Find match"), sub: q ? clock : ready ? ig.rankedName(mode) : t(L("Dein Rocket League muss bereit sein", "Your Rocket League has to be ready")), off: !q && !ready, run: search } },
+        bar: { more: drive ? [drive] : [], say: [[t(L("Karriere: ", "Career: ")), h("strong", null, fp.host || "?")]], cta: { key: "rhost/find", icon: q ? "close" : "search", busy: !!q, title: q ? L("Abbrechen", "Cancel") : L("Match suchen", "Find match"), sub: q ? clock : ready ? ig.rankedName(mode) : t(L("Dein Rocket League muss bereit sein", "Your Rocket League has to be ready")), off: !q && !ready, run: search } },
       };
     },
   });

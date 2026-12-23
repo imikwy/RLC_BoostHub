@@ -102,12 +102,13 @@ module.exports = function activate(ctx) {
       // the Ranked page itself, with the search running in its button
       ig.shot("search");
       const el = h("div", { class: "ig-lay ig-screen still" });
-      ig.rankedPage(el, v, { mode: p.mode, t0: s.t0 });
+      ig.rankedPage(el, v, { mode: p.mode, t0: s.t0, free: s.free });
       body.append(el);
       return true;
     }
     // found: the car drives onto its side
     const fresh = stage === "found" && shotOf !== p.id;
+    if (stage !== "search") ig.search(null);
     if (fresh) (shotOf = p.id), ig.feel("found");
     ig.shot("versus", fresh ? { in: true } : null);
     const left = h("strong", null, "");
@@ -130,7 +131,9 @@ module.exports = function activate(ctx) {
         tick();
         const id = setInterval(() => ((bar || left).isConnected ? tick() : clearInterval(id)), 250);
       }
-      act = [bar, h("button", { class: "v-link", "data-focus-key": "versus/hide", "data-focus-default": "1", onclick: () => s.guest.hide() }, t(L("Ausblenden", "Hide")))];
+      const drive = stage === "search" ? ig.freeBtn(true) : null;
+      if (drive) ig.search({ mode: Number(p.mode) || 2, t0: s.t0, el: drive });
+      act = [bar, drive, h("button", { class: "v-link", "data-focus-key": "versus/hide", "data-focus-default": "1", onclick: () => s.guest.hide() }, t(L("Ausblenden", "Hide")))];
     } else if (stage === "found") {
       text = [h("span", null, t(L("Siegchance", "Win chance")) + " ", h("strong", null, p.chance + "%")), " • ", h("span", null, h("em", { class: "g-up" }, "+" + Math.abs(p.winGain)), " / ", h("em", { class: "g-down" }, "−" + Math.abs(p.lossCost)), " MMR"), s.cdUntil ? " • " : null, s.cdUntil ? h("span", null, t(L("Match startet in ", "Match starting in ")), left) : null];
       if (s.cdUntil) {
