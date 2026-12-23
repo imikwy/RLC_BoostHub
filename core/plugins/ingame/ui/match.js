@@ -60,7 +60,11 @@ module.exports = function activate(ctx) {
       if (!p) continue;
       (p.teamId === c.userTeamId ? own : other).push({ p, img: el.querySelector(".sc-face img, .pc-face img, img[src*='players/']"), style: ((el.querySelector(".sc-style") || {}).title || "").replace(/^[^:]*:\s*/, "").replace(/\s*\(.*$/, "") });
     }
-    return [own, other];
+    // a 1v1, a 2v2 or a showmatch: only who was entered, on both sides
+    const f = /** @type {any} */ (fixture()) || {};
+    const entered = Object.values((f.rlcEvent && f.rlcEvent.lineups) || f.lineups || {}).flatMap((x) => (Array.isArray(x) ? x : []));
+    const cut = (/** @type {any[]} */ side) => ((only) => (only.length ? only : side))(side.filter((x) => entered.includes(x.p.id)));
+    return [cut(own), cut(other)];
   }
   const sign = (n) => (n > 0 ? "+" + n : String(n || 0));
   function card({ p, img, style }, side, i) {
