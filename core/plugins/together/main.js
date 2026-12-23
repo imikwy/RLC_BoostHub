@@ -984,6 +984,26 @@ module.exports = function activate(ctx) {
     push();
     return { ok: true, club: to.name };
   });
+  /**
+   * On my own from here: a copy of this career that is all mine (the host stopped, or I want to know how it goes on).
+   * The one together stays as it is. Everybody else in it is a player like any other then.
+   */
+  ctx.actions.register("alone", () => {
+    const s = state();
+    const make = ctx.game.get("main", "makeSaveId");
+    const write = ctx.game.get("main", "writeSave");
+    if (!member || !isPlayer(s) || s.pendingMatch != null || typeof make !== "function" || typeof write !== "function") return { ok: false };
+    const own = structuredClone(s);
+    const plugins = own.rlcCore.plugins;
+    plugins.together = { v: 1, data: { role: null, link: null, host: "", keep: null, book: plugins.together.data.book, fresh: false } };
+    delete plugins.coop; // a career of its own, with friends of its own
+    for (const p of own.players) if (p) delete p.rlcCoop;
+    const name = `${(W.byId(s.teams, s.userTeamId) || {}).name || "BoostHub"} (${ctx.t({ de: "allein", en: "on my own" })})`;
+    const id = make(name);
+    write(id, { name, state: own, art: ctx.game.get("main", "careerArt") || undefined });
+    log.info(`a copy of the career with ${store.get(s).host} to go on alone: ${id}`);
+    return { ok: true, name };
+  });
   /** co-op's own things, for the pages here: the career's code, entering one, our name */
   ctx.actions.register("coop", (/** @type {any} */ q) => {
     const c = coop();

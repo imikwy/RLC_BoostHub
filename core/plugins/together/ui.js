@@ -135,6 +135,7 @@ module.exports = function activate(ctx) {
     done: (yes) => ctx.invoke("done", { yes }),
     join: (id) => ctx.invoke("join", { id }),
     ready: () => ctx.invoke("ready"),
+    alone: () => ctx.invoke("alone"),
     begin: (team) => ctx.invoke("begin", { team }),
     coop: (what, q) => ctx.invoke("coop", { ...(q || {}), what }),
     get ahead() {

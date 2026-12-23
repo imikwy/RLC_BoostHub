@@ -176,7 +176,17 @@ module.exports = function activate(ctx) {
   function inviteView(v, pg) {
     const all = (v.people || []).slice().sort((a, b) => Number(b.online) - Number(a.online));
     const right = { title: t(L("In dieser Karriere: {n} von 100", "In this career: {n} of 100"), { n: Math.max(1, all.length) }), nodes: ig.scroll("club/all", h("div", { class: "g-cards g-rows" }, all.map(personRow))) };
-    if (v.role === "member") return { left: { nodes: ig.empty("users", L("Bring noch jemanden mit", "Bring somebody along"), t(L("Den Code für diese Karriere hat {n}.", "{n} has the code of this career."), { n: v.host || "Host" })) }, right };
+    if (v.role === "member")
+      return {
+        left: { nodes: ig.empty("users", L("Bring noch jemanden mit", "Bring somebody along"), t(L("Den Code für diese Karriere hat {n}.", "{n} has the code of this career."), { n: v.host || "Host" })) },
+        right,
+        bar: { say: [t(L("Diese Karriere gehört {n}", "This career is {n}'s"), { n: v.host || "Host" })], cta: { key: "club/alone", icon: "save", title: L("Allein weiterführen", "Go on alone"), sub: L("Als eigener Spielstand", "As a save of your own"), run: async () => {
+          const ok = await ctx.ui.choice({ title: L("Allein weiterführen?", "Go on alone?"), text: L("Du bekommst eine Kopie dieser Karriere, die nur dir gehört. Die gemeinsame bleibt, wie sie ist.", "You get a copy of this career that is all yours. The one together stays as it is."), options: [{ label: L("Kopie machen", "Make a copy"), value: true, kind: "primary" }, { label: L("Abbrechen", "Cancel"), value: false }] });
+          if (!ok) return;
+          const r = await T().alone().catch(() => null);
+          ctx.ui.toast(r && r.ok ? t(L("„{n}“ liegt unter Karriere laden", "\"{n}\" is under Load career"), { n: r.name }) : t(L("Das geht gerade nicht.", "Not possible right now.")), r && r.ok ? "ok" : "error");
+        } } },
+      };
     if (!code) T().coop("careerCode").then((r) => r && r.ok && ((code = r.code), pg.draw()), () => {});
     return {
       left: {
