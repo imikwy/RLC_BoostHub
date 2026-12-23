@@ -40,6 +40,9 @@ const PING_MS = 2000;
 const GONE_MS = 20 * 1000;
 /** the friend moves to the host's other path only when nothing came on the current one for this long */
 const PATH_QUIET_MS = 4000;
+/** the host waits longer, so that never both move at once; a greeting tells sooner that the friend has started again */
+const HOST_QUIET_MS = 10 * 1000;
+const RESTART_MS = 3000;
 const FRESH_MS = 60 * 1000;
 const GAME_PORT = 7777;
 
@@ -260,6 +263,12 @@ class Link extends EventEmitter {
       // other's packets, and the link went "gone" every 20 s ("no answer from the host" for the game). Only the friend
       // moves: if both did, their pings crossed and they swapped paths forever.
       this.log.info(`link ${p.id}: now via ${NET.fmtAddr(from.ip, from.port)} (the host's path)`);
+      p.addr = from;
+      p.addrAt = this.now();
+    } else if (p.role === "host" && this.now() - (p.addrAt || 0) > (type === T.HELLO ? RESTART_MS : HOST_QUIET_MS)) {
+      // the friend has a new address: their hub started again, or their router gave them another port. Everything they
+      // sent was heard, so the link never went "gone", and all we said went to the old one for the rest of the evening
+      this.log.info(`link ${p.id}: now via ${NET.fmtAddr(from.ip, from.port)} (the friend's new address)`);
       p.addr = from;
       p.addrAt = this.now();
     }

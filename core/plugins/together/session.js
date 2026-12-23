@@ -14,6 +14,7 @@
  *   w:bye                              member -> host: my hub is on, but I am not in this career any more
  *   d:done   { date, done, owes }          member -> host: my day is over (or not yet)
  *   s:state  { ... }                   host -> all: who is here, what they do, how the day stands, the club's session
+ *   s:n      { n }                     host -> all: the number of the last s:state; who has another one asks again (w:hello)
  */
 
 const W = require("./world");
@@ -27,6 +28,8 @@ const KEEP = 40;
 const KEEP_BYTES = 4 * 1024 * 1024;
 /** changes of who is here and what they do go out together, this often at most */
 const SHARE_MS = 700;
+/** a member that misses something asks again, this often at most */
+const MISSED_MS = 4000;
 /** people in one message */
 const ROWS = 4;
 /** a day that was asked to pass and did not: asked again after this */
@@ -53,6 +56,7 @@ class Host {
     this.mine = { done: false, doneAt: 0, doing: "menu", since: 0 };
     this.sent = "";
     /** @type {Map<string, string>} */ this.rows = new Map();
+    /** @type {Map<string, number>} the number of the last message to each of them */ this.said = new Map();
     this.waiting = false;
     /** the career was closed: nothing of it goes out any more */
     this.closed = false;
@@ -304,11 +308,21 @@ class Host {
     // what the club wants together (plans.js) goes on its own: with a locker room in it the message would not fit the line
     const { plans = null, ...club } = rest.club || {};
     const { club: any, ...day } = rest;
-    this.o.tell(id, "s:state", { ...day, gone: gone.slice(0, 20), all, people: people.slice(0, 2) });
-    for (let i = 20; i < gone.length; i += 20) this.o.tell(id, "s:state", { gone: gone.slice(i, i + 20), people: [] });
-    this.o.tell(id, "s:state", { club: any ? club : null, people: [] });
-    this.o.tell(id, "s:state", { plans, people: [] });
-    for (let i = 2; i < people.length; i += ROWS) this.o.tell(id, "s:state", { people: people.slice(i, i + ROWS) });
+    // numbered: the line can lose one (a friend who starts again has a new address), and only news are ever sent
+    const say = (/** @type {any} */ x) => {
+      const n = (this.said.get(id) || 0) + 1;
+      this.said.set(id, n);
+      this.o.tell(id, "s:state", { ...x, n });
+    };
+    say({ ...day, gone: gone.slice(0, 20), all, people: people.slice(0, 2) });
+    for (let i = 20; i < gone.length; i += 20) say({ gone: gone.slice(i, i + 20), people: [] });
+    say({ club: any ? club : null, people: [] });
+    say({ plans, people: [] });
+    for (let i = 2; i < people.length; i += ROWS) say({ people: people.slice(i, i + ROWS) });
+  }
+  /** now and then the number of the last message, so that nobody misses the last one for good */
+  beat() {
+    for (const p of this.people.values()) if (p.online && this.said.has(p.id)) this.o.tell(p.id, "s:n", { n: this.said.get(p.id) });
   }
 }
 
@@ -337,6 +351,10 @@ class Member {
     /** @type {Map<number, any>} */ this.played = new Map();
     /** a world that came while my match runs: lived through after it */
     this.late = false;
+    /** the number of the host's last message, and whether one got lost on the way */
+    this.heard = 0;
+    this.missed = false;
+    this.asked = 0;
     /** the day I have ended (said again when the line was gone in between) */
     this.ended = "";
   }
@@ -356,7 +374,15 @@ class Member {
     this.world = s ? structuredClone(W.worldOf(s)) : null;
   }
 
+  /** the host is there: ask for everything once more while something is missing (never more than every few seconds) */
+  askAgain() {
+    if ((this.shared && !this.missed) || this.now() - this.asked < MISSED_MS) return false;
+    this.hello();
+    return true;
+  }
+
   hello() {
+    this.asked = this.now();
     this.o.tell("w:hello", { v: VERSION, rev: this.world ? this.rev : 0, sign: this.sign });
     for (const f of this.played.values()) this.sendResult(M.resultOf(f));
     // what was said into a dead line is said again
@@ -505,11 +531,20 @@ class Member {
   }
 
   got(/** @type {string} */ type, /** @type {any} */ b) {
+    if (type === "s:n") {
+      if (b && Number(b.n) !== this.heard) this.missed = true;
+      return true;
+    }
     if (type === "s:state" && b && typeof b === "object" && Array.isArray(b.people)) {
+      if (b.n) {
+        if (b.all) this.missed = false;
+        else if (Number(b.n) !== this.heard + 1) this.missed = true;
+        this.heard = Number(b.n);
+      }
       const people = b.all ? new Map() : new Map(((this.shared && this.shared.people) || []).map((/** @type {any} */ p) => [p.id, p]));
       for (const id of b.gone || []) people.delete(id);
       for (const p of b.people) if (p && p.id != null) people.set(p.id, p);
-      const { all, gone, ...rest } = b;
+      const { all, gone, n, ...rest } = b;
       this.shared = { ...(this.shared || {}), ...rest, people: [...people.values()] };
       if (b.day) this.sharedAt = this.now();
       if (this.o.onShared) this.o.onShared(this.shared);

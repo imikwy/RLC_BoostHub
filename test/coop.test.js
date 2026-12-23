@@ -871,6 +871,36 @@ test("link: a party message over the link arrives sealed and fast; a stranger's 
   }
 });
 
+test("link: the friend's hub starts again and has a new address: the host's messages reach it there", async () => {
+  const id = crypto.randomBytes(6).toString("hex");
+  const key = C.deriveKey(crypto.randomBytes(16), "link");
+  const a = new Link({ port: 0, gamePort: await freePort() });
+  const b = new Link({ port: 0, gamePort: await freePort() });
+  const again = new Link({ port: 0, gamePort: await freePort() });
+  try {
+    const ap = await a.start();
+    const bp = await b.start();
+    a.connect(id, key, "host", [`127.0.0.1:${bp}`]);
+    b.connect(id, key, "friend", [`127.0.0.1:${ap}`]);
+    await until(() => a.linked(id) && b.linked(id));
+    b.stop();
+    await new Promise((r) => setTimeout(r, 3300)); // sooner than the host calls the link gone
+    assert.equal(a.linked(id), true);
+    const got = [];
+    again.on("message", (_id, type) => got.push(type));
+    await again.start();
+    again.connect(id, key, "friend", [`127.0.0.1:${ap}`]);
+    await until(() => again.linked(id));
+    a.sendMsg(id, "party:invite", { mode: 2 });
+    await until(() => got.length === 1, 2000);
+    assert.deepEqual(got, ["party:invite"]);
+  } finally {
+    a.stop();
+    b.stop();
+    again.stop();
+  }
+});
+
 test("coop: title lines travel clean (match:titles, the title of match:joined)", () => {
   const P = require("../core/plugins/coop/party");
   const t = P.clean("match:titles", { match: "m1", lines: ["jyzz\tRLCS_2026_Regional_Champion\tRLCS 2026 Regional Champion", "no-tab", "@you\tA\tB\textra", "bad key!\tX\tY", 5] });

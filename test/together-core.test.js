@@ -198,3 +198,38 @@ test("the host's own 1v1 is a match of today, somebody else's is not", () => {
   assert.equal(M.ownDuel(s), false);
   assert.equal(M.ownDuel(career()), false);
 });
+
+test("a message that got lost is noticed and asked for again: nobody stands alone in the shared career", async () => {
+  const t = await two();
+  assert.equal(t.member.shared.people.length, 2);
+  // the friend starts again: the host's whole answer goes to the address of before
+  t.member.shared = null;
+  t.line.on = false;
+  t.host.got("p1", "w:hello", { v: 1, rev: 0 });
+  await wait(30);
+  t.line.on = true;
+  assert.equal(t.member.shared, null);
+  assert.equal(t.member.askAgain(), false, "asked a moment ago");
+  t.member.asked = 0;
+  assert.equal(t.member.askAgain(), true);
+  await wait(30);
+  assert.equal(t.member.shared.people.length, 2, "everybody is there again");
+  t.member.asked = 0;
+  assert.equal(t.member.askAgain(), false, "nothing is missing");
+
+  // one piece of news lost, and nothing after it: the host's number tells
+  t.line.on = false;
+  t.host.got("p1", "w:me", { doing: "garage" });
+  t.host.spread();
+  t.line.on = true;
+  assert.equal(t.member.missed, false);
+  t.host.beat();
+  assert.equal(t.member.missed, true);
+  assert.equal(t.member.askAgain(), true);
+  await wait(30);
+  assert.equal(t.member.missed, false);
+  assert.equal(t.member.shared.people.find((p) => p.pid === 11).doing, "garage");
+  t.host.beat();
+  assert.equal(t.member.missed, false);
+  t.stop();
+});

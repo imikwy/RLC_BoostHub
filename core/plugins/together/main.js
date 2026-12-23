@@ -1284,12 +1284,14 @@ module.exports = function activate(ctx) {
       host.doing(now());
       host.check();
       if (ticks % 20 === 0) changed();
+      if (ticks % 10 === 0) host.beat();
     }
     seat();
     if ((host || member) && ticks % 2 === 0) safe("my part", mySide);
     if (ticks % 6 === 0) talkAgain();
     if (host && ticks % 5 === 0) introduce();
     if (member) {
+      if (coop() && coop().peers().some((/** @type {any} */ p) => p.id === memberLink && p.online && p.open)) member.askAgain();
       if (ticks % 3 === 0) {
         if (member.me(now()) && member.pending) store.get(state()).keep = member.keep(); // a decision outlives this window
         tellPlayed(), lateWorld(), askArt();

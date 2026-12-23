@@ -662,7 +662,8 @@ module.exports = function activate(ctx) {
    */
   ig.friendCareers = () => {
     const can = (c) => !c.old && (c.mine || (c.online && c.open));
-    const list = (V().careers || []).slice().sort((x, y) => Number(can(y)) - Number(can(x)) || Number(!!y.mine) - Number(!!x.mine) || Number(y.online) - Number(x.online));
+    const open = (c) => !!(can(c) && c.online && c.open);
+    const list = (V().careers || []).slice().sort((x, y) => Number(open(y)) - Number(open(x)) || Number(can(y)) - Number(can(x)) || Number(!!y.mine) - Number(!!x.mine) || Number(y.online) - Number(x.online));
     // paired twice with the same person (an old invite and a new one): one entry, the one that leads somewhere
     const one = list.filter((c, i) => can(c) || !c.who || list.findIndex((x) => x.who === c.who) === i);
     return one.slice(0, 2).map((c) => {
@@ -671,7 +672,7 @@ module.exports = function activate(ctx) {
       return {
         id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n }), short: t(L("Mit {n}", "With {n}"), { n }), quiet: !can(c), noted: true,
         sub: why ? t(why, { n }) : c.mine || (c.home && c.online) ? (c.open && c.home ? [c.home.club, ig.date(c.home.date)] : [(c.mine || c.home).club, ig.date((c.mine || c.home).date)]).filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"),
-        live: !!(can(c) && c.online && c.open),
+        live: open(c),
         run: () => (can(c) ? enter(c) : needs(c, n)),
       };
     });
