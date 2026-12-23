@@ -82,7 +82,7 @@ module.exports = function activate(ctx) {
   function openInterview(p) {
     const title = p.title ? t("{event}: auf der Bühne", "{event}: on stage", { event: p.title }) : t("Nach dem Spiel gegen {opp}", "After the game against {opp}", { opp: p.opp });
     const redrawn = (x) => (host && host.isConnected && void draw(host), x);
-    if (RLC.ingame && RLC.ingame.interview)
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.interview)
       return RLC.ingame.interview({
         title,
         intro: p.intro,

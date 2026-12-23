@@ -131,10 +131,13 @@ module.exports = function activate(ctx) {
     const s = screens.get("tab/" + id);
     return !!(s && s.alone && (!s.when || s.when()));
   };
-  const openPage = (id) => {
+  /** @param {string} id @param {string} [part] one of its parts to begin on */
+  const openPage = (id, part) => {
     drawer(false);
     ig.over = "";
     const a = shell.activeTab();
+    const s = part && screens.get("tab/" + id);
+    if (s && s.page) s.page.part = part;
     if (a && a.id === id && (!state.front || state.front === "tab/" + id)) return;
     shell.select(id);
     ctx.focus.unmark();

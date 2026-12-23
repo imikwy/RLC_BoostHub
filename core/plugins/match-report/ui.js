@@ -219,7 +219,7 @@ module.exports = function activate(ctx) {
     if (!rep || (shown === rep.id && !again)) return;
     shown = rep.id;
     const heat = rep.heat || {};
-    if (RLC.ingame && RLC.ingame.report)
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.report)
       return RLC.ingame.report(rep, {
         field: heatField(heat),
         numbers: [

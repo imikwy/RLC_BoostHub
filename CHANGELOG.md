@@ -1030,6 +1030,7 @@ Installs with automatic updates on (and **Beta versions too**) get it by themsel
 - **A real chat** with the people of your career and with everybody at your club.
 - **Friends, Chats, News:** three clear tabs instead of seven.
 - **Free play while you search a ranked match,** and small clicks for every step in the menu.
+- **One menu, one design:** player and club profiles, mail, talks, offers, the interview, the match report, scrim and showmatch results and the update logs are pages of the new menu too, and two screens never lie over each other.
 
 **For everybody**
 - **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.**

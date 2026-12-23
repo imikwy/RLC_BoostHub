@@ -13,7 +13,8 @@ module.exports = function activate(ctx) {
   const root = document.querySelector("#modal-root");
   const office = document.querySelector("#office-root");
   /** windows with a screen of their own (match.js, the training page) or with a page here they are sent to */
-  const KNOWN = ".ow-preview, .ow-seriessim, .ow-fulltime, .ow-training, .ow-standings, .ow-deal, .fifa-inbox";
+  const KNOWN = ".ow-preview, .ow-seriessim, .ow-fulltime, .ow-training, .ow-standings, .ow-season, .ow-worldcup, .ow-deal, .fifa-inbox";
+  const MOVED = ".fifa-inbox, .ow-deal, .ow-standings, .ow-season, .ow-worldcup, .ow-training";
   const other = () => {
     const el = office && office.querySelector(".office-window[class*='ow-']");
     return el && !el.matches(KNOWN) ? el : null;
@@ -217,9 +218,11 @@ module.exports = function activate(ctx) {
       if ((ig.career() || {}).mode === "player") return ig.toContract();
       return pid == null ? ig.openPage("hub.transfers") : ig.toPlayer(Number(pid));
     }
-    if (office && office.querySelector(".ow-standings")) {
+    // the season (also the duels, they are in its list of events), the World Cup, the training: opened from a mail
+    const to = office && [[".ow-standings, .ow-season", "hub.season", "events"], [".ow-worldcup", "hub.season", "cup"], [".ow-training", "career-ui.training", ""]].find(([sel]) => office.querySelector(sel));
+    if (to) {
       RLC.shell.onLeaveOverlay();
-      return ig.openPage("hub.season");
+      return ig.openPage(to[1], to[2]);
     }
     const el = office && office.querySelector(".office-window.fifa-inbox");
     if (!el || !ig.toMail) return;
@@ -258,5 +261,5 @@ module.exports = function activate(ctx) {
     });
   };
   if (root) new MutationObserver(seen).observe(root, { childList: true, subtree: true, characterData: true });
-  if (office) new MutationObserver(() => (other() || office.querySelector(".fifa-inbox, .ow-deal, .ow-standings")) && seen()).observe(office, { childList: true });
+  if (office) new MutationObserver(() => (other() || office.querySelector(MOVED)) && seen()).observe(office, { childList: true });
 };

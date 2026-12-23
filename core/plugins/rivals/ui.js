@@ -230,7 +230,7 @@ module.exports = function activate(ctx) {
         after();
       });
     };
-    if (RLC.ingame && RLC.ingame.duel)
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.duel)
       return RLC.ingame.duel({
         kicker: L("Showmatch · 1v1", "Showmatch · 1v1"),
         won: r.won,

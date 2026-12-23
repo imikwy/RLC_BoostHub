@@ -1076,7 +1076,7 @@ module.exports = function activate(ctx) {
   }
   function showScrim(r) {
     if (!r || isCard()) return;
-    if (RLC.ingame && RLC.ingame.duel)
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.duel)
       return RLC.ingame.duel({
         kicker: `${t(L("Scrim", "Scrim"))} · ${MODE[r.mode]} ${BO(r.bestOf)}`,
         won: r.won,
