@@ -9,6 +9,8 @@
  *   world / days (parcels)             host -> member: all of it, or what changed since
  *   w:me     { m, self, teamId, now }  member -> host: my own player's progress and decisions, what I am doing
  *   w:did    { ok, why }               host -> member: whether a decision was carried out
+ *   match (parcel)                     member -> host: a match of my club that was played in my Rocket League (matches.js)
+ *   m:did    { id, ok, why }           host -> member: it is in the world (or not)
  *   d:done   { date, done }            member -> host: my day is over (or not yet)
  *   s:state  { ... }                   host -> all: who is here, what they do, how the day stands, the club's session
  */
@@ -16,6 +18,7 @@
 const W = require("./world");
 const D = require("./delta");
 const CLOCK = require("./clock");
+const M = require("./matches");
 
 const VERSION = 1;
 /** the host keeps the last days' changes: a member who was away gets just these, else the whole world */
@@ -33,7 +36,7 @@ class Host {
    * @param {{
    *   state: () => any, tell: (id: string, type: string, body: any) => void, parcel: (id: string, kind: string, data: Buffer, meta: any) => Promise<boolean>,
    *   engine?: any, now?: () => number, log?: any, countdown?: () => number, me: () => { name: string, face?: string },
-   *   onReady?: () => void, clubOf?: (pid: number) => any, later?: (fn: () => void, ms: number) => void, onPeople?: () => void, move?: (state: any, pid: number, teamId: number) => { ok: boolean, why?: string }
+   *   onReady?: () => void, clubOf?: (pid: number) => any, later?: (fn: () => void, ms: number) => void, onPeople?: () => void, open?: () => Set<number>, move?: (state: any, pid: number, teamId: number) => { ok: boolean, why?: string }
    * }} o
    */
   constructor(o) {
@@ -189,7 +192,8 @@ class Host {
 
   list() {
     const me = this.o.me();
-    return [{ id: "host", online: true, host: true, ...this.mine, name: me.name, pid: (this.o.state() || {}).userPlayerId }, ...[...this.people.values()]];
+    const open = this.o.open ? this.o.open() : new Set();
+    return [{ id: "host", online: true, host: true, ...this.mine, name: me.name, pid: (this.o.state() || {}).userPlayerId }, ...this.people.values()].map((p) => ({ ...p, match: open.has(Number(p.pid)) }));
   }
 
   day() {
@@ -216,7 +220,7 @@ class Host {
       season: s.season || 0,
       rev: this.rev,
       day: { here: d.here, done: d.done, why: d.why, left: d.until ? Math.max(0, d.until - this.now()) : null },
-      people: this.list().map((p) => ({ id: p.id, pid: p.pid, name: str(p.name, 32), online: !!p.online, done: !!p.done, doing: str(p.doing, 16), host: !!p.host })),
+      people: this.list().map((p) => ({ id: p.id, pid: p.pid, name: str(p.name, 32), online: !!p.online, done: !!p.done, doing: str(p.doing, 16), host: !!p.host, match: !!p.match })),
     };
   }
 
@@ -264,7 +268,7 @@ class Host {
 class Member {
   /**
    * @param {{
-   *   state: () => any, tell: (type: string, body: any) => void, engine: any, league?: any, rand: any, now?: () => number, log?: (m: string, e?: any) => void,
+   *   state: () => any, tell: (type: string, body: any) => void, parcel?: (kind: string, data: Buffer, meta: any) => any, engine: any, league?: any, rand: any, now?: () => number, log?: (m: string, e?: any) => void,
    *   day?: (state: any) => any, newSeason?: (state: any) => any, onWorld?: (r: any) => void, onShared?: (v: any) => void
    * }} o
    */
@@ -282,23 +286,29 @@ class Member {
     this.ask = 0;
     /** decisions the host has not carried out yet: they stay on the member's player until then */
     /** @type {any} */ this.pending = null;
+    /** matches of mine the world does not know yet: id -> the played match */
+    /** @type {Map<number, any>} */ this.played = new Map();
+    /** a world that came while my match runs: lived through after it */
+    this.late = false;
   }
 
   /** what is kept with the save, to go on from there */
   keep() {
-    return { rev: this.rev, sign: this.sign, pid: this.pid };
+    return { rev: this.rev, sign: this.sign, pid: this.pid, played: [...this.played.values()] };
   }
   /** the career opened again: the world is what it holds */
   resume(/** @type {any} */ k) {
     this.pid = Number(k && k.pid) || 0;
     this.rev = Number(k && k.rev) || 0;
     this.sign = String((k && k.sign) || "");
+    for (const f of (k && k.played) || []) if (f && f.id != null) this.played.set(f.id, f);
     const s = this.o.state();
     this.world = s ? structuredClone(W.worldOf(s)) : null;
   }
 
   hello() {
     this.o.tell("w:hello", { v: VERSION, rev: this.world ? this.rev : 0, sign: this.sign });
+    for (const f of this.played.values()) this.sendResult(M.resultOf(f));
   }
 
   /** a parcel of the host @param {string} kind @param {Buffer} data @param {any} meta @returns {any} what passed, null when it could not be used */
@@ -324,10 +334,18 @@ class Member {
     } else return null;
     this.rev = Number(meta.rev) || 0;
     this.sign = String(meta.sign || "");
+    return this.live();
+  }
+
+  /** what passed in the world, into my career; not while a match of mine runs (the game holds on to it) */
+  live() {
     const s = this.o.state();
-    if (!s) return null;
+    if (!s || !this.world) return null;
+    if (s.pendingMatch != null) return void (this.late = true);
+    this.late = false;
     const r = W.live(s, this.world, { pid: this.pid, engine: this.o.engine, league: this.o.league, rand: this.o.rand, day: this.o.day, newSeason: this.o.newSeason, log: this.o.log });
     this.stand(s);
+    this.lay(s);
     if (this.o.onWorld) this.o.onWorld(r);
     return r;
   }
@@ -339,6 +357,24 @@ class Member {
     this.sign = "";
     this.hello();
     return null;
+  }
+
+  /** a match of mine was played: the world hears of it @param {any} f */
+  report(f) {
+    const r = M.resultOf(f);
+    this.played.set(r.id, structuredClone(f));
+    this.sendResult(r);
+  }
+  sendResult(/** @type {any} */ r) {
+    if (this.o.parcel) this.o.parcel("match", D.pack(r), { id: r.id });
+  }
+  /** my played matches stay played until the world has them */
+  lay(/** @type {any} */ s) {
+    for (const [id, f] of [...this.played]) {
+      const i = (s.fixtures || []).findIndex((/** @type {any} */ x) => x && x.id === id);
+      if (i < 0 || s.fixtures[i].played) this.played.delete(id);
+      else s.fixtures[i] = structuredClone(f);
+    }
   }
 
   /** a decision that is still on its way stays visible */
@@ -392,6 +428,11 @@ class Member {
       this.shared = { ...(this.shared || {}), ...rest, people: [...people.values()] };
       if (b.day) this.sharedAt = this.now();
       if (this.o.onShared) this.o.onShared(this.shared);
+      return true;
+    }
+    if (type === "m:did") {
+      // not taken: the world's word counts (it was played there already)
+      if (b && b.ok === false && this.played.delete(Number(b.id))) this.live();
       return true;
     }
     if (type === "w:did") {

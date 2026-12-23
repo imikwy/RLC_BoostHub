@@ -6,7 +6,8 @@
  *
  * Everybody has the same button ("End the day"). Nobody is dragged along and nobody can hold the others up for good:
  *   - somebody in a match or a training session is waited for
- *   - once most of those here are done, a countdown runs for the rest
+ *   - once most of those here are done, a countdown runs for the rest; whoever still has a match to play today has
+ *     three minutes at least to start it (after that the world plays it)
  *   - who is not here is not waited for (their life goes on when they come back: world.js live)
  *
  *   look(people, o) -> { go, here, done, waiting, until, why }
@@ -17,9 +18,11 @@ const COUNTDOWN_MS = 90 * 1000;
 const BUSY = new Set(["match", "training"]);
 /** for how long at most (a hub that hangs in "match" never stops a career) */
 const BUSY_MAX_MS = 25 * 60 * 1000;
+/** a match of today that nobody has started yet */
+const MATCH_MS = 3 * 60 * 1000;
 
 /**
- * @typedef {{ id: string, name: string, online: boolean, done: boolean, doing?: string, since?: number, doneAt?: number }} Person
+ * @typedef {{ id: string, name: string, online: boolean, done: boolean, doing?: string, since?: number, doneAt?: number, match?: boolean }} Person match: one of today's is still theirs to play
  * @param {Person[]} people
  * @param {{ now: number, countdown?: number }} o countdown: ms, 0 = wait for everybody
  */
@@ -33,7 +36,8 @@ function look(people, o) {
   if (!here.length || !done.length) return { ...base, go: false, why: "nobody" };
   if (!waiting.length) return { ...base, go: true, why: "all" };
   if (busy.length) return { ...base, go: false, why: "busy" };
-  const span = o.countdown === undefined ? COUNTDOWN_MS : o.countdown;
+  const wait = o.countdown === undefined ? COUNTDOWN_MS : o.countdown;
+  const span = wait && waiting.some((p) => p.match) ? Math.max(wait, MATCH_MS) : wait;
   if (!span || done.length * 2 <= here.length) {
     // two people: the one who is done waits for the other, with the countdown too (half is enough for two)
     if (!span || !(here.length === 2 && done.length === 1)) return { ...base, go: false, why: "waiting" };
@@ -44,4 +48,4 @@ function look(people, o) {
   return { ...base, until, go: o.now >= until, why: o.now >= until ? "time" : "countdown" };
 }
 
-module.exports = { look, COUNTDOWN_MS, BUSY, BUSY_MAX_MS };
+module.exports = { look, COUNTDOWN_MS, MATCH_MS, BUSY, BUSY_MAX_MS };

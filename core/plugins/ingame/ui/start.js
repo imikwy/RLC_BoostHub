@@ -97,6 +97,19 @@ module.exports = function activate(ctx) {
     act({ action: "pre-open", id: save.id });
     if (typeof ctx.ui.holdInput === "function") ctx.ui.holdInput();
   }
+  /** a save by its id, also one that was written a moment ago (the list is read again first) */
+  ig.openSave = (id) => {
+    askedSaves = false;
+    act({ action: "pre-load" });
+    let tries = 0;
+    const look = () => {
+      const s = (saves() || []).find((x) => x.id === id);
+      if (s) return open(s);
+      if (++tries < 40) setTimeout(look, 150);
+    };
+    setTimeout(look, 250);
+  };
+
   /** while a career opens: its crest, until the menu shows */
   function loading(save) {
     const el = h("div", { class: "ig-loading" }, crest(src(save.logo), save.club), h("b", null, save.club || save.name), h("i", null));
@@ -114,7 +127,7 @@ module.exports = function activate(ctx) {
 
   ig.screens.set("door", {
     shot: "menu",
-    sig: () => JSON.stringify([saves(), extras]),
+    sig: () => JSON.stringify([saves(), extras, ig.friendCareers ? ig.friendCareers().map((x) => [x.id, x.title, x.sub]) : 0]),
     draw(el) {
       askSaves();
       const s = newest();
@@ -131,6 +144,7 @@ module.exports = function activate(ctx) {
       } else {
         el.append(h("div", { class: "ig-logo small" }, h("small", null, "RL Career"), h("b", null, "BoostHub")));
         if (s) items.push({ id: "continue", hero: true, icon: "play", title: L("Fortsetzen", "Continue"), sub: [s.club, s.next && s.next.opponent && "vs " + s.next.opponent].filter(Boolean).join(" · "), run: () => open(s) });
+        if (ig.friendCareers) items.push(...ig.friendCareers());
         items.push(
           { id: "new", hero: !s, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
           ...(s ? [{ id: "load", icon: "save", title: L("Karriere laden", "Load career"), badge: (saves() || []).length > 1 ? (saves() || []).length : 0, run: () => goto("load") }] : []),

@@ -1,0 +1,484 @@
+"use strict";
+
+/**
+ * The club as a place, for one person with the squad and for friends in one career (the "together" plugin):
+ *   over.club       who is here, today, the squad and how well you know each other, what you went through
+ *   over.training   the squad's session: who comes, then everybody plays for one goal
+ *   over.locker     after a match: marks, the player of the match, a word to a mate
+ * The home shows who is here and who has ended the day; the main menu the careers of friends.
+ */
+module.exports = function activate(ctx) {
+  const ig = ctx.ig;
+  if (!ig) return;
+  const { h, L, t, safe, crest } = ig;
+  const T = () => RLC.together;
+  const V = () => (T() && T().v) || { on: false, careers: [] };
+  const S = () => (ctx.game.snapshot() || {});
+  const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100);
+
+  // ------------------------------------------------------------------ people
+
+  /** a face: their picture, else their first letter; ring: ready | busy | here | off */
+  function face(p, size, ring) {
+    const f = ig.facts() || {};
+    const src = p.me && f.avatar ? f.avatar : (T() && T().face(p.pid || p.id)) || safe(() => { const x = S().photoById && S().photoById[p.id || p.pid]; return x ? x.src || "players/" + x.file : ""; }, "");
+    return h("span", { class: ["tg-face", ring], style: { "--s": (size || 56) + "px", ...(src ? { backgroundImage: `url("${/^data:/.test(src) ? src : encodeURI(src)}")` } : {}) } }, src ? null : h("b", null, String(p.name || "?").slice(0, 1).toUpperCase()), ring === "ready" ? h("i", null, ctx.icon("check", Math.max(12, Math.round((size || 56) * 0.28)))) : null);
+  }
+  const DOING = { match: L("im Match", "in a match"), training: L("beim Training", "training"), menu: L("im Verein", "at the club") };
+  const doing = (p) => t(!p.online ? L("nicht da", "not here") : p.done ? L("fertig für heute", "done for today") : DOING[p.doing] || DOING.menu);
+  const ringOf = (p) => (!p.online ? "off" : p.done ? "ready" : p.doing === "match" || p.doing === "training" ? "busy" : "here");
+  const LEVEL = [L("Neu zusammen", "New to each other"), L("Lernt sich kennen", "Getting to know each other"), L("Eingespielt", "Well-rehearsed"), L("Blindes Verständnis", "Blind understanding"), L("Unzertrennlich", "Inseparable")];
+  const FOCUS = {
+    passing: { title: L("Passspiel", "Passing"), sub: L("Ballstafetten und Rotation", "Combinations and rotation"), icon: "refresh" },
+    attack: { title: L("Angriff", "Attack"), sub: L("Abschluss und Nachsetzen", "Finishing and following up"), icon: "target" },
+    defence: { title: L("Verteidigung", "Defence"), sub: L("Paraden und saubere Klärung", "Saves and clean clears"), icon: "shield" },
+  };
+  const byId = (id) => {
+    const v = V();
+    const s = (v.squad || []).find((p) => p.id === id);
+    if (s) return s;
+    const p = (v.people || []).find((x) => Number(x.pid) === Number(id));
+    return p ? { id, name: p.name, me: p.me, person: p } : { id, name: "?" };
+  };
+  const left = (ms) => (ms == null ? null : Math.max(0, Math.ceil((ms - (Date.now() - T().at)) / 1000)));
+
+  /** a number that runs to its value once per value */
+  const seenNum = new Map();
+  function runTo(key, value, digits) {
+    const el = h("b", null, "");
+    const from = seenNum.has(key) ? seenNum.get(key) : 0;
+    seenNum.set(key, value);
+    const show = (x) => (el.textContent = x.toFixed(digits || 0));
+    if (ig.lite || from === value) return show(value), el;
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 700);
+      show(from + (value - from) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+    return el;
+  }
+
+  // ------------------------------------------------------------------ the club
+
+  let focus = "passing";
+  const today = (v) => {
+    const c = v.club || {};
+    return c.training ? c.training.phase : c.trained === v.date ? "done" : "open";
+  };
+
+  function dayBar(v) {
+    const co = T().company();
+    const st = today(v);
+    if (co) {
+      const d = v.day || {};
+      const n = left(d.left);
+      return {
+        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-left": String(d.left) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+        cta: d.mine ? { key: "club/undo", icon: "refresh", title: L("Doch noch nicht", "Not yet after all"), first: true, run: () => T().done(false) } : { key: "club/done", icon: "check", title: L("Tag beenden", "End the day"), first: st !== "open", run: () => endDay() },
+        more: st === "open" ? [ig.btn2("club/train", "dumbbell", L("Mannschaftstraining", "Team training"), () => page.open("train"))] : [],
+      };
+    }
+    return st === "open"
+      ? { say: [t(L("Das Training heute steht noch an", "Today's training is still to come"))], cta: { key: "club/train", icon: "dumbbell", title: L("Mannschaftstraining", "Team training"), first: true, run: () => page.open("train") } }
+      : { say: [t(L("Das Training für heute ist geschafft", "Today's training is done"))], cta: { key: "club/play", icon: "play", title: L("Zum Spieltag", "To match day"), first: true, run: () => (ig.leaveOver(), ig.level("play"), ig.sync()) } };
+  }
+  const endDay = () => {
+    T().done(true);
+    if (ig.feel) ig.feel("confirm");
+  };
+
+  const personRow = (p, i) => ig.row({ i, cls: "tg-p", art: face(p, 52, ringOf(p)), title: p.me ? `${p.name} (${t(L("du", "you"))})` : p.name, sub: [doing(p), p.club && p.team !== V().team.id ? p.club : ""].filter(Boolean).join("  ·  ") });
+
+  function todayView(v, pg) {
+    const f = ig.facts() || {};
+    const st = today(v);
+    const tr = v.club && v.club.training;
+    const cards = [
+      ig.card({ key: "club/c/train", i: 0, on: st === "open" || st === "call" || st === "on", art: ctx.icon("dumbbell", 78), title: L("Mannschaftstraining", "Team training"), lines: [st === "done" ? t(L("Geschafft: {n} %", "Done: {n} %"), { n: tr && tr.result ? pct(tr.result.share) : 100 }) : st === "open" ? t(L("Alle zusammen, ein Ziel", "All together, one goal")) : t(L("Läuft gerade", "On right now"))], side: st === "done" ? ctx.icon("check", 40) : [ig.tag(L("Heute", "Today"))], run: () => (st === "open" ? pg.open("train") : training.show()) }),
+      f.next ? ig.card({ key: "club/c/match", i: 1, art: crest(f.next.logo, f.next.name), title: "vs " + f.next.name, lines: [f.next.event, `${ig.when(f.next.days)} · ${f.next.date}`], side: f.next.days ? t(ig.when(f.next.days)) : [ig.tag(L("Matchtag", "Match day"))], run: () => (ig.leaveOver(), ig.level("play"), ig.sync()) }) : null,
+    ];
+    const people = (v.people || []).slice().sort((a, b) => Number(b.online) - Number(a.online) || Number(b.me || 0) - Number(a.me || 0));
+    const mates = (v.squad || []).filter((p) => !p.me).sort((a, b) => b.bond - a.bond).slice(0, 5);
+    return {
+      left: { title: L("Heute", "Today"), nodes: h("div", { class: "g-cards" }, cards) },
+      right: v.together
+        ? { title: L("Wer ist da", "Who is here"), nodes: ig.scroll("club/people", h("div", { class: "g-cards g-rows" }, people.map(personRow))) }
+        : { title: L("Deine Mannschaft", "Your squad"), nodes: h("div", { class: "g-cards g-rows" }, mates.map((p, i) => bondRow(p, i))) },
+      bar: dayBar(v),
+    };
+  }
+  const bondRow = (p, i, extra) => ({ ...extra, el: 1 }) && ig.row({ i, cls: "tg-p", art: face(p, 52, p.person ? ringOf(p.person) : ""), title: p.name, sub: t(LEVEL[p.level || 0]), side: h("i", { class: "tg-bond", style: { "--p": p.bond || 0 } }, h("i")) });
+
+  function squadView(v) {
+    const list = (v.squad || []).slice().sort((a, b) => Number(b.starts) - Number(a.starts) || b.rating - a.rating);
+    const ld = ig.listDetail({
+      id: "club/sq",
+      items: list,
+      key: (p) => String(p.id),
+      row: (p) => ({ art: face(p, 52, p.person ? ringOf(p.person) : ""), title: p.me ? `${p.name} (${t(L("du", "you"))})` : p.name, sub: [p.starts ? t(L("Stammplatz", "Starter")) : t(L("Bank", "Bench")), p.person && !p.me ? doing(p.person) : ""].filter(Boolean).join("  ·  "), side: h("b", { class: "tg-ovr" }, String(p.rating)) }),
+      detail: (p) => [
+        h("div", { class: "g-panel g-glass tg-card" },
+          h("div", { class: "tg-top" }, face(p, 116, p.person ? ringOf(p.person) : ""), h("div", null, h("b", null, p.name), h("span", null, p.me ? t(L("Das bist du", "That is you")) : p.person ? t(L("Dein Freund", "Your friend")) : t(L("Dein Mitspieler", "Your team-mate")))), h("strong", null, String(p.rating))),
+          p.me ? null : h("div", { class: "tg-know" }, h("span", null, h("b", null, t(LEVEL[p.level || 0])), runTo("bond" + p.id, p.bond || 0)), h("i", { class: "tg-bond big", style: { "--p": p.bond || 0 } }, h("i"))),
+          ig.kv([[L("Form", "Form"), p.form > 0 ? "+" + p.form : String(p.form), p.form > 0 ? "good" : p.form < 0 ? "bad" : ""], [L("Stimmung", "Mood"), p.morale + " %"], p.absent ? [L("Fällt aus", "Out"), "", "bad"] : null].filter(Boolean))
+        ),
+        p.me ? null : h("div", { class: "g-panel g-glass" }, h("span", { class: "g-k" }, t(L("Zusammen erlebt", "Together"))), moments(v, p.id).length ? moments(v, p.id).slice(0, 4).map((m) => h("p", { class: "tg-mo" }, ctx.icon(m.icon, 20), h("span", null, m.text), h("small", null, ig.date(m.date)))) : ig.line(L("Noch nichts. Das erste Training wartet.", "Nothing yet. The first training is waiting."), "dim")),
+      ],
+    });
+    return { left: { nodes: ig.scroll("club/squad", ld.list) }, right: { nodes: ld.detail }, bar: dayBar(v) };
+  }
+
+  /** what they went through, in words */
+  function moments(v, id) {
+    return (v.story || []).filter((m) => !id || m.who.includes(id)).map((m) => {
+      const names = (m.names || []).filter(Boolean);
+      const all = names.length > 1 ? names.slice(0, -1).join(", ") + t(L(" und ", " and ")) + names[names.length - 1] : names[0] || "";
+      const d = m.data || {};
+      if (m.kind === "training") return { date: m.date, icon: "dumbbell", text: t(L("{who} im Training: {f}, {n} %", "{who} in training: {f}, {n} %"), { who: all, f: t((FOCUS[d.focus] || FOCUS.passing).title), n: pct(d.share) }) };
+      if (m.kind === "match") return { date: m.date, icon: d.us > d.them ? "trophy" : "shield", good: d.us > d.them, text: t(d.us > d.them ? L("{a}:{b} gegen {o} gewonnen", "Won {a}:{b} against {o}") : L("{a}:{b} gegen {o} verloren", "Lost {a}:{b} against {o}"), { a: d.us, b: d.them, o: d.oppName }) + (d.potmName ? t(L(", Spieler des Spiels: {p}", ", player of the match: {p}"), { p: d.potmName }) : "") };
+      if (m.kind === "moved") return { date: m.date, icon: "forward", text: t(L("{who} wechselt zu {c}", "{who} moves to {c}"), { who: all, c: m.teamName }) };
+      return { date: m.date, icon: "star", text: all };
+    });
+  }
+  function storyView(v) {
+    const list = moments(v);
+    return { left: { nodes: list.length ? ig.scroll("club/story", h("div", { class: "tg-story" }, list.map((m, i) => h("div", { class: ["tg-ev", m.good && "good"], style: { "--i": Math.min(i, 12) } }, ctx.icon(m.icon, 24), h("span", null, m.text), h("small", null, ig.date(m.date)))))) : ig.empty("star", L("Eure Geschichte beginnt heute", "Your story begins today"), L("Trainiert zusammen und spielt euer erstes Match.", "Train together and play your first match.")) }, right: { nodes: [] }, bar: dayBar(v) };
+  }
+
+  const trainView = (pg) => ({
+    title: L("Mannschaftstraining", "Team training"),
+    sub: L("Woran arbeitet ihr heute?", "What do you work on today?"),
+    left: { nodes: h("div", { class: "g-cards" }, Object.entries(FOCUS).map(([id, f], i) => ig.card({ key: "train/" + id, i, first: id === focus, on: id === focus, art: ctx.icon(f.icon, 78), title: f.title, lines: [t(f.sub)], run: () => begin(id, pg) }))) },
+    right: { title: L("Wer kommt", "Who comes"), nodes: h("div", { class: "tg-faces" }, (V().squad || []).filter((p) => !p.absent && (!p.person || p.person.online)).map((p, i) => h("div", { style: { "--i": i } }, face(p, 92, p.person ? ringOf(p.person) : ""), h("b", null, p.name)))) },
+  });
+  async function begin(id, pg) {
+    focus = id;
+    const r = await T().do({ what: "call", focus: id }).catch(() => ({ ok: false }));
+    if (!r || !r.ok) return ctx.ui.toast(t(L("Heute wurde schon trainiert.", "You have trained today already.")), "error");
+    pg.sub = null;
+    training.show();
+  }
+
+  const page = ig.own("over.club", {
+    over: true,
+    place: "team",
+    title: L("Vereinsheim", "Clubhouse"),
+    sub: () => [V().team && V().team.name, (ig.facts() || {}).date].filter(Boolean).join("  ·  "),
+    load: () => T().load(),
+    every: 20000,
+    sig: () => stable(V()),
+    parts: () => [{ id: "today", title: L("Heute", "Today") }, { id: "squad", title: L("Mannschaft", "Squad") }, { id: "story", title: L("Unser Weg", "Our story") }],
+    view: (_v, part, pg) => (pg.sub === "train" ? trainView(pg) : part === "squad" ? squadView(V()) : part === "story" ? storyView(V()) : todayView(V(), pg)),
+  });
+  /** what makes a page draw again: not the running clocks */
+  const stable = (v) => JSON.stringify(v, (k, x) => (k === "left" ? x != null : k === "at" ? undefined : x));
+
+  // ------------------------------------------------------------------ the session
+
+  const game = { on: false, round: 0, score: 0, last: "" };
+  const ROUNDS = 6;
+
+  /**
+   * The exercise: a pass goes round the squad; press in the moment the ring meets the mark. Everybody plays their own,
+   * the points go to the goal of all.
+   */
+  function drill(v, tr) {
+    const mine = tr.got[v.me] || 0;
+    if (!game.on) {
+      const again = mine > 0;
+      return h("div", { class: "tg-drill" }, h("button", { class: "tg-ball", "data-focus-key": "train/go", "data-focus-default": "1", onclick: () => play(v, tr) }, h("i"), h("b", null, t(again ? L("Weiter", "Go on") : L("Los", "Go")))), h("p", null, t(L("Drücke, wenn der Ring die Marke trifft", "Press when the ring meets the mark"))));
+    }
+    return game.el;
+  }
+  function play(v, tr) {
+    game.on = true;
+    game.round = 0;
+    game.score = 0;
+    const ring = h("i", { class: "tg-ring" });
+    const dots = h("div", { class: "tg-dots" }, Array.from({ length: ROUNDS }, () => h("i")));
+    const word = h("b", null, "");
+    const btn = h("button", { class: "tg-ball live", "data-focus-key": "train/hit", "data-focus-default": "1", onclick: () => hit() }, h("i", { class: "tg-mark" }), ring, word);
+    game.el = h("div", { class: "tg-drill" }, btn, dots);
+    let t0 = 0;
+    let dur = 0;
+    let open = false;
+    let raf = 0;
+    const next = () => {
+      if (!game.on) return;
+      dur = Math.max(720, 1350 - game.round * 110);
+      t0 = performance.now();
+      open = true;
+      word.textContent = "";
+      btn.classList.remove("good", "fine", "bad");
+      const run = () => {
+        if (!open || !game.on) return;
+        const k = (performance.now() - t0) / dur;
+        ring.style.setProperty("--k", String(Math.max(0, 1.9 - 1.9 * k + 0)));
+        if (k > 1) return mark(0);
+        raf = requestAnimationFrame(run);
+      };
+      run();
+    };
+    // the ring shrinks from 1.9 to 0; the mark is at 1: how far off, in milliseconds
+    const hit = () => {
+      if (!open) return;
+      const off = Math.abs(performance.now() - t0 - dur * (0.9 / 1.9));
+      mark(off < 45 ? 14 : off < 95 ? 10 : off < 170 ? 6 : 1);
+    };
+    const mark = (n) => {
+      open = false;
+      cancelAnimationFrame(raf);
+      const cls = n >= 14 ? "good" : n >= 6 ? "fine" : "bad";
+      btn.classList.add(cls);
+      dots.children[game.round].className = cls;
+      word.textContent = n >= 14 ? t(L("Perfekt", "Perfect")) : n >= 10 ? t(L("Stark", "Great")) : n >= 6 ? t(L("Gut", "Good")) : t(L("Daneben", "Missed"));
+      if (ig.feel) ig.feel(n >= 6 ? "confirm" : "back");
+      if (n > 1) T().do({ what: "add", n }).catch(() => {});
+      game.score += n;
+      game.round++;
+      if (game.round < ROUNDS) return void setTimeout(next, 520);
+      setTimeout(() => {
+        game.on = false;
+        training.draw();
+      }, 900);
+    };
+    training.draw();
+    setTimeout(next, 500);
+  }
+
+  const training = ig.own("over.training", {
+    over: true,
+    place: "training",
+    title: L("Mannschaftstraining", "Team training"),
+    sub: () => {
+      const tr = (V().club || {}).training;
+      return tr ? (FOCUS[tr.focus] || FOCUS.passing).title : "";
+    },
+    load: () => T().load(),
+    every: 20000,
+    // while the exercise runs only the others' part moves (paint), never the button under the thumb
+    sig: () => (game.on ? "drill" : stable([V().club && V().club.training, V().me])),
+    view: () => {
+      const v = V();
+      const tr = v.club && v.club.training;
+      if (!tr) return { left: { nodes: ig.empty("dumbbell", L("Kein Training", "No training"), L("Heute hat noch niemand gerufen.", "Nobody has called today yet.")) } };
+      const asked = tr.asked.includes(v.me) && !tr.in.includes(v.me) && !tr.no.includes(v.me);
+      const squad = [...tr.in, ...tr.squad];
+      const people = h("div", { class: "tg-faces big" }, squad.map((id, i) => {
+        const p = byId(id);
+        return h("div", { style: { "--i": i }, class: tr.in.includes(id) ? "human" : "" }, face(p, 104, tr.in.includes(id) ? "here" : ""), h("b", null, p.name), h("small", { "data-got": String(id) }, tr.phase !== "call" ? String(Math.round(tr.got[id] || 0)) : ""));
+      }));
+      const goal = h("div", { class: "g-panel g-glass tg-goal" }, h("span", { class: "g-k" }, t(tr.phase === "done" ? L("Geschafft", "Done") : L("Euer Ziel", "Your goal"))), h("div", { class: "tg-pct" }, runTo("goal", pct((tr.sum || 0) / Math.max(1, tr.goal || 1))), h("em", null, "%")), h("i", { class: "g-track", style: { "--p": pct((tr.sum || 0) / Math.max(1, tr.goal || 1)) } }, h("i")));
+      if (tr.phase === "call") {
+        const n = left(tr.left);
+        return {
+          left: { title: tr.by === v.me ? L("Du rufst zum Training", "You call for training") : t(L("{n} ruft zum Training", "{n} calls for training"), { n: byId(tr.by).name }), nodes: people },
+          right: { nodes: h("div", { class: "g-panel g-glass tg-goal" }, h("span", { class: "g-k" }, t(L("Es geht los in", "Starts in"))), h("div", { class: "tg-pct" }, h("b", { class: "tg-count", "data-left": String(tr.left), "data-plain": "1" }, String(n)), h("em", null, "s")), ig.line(t(L("{a} von {b} sind dabei", "{a} of {b} are in"), { a: tr.in.length, b: tr.asked.length }), "dim")) },
+          bar: asked ? { say: [t(L("Kommst du mit?", "Are you coming?"))], cta: { key: "train/yes", icon: "check", title: L("Bin dabei", "I am in"), first: true, run: () => T().do({ what: "come", yes: true }) }, more: [ig.btn2("train/no", "close", L("Heute nicht", "Not today"), () => (T().do({ what: "come", yes: false }), ig.leaveOver()))] } : { say: [t(L("Warten auf die anderen", "Waiting for the others"))], cta: { key: "train/wait", title: L("Gleich geht es los", "About to start"), busy: true, first: true, run: () => {} } },
+        };
+      }
+      if (tr.phase === "on")
+        return {
+          left: { title: L("Dabei", "In it"), nodes: people },
+          right: { nodes: [goal, tr.in.includes(v.me) ? drill(v, tr) : ig.btn2("train/late", "check", L("Noch mitmachen", "Join in"), () => T().do({ what: "come", yes: true }))] },
+          bar: { say: [t(L("Freies Spiel und Drills zählen auch mit", "Free play and drills count too"))], cta: { key: "train/end", icon: "check", title: L("Training beenden", "End training"), run: () => T().do({ what: "end" }) } },
+        };
+      const r = tr.result || {};
+      const up = (r.up || []).filter((x) => x.a === v.me || x.b === v.me);
+      return {
+        left: { title: r.mvp ? t(L("Trainingsbester: {n}", "Best in training: {n}"), { n: byId(r.mvp).name }) : L("Starke Einheit", "Strong session"), nodes: people },
+        right: { nodes: [goal, h("div", { class: "g-panel g-glass" }, ig.kv([[L("Extra-XP für alle", "Extra XP for everybody"), "+" + (r.xp || 0), "good"], ...up.map((x) => [byId(x.a === v.me ? x.b : x.a).name, t(LEVEL[x.level]), "good"])]))] },
+        bar: { say: [t(L("Ihr kennt euch wieder ein Stück besser", "You know each other a little better"))], cta: { key: "train/ok", icon: "forward", title: L("Weiter", "Continue"), first: true, run: () => ig.leaveOver() } },
+      };
+    },
+  });
+  const quitDrill = () => (game.on = false);
+
+  // ------------------------------------------------------------------ the locker room
+
+  const CHEER = { pass: L("Super Pass", "Great pass"), save: L("Starke Parade", "Great save"), goal: L("Was für ein Tor", "What a goal"), calm: L("Kopf hoch", "Chin up"), gg: L("Gut gespielt", "Well played") };
+  let pick = 0;
+  const locker = ig.own("over.locker", {
+    over: true,
+    place: "won",
+    title: L("Kabine", "Locker room"),
+    sub: () => {
+      const k = (V().club || {}).locker;
+      const c = k && safe(() => ctx.game.get("teamById")(k.opp), null);
+      return k ? (c ? "vs " + c.name : "") : "";
+    },
+    load: () => T().load(),
+    every: 20000,
+    sig: () => stable([V().club && V().club.locker, V().me]),
+    view: () => {
+      const v = V();
+      const k = v.club && v.club.locker;
+      if (!k) return { left: { nodes: ig.empty("shield", L("Die Kabine ist leer", "The locker room is empty"), "") } };
+      const voted = k.votes[v.me];
+      const can = !k.closed && k.asked.includes(v.me);
+      const rows = k.rows.map((r, i) => {
+        const p = byId(r.id);
+        const got = Object.values(k.votes).filter((x) => x === r.id).length;
+        const words = k.cheers.filter((c) => c.to === r.id).slice(-1)[0];
+        return h("button", { class: ["g-row tg-lr", k.potm === r.id && "potm", voted === r.id && "on"], style: { "--i": i }, "data-focus-key": "lk/" + r.id, "data-focus-default": i === (r.id === v.me ? 1 : 0) ? "1" : null, onfocus: () => (pick = r.id), onmouseenter: () => (pick = r.id), onclick: () => can && r.id !== v.me && !voted && T().do({ what: "vote", pid: r.id }) },
+          h("span", { class: "g-art" }, face({ ...p, id: r.id, name: r.name, me: r.id === v.me }, 60, "")),
+          h("span", { class: "g-txt" }, h("b", null, r.name), h("small", null, words ? `${byId(words.by).name}: ${t(CHEER[words.what])}` : t(L("{g} Tore · {a} Vorlagen · {s} Paraden", "{g} goals · {a} assists · {s} saves"), { g: r.g, a: r.a, s: r.s }))),
+          h("span", { class: "g-end" }, got ? h("em", { class: "tg-votes" }, ctx.icon("star", 18), String(got)) : null, h("span", { class: ["tg-mark", r.mark >= 7.5 ? "a" : r.mark >= 6 ? "b" : "c"] }, runTo("mark" + k.id + r.id, r.mark, 1))));
+      });
+      const potm = k.closed && k.potm ? k.rows.find((r) => r.id === k.potm) : null;
+      return {
+        left: { title: k.won ? L("Sieg", "Win") : L("Niederlage", "Defeat"), nodes: h("div", { class: "g-cards g-rows" }, rows) },
+        right: { nodes: potm ? h("div", { class: "g-panel g-glass tg-potm" }, h("span", { class: "g-k" }, t(L("Spieler des Spiels", "Player of the match"))), face({ ...byId(potm.id), id: potm.id, name: potm.name, me: potm.id === v.me }, 168, ""), h("b", null, potm.name), h("span", null, potm.mark.toFixed(1))) : h("div", { class: ["g-panel g-glass tg-score", k.won ? "won" : "lost"] }, h("span", { class: "g-k" }, t(L("Endstand", "Final score"))), h("div", null, h("b", null, String(k.us)), h("i", null, ":"), h("b", null, String(k.them)))) },
+        bar: potm
+          ? { say: [t(L("Das nehmt ihr mit ins nächste Match", "You take this into the next match"))], cta: { key: "lk/ok", icon: "forward", title: L("Weiter", "Continue"), first: true, run: () => ig.leaveOver() } }
+          : { say: [t(can && !voted ? L("Wer war heute der Beste?", "Who was the best today?") : L("Die anderen stimmen noch ab", "The others are still voting"))], cta: { key: "lk/go", icon: "forward", title: L("Weiter", "Continue"), run: () => (T().do({ what: "leave" }), ig.leaveOver()) } },
+      };
+    },
+    action: (a) => {
+      if (a !== "aux") return false;
+      const k = (V().club || {}).locker;
+      if (!k || k.closed || !pick || pick === V().me) return true;
+      ctx.ui.choice({ title: byId(pick).name, options: Object.entries(CHEER).map(([id, x]) => ({ label: x, value: id })) }).then((x) => x && T().do({ what: "cheer", pid: pick, kind: x }));
+      return true;
+    },
+    hints: () => (((V().club || {}).locker || {}).closed ? [] : [["aux", L("Zuruf", "Say something")]]),
+  });
+
+  // ------------------------------------------------------------------ Play: the match and the calendar are everybody's
+
+  /**
+   * What the Play screen shows when friends are here. today: is a match on; own: its button as it is on your own.
+   * @returns {null | { main: any, more: any[], say: any[] }} null: you are on your own
+   */
+  ig.shared = (today, own) => {
+    const v = V();
+    if (!v.on) return null;
+    const m = today ? v.match : null;
+    if (m && !m.theirs && m.who.length > 1) {
+      const ready = m.who.filter((p) => p.ready && p.pid !== m.lead).length;
+      const lead = (m.who.find((p) => p.pid === m.lead) || {}).name || m.leadName;
+      if (m.mine) return { main: { ...own, sub: t(L("{a} von {b} bereit", "{a} of {b} ready"), { a: ready, b: m.who.length - 1 }) }, more: null, say: null };
+      const me = m.who.find((p) => p.me) || {};
+      return {
+        main: { title: me.ready ? L("Du bist bereit", "You are ready") : L("Ich bin bereit", "I am ready"), icon: "check", busy: !!me.ready, sub: t(L("{n} startet das Match", "{n} starts the match"), { n: lead }), run: () => T().ready() },
+        more: [],
+        say: null,
+      };
+    }
+    // a club-mate's cup match: theirs to play, the day is everybody's
+    if (m && m.theirs) return { main: { title: v.day && v.day.mine ? L("Doch nicht", "Not yet") : L("Tag beenden", "End the day"), icon: "calendar", sub: t(L("{n} spielt heute allein", "{n} plays on their own today"), { n: m.leadName }), run: () => (v.day && v.day.mine ? T().done(false) : endDay()) }, more: [], say: null };
+    if (today || !T().company()) return v.role === "member" && !T().company() && !today ? { main: { title: L("Zum Match", "To the match"), icon: "forward", off: true, sub: t(L("Wartet auf {n}", "Waiting for {n}"), { n: v.host || "Host" }), run: () => {} }, more: [], say: [[t(L("Die Welt dreht sich weiter, sobald {n} da ist", "The world moves on when {n} is here"), { n: v.host || "Host" })]] } : null;
+    const d = v.day || {};
+    const n = left(d.left);
+    return {
+      main: T().ahead ? { title: L("Anhalten", "Stop"), icon: "pause", busy: true, sub: waitsFor(v), run: () => T().goAhead(false) } : { title: L("Zum Match", "To the match"), icon: "forward", sub: t(L("Gemeinsam mit {n}", "Together with {n}"), { n: others(v) }), run: () => T().goAhead(true) },
+      more: T().ahead ? [] : [d.mine ? ig.btn2("play/day", "refresh", L("Doch nicht", "Not yet"), () => T().done(false)) : ig.btn2("play/day", "calendar", L("Tag beenden", "End the day"), () => endDay())],
+      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + t(L("sind fertig für heute", "are done for today"))], n != null ? h("span", { class: "tg-count", "data-left": String(d.left) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+    };
+  };
+  const others = (v) => {
+    const list = (v.people || []).filter((p) => p.online && !p.me).map((p) => p.name);
+    return list.length > 2 ? t(L("{n} Leuten", "{n} people"), { n: list.length }) : list.join(t(L(" und ", " and ")));
+  };
+  const waitsFor = (v) => {
+    const list = (v.people || []).filter((p) => p.online && !p.done);
+    if (!list.length) return t(L("Der nächste Tag", "The next day"));
+    return list.length > 2 ? t(L("Wartet auf {n} Leute", "Waiting for {n} people"), { n: list.length }) : t(L("Wartet auf {n}", "Waiting for {n}"), { n: list.map((p) => p.name).join(", ") });
+  };
+  /** who plays today's match with you, and who is ready */
+  ig.withYou = () => {
+    const m = V().on && V().match;
+    if (!m || m.theirs || m.who.length < 2) return null;
+    return h("div", { class: "g-right" }, ig.sec(L("Ihr spielt zusammen", "You play together")), h("div", { class: "tg-faces big" }, m.who.map((p, i) => h("div", { style: { "--i": i } }, face({ id: p.pid, name: p.name, me: p.me }, 104, p.pid === m.lead || p.ready ? "ready" : "here"), h("b", null, p.name), h("small", { class: "w" }, p.pid === m.lead ? t(L("startet", "starts")) : p.club !== V().team.id ? t(L("Gegner", "Opponent")) : p.ready ? t(L("bereit", "ready")) : "")))));
+  };
+
+  // ------------------------------------------------------------------ who is here, on the home
+
+  /** the people of this career, small, with who has ended the day; "" when you are on your own */
+  ig.company = () => {
+    if (!T() || !T().company()) return "";
+    const v = V();
+    const d = v.day || {};
+    const list = (v.people || []).filter((p) => p.online).slice(0, 6);
+    const more = (v.people || []).filter((p) => p.online).length - list.length;
+    return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), t(L(" fertig für heute", " done for today"))));
+  };
+  ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, T().ahead]) : "");
+  ig.club = () => page.show();
+  ig.clubOn = () => !!V().on;
+  ig.clubBadge = () => (V().on && today(V()) === "open" ? "dot" : V().on && ["call", "on"].includes(today(V())) ? 1 : 0);
+
+  // ------------------------------------------------------------------ things that happen by themselves
+
+  let calledFor = "";
+  let roomFor = 0;
+  const free = () => ig.career() && !ig.state.window && !(RLC.shell.overlays && RLC.shell.overlays.open) && !/^(title|match\/|win\/)/.test(ig.state.front || "");
+  function happen() {
+    const v = V();
+    if (!v.on) return;
+    const c = v.club || {};
+    const tr = c.training;
+    if (tr && tr.phase === "call" && tr.id !== calledFor && tr.asked.includes(v.me) && tr.by !== v.me) {
+      calledFor = tr.id;
+      if (ig.feel) ig.feel("found");
+      if (free() && !ig.over) training.show();
+      else ctx.ui.toast(t(L("{n} ruft zum Training", "{n} calls for training"), { n: byId(tr.by).name }));
+    }
+    const k = c.locker;
+    if (k && !k.closed && k.id !== roomFor && k.asked.includes(v.me) && v.together && free()) {
+      roomFor = k.id;
+      locker.show();
+    }
+    paint();
+  }
+  /** what moves without a new page: the others' points and the goal while your own exercise runs */
+  function paint() {
+    if (!game.on || ig.state.front !== "tab/over.training" || !ig.state.el) return;
+    const tr = (V().club || {}).training;
+    if (!tr) return;
+    for (const el of ig.state.el.querySelectorAll("[data-got]")) el.textContent = String(Math.round(tr.got[el.dataset.got] || 0));
+    const p = pct((tr.sum || 0) / Math.max(1, tr.goal || 1));
+    const bar = ig.state.el.querySelector(".tg-goal .g-track");
+    if (bar) bar.style.setProperty("--p", String(p));
+    const b = ig.state.el.querySelector(".tg-pct b");
+    if (b) (b.textContent = String(p)), seenNum.set("goal", p);
+    if (tr.phase === "done") quitDrill();
+  }
+  let hearing = false;
+  setInterval(() => {
+    if (!hearing && T()) {
+      hearing = true;
+      T().on(() => (safe(happen, null), ig.sync()));
+    }
+    if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
+    // the clocks
+    for (const el of document.querySelectorAll("#ig .tg-count")) {
+      const n = left(Number(el.dataset.left));
+      el.textContent = el.dataset.plain ? String(n) : t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n });
+    }
+  }, 250);
+
+  // ------------------------------------------------------------------ the careers of friends, in the main menu
+
+  /** entries for the main menu: a friend's career to live in */
+  ig.friendCareers = () => (V().careers || []).filter((c) => c.online && c.open).map((c) => ({ id: "with/" + c.id, icon: "users", title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name }), sub: c.home ? [c.home.club, ig.date(c.home.date)].filter(Boolean).join("  ·  ") : L("Gemeinsam in einer Welt", "Together in one world"), run: () => enter(c) }));
+  let entering = false;
+  async function enter(c) {
+    if (entering) return;
+    entering = true;
+    const el = h("div", { class: "ig-loading tg-enter" }, face({ name: c.name }, 132, "here"), h("b", null, t(L("Karriere mit {n}", "Career with {n}"), { n: c.name })), h("i", null));
+    ig.root.append(el);
+    const r = await T().join(c.id).catch((e) => ({ ok: false, error: e.message }));
+    entering = false;
+    if (!r || !r.ok) {
+      el.classList.add("out");
+      setTimeout(() => el.remove(), 420);
+      const WHY = { offline: L("{n} hat gerade keine Karriere offen.", "{n} has no career open right now."), slow: L("Die Verbindung zu {n} kam nicht zustande.", "The connection to {n} did not work.") };
+      return ctx.ui.toast(t(WHY[r && r.error] || L("Das hat nicht geklappt.", "That did not work."), { n: c.name }), "error");
+    }
+    ig.openSave(r.save);
+    setTimeout(() => (el.classList.add("out"), setTimeout(() => el.remove(), 420)), 900);
+  }
+};

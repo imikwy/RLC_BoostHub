@@ -41,6 +41,7 @@
     "ui/p-saves.js",
     "ui/p-world.js",
     "ui/p-ranked.js",
+    "ui/p-together.js",
     "ui/pad.js"
   ],
   "styles": [
@@ -61,6 +62,7 @@
     "css/p-tools.css",
     "css/p-garage.css",
     "css/p-settings.css",
+    "css/p-together.css",
     "css/dialogs.css",
     "css/start.css",
     "css/pages.css"

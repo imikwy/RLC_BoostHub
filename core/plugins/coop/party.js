@@ -213,7 +213,7 @@ function clean(type, body) {
       if (!MODES.includes(mode)) return null;
       // rejoin: the host invites back a friend of the career party it remembers (the friend takes it at once if it
       // remembers that party too)
-      return { mode, host: str(b.host, 32), career: str(b.career, 48), kind: pick(b.kind, KINDS, "ranked"), rejoin: b.rejoin === true };
+      return { mode, host: str(b.host, 32), career: str(b.career, 48), kind: pick(b.kind, KINDS, "ranked"), rejoin: b.rejoin === true, living: b.living === true };
     }
     case "party:answer":
       return { yes: b.yes === true };

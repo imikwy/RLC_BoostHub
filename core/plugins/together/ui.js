@@ -1,0 +1,133 @@
+"use strict";
+
+/**
+ * A career together, the window's side: what the pages need (RLC.together), and the game's own window kept up to date
+ * when the world moved on. The pages are the menu's (ingame/ui/p-together.js).
+ */
+module.exports = function activate(ctx) {
+  const L = (de, en) => ({ de, en });
+  let v = { on: false, careers: [] };
+  let at = 0;
+  const heard = new Set();
+  const say = () => {
+    for (const fn of heard) {
+      try {
+        fn(v);
+      } catch (e) {
+        ctx.log.warn("together: a page:", e);
+      }
+    }
+  };
+  const take = (x) => {
+    if (!x) return v;
+    v = x;
+    at = Date.now();
+    pictures();
+    say();
+    return v;
+  };
+  /** the people's pictures, asked for when somebody came */
+  let faces = {};
+  let facesFor = "";
+  function pictures() {
+    const key = (v.people || []).map((p) => p.pid + (p.online ? "+" : "")).join();
+    if (key === facesFor) return;
+    facesFor = key;
+    const ask = () => ctx.invoke("faces").then((x) => ((faces = x || {}), say()), () => {});
+    ask();
+    // a picture comes a few seconds after its person
+    setTimeout(ask, 6000);
+  }
+  const load = () => ctx.invoke("view").then(take, () => v);
+
+  /** the game's window with the state as it is now */
+  async function refresh() {
+    try {
+      const api = window.hub;
+      if (api && typeof api.getState === "function") ctx.game.set("S", await api.getState());
+      ctx.game.render();
+    } catch (e) {
+      ctx.log.warn("together: the window:", e);
+    }
+  }
+
+  // ------------------------------------------------------------------ on to the next match, everybody together
+
+  /** I end every day at once until something waits for me: my match, a decision */
+  let ahead = false;
+  let asked = new Set();
+  let lastDay = "";
+  const wants = () => {
+    const f = ctx.game.get("decisionIds");
+    try {
+      return typeof f === "function" ? f() : [];
+    } catch (e) {
+      return [];
+    }
+  };
+  const matchToday = () => {
+    try {
+      const d = RLC.career.home();
+      return !!((d && d.choices && d.choices.length) || RLC.career.seasonOver());
+    } catch (e) {
+      return false;
+    }
+  };
+  function goAhead(on) {
+    ahead = !!on;
+    asked = new Set(wants());
+    lastDay = "";
+    if (ahead) step();
+    else ctx.invoke("done", { yes: false });
+    say();
+  }
+  /** a new day is on the screen */
+  function step() {
+    if (!ahead) return;
+    const day = RLC.career && RLC.career.date ? RLC.career.date() : "";
+    if (day && day === lastDay) return;
+    if (matchToday() || wants().some((id) => !asked.has(id))) {
+      ahead = false;
+      return say();
+    }
+    lastDay = day;
+    ctx.invoke("done", { yes: true });
+  }
+
+  ctx.on("view", take);
+  ctx.on("world", () => refresh().then(() => setTimeout(step, 350)));
+  // everybody is done: the day passes the game's own way (what it stops at shows as always)
+  ctx.on("go", () => {
+    const next = ctx.game.get("advanceStep");
+    if (typeof next === "function") Promise.resolve(next()).then(() => setTimeout(step, 350));
+  });
+  ctx.on("trained", (r) => {
+    if (r && r.xp > 0) ctx.ui.toast(ctx.t(L("Gemeinsames Training: +{n} XP", "Training together: +{n} XP"), { n: r.xp }), "success");
+  });
+
+  RLC.together = {
+    get v() {
+      return v;
+    },
+    /** a person's own picture, "" without one */
+    face: (pid) => faces[pid] || "",
+    /** when this view came (its countdowns run from here) */
+    get at() {
+      return at;
+    },
+    load,
+    /** hear of every change @returns {() => void} */
+    on: (fn) => (heard.add(fn), () => heard.delete(fn)),
+    do: (b) => ctx.invoke("do", b),
+    done: (yes) => ctx.invoke("done", { yes }),
+    join: (id) => ctx.invoke("join", { id }),
+    ready: () => ctx.invoke("ready"),
+    get ahead() {
+      return ahead;
+    },
+    goAhead,
+    /** somebody else is in this career now */
+    company: () => !!(v.on && v.people && v.people.filter((p) => p.online).length > 1),
+  };
+  load();
+};

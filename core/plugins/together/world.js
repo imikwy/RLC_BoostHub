@@ -85,6 +85,12 @@ function settle(state, world, pid, o = {}) {
   const club = byId(state.teams, me.teamId);
   if (club && club.region) state.userRegion = club.region;
   state.nextId = Math.max(Number(state.nextId) || 0, Number(world.nextId) || 0);
+  // "you" in every match they played, whatever club it was for
+  for (const f of state.fixtures || []) {
+    if (!f || !f.played || !f.games) continue;
+    const team = lineOf(f, f.homeId).includes(Number(pid)) ? f.homeId : lineOf(f, f.awayId).includes(Number(pid)) ? f.awayId : null;
+    if (team != null) asYours(f, pid, team);
+  }
   if (world.book) {
     state.rlcCore = state.rlcCore || {};
     const p = (state.rlcCore.plugins = state.rlcCore.plugins || {});
@@ -185,7 +191,8 @@ function live(state, world, o) {
   const { engine, rand, pid } = o;
   const from = String(state.currentDate);
   const to = String(world.currentDate);
-  const open = new Set((state.fixtures || []).filter((/** @type {any} */ f) => f && !f.played).map((/** @type {any} */ f) => f.id));
+  // what I know the result of already; a match can be drawn and played on one day, so it need not have been open here
+  const known = new Set((state.fixtures || []).filter((/** @type {any} */ f) => f && f.played).map((/** @type {any} */ f) => f.id));
   const me0 = byId(state.players, pid);
   const club = me0 ? me0.teamId : null;
   const over = Number(world.season) > Number(state.season);
@@ -200,7 +207,7 @@ function live(state, world, o) {
   settle(state, world, pid);
   const all = { ...engine, ...(o.league || {}) };
   const matches = (state.fixtures || [])
-    .filter((/** @type {any} */ f) => f && f.played && open.has(f.id) && (f.homeId === club || f.awayId === club))
+    .filter((/** @type {any} */ f) => f && f.played && !known.has(f.id) && (f.homeId === club || f.awayId === club))
     .sort((/** @type {any} */ a, /** @type {any} */ b) => String(a.date).localeCompare(String(b.date)) || a.id - b.id);
   const told = matches.map((/** @type {any} */ f) => ({ fixture: f, ...seriesOf(f, /** @type {number} */ (club)), you: afterSeries(state, f, { pid, league: all, rand, log: o.log }) }));
   let days = 0;
@@ -223,7 +230,6 @@ function live(state, world, o) {
     }
     settle(state, world, pid);
   }
-  for (const f of state.fixtures || []) if (f && f.played && open.has(f.id)) asYours(f, pid, /** @type {number} */ (club));
   return { days, season: over, matches: told };
 }
 

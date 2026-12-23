@@ -32,7 +32,7 @@ test("the squad's training: a call, answers, one goal for all, and everybody get
   assert.equal(C.answer(t, 9, true), false, "not asked");
   assert.equal(C.answer(t, 3, false), true, "all have answered");
   C.start(t, 5);
-  assert.equal(t.goal, 2 * C.SHARE);
+  assert.equal(t.goal, 2 * C.SHARE + Math.round((t.squad.length * C.SHARE) / 3), "the squad does its part");
   assert.equal(C.add(t, 3, 500), false, "not there");
   assert.equal(C.add(t, 1, 500), true, "two shares at most, and that is the goal of two");
   C.add(t, 2, 20);

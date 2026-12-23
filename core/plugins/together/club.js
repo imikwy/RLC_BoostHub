@@ -118,7 +118,9 @@ function answer(/** @type {any} */ t, /** @type {number} */ pid, /** @type {bool
   return t.in.length + t.no.length >= t.asked.length;
 }
 
-const goalOf = (/** @type {any} */ t) => Math.max(1, t.in.length) * SHARE;
+/** the club's other players do a third of a person's part each */
+const AI_PART = 1 / 3;
+const goalOf = (/** @type {any} */ t) => Math.max(1, t.in.length) * SHARE + Math.round(t.squad.length * SHARE * AI_PART);
 
 function start(/** @type {any} */ t, /** @type {number} */ now) {
   t.phase = "on";
@@ -130,10 +132,14 @@ function start(/** @type {any} */ t, /** @type {number} */ now) {
 function add(/** @type {any} */ t, /** @type {number} */ pid, /** @type {number} */ n) {
   if (t.phase !== "on" || !t.in.includes(pid) || !(n > 0)) return false;
   // nobody carries a session alone: one person counts for two shares at most
-  t.got[pid] = Math.min(SHARE * 2, (t.got[pid] || 0) + Math.round(n));
+  const had = t.got[pid] || 0;
+  t.got[pid] = Math.min(SHARE * 2, had + Math.round(n));
+  // the squad works along: the harder the people do, the more they give (some a little more than others)
+  const by = ((t.got[pid] - had) * AI_PART) / Math.max(1, t.in.length);
+  for (const id of t.squad) t.got[id] = round1(Math.min(SHARE * 0.6, (t.got[id] || 0) + by * (0.8 + (Number(id) % 5) / 10)));
   return total(t) >= t.goal;
 }
-const total = (/** @type {any} */ t) => Object.values(t.got).reduce((/** @type {number} */ n, /** @type {any} */ v) => n + Number(v), 0);
+const total = (/** @type {any} */ t) => Math.round(Object.values(t.got).reduce((/** @type {number} */ n, /** @type {any} */ v) => n + Number(v), 0));
 
 /**
  * The session is over: what it gave.
@@ -144,7 +150,7 @@ function finish(/** @type {any} */ bk, /** @type {any} */ t) {
   t.phase = "done";
   const there = [...t.in, ...t.squad];
   const up = share >= 0.25 ? closerAll(bk, there, 1.5 + 2.5 * share + (t.in.length > 1 ? 1 : 0)) : [];
-  const best = Object.entries(t.got).sort((a, b) => Number(b[1]) - Number(a[1]))[0];
+  const best = Object.entries(t.got).filter(([id]) => t.in.includes(Number(id))).sort((a, b) => Number(b[1]) - Number(a[1]))[0];
   // together is worth more than alone: up to 40 XP on top, more with every friend on the pitch
   const xp = Math.round(share * Math.min(40, 14 + 9 * (t.in.length - 1) + 2 * t.squad.length));
   const r = { share: round1(share * 10) / 10, xp, mvp: best && t.in.length > 1 ? Number(best[0]) : null, up };

@@ -6,6 +6,7 @@
  *   world.js    one world, many lives        session.js  the host's and the members' side
  *   delta.js    what changed since           clock.js    the shared calendar
  *   parcel.js   big things over the line     club.js     training, locker room, bonds
+ *   matches.js  everybody's own matches in the one world
  *
  * The one whose career it is hosts: their save is the world. A friend who joins gets a save of their own that holds the
  * same world and their own life in it; it lies beside their other saves and opens like them. When nobody else is here
@@ -16,6 +17,7 @@
 const W = require("./world");
 const D = require("./delta");
 const C = require("./club");
+const M = require("./matches");
 const { Host, Member } = require("./session");
 const { Parcels } = require("./parcel");
 
@@ -82,11 +84,13 @@ module.exports = function activate(ctx) {
 
   ctx.events.on("coop:message", (/** @type {any} */ m) => {
     const { id, type, body } = m || {};
-    if (!/^[pwdsc]:/.test(String(type))) return;
+    if (!/^[pwdscm]:/.test(String(type))) return;
     safe(`together: ${type}`, () => {
       if (line(id).got(type, body)) return;
       if (member && id === memberLink && type === "s:bye") return void ((member.shared = null), push());
-      if (member && id === memberLink && (type.startsWith("s:") || type === "w:did")) return void member.got(type, body);
+      if (member && id === memberLink && (type.startsWith("s:") || type === "w:did" || type === "m:did")) return void member.got(type, body);
+      if (member && id === memberLink && type === "m:meet") return void met(body);
+      if (type === "m:ready") return void readyFrom(id, body);
       if (visit && id === visit.id && type.startsWith("s:")) return void visit.member.got(type, body);
       if (!host || !mineHere(id)) return;
       if (type === "c:do") return void doing(host.people.get(id), body);
@@ -129,6 +133,7 @@ module.exports = function activate(ctx) {
         ctx.ui.push("go", {});
       },
       onPeople: () => push(),
+      open: () => openPeople(),
       move: (st, pid, to) => move(st, pid, to),
     });
     host.open(Date.now() % 1e9);
@@ -149,6 +154,179 @@ module.exports = function activate(ctx) {
     }
     for (const id of [...host.people.keys()]) if (!now.has(id)) host.drop(id);
   }
+
+  // ------------------------------------------------------------------ everybody's own matches
+
+  /** who still has a match of today to play (worked out again twice a second at most) */
+  let open = { at: 0, pids: new Set() };
+  function openPeople() {
+    if (Date.now() - open.at < 500) return open.pids;
+    const s = state();
+    const all = humans();
+    const pids = new Set();
+    if (isPlayer(s) && all.size > 1)
+      for (const f of M.openOf(s, all)) for (const h of M.sides(s, f, all)) pids.add(h.pid);
+    open = { at: Date.now(), pids };
+    return pids;
+  }
+
+  // a match of today that a friend plays in their own Rocket League is not simulated here
+  if (ctx.hooks.has("league:simulateFixture"))
+    ctx.hooks.around("league:simulateFixture", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
+      const [s, f] = args;
+      if (!living && !waived && host && host.people.size && f && !f.played && f.date === s.currentDate && isPlayer(s) && safe("a friend's match", () => M.held(s, f, humans(), Number(s.userPlayerId)), false)) return undefined;
+      return next(...args);
+    }, { priority: 1100 });
+  else log.warn("league:simulateFixture not found: friends at other clubs cannot play their own matches");
+  /** the day ends without the matches nobody started: the world plays them */
+  let waived = false;
+
+  /** a member played their match: into the world, and the day's events go on */
+  function played(/** @type {string} */ id, /** @type {Buffer} */ data) {
+    const s = state();
+    const p = host && host.people.get(id);
+    const r = p && D.unpack(data);
+    if (!p || !r) return;
+    const x = M.put(s, r, { by: p.pid, league, rand, log: (m, e) => log.warn(m, e) });
+    tell(id, "m:did", { id: r.id, ok: x.ok, why: x.why || "" });
+    if (!x.ok) return void log.info(`${p.name}'s match ${r.id} was not taken: ${x.why}`);
+    const f = x.fixture;
+    log.info(`${p.name} played ${(W.byId(s.teams, f.homeId) || {}).name} - ${(W.byId(s.teams, f.awayId) || {}).name}: ${f.homeWins}:${f.awayWins}`);
+    open.at = 0;
+    ctx.game.save();
+    ctx.ui.push("world", { days: 0 });
+    changed();
+    host.check();
+  }
+
+  /** the people of this career as everybody sees them: the host's list, or what the host told us */
+  const folk = () => {
+    if (host) return humans();
+    /** @type {Map<number, any>} */ const m = new Map();
+    const s = state();
+    if (s) m.set(Number(s.userPlayerId), { id: null, pid: Number(s.userPlayerId), online: true });
+    for (const p of (member && member.shared && member.shared.people) || []) if (Number(p.pid) !== Number(s.userPlayerId)) m.set(Number(p.pid), { id: p.id, pid: Number(p.pid), online: !!p.online, name: p.name });
+    return m;
+  };
+  /** the player whose career hosts this world */
+  const hostPid = () => {
+    if (host) return Number(state().userPlayerId);
+    const h = ((member && member.shared && member.shared.people) || []).find((/** @type {any} */ p) => p.host);
+    return h ? Number(h.pid) : 0;
+  };
+
+  /** my match of today (or my next one): who plays along, and in whose Rocket League */
+  function mine() {
+    const s = state();
+    const team = Number(s.userTeamId);
+    const today = (s.fixtures || []).filter((/** @type {any} */ x) => M.ours(x) && !x.played && x.date === s.currentDate && (x.homeId === team || x.awayId === team));
+    if (!today.length) return null;
+    const all = folk();
+    const me = Number(s.userPlayerId);
+    // the one I am in first; a cup match of a club-mate is theirs
+    for (const f of today) {
+      const l = M.leadOf(s, f, all, hostPid());
+      if (l && (l.pid === me || l.with.includes(me))) return { fixture: f, lead: l.pid, with: l.with, mine: l.pid === me, theirs: false };
+    }
+    const f = today[0];
+    const l = M.leadOf(s, f, all, hostPid());
+    return l ? { fixture: f, lead: l.pid, with: l.with, mine: false, theirs: true } : null;
+  }
+
+  /** the friends who come along sit in the party of the one who starts the match, on both hubs without a question */
+  let seats = "";
+  function seat() {
+    const c = coop();
+    const s = state();
+    if (!c || !c.seat || !isPlayer(s) || s.pendingMatch != null) return;
+    const m = mine();
+    const team = Number(s.userTeamId);
+    // no match today: the host's own club sits together (training on the pitch)
+    const pids = m && !m.theirs ? (m.mine ? m.with : []) : host ? [...humans().values()].filter((h) => h.id && h.online && teamOfPlayer(h.pid) === team).map((h) => h.pid) : [];
+    const want = pids.map((pid) => c.peers().find((/** @type {any} */ p) => Number(p.pid) === Number(pid) && p.online)).filter(Boolean).map((/** @type {any} */ p) => p.id).slice(0, 5);
+    const key = want.join();
+    if (key === seats && ticks % 25) return;
+    if (c.seat(want)) seats = key;
+  }
+
+  /** two members who share a match in the next days get to know each other: then one can host the other */
+  const introduced = new Set();
+  function introduce() {
+    const c = coop();
+    if (!host || !c || !c.introduction || host.people.size < 2) return;
+    const s = state();
+    const all = [...host.people.values()].filter((p) => p.online && p.pid);
+    const until = String(ctx.game.get("league", "addDays")(s.currentDate, 5));
+    const near = (s.fixtures || []).filter((/** @type {any} */ f) => M.ofClubs(f) && !f.played && f.date >= s.currentDate && f.date <= until);
+    for (let i = 0; i < all.length; i++)
+      for (let j = i + 1; j < all.length; j++) {
+        const [a, b] = Number(all[i].pid) < Number(all[j].pid) ? [all[i], all[j]] : [all[j], all[i]];
+        const key = `${a.id} ${b.id}`;
+        if (introduced.has(key)) continue;
+        const ta = teamOfPlayer(a.pid);
+        const tb = teamOfPlayer(b.pid);
+        if (ta !== tb && !near.some((/** @type {any} */ f) => (f.homeId === ta && f.awayId === tb) || (f.homeId === tb && f.awayId === ta))) continue;
+        introduced.add(key);
+        const secret = c.introduction();
+        tell(a.id, "m:meet", { secret, first: true, name: b.name, pid: b.pid });
+        tell(b.id, "m:meet", { secret, first: false, name: a.name, pid: a.pid });
+        log.info(`${a.name} and ${b.name} share a match soon: introduced`);
+      }
+  }
+  function met(/** @type {any} */ b) {
+    const c = coop();
+    if (c && c.meet && b && typeof b === "object") c.meet({ secret: String(b.secret), first: b.first === true, name: String(b.name || ""), pid: Number(b.pid), from: memberLink });
+  }
+
+  /** who said "ready" for a match somebody else starts: the starter's screen shows it */
+  /** @type {Map<number, number>} */ const readyFor = new Map();
+  function readyFrom(/** @type {string} */ id, /** @type {any} */ b) {
+    const c = coop();
+    const p = c && c.peers().find((/** @type {any} */ x) => x.id === id);
+    if (!p || p.pid == null || !b) return;
+    readyFor.set(Number(p.pid), Number(b.id));
+    push();
+  }
+  function sayReady() {
+    const m = mine();
+    const c = coop();
+    if (!m || m.mine || m.theirs || !c) return { ok: false };
+    const p = c.peers().find((/** @type {any} */ x) => Number(x.pid) === m.lead) || (member && m.lead === hostPid() ? { id: memberLink } : null);
+    if (!p) return { ok: false, why: "link" };
+    readyFor.set(Number(state().userPlayerId), m.fixture.id);
+    tell(p.id, "m:ready", { id: m.fixture.id });
+    push();
+    return { ok: true };
+  }
+
+  // a match somebody else starts does not start here too
+  if (ctx.hooks.has("main:playMatchRlbot"))
+    ctx.hooks.around("main:playMatchRlbot", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
+      const m = isPlayer(state()) && (host || member) ? safe("whose match", () => mine(), null) : null;
+      if (!m || m.mine || Number(m.fixture.id) !== Number(args[0])) return next(...args);
+      sayReady();
+      const pause = ctx.game.get("main", "pauseUnfinishedMatch");
+      if (typeof pause === "function") safe("not my start", () => pause(ctx.t({ de: "{n} startet euer Match.", en: "{n} starts your match." }, { n: nameOf(m.lead) })));
+      return undefined;
+    }, { priority: 1200 });
+
+  // the people who are here start for their club, wherever it is played; too many of them take turns
+  const people3 = (/** @type {any} */ s, /** @type {number} */ team) => {
+    const out = [];
+    for (const h of folk().values()) if (h.online && teamOfPlayer(h.pid) === team) out.push(Number(h.pid));
+    return out;
+  };
+  const line3 = (/** @type {any} */ s, /** @type {any} */ f, /** @type {number} */ team, /** @type {any} */ ids) => {
+    if (living || !(host || member) || !isPlayer(s) || s !== state() || !Array.isArray(ids) || !ids.length || (f && !M.ofClubs(f)) || (f && f.played)) return ids;
+    return safe("a line-up", () => {
+      const folks = people3(s, team);
+      if (!folks.length || (folks.length <= 1 && ids.includes(folks[0]))) return ids;
+      const recent = (s.fixtures || []).filter((/** @type {any} */ x) => x && x.played && M.ofClubs(x) && (x.homeId === team || x.awayId === team)).sort((/** @type {any} */ a, /** @type {any} */ b) => String(b.date).localeCompare(String(a.date)) || b.id - a.id).slice(0, 5);
+      return M.lineup(ids, { people: folks, recent, team, rating: (id) => Number((W.byId(s.players, id) || {}).rating) || 0 });
+    }, ids);
+  };
+  if (ctx.hooks.has("league:sideLineup")) ctx.hooks.around("league:sideLineup", (/** @type {Function} */ next, /** @type {any} */ s, /** @type {any} */ f, /** @type {any[]} */ ...r) => line3(s, f, Number(s && s.userTeamId), next(s, f, ...r)), { priority: 1100 });
+  if (ctx.hooks.has("league:lineupFor")) ctx.hooks.around("league:lineupFor", (/** @type {Function} */ next, /** @type {any} */ s, /** @type {any} */ t, /** @type {any} */ f, /** @type {any[]} */ ...r) => (t && !t.duelSide && !t.national ? line3(s, f, Number(t.id), next(s, t, f, ...r)) : next(s, t, f, ...r)), { priority: 1100 });
 
   /** a member changes clubs: the game's own transfer, on the terms they agreed on */
   function move(/** @type {any} */ s, /** @type {number} */ pid, /** @type {number} */ to) {
@@ -204,6 +382,7 @@ module.exports = function activate(ctx) {
     return new Member({
       state: st,
       tell: (type, body) => tell(id, type, body),
+      parcel: (kind, data, meta) => line(id).send(kind, data, meta),
       engine: league,
       league,
       rand,
@@ -227,6 +406,7 @@ module.exports = function activate(ctx) {
 
   function arrived(/** @type {string} */ id, /** @type {string} */ kind, /** @type {Buffer} */ data, /** @type {any} */ meta) {
     if (visit && visit.id === id && kind === "world") return void settleIn(data, meta);
+    if (host && kind === "match" && mineHere(id)) return void played(id, data);
     if (!member || id !== memberLink || !isPlayer(state())) return;
     living = true;
     try {
@@ -272,6 +452,22 @@ module.exports = function activate(ctx) {
     safe("a new life", () => league.migrateState(s, rand, null));
     W.settle(s, world, pid, { mine: false });
     return s;
+  }
+
+  /** a match I just played in my own Rocket League (or let the game play): the world hears of it */
+  function tellPlayed() {
+    const s = state();
+    if (!member || !member.world || !isPlayer(s) || s.pendingMatch != null) return;
+    const team = Number(s.userTeamId);
+    for (const f of s.fixtures || []) {
+      if (!f || !f.played || f.date !== s.currentDate || (f.homeId !== team && f.awayId !== team) || !M.ours(f) || member.played.has(f.id) || !M.sides(s, f, new Map([[Number(s.userPlayerId), { pid: Number(s.userPlayerId), online: true }]])).length) continue;
+      const w = W.byId(member.world.fixtures, f.id);
+      if (!w || w.played) continue;
+      member.report(f);
+      const box = store.get(s);
+      box.keep = member.keep();
+      log.info(`my match ${f.id} is on its way into ${box.host || "the host"}'s career`);
+    }
   }
 
   /** what passed, for the member's screen */
@@ -405,6 +601,10 @@ module.exports = function activate(ctx) {
     member = null;
     memberLink = "";
     lastNews = null;
+    introduced.clear();
+    readyFor.clear();
+    open = { at: 0, pids: new Set() };
+    seats = "";
     sessions.clear();
     rooms.clear();
     seen.clear();
@@ -426,12 +626,25 @@ module.exports = function activate(ctx) {
       changed();
     });
   });
-  ctx.events.on("game:match-finished", () => changed());
+  ctx.events.on("game:match-finished", () => (changed(), member && setTimeout(() => safe("my match", () => (tellPlayed(), member && member.late && lateWorld())), 300)));
+  /** the world that came during my match */
+  function lateWorld() {
+    if (!member || !member.late || !isPlayer(state()) || state().pendingMatch != null) return;
+    living = true;
+    try {
+      member.live();
+    } finally {
+      living = false;
+    }
+  }
 
   // everybody has the same calendar: a press on "the day" says "I am done", and it passes when everybody is
   if (ctx.hooks.has("league:advance")) {
     ctx.hooks.around("league:advance", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       if (living || !isPlayer(args[0])) return next(...args);
+      // my own match of today comes first: the game says so itself
+      const today = member || host ? safe("my match today", () => mine(), null) : null;
+      if (today && !today.theirs) return next(...args);
       if (member) {
         member.done(true);
         meDone = String(args[0].currentDate);
@@ -439,15 +652,20 @@ module.exports = function activate(ctx) {
         return { stopped: "together" };
       }
       if (!host || ![...host.people.values()].some((p) => p.online)) return next(...args);
-      if (Date.now() < pass) {
+      // everybody is done: what was not played is played by the world
+      const over = () => {
         pass = 0;
-        return next(...args);
-      }
+        waived = true;
+        try {
+          return next(...args);
+        } finally {
+          waived = false;
+          open.at = 0;
+        }
+      };
+      if (Date.now() < pass) return over();
       host.done(null, true);
-      if (Date.now() < pass) {
-        pass = 0;
-        return next(...args);
-      }
+      if (Date.now() < pass) return over();
       return { stopped: "together" };
     }, { priority: 1200 });
   } else log.warn("league:advance not found: the calendar cannot be shared");
@@ -493,8 +711,10 @@ module.exports = function activate(ctx) {
       host.check();
       if (ticks % 20 === 0) changed();
     }
+    seat();
+    if (host && ticks % 5 === 0) introduce();
     if (member) {
-      if (ticks % 3 === 0) member.me(now());
+      if (ticks % 3 === 0) member.me(now()), tellPlayed(), lateWorld();
       const c = member.shared && member.shared.club;
       if (c && c.training && c.training.phase === "done" && c.training.in.includes(member.pid) && c.training.date === s.currentDate) reward(c.training);
     }
@@ -559,19 +779,41 @@ module.exports = function activate(ctx) {
       day: { ...((shared && shared.day) || {}), at: member ? member.sharedAt : Date.now(), mine: host ? host.mine.done : meDone === s.currentDate },
       squad,
       club,
+      match: matchOf(s),
       story: bk.story.slice(0, 40).map((/** @type {any} */ m) => ({ ...m, names: m.who.map(nameOf), teamName: (W.byId(s.teams, m.team) || {}).name || "", data: m.data && m.data.opp ? { ...m.data, oppName: (W.byId(s.teams, m.data.opp) || {}).name || "", potmName: m.data.potm ? nameOf(m.data.potm) : "" } : m.data })),
       news: lastNews,
     };
   }
 
+  /** today's match, when somebody plays it with me: who starts it, who is ready */
+  function matchOf(/** @type {any} */ s) {
+    const m = safe("today's match", () => mine(), null);
+    if (!m) return null;
+    const line = safe("line-up", () => league.sideLineup(s, m.fixture), []) || [];
+    const all = folk();
+    const who = [m.lead, ...m.with].map((pid) => ({ pid, name: (all.get(pid) || {}).name || nameOf(pid), club: teamOfPlayer(pid), ready: readyFor.get(pid) === m.fixture.id, me: pid === Number(s.userPlayerId) }));
+    return { id: m.fixture.id, lead: m.lead, leadName: who[0].name, mine: m.mine, theirs: m.theirs, who, starts: line.map(Number), bench: !line.map(Number).includes(Number(s.userPlayerId)) };
+  }
+
   /** the careers of friends that can be joined (the main menu shows them) */
   function careers() {
     const c = coop();
-    return c ? c.peers().filter((/** @type {any} */ p) => !p.mine && p.together).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open, career: p.career, home: p.home, face: p.face })) : [];
+    return c ? c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met && p.together).map((/** @type {any} */ p) => ({ id: p.id, name: p.name, online: p.online, open: p.open, career: p.career, home: p.home, face: p.face })) : [];
   }
 
   ctx.actions.register("view", () => view(), { duringMatch: true });
   ctx.actions.register("do", (/** @type {any} */ b) => act(b || {}), { duringMatch: true });
+  /** the people's pictures, by player (they change seldom and are big: asked for, not pushed) */
+  ctx.actions.register("faces", () => {
+    /** @type {Record<string, string>} */ const out = {};
+    const c = coop();
+    if (c) for (const p of c.peers()) {
+      const pid = member && p.id === memberLink ? hostPid() : p.pid;
+      if (pid && p.face) out[pid] = p.face;
+    }
+    return out;
+  }, { duringMatch: true });
+  ctx.actions.register("ready", () => sayReady(), { duringMatch: true });
   ctx.actions.register("done", (/** @type {any} */ q) => {
     const yes = !(q && q.yes === false);
     const s = state();
@@ -607,6 +849,8 @@ module.exports = function activate(ctx) {
     /** is somebody else here now */
     company: () => !!(host ? [...host.people.values()].some((p) => p.online) : member && member.shared),
     view,
+    /** do we live in the career of this pairing's other end, or did we meet them in it */
+    livesWith: (/** @type {string} */ id) => !!member && (id === memberLink || !!(coop() && coop().peers().some((/** @type {any} */ p) => p.id === id && p.met))),
   });
 
   log.info("ready");

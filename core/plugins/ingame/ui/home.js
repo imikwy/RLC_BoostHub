@@ -57,7 +57,7 @@ module.exports = function activate(ctx) {
   ig.screens.set("home/root", {
     // the scene stays as it is while the light goes down the list, whatever is selected
     shot: "home",
-    sig: () => JSON.stringify([ig.facts(), ig.groups().map((g) => ig.badgeOf(g.tabs)), day().choices.length, day().busy, day().over]),
+    sig: () => JSON.stringify([ig.facts(), ig.groups().map((g) => ig.badgeOf(g.tabs)), day().choices.length, day().busy, day().over, ig.companySig && ig.companySig(), ig.clubBadge && ig.clubBadge()]),
     draw(el) {
       const f = ig.facts();
       if (!f) return;
@@ -78,6 +78,8 @@ module.exports = function activate(ctx) {
           else go(g.id);
         },
       }));
+      // the club as a place, right after the matches
+      if (ig.clubOn && ig.clubOn()) items.splice(1, 0, { id: "club", title: L("Vereinsheim", "Clubhouse"), icon: null, hero: false, sub: null, tag: "", badge: ig.clubBadge(), on: ig.lastGroup === "club", run: () => ((ig.lastGroup = "club"), ig.club()) });
       el.append(
         brand(f),
         h("div", { class: "g-hello", style: { "--i": 1 } }, h("i", null, t(L("Willkommen zurück,", "Welcome back,"))), h("b", null, f.name), h("span", null, t(L("Kämpfe um Titel, klettere im Ranking", "Fight for titles, climb the rankings")))),
@@ -86,6 +88,7 @@ module.exports = function activate(ctx) {
           onPick: (it) => (ig.lastGroup = it.id),
         }),
         nextCard(f, d) || "",
+        (ig.company && ig.company()) || "",
         h("button", { class: "g-quick rlc-no-focus", style: { "--i": 9 }, tabindex: "-1", onclick: quick }, ...ig.keys("aux"), t(L("Schnelles Match", "Quick match")))
       );
     },
@@ -97,7 +100,9 @@ module.exports = function activate(ctx) {
   /** straight into what is next: today's match, else the way to the next one */
   function quick() {
     const d = day();
+    const duo = ig.shared && ig.shared(!!d.choices.length, { run: () => kick(d.choices[0]) });
     if (d.over) return go("play");
+    if (duo) return toPlay(), duo.main.busy || duo.main.off ? undefined : duo.main.run();
     if (d.choices.length) return kick(d.choices[0]);
     toPlay();
     career().next();
@@ -121,7 +126,7 @@ module.exports = function activate(ctx) {
     shot: "play",
     sig: () => {
       const d = day();
-      return JSON.stringify([ig.facts(), d.choices.map((x) => [x.title, x.sub]), d.busy, d.over, ig.roadToday ? (ig.roadToday() || {}).title : 0, d.s, d.d && d.d.advance && d.d.advance.days.map((x) => x.num + (x.today ? "*" : "")), (ig.groups()[0] || { tabs: [] }).tabs.map((x) => x.id)]);
+      return JSON.stringify([ig.facts(), d.choices.map((x) => [x.title, x.sub]), d.busy, d.over, ig.companySig && ig.companySig(), ig.roadToday ? (ig.roadToday() || {}).title : 0, d.s, d.d && d.d.advance && d.d.advance.days.map((x) => x.num + (x.today ? "*" : "")), (ig.groups()[0] || { tabs: [] }).tabs.map((x) => x.id)]);
     },
     draw(el) {
       const f = ig.facts();
@@ -129,11 +134,14 @@ module.exports = function activate(ctx) {
       const d = day();
       const today = d.choices[0];
       const n = f.next;
-      const main = d.over
+      const alone = d.over
         ? { title: career().seasonLabel(), icon: "trophy", sub: t(L("Die Saison ist vorbei", "The season is over")), run: () => career().nextSeason() }
         : today
           ? { title: L("Match spielen", "Play match"), icon: "play", sub: n ? "vs " + n.name : "", run: () => kick(today) }
           : { title: d.s.next ? L("Anhalten", "Stop") : L("Zum Match", "To the match"), icon: d.s.next ? "pause" : "forward", busy: !!d.s.next, sub: d.s.note || (n ? `${ig.when(n.days)} · vs ${n.name}` : ""), run: () => career().next() };
+      // friends are here: the match and the calendar are everybody's
+      const duo = !d.over && ig.shared ? ig.shared(!!today, alone) : null;
+      const main = duo ? duo.main : alone;
       const cards = [];
       if (n || d.over) cards.push({ key: "play/next", on: true, first: true, art: d.over || !n ? ctx.icon("trophy", 80) : crest(n.logo, n.name), title: d.over ? L("Saison beendet", "Season complete") : "vs " + n.name, lines: d.over ? [t(L("Neue Saison, neue Titel", "New season, new titles"))] : [n.event, today ? t(L("Heute", "Today")) : `${ig.when(n.days)} · ${n.date}`], side: [ig.tag(today ? L("Matchtag", "Match day") : L("Als Nächstes", "Up next"))], run: main.run });
       // Road to Pro: the cup of the day
@@ -144,11 +152,14 @@ module.exports = function activate(ctx) {
       el.classList.add("g-two");
       el.append(ig.head(L("Spielen", "Play"), [f.club, f.date].join(" • "), () => up("root")));
       el.append(h("div", { class: "g-left" }, ig.sec(L("Wie willst du spielen?", "How do you want to play?")), h("div", { class: ["g-cards", cards.length > 3 && "g-tight"] }, cards.map((c, i) => ig.card({ ...c, i })))));
-      const w = d.over ? null : week(d);
+      const mates = today && ig.withYou ? ig.withYou() : null;
+      if (mates) el.append(mates);
+      const w = d.over || mates ? null : week(d);
       if (w) el.append(h("div", { class: "g-right g-low" }, ig.sec(L("Deine Woche", "Your week")), w));
       const sim = d.choices[1];
-      const b = ig.bar([today ? [t(L("Heute gegen ", "Today against ")), h("strong", null, n ? n.name : "")] : n ? [t(L("Nächstes Match: ", "Next match: ")), h("strong", null, n.name)] : null, n && n.event ? [n.event] : null], { key: "play/go", ...main });
-      if (sim) b.insertBefore(ig.btn2("play/sim", "forward", L("Simulieren", "Simulate"), () => career().play(sim.index)), b.lastChild);
+      const b = ig.bar(duo && duo.say ? duo.say : [today ? [t(L("Heute gegen ", "Today against ")), h("strong", null, n ? n.name : "")] : n ? [t(L("Nächstes Match: ", "Next match: ")), h("strong", null, n.name)] : null, n && n.event ? [n.event] : null], { key: "play/go", ...main });
+      if (duo && duo.more) for (const x of duo.more) b.insertBefore(x, b.lastChild);
+      else if (sim) b.insertBefore(ig.btn2("play/sim", "forward", L("Simulieren", "Simulate"), () => career().play(sim.index)), b.lastChild);
       else if (!today && !d.over) b.insertBefore(ig.btn2("play/day", d.s.running ? "pause" : "calendar", d.s.running ? L("Anhalten", "Stop") : L("Tage", "Days"), () => career().advance()), b.lastChild);
       el.append(b);
     },
