@@ -45,13 +45,20 @@ others with the same code cannot read along. A newcomer chooses the first club; 
 
 - Two real hubs next to each other: joining by code, first club, training, ready check, own matches at two clubs, a match
   against each other, locker room, five weeks of calendar.
-- Without the game's window: 8 people for 20 days, about 67 people for 10 days, a whole season with a new one after it.
-- In Rocket League, two games on one PC (`BOOSTHUB_TWIN`, see `bakkesmod/src/twin.h`): ready check, the career match with both in it and four bots, both scoreboards.
+- Without the game's window: 8 people for 20 days, about 67 people for 10 days, five friends at one club taking turns, a
+  whole season with a new one after it.
+- Two Rocket Leagues on one PC (`BOOSTHUB_TWIN`, see `bakkesmod/src/twin.h`): a best of three with both people in it, the
+  result, the locker room, two training matches on the pitch, and the host's game gone in the middle of a match.
 
 ## Not checked yet
 
-- The training match on the pitch.
-- Many people over the real internet.
+- Two PCs over the real internet, and many people at once.
+
+## Learned
+
+- After a series the game runs up to 14 days ahead to offer the next one of the event (`nextUserSeries`). That is
+  nobody's "I am done" (it ended the day for two people while a result was on its way).
+- A message over the direct link has to fit one packet. Ask `fits` (coop/link.js) before; bigger things are parcels.
 
 ## Next
 

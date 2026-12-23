@@ -22,6 +22,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Setup inside Rocket League is one page of the menu** and only shows by itself when something is missing.
 - **Fix: with many people or after a long break, messages between two hubs could get lost** without a word (too big for one packet).
 - **Fix: after a restart of the hub, a co-op lobby that still waited for friends stayed open** in Rocket League.
+- **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
+- **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
+- **Fix: in a match with friends the bots could have the names of the last career opponents,** and the host the Epic name instead of the career's.
 - **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
 
 **The menu inside Rocket League, for testers** *(planned for v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; ranked and Kick Off matches played from it and back; a real controller in the hands, other screen sizes, a career series and a real co-op match from it not yet)*
