@@ -432,11 +432,21 @@ private:
 	void ingameTick(int64_t now, bool ready); // game thread
 	void ingameUnload();                      // game thread
 	void renderIngame();                      // render thread, under mx_
+	bool ingameCurtain(int64_t now);          // a match of the hub is loading: our page stays over it
+	void hubMatchCard(bool hide);             // the hub's own card over a loading match (rlcareer_match_card)
 	void ingameInput();                       // render thread
 	void ingameTakeKey(void* params);         // game thread, before the game sees a key
 	void rlInterface(bool shown);             // Rocket League's own menus and HUD
 	ingame::View igView_;
 	std::atomic<bool> igWant_{false};         // the core wants the hub in the game
+	std::atomic<int64_t> igRumbleTill_{0};    // the Xbox controller shakes until then
+	std::atomic<int> igRumblePad_{0};         // the one that is read
+	void ingameRumble(float big, float small, int ms);
+	bool igMatch_ = false;                    // the hub plays a match (or a series) here
+	bool igStands_ = false;                   // its game stands: the user's car is in it (stays so until another map)
+	int64_t igOfflineAt_ = 0;                 // in its map since
+	bool cardHidden_ = false, cardChecked_ = false;
+	std::string cardWas_;                     // rlcareer_match_card before we switched it off
 	std::atomic<bool> igOn_{false};           // it is shown right now (not in a match, not in someone's own free play)
 	int64_t igLoadAt_ = 0;                    // our arena was asked for (0: the next free play is not ours)
 	bool igMine_ = false;                     // the free play we are in is our arena

@@ -40,7 +40,8 @@
     "ui/p-system.js",
     "ui/p-saves.js",
     "ui/p-world.js",
-    "ui/p-ranked.js"
+    "ui/p-ranked.js",
+    "ui/pad.js"
   ],
   "styles": [
     "css/look.css",
@@ -129,6 +130,34 @@
       "description": {
         "de": "«Drücken zum Starten», wenn der Hub aufgeht. Aus: direkt ins Hauptmenü.",
         "en": "\"Press to start\" when the hub opens. Off: straight to the main menu."
+      }
+    },
+    {
+      "key": "rumble",
+      "showIf": { "key": "tester" },
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Vibration im Menü",
+        "en": "Vibration in the menu"
+      },
+      "description": {
+        "de": "Der Controller gibt beim Drücken einen kurzen, leichten Impuls und meldet sich, wenn ein Match gefunden ist.",
+        "en": "The controller answers a press with a short, light knock and lets you know when a match is found."
+      }
+    },
+    {
+      "key": "sounds",
+      "showIf": { "key": "tester" },
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Töne im Menü",
+        "en": "Sounds in the menu"
+      },
+      "description": {
+        "de": "Leise Töne beim Bewegen, Auswählen und wenn ein Match gefunden ist.",
+        "en": "Quiet sounds when you move, select and when a match is found."
       }
     },
     {

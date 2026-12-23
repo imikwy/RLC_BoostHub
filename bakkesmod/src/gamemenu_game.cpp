@@ -136,6 +136,7 @@ void RLCareerCore::handleGameMenu(const Json& c) {
 	}
 	clanDirty_ = !clanNames_.empty();
 	p.canSearch = c["canSearch"].asBool(false);
+	p.post = c["endMenu"].asBool(true);
 	p.sub = c["sub"].str("").substr(0, 80);
 	p.tag = c["tag"].str("").substr(0, 8);
 	const std::string pName = c["playerName"].str("").substr(0, 32);
@@ -515,6 +516,14 @@ void RLCareerCore::gameMenuOpen(gamemenu::Context c) {
 	{
 		Lock lk(mx_);
 		if (!gm_.on) return;
+		if (c == gamemenu::Context::Post) {
+			// the match before this one had its own end screen: its numbers were kept there and must not show again
+			gmSnap_ = {};
+			if (!gm_.post) {
+				gmPostDone_ = true;
+				return;
+			}
+		}
 		gamemenu::open(gms_, c, gmTop_, nowMs());
 		gm_.canForfeit = ff_.you;
 	}

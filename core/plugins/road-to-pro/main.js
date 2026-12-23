@@ -2970,6 +2970,7 @@ module.exports = function activate(ctx) {
 
   /** Build Ranked-compatible menuReport payload so BoostHub's in-game Full-Time shows modern Nexus 6Mans UI (Fixes #10!) */
   function buildSixMansMenuReport(state, fx) {
+    if (/** @type {any} */ (globalThis).__rlcIngameHost) return null; // the menu inside Rocket League shows it itself
     if (!fx || (!fx.rlcSixMans && !fx.rlcRoadCup)) return null;
     const sm = fx.rlcSixMans || null;
     const rc = fx.rlcRoadCup || null;

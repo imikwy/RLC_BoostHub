@@ -37,6 +37,8 @@ scene::Pose readPose(const Json& c, scene::Pose p) {
 	rgb("glow", p.glow), rgb("ink", p.ink);
 	return p;
 }
+constexpr const char* kMatchCard = "rlcareer_match_card";  // the hub's plugin's card over a loading match (on/off)
+constexpr int64_t kStandsMs = 9000;  // a match without a car of the user (watched) counts as there after this
 constexpr float kNoArrow = 0.01f;  // the ball arrow is shown up to this distance of the ball
 }
 
@@ -69,6 +71,7 @@ void RLCareerCore::handleIngame(const Json& c) {
 		igPose_ = scene::safe(readPose(c, igPose_));
 		igDirector_.start(igPose_);
 	}
+	if (c.has("match")) igMatch_ = c["match"].asBool();
 	if (c.has("map")) igMap_ = c["map"].str();
 	if (c.has("on")) {
 		const bool on = c["on"].asBool();
@@ -135,7 +138,63 @@ void RLCareerCore::ingameAside(bool aside) {
 	}, 0.15f);
 }
 
+/**
+ * A match of the hub loads: the page ("match found" with both sides) stays over Rocket League's loading screen until the
+ * user's car is there. Once the match stands it is never covered again (goal replays and the podium have no car of
+ * the user either), only while the next game of a series loads.
+ */
+bool RLCareerCore::ingameCurtain(int64_t now) {
+	if (where_ != Where::Offline) {
+		igStands_ = false;
+		igOfflineAt_ = 0;
+		return false;
+	}
+	if (!igOfflineAt_) igOfflineAt_ = now;
+	if (!igMatch_) return false;
+	if (!igStands_) {
+		CarWrapper car = gameWrapper->GetLocalCar();
+		igStands_ = !car.IsNull() || now - igOfflineAt_ > kStandsMs;
+	}
+	return !igStands_;
+}
+
+/** the hub's plugin has a card of its own for a loading match: off while this menu runs, as the player had it after */
+void RLCareerCore::hubMatchCard(bool hide) {
+	if (cardChecked_ && hide == cardHidden_) return;
+	CVarWrapper cv = cvarManager->getCvar(kMatchCard);
+	if (cv.IsNull()) return;  // the hub's plugin is not (yet) loaded
+	const fs::path keep = box_.dir() / L"matchcard-was.txt";
+	if (!cardChecked_) {
+		// Rocket League closed while it was off: BakkesMod saved it so
+		cardChecked_ = true;
+		if (auto was = readText(keep)) {
+			if (!was->empty() && cv.getStringValue() == "0") cv.setValue(*was);
+			removeFile(keep);
+		}
+	}
+	if (hide == cardHidden_) return;
+	if (hide) {
+		const std::string was = cv.getStringValue();
+		cardHidden_ = true;
+		if (was == "0") return;  // the player's own choice, nothing to give back
+		cardWas_ = was;
+		writeTextAtomic(keep, was);
+		cv.setValue(std::string("0"));
+		logLine("ingame: the hub's match card is off, our own screen stays while a match loads");
+		return;
+	}
+	cardHidden_ = false;
+	if (cardWas_.empty()) return;
+	if (cv.getStringValue() == "0") cv.setValue(cardWas_);
+	cardWas_.clear();
+	removeFile(keep);
+	logLine("ingame: the hub's match card is back");
+}
+
 void RLCareerCore::ingameTick(int64_t now, bool ready) {
+	if (igRumbleTill_ && now > igRumbleTill_) ingameRumble(0.f, 0.f, 0);  // the picture stopped while it shook
+	hubMatchCard(igWant_);
+	const bool curtain = ingameCurtain(now);
 	if (!igWant_) return;
 	// free play counts as ours only when it is the arena we asked for: training there belongs to the player
 	if (where_ == Where::Freeplay) {
@@ -157,7 +216,7 @@ void RLCareerCore::ingameTick(int64_t now, bool ready) {
 		if (igLoadAt_ && now - igLoadAt_ > 60000) igLoadAt_ = 0;
 	}
 	// a match, a replay, the player's own training: the game is theirs, without anything of the hub
-	const bool ours = where_ == Where::Menu || (where_ == Where::Freeplay && (igMine_ || igLoadAt_));
+	const bool ours = where_ == Where::Menu || (where_ == Where::Freeplay && (igMine_ || igLoadAt_)) || curtain;
 	if (igAsideAt_ && ours && where_ == Where::Freeplay && igMine_) {
 		ingameCommands(now);  // the scene, which reads them otherwise, is off
 		if (!igAsideAt_) return;
@@ -197,6 +256,8 @@ void RLCareerCore::ingameCommands(int64_t now) {
 			igDirector_.go(now);
 		} else if (t == "car" && c["what"].str("") == "boost") {
 			igBoostTill_ = now + 700;
+		} else if (t == "rumble") {
+			ingameRumble(c["big"].asNumber(0), c["small"].asNumber(0), static_cast<int>(c["ms"].asNumber(0)));
 		} else if (t == "rlmenu") {
 			// closed from the hub: the tick sees it gone, as when the player closes it
 			if (!c["on"].asBool(true)) {
@@ -265,6 +326,7 @@ void RLCareerCore::hideBallArrow(CarWrapper& car, bool hidden) {
 }
 
 void RLCareerCore::ingameUnload() {
+	if (cardHidden_) hubMatchCard(false);
 	if (!igWant_) return;
 	igWant_ = false;
 	showIngame(false);
@@ -279,6 +341,15 @@ void RLCareerCore::ingameTakeKey(void* params) {
 	if (!(*reinterpret_cast<const uint32_t*>(p + 20) & 1)) return;
 	if (p[12] == 1) return;  // let go: the game must hear it when it was pressed before the menu came
 	std::memset(p + 4, 0, 8);  // the name "None": no key
+}
+
+/** a knock in the hands (an Xbox controller; the hub shakes the others itself); never longer than a second */
+void RLCareerCore::ingameRumble(float big, float small, int ms) {
+	const auto motor = [](float v) { return static_cast<WORD>(std::max(0.f, std::min(1.f, v)) * 65535.f); };
+	XINPUT_VIBRATION v{motor(big), motor(small)};
+	if (ms <= 0) v = {};
+	XInputSetState(static_cast<DWORD>(igRumblePad_.load()), &v);
+	igRumbleTill_ = ms > 0 ? nowMs() + std::min(ms, 1000) : 0;
 }
 
 void RLCareerCore::ingameInput() {
@@ -341,6 +412,7 @@ void RLCareerCore::ingameInput() {
 	for (DWORD i = 0; i < 4 && !found && front; i++) {
 		xs = XINPUT_STATE{};
 		found = XInputGetState(i, &xs) == ERROR_SUCCESS;
+		if (found) igRumblePad_ = static_cast<int>(i);
 	}
 	if (igPadHeld_ && (!found || !xs.Gamepad.wButtons)) igPadHeld_ = false;
 	if (igPadHeld_) return;
@@ -360,6 +432,7 @@ void RLCareerCore::ingameInput() {
 
 void RLCareerCore::renderIngame() {
 	igDrawn_++;
+	if (igRumbleTill_ && nowMs() >= igRumbleTill_) ingameRumble(0.f, 0.f, 0);
 	ImGuiIO& io = ImGui::GetIO();
 	ImDrawList* dl = ImGui::GetBackgroundDrawList();
 	if (showroom_) {

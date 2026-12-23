@@ -691,6 +691,8 @@ module.exports = function bakkes(ctx, api) {
       clanScored: clans?.clanScored,
       clanChat: clans?.clanChat,
       playerAvatar: playerAvatar || undefined,
+      // the menu inside Rocket League shows a ranked result itself (plugin "ingame")
+      endMenu: ranked && /** @type {any} */ (globalThis).__rlcIngameHost ? false : undefined,
       canSearch: ranked && !!(rk && typeof rk.nextOn === "function" && rk.nextOn()),
       lang: de ? "de" : "en",
     };

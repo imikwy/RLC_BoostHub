@@ -98,6 +98,7 @@ module.exports = function activate(ctx) {
 
   function result(r, close, body) {
     ig.clear(body);
+    ig.feel(r.won ? "won" : "lost");
     ig.shot(r.won ? "won" : "lost", r.won ? { in: true } : null);
     const score = Array.isArray(r.score) ? r.score : [0, 0];
     const names = (list) => (list || []).map((x) => x.name).filter(Boolean).join(", ");

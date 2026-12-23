@@ -48,6 +48,10 @@ module.exports = function activate(ctx) {
     return host.send(shotOf(p, arena));
   }, { duringMatch: true });
   ctx.actions.register("car", (/** @type {any} */ p) => host.send({ t: "car", what: String((p && p.what) || "") }), { duringMatch: true });
+  ctx.actions.register("rumble", (/** @type {any} */ p) => {
+    const part = (/** @type {any} */ v) => Math.max(0, Math.min(1, Number(v) || 0));
+    return host.send({ t: "rumble", big: part(p && p.big), small: part(p && p.small), ms: Math.max(0, Math.min(1000, Number(p && p.ms) || 0)) });
+  }, { duringMatch: true });
   // Rocket League's own menu, its settings among them: over the arena, the hub waits until it is closed
   ctx.actions.register("rocketLeague", (/** @type {any} */ p) => {
     if (p && p.close) return host.send({ t: "rlmenu", on: false });
@@ -61,6 +65,7 @@ module.exports = function activate(ctx) {
   let sentAt = 0;
   let askedAt = 0;
   let pid = 0; // the Rocket League that was told
+  let told = { playing: false, pid: 0 }; // what it knows about a match
 
   /** a match, a drill or a co-op game: the game belongs to it */
   function busy(/** @type {any} */ status) {
@@ -85,6 +90,10 @@ module.exports = function activate(ctx) {
     else if (!quietSince) quietSince = now;
     if (typeof host.tell === "function") host.tell(s.alive ? "on" : now - quietSince > STUCK_MS ? "stuck" : "");
     if (!link || typeof link.status !== "function") return;
+    // a match of ours is on: the plugin keeps the menu's "match found" up until the game stands (ingameCurtain)
+    const st = ctx.game.state();
+    const playing = !!(st && st.pendingMatch != null);
+    if (s.alive && (playing !== told.playing || (playing && told.pid !== (s.pid || 0))) && link.send("ingame", { match: playing })) told = { playing, pid: s.pid || 0 };
     menuSince = s.alive && s.where === "menu" ? menuSince || now : 0;
     const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000, menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000) });
     if (what !== "scene") return;
@@ -93,6 +102,7 @@ module.exports = function activate(ctx) {
     const o = sceneOf(map);
     if (!link.send("ingame", shot ? { ...o, ...shotOf(shot, map), t: undefined } : o)) return;
     arena = map;
+    ctx.events.emit("ingame:scene", { arena: map });
     ctx.log.info(`the hub shows in Rocket League (${arena}, from: ${s.where})`);
     sentAt = now;
     askedAt = 0;

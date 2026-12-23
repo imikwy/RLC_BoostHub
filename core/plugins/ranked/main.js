@@ -2803,8 +2803,11 @@ module.exports = function activate(ctx) {
   }
   /** a rank for the scoreboard: its name with the division in both languages and its picture */
   const rankPart = (r) => (r ? { i: r.i, div: r.div, de: R.rankName(r, "de", true), en: R.rankName(r, "en", true), icon: rankIcon(r) } : null);
+  /** the hub's menu runs inside Rocket League (plugin "ingame") */
+  const gameMenuOn = () => !!(/** @type {any} */ (globalThis).__rlcIngameHost);
   // The game reads only the board folder. Keep career images and paths out of command files.
   function menuReport(state, r) {
+    if (gameMenuOn()) return null; // that menu has a result screen of its own (ingame/ui/result.js)
     const folder = bmFolder();
     if (!folder) return null;
     const dir = path.join(folder.root, "board");
@@ -4456,7 +4459,9 @@ module.exports = function activate(ctx) {
   // search screen (search, match found and countdown run as always, behind the game) and the stages go to the
   // game's notice, until the next match loads. While the offer shows, the hub stays behind the game (keep-rl-open
   // asks nextHolds()). Co-op matches keep the hub's way (the party is managed there).
-  const NEXT_HOLD_MS = 120000; // the offer keeps the hub behind the game this long; then the hub may come
+  // the offer keeps the hub behind the game this long; then the hub may come. The menu inside the game shows the
+  // result itself: it waits for the winners' cars and a moment to hold the key
+  const holdMs = () => (gameMenuOn() ? 8000 : 120000);
   let next = { offerAt: 0, mode: 0, live: false }; // live: a queue started from the game
   const nextOn = (state) => setting("nextInGame", state) !== false;
   const nextSend = (stage, extra) => safe("next-match", () => bmSend({ cmd: "next-match", stage, ...(extra || {}) }), false);
@@ -4466,6 +4471,8 @@ module.exports = function activate(ctx) {
     nextSend("off");
     ctx.log.info(`next match in game: off (${why})`);
   }
+  // the menu inside Rocket League is back: its own button searches the next one
+  ctx.events.on("ingame:scene", () => nextOff("the menu is back"));
   const modeTitle = (mode) => `RANKED ${String(R.MODE_KEYS[mode] || "").toUpperCase()}`;
   /** the offer after a ranked match in Rocket League: the result, the rank, and the hold to search again */
   function nextOffer(state, r) {
@@ -5072,7 +5079,7 @@ module.exports = function activate(ctx) {
       return p && p.fixtureId===fx.id ? clanMatch(state,p) : null;
     },
     /** the game shows the next-match offer (or a search started from it): the hub stays behind the game */
-    nextHolds: () => !!(next.live || (next.offerAt && Date.now() - next.offerAt < NEXT_HOLD_MS)),
+    nextHolds: () => !!(next.live || (next.offerAt && Date.now() - next.offerAt < holdMs())),
     /** may a ranked match offer the next one from inside Rocket League (the setting) */
     menuReport: (state, fx) => safe("ranked game menu", () => {
       const p = data(state).pending;

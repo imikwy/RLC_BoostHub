@@ -87,7 +87,7 @@ function next(s) {
   if (s.sentFor < LOAD_MS && s.fresh) return "";
   if (s.where === "menu") return s.menuFor >= MENU_MS ? "scene" : "";
   // after a series the game stands in the arena with the result: only when the hub is asked for
-  if (s.where === "offline" && s.asked) return "scene";
+  if (s.where === "offline-match" && s.asked) return "scene";
   // the hub started again while its arena is still loaded
   if (s.where === "freeplay" && !s.fresh) return "scene";
   return "";

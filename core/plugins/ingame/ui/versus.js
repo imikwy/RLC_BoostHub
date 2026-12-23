@@ -108,7 +108,7 @@ module.exports = function activate(ctx) {
     }
     // found: the car drives onto its side
     const fresh = stage === "found" && shotOf !== p.id;
-    if (fresh) shotOf = p.id;
+    if (fresh) (shotOf = p.id), ig.feel("found");
     ig.shot("versus", fresh ? { in: true } : null);
     const left = h("strong", null, "");
     let act = null;

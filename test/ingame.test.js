@@ -77,8 +77,8 @@ test("ingame: our arena loads only when nothing is played", () => {
   assert.equal(n({ busy: true }), "wait", "a match is being started");
   assert.equal(n({ fresh: true, sentFor: 5000 }), "", "it is loading");
   assert.equal(n({ sentFor: 5000 }), "scene", "another run of the game");
-  assert.equal(n({ where: "offline" }), "", "the result of a series stays");
-  assert.equal(n({ where: "offline", asked: true }), "scene", "until the hub comes back");
+  assert.equal(n({ where: "offline-match" }), "", "the result of a series stays");
+  assert.equal(n({ where: "offline-match", asked: true }), "scene", "until the hub comes back");
   assert.equal(n({ where: "online", asked: true }), "", "never out of an online game");
   assert.equal(n({ where: "freeplay", fresh: true }), "", "ours, or the player's own training");
   assert.ok(S.sceneOf("NeoTokyo_Standard_P").tint < S.sceneOf("Paname_Dusk_P").tint, "a dark arena gets less evening");
@@ -146,7 +146,7 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
     status.where = "freeplay";
     for (let i = 0; i < 20; i++) t.mock.timers.tick(1000);
     assert.deepEqual(sent, [["ingame", true]], "once");
-    status.where = "offline";
+    status.where = "offline-match";
     state.pendingMatch = 3;
     globalThis.__rlcIngameHost.on.show();
     for (let i = 0; i < 5; i++) t.mock.timers.tick(1000);
