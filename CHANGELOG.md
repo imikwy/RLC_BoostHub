@@ -1018,6 +1018,29 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
+## [0.3.0-beta.5] – The menu inside Rocket League, clearer everywhere (2026-12-23)
+
+For supporters and testers, like 0.3.0-beta.4: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**New**
+- **Y is rebuilt in the menu's own look:** a timeline like on Twitter. Your places on the left, the posts in the middle, search, rivals and open 1v1s on the right.
+- **Free play from Training works inside Rocket League:** choose an arena, the menu makes room and you drive. Hold the key and you are back.
+- **Every message in one place,** bottom right, in one look.
+- **Your own team is taken at once:** make it, and you are on the last step with it.
+- **Road to Pro: the start in ranked has a page of its own,** so nothing scrolls out of sight any more.
+
+**Better**
+- **You always see what is selected:** one red light, and "Back" leads to the button you pressed.
+- **Lists, sliders and colours are the menu's own:** they close when you press beside them, and a slider follows the mouse however fast it is.
+- **The keyboard on the screen is off:** you type on your own keyboard. Settings → Rocket League & bots → "Keyboard on the screen" brings it back.
+- The window for your own team fits on the screen, the live sign looks like one, and texts stay inside their buttons.
+
+**Fixes**
+- **With a controller, lists to choose from opened behind the menu:** the settings of a new career could not be changed.
+- **"Your own team" and a club looked selected at the same time.**
+- **The question before the kickoff lay over the old preview;** now Back leads to the match preview.
+- **A 1v1 or 2v2 cup showed the whole team** in the match preview.
+
 ## [0.3.0-beta.4] – Fix: the first start inside Rocket League (2026-12-23)
 
 For supporters and testers, like 0.3.0-beta.3: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.

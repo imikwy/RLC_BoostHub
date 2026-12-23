@@ -414,8 +414,14 @@ class Ingame {
     const [w, h] = this.win.getContentSize();
     const at = { x: Math.round((e.x || 0) * w), y: Math.round((e.y || 0) * h) };
     const button = ["left", "right", "middle"][e.b] || "left";
-    if (e.t === "move") wc.sendInputEvent({ type: "mouseMove", ...at });
-    else if (e.t === "button") wc.sendInputEvent({ type: e.down ? "mouseDown" : "mouseUp", button, clickCount: e.n || 1, ...at });
+    // a move says which buttons are down, else the page takes a drag for over (sliders, marking text)
+    const down = this.buttons || (this.buttons = new Set());
+    if (e.t === "move") wc.sendInputEvent({ type: "mouseMove", modifiers: [...down].map((b) => b + "ButtonDown"), ...at });
+    else if (e.t === "button") {
+      if (e.down) down.add(button);
+      else down.delete(button);
+      wc.sendInputEvent({ type: e.down ? "mouseDown" : "mouseUp", button, clickCount: e.n || 1, ...at });
+    }
     else if (e.t === "size") {
       const to = process.env.BOOSTHUB_INGAME_SIZE ? null : pageSize(e.w, e.h);
       if (to && (to[0] !== w || to[1] !== h)) {

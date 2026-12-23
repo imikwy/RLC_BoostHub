@@ -232,6 +232,7 @@ module.exports = function activate(ctx) {
   let kb = null;
 
   function open(el) {
+    if (ctx.settings.get("screenKeys") !== true) return; // off by itself (settings): the field waits for the real keyboard
     if (kb && kb.el === el) return;
     close();
     const box = h("div", { class: "ig-kb", role: "dialog" });

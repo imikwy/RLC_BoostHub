@@ -197,7 +197,8 @@ module.exports = function activate(ctx) {
     else if (front) {
       const s = screens.get(front);
       const sig = s && s.sig ? String(safe(() => s.sig(), "")) : "";
-      if (sig !== state.sig) redraw();
+      // not under the player's hand: a slider that is held, an open list
+      if (sig !== state.sig && !ig.dragging && !shell.pickerOpen) redraw();
     }
     ig.back = "";
     de.classList.toggle("ig-front", !!front);
@@ -235,7 +236,11 @@ module.exports = function activate(ctx) {
     return (key && el.querySelector(`[data-focus-key="${CSS.escape(key)}"]:not(:disabled)`)) || el.querySelector("[data-focus-default]");
   };
 
+  /** what the screen that shows is to stand on when the player comes back to it @param {string} key */
+  ig.stand = (key) => stood.set(spot(), key);
+
   function showFront(id, dir) {
+    if (shell.pickerOpen) shell.closeMenu();
     const old = state.el;
     // a window of the game that closes gives the screen below it back
     const back = dir === "back" || /^win\//.test(state.front || "");

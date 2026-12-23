@@ -409,3 +409,15 @@ test("ingame: Rocket League is open with an older plugin or without BakkesMod: i
     assert.deepEqual(pushed, [["visible", true], ["visible", false]]);
   } });
 });
+
+test("ingame: a mouse move says which buttons are down, so a drag stays a drag", () => {
+  const sent = [];
+  const g = new I.Ingame({ electron: {}, scope: () => null, logger: { warn() {}, info() {} } });
+  g.win = { isDestroyed: () => false, getContentSize: () => [1920, 1080], webContents: { sendInputEvent: (e) => sent.push(e) } };
+  g.input({ t: "button", b: 0, down: true, n: 1, x: 0.5, y: 0.5 });
+  g.input({ t: "move", x: 0.6, y: 0.5 });
+  g.input({ t: "button", b: 0, down: false, n: 1, x: 0.6, y: 0.5 });
+  g.input({ t: "move", x: 0.7, y: 0.5 });
+  assert.deepEqual(sent.map((e) => e.type), ["mouseDown", "mouseMove", "mouseUp", "mouseMove"]);
+  assert.deepEqual([sent[1].modifiers, sent[3].modifiers], [["leftButtonDown"], []]);
+});

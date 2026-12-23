@@ -120,3 +120,31 @@ test("ingame: every text field can be written with a controller", () => {
   }
   for (const c of "äöü") assert.ok(pages[0].includes(c));
 });
+
+test("ingame: sliders take whole steps inside their ends, colours survive hue, saturation and brightness", () => {
+  const was = { RLC: globalThis.RLC, window: globalThis.window, document: globalThis.document };
+  const quiet = { addEventListener() {}, append() {} };
+  try {
+    globalThis.window = quiet;
+    globalThis.document = quiet;
+    globalThis.RLC = { shell: { root: quiet, overlays: { root: quiet }, picker: {} } };
+    const ig = { h() {}, L: (de, en) => ({ de, en }), t: (x) => x };
+    require("../core/plugins/ingame/ui/fields.js")({ ig, input: {}, focus: {} });
+    const el = { min: "810", max: "1650", step: "5" };
+    assert.deepEqual([-3, 0, 0.5, 0.503, 1, 9].map((x) => ig.valueAt(x, el)), ["810", "810", "1230", "1235", "1650", "1650"]);
+    assert.equal(ig.valueAt(0.33, { min: "0", max: "1", step: "0.1" }), "0.3");
+    for (const hex of ["#000000", "#ffffff", "#ff0000", "#00ff00", "#0000ff", "#ffff00"]) assert.equal(ig.toHex(ig.toHsv(hex)), hex);
+    for (const hex of ig.PAINT) {
+      const back = ig.toHex(ig.toHsv(hex));
+      for (const i of [1, 3, 5]) assert.ok(Math.abs(parseInt(hex.slice(i, i + 2), 16) - parseInt(back.slice(i, i + 2), 16)) <= 4, hex + " " + back);
+    }
+  } finally {
+    Object.assign(globalThis, was);
+  }
+});
+
+test("ingame: the keyboard on the screen only when it is switched on", () => {
+  const def = require("../core/plugins/ingame/plugin.json").settings.find((s) => s.key === "screenKeys");
+  assert.equal(def.default, false);
+  assert.match(read("pad.js"), /settings\.get\("screenKeys"\) !== true\) return/);
+});

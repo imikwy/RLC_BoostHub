@@ -599,6 +599,7 @@ function handleAction(RLC, shell, focus, action, source, event) {
 }
 
 function back(RLC, shell, focus, source) {
+  if (shell.pickerOpen) return shell.closeMenu();
   if (shell.overlays && shell.overlays.back()) return true;
   // inside the side panel: its own step back first (a conversation back to the list), then it closes
   if (shell.sideBackStep(source)) {

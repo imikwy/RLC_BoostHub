@@ -47,6 +47,7 @@
     "ui/after.js",
     "ui/p-log.js",
     "ui/pad.js",
+    "ui/fields.js",
     "ui/free.js",
     "ui/notes.js"
   ],
@@ -74,6 +75,7 @@
     "css/p-together.css",
     "css/dialogs.css",
     "css/start.css",
+    "css/fields.css",
     "css/pages.css",
     "css/select.css",
     "css/y.css"
@@ -143,6 +145,20 @@
       "description": {
         "de": "«Drücken zum Starten», wenn der Hub aufgeht. Aus: direkt ins Hauptmenü.",
         "en": "\"Press to start\" when the hub opens. Off: straight to the main menu."
+      }
+    },
+    {
+      "key": "screenKeys",
+      "showIf": { "key": "tester" },
+      "type": "boolean",
+      "default": false,
+      "label": {
+        "de": "Tastatur auf dem Bildschirm",
+        "en": "Keyboard on the screen"
+      },
+      "description": {
+        "de": "Mit dem Controller in Textfeldern: eine Tastatur auf dem Bildschirm. Aus: du tippst mit deiner Tastatur.",
+        "en": "With a controller in text fields: a keyboard on the screen. Off: you type on your own keyboard."
       }
     },
     {

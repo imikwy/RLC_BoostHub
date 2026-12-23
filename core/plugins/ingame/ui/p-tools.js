@@ -33,7 +33,6 @@ module.exports = function activate(ctx) {
     return o ? String(text(o.label)) : "–";
   };
   /** colours to walk through with left and right; any other one is typed */
-  const PAINT = ["#d7263d", "#ff4b3e", "#ff7a1a", "#f2a516", "#f2c14e", "#ffe34d", "#b6e02e", "#4cc24a", "#1f8a4c", "#0f6b5c", "#17b8a6", "#35d0e8", "#2fa4ff", "#3a7bd5", "#2451c6", "#1b2a6b", "#5a3fd6", "#8b45e0", "#c04be0", "#f255b1", "#ff8fb8", "#7a4a2b", "#ffffff", "#c3ccd6", "#7c8894", "#38424d", "#101418"];
   const swatch = (hex) => h("em", { class: "tl-paint", style: { background: hex } });
   const shown = (x) => (x.type === "color" ? String(x.value).toUpperCase() : x.type === "switch" ? t(x.value ? L("An", "On") : L("Aus", "Off")) : x.type === "pick" ? labelOf(x) : x.fmt ? x.fmt(x.value) : x.type === "text" ? String(x.value || "–") : n0(x.value));
 
@@ -45,8 +44,8 @@ module.exports = function activate(ctx) {
       return x.set(x.options[(i + n + x.options.length) % x.options.length].value);
     }
     if (x.type === "color") {
-      const i = PAINT.indexOf(String(x.value).toLowerCase());
-      return x.set(PAINT[(Math.max(i, n > 0 ? -1 : 0) + n + PAINT.length) % PAINT.length]);
+      const i = ig.PAINT.indexOf(String(x.value).toLowerCase());
+      return x.set(ig.PAINT[(Math.max(i, n > 0 ? -1 : 0) + n + ig.PAINT.length) % ig.PAINT.length]);
     }
     if (x.type !== "num") return;
     // a held arrow gets faster on the big numbers
@@ -65,26 +64,8 @@ module.exports = function activate(ctx) {
       const v = await choose(x.label, x.options.map((o) => ({ id: o.value, title: o.label })), x.value);
       return v == null ? null : x.set(v);
     }
-    if (x.type === "color") return paint(x);
+    if (x.type === "color") return ig.paint({ title: x.label, value: x.value, set: x.set });
     write(x);
-  }
-  /** every colour at once, and a field for any other */
-  function paint(x) {
-    const input = h("input", { class: "ig-in", type: "text", maxlength: 7, value: String(x.value).toUpperCase(), placeholder: "#3A7BD5" });
-    const typed = () => {
-      const v = input.value.trim().replace(/^#?/, "#").toLowerCase();
-      if (!/^#[0-9a-f]{6}$/.test(v)) return ctx.ui.toast(t(L("Eine Farbe hat sechs Zeichen, zum Beispiel #3A7BD5", "A colour has six characters, for example #3A7BD5")), "error"), false;
-      if (v !== x.value) x.set(v);
-    };
-    const o = ctx.ui.overlay({
-      title: x.label,
-      render: (el) =>
-        el.append(
-          h("div", { class: "gr-colors" }, PAINT.map((hex) => h("button", { class: ["gr-paint", hex === x.value && "on"], "data-focus-key": "tl/paint/" + hex, "data-focus-default": hex === x.value ? "1" : null, title: hex.toUpperCase(), style: { background: hex }, onclick: () => (x.set(hex), o.close()) }))),
-          h("div", { class: "ig-lay-in" }, input)
-        ),
-      buttons: [{ label: L("Übernehmen", "Apply"), kind: "primary", onClick: typed }, { label: L("Abbrechen", "Cancel") }],
-    });
   }
   /** a text or an exact number, typed in a small window; x.find: names that fit are offered below */
   function write(x) {

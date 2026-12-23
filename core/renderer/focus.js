@@ -131,6 +131,8 @@ class FocusNav {
 
   areas() {
     const s = this.shell;
+    // a list to choose from is in front of the window its field is in
+    if (s.pickerOpen) return [s.picker];
     // a core overlay is above everything
     const over = this.overlays ? this.overlays.top() : null;
     if (over) return [over];
@@ -248,6 +250,7 @@ class FocusNav {
     const all = this.candidates();
     const cur = this.resolveCurrent(all);
     if (!cur) return false;
+    if (cur.tagName === "INPUT" && cur.type === "color") return cur.click(), true;
     if (cur.tagName === "SELECT" || (cur.tagName === "INPUT" && cur.type !== "checkbox" && cur.type !== "radio")) {
       cur.focus();
       return true;
