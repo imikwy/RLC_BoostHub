@@ -47,7 +47,8 @@
     "ui/after.js",
     "ui/p-log.js",
     "ui/pad.js",
-    "ui/free.js"
+    "ui/free.js",
+    "ui/notes.js"
   ],
   "styles": [
     "css/look.css",
@@ -73,7 +74,9 @@
     "css/p-together.css",
     "css/dialogs.css",
     "css/start.css",
-    "css/pages.css"
+    "css/pages.css",
+    "css/select.css",
+    "css/y.css"
   ],
   "defaultEnabled": true,
   "settings": [

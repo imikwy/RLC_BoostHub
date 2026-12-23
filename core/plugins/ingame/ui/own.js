@@ -190,6 +190,13 @@ module.exports = function activate(ctx) {
         page.sub = null;
         ctx.focus.unmark();
         page.draw();
+        // back on the button it was opened with
+        if (!ctx.input.pointer)
+          requestAnimationFrame(() => {
+            const el = ig.state.front === "tab/" + id && ig.state.el;
+            const at = el && ig.startOf(el, true);
+            if (at) ctx.focus.mark(at, true, true);
+          });
         return;
       }
       if (def.back && def.back(page)) return;

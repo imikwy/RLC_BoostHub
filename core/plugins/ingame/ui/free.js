@@ -36,12 +36,15 @@ module.exports = function activate(ctx) {
     else if (Date.now() - on.gone > 700) end();
   }, 250);
 
+  /** the way back, as the game shows it while you drive */
+  ig.freeBack = () => t(L("{keys} halten: zurück ins Menü", "Hold {keys}: back to the menu"));
+
   async function drive() {
     if (!on || free || asking) return;
     asking = true;
     const s = on;
     const ok = await ctx
-      .invoke("free", { on: true, title: `RANKED ${s.mode}V${s.mode}`, sub: t(L("Du fährst, wir suchen", "You drive, we search")), back: t(L("{keys} halten: zurück ins Menü", "Hold {keys}: back to the menu")), mode: s.mode, since: Date.now() - s.t0 })
+      .invoke("free", { on: true, title: `RANKED ${s.mode}V${s.mode}`, sub: t(L("Du fährst, wir suchen", "You drive, we search")), back: ig.freeBack(), mode: s.mode, since: Date.now() - s.t0 })
       .catch(() => false);
     asking = false;
     if (!ok) return ctx.ui.toast(t(L("Rocket League ist gerade nicht bereit dafür", "Rocket League is not ready for that right now")), "error");

@@ -212,8 +212,9 @@ class Overlays {
    * @param {{ kicker?: any, title: any, text?: any, kind?: "bad", icon?: Node, timeout?: number, action?: { label: any, run: () => void } }} def
    */
   notify(def) {
+    const plain = !!def.plain; // a short message: no buttons, gone by itself, and never held back
     // a moment that belongs to one thing (the locker room, a training): the cards wait, the newest three come after it
-    if (this.quiet && this.quiet()) {
+    if (!plain && this.quiet && this.quiet()) {
       const later = { def, handle: /** @type {any} */ (null), off: false };
       this.waiting = [...(this.waiting || []), later].slice(-3);
       return { close: () => ((later.off = true), later.handle && later.handle.close()) };
@@ -236,11 +237,11 @@ class Overlays {
     };
     const el = h(
       "div",
-      { class: `rlc-note ${def.kind || ""}` },
-      h("div", { class: "rlc-note-k" }, def.icon || null, t(def.kicker || "")),
+      { class: `rlc-note ${def.kind || ""}${plain ? " plain" : ""}` },
+      plain && !def.kicker ? null : h("div", { class: "rlc-note-k" }, def.icon || null, t(def.kicker || "")),
       h("div", { class: "rlc-note-t" }, t(def.title)),
       def.text ? h("div", { class: "rlc-note-x" }, t(def.text)) : null,
-      h(
+      plain ? null : h(
         "div",
         { class: "rlc-note-b" },
         def.action ? h("button", { class: "go", onclick: run }, h("span", { class: "rlc-key" }, "V"), t(def.action.label)) : null,

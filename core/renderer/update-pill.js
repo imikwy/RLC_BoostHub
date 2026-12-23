@@ -31,11 +31,8 @@ const CSS = `
   background: linear-gradient(180deg, #f0c773, #dca947); color: var(--rlc-gold-ink, #1b1406); cursor: pointer; }
 .rlc-upd-btn.ghost { background: rgba(255,255,255,.07); color: var(--rlc-text, #eef0f4); }
 .rlc-upd-btn:hover { filter: brightness(1.08); }
-/* the menu inside Rocket League: its own glass, at the top like its other messages */
-:host-context(html.rlc-ingame) .rlc-upd { left: 50%; bottom: auto; top: 34px; max-width: 760px; margin: 0; padding: 14px 18px; translate: -50% 0; border: 1.5px solid rgba(146,178,208,.42); border-radius: 10px; background: linear-gradient(180deg, rgba(38,52,71,.97), rgba(20,29,43,.97)); font-family: Bahnschrift, "Segoe UI", sans-serif; }
-:host-context(html.rlc-ingame) .rlc-upd-text b { font-size: 20px; font-weight: 550; } :host-context(html.rlc-ingame) .rlc-upd-text span { font-size: 16.5px; }
-:host-context(html.rlc-ingame) .rlc-upd-btn { height: 42px; padding: 0 18px; border-radius: 8px; font-size: 17px; font-weight: 550; text-transform: uppercase; background: linear-gradient(180deg, #ff9a78, #ff6a58); color: #2b1210; }
-:host-context(html.rlc-ingame) .rlc-upd-btn.ghost { background: rgba(120,150,185,.18); color: #eef3f9; } :host-context(html.rlc-ingame) .rlc-upd-ico { color: #ff9a78; } :host-context(html.rlc-ingame) .rlc-upd-bar i { background: linear-gradient(90deg, #ff9a78, #ff6a58); }
+/* the menu inside Rocket League says it with its own messages (plugins/ingame/ui/notes.js) */
+:host-context(html.rlc-ingame) .rlc-upd { display: none; }
 .rlc-lite .rlc-upd { transition: none; }
 .rlc-lite .rlc-upd-ico.spin { animation: none; }
 `;

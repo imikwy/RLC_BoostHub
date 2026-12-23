@@ -13,7 +13,7 @@ module.exports = function activate(ctx) {
   const root = document.querySelector("#modal-root");
   const office = document.querySelector("#office-root");
   /** windows with a screen of their own (match.js, the training page) or with a page here they are sent to */
-  const KNOWN = ".ow-preview, .ow-seriessim, .ow-fulltime, .ow-training, .ow-standings, .ow-season, .ow-worldcup, .ow-deal, .fifa-inbox";
+  const KNOWN = ".ow-preview, .ow-seriessim, .ow-fulltime, .ow-training, .ow-standings, .ow-season, .ow-worldcup, .ow-deal, .ow-x, .fifa-inbox";
   const MOVED = ".fifa-inbox, .ow-deal, .ow-standings, .ow-season, .ow-worldcup, .ow-training";
   const other = () => {
     const el = office && office.querySelector(".office-window[class*='ow-']");
@@ -240,19 +240,6 @@ module.exports = function activate(ctx) {
     else ig.toMail(mail);
   }
 
-  // ------------------------------------------------------------------ messages the game knows only in English
-
-  const SAID = [[/^Rocket League (was )?closed while the hub was not running/i, L("Rocket League wurde geschlossen, während der Hub nicht lief. Das unterbrochene Spiel zählt nicht.", "Rocket League was closed while the hub was not running. The interrupted game does not count.")]];
-  const notes = document.querySelector("#toast-root");
-  if (notes)
-    new MutationObserver(() => {
-      const walk = document.createTreeWalker(notes, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        const hit = SAID.find(([x]) => /** @type {RegExp} */ (x).test((n.nodeValue || "").trim()));
-        if (hit && n.nodeValue !== t(hit[1])) n.nodeValue = t(hit[1]);
-      }
-    }).observe(notes, { childList: true, subtree: true });
-
   let queued = false;
   const seen = () => {
     if (queued) return;
@@ -265,5 +252,7 @@ module.exports = function activate(ctx) {
     });
   };
   if (root) new MutationObserver(seen).observe(root, { childList: true, subtree: true, characterData: true });
+  // Y opens and closes: the frame around it changes (its key hints, what is behind it)
+  if (office) new MutationObserver(() => !!office.querySelector(".ow-x") !== document.documentElement.classList.contains("ig-y") && ig.sync()).observe(office, { childList: true });
   if (office) new MutationObserver(() => (other() || office.querySelector(MOVED)) && seen()).observe(office, { childList: true });
 };

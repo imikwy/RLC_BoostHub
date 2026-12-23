@@ -122,9 +122,10 @@ module.exports = function activate(ctx) {
       draw(el);
       // a new page or part begins on what matters there, not on whatever is nearest to the last selection
       const at = JSON.stringify([page.part, cur && [cur.kind, cur.pid, cur.role, cur.id]]);
+      const fresh = start;
       if (page.v != null && (start || at !== seen) && !ctx.input.pointer)
         requestAnimationFrame(() => {
-          const first = el.isConnected && !el.classList.contains("out") && el.querySelector("[data-focus-default]");
+          const first = el.isConnected && !el.classList.contains("out") && ig.startOf(el, seen !== "" && !fresh);
           if (first) ctx.focus.mark(first, true, true);
         });
       if (page.v != null) (start = false), (seen = at);
@@ -938,13 +939,22 @@ module.exports = function activate(ctx) {
 
   // -- free play
 
+  let driving = false; // on the way into free play
   function freeView(page) {
     const s = T();
     const fp = s.freeplay || {};
     if (!arenas) return { left: { nodes: ig.empty("play", L("Lädt ...", "Loading ...")) } };
     const full = s.xp >= s.cap;
-    const inside = fp.counting || fp.why === "editor";
-    const start = () => RLC.training.run("freeplay-start", {}, L("Freeplay startet", "Free play is starting")).then(page.load);
+    // this menu stands in free play already: it steps aside, in the arena that is picked
+    const start = async () => {
+      if (driving) return;
+      driving = true;
+      page.draw();
+      const ok = await ctx.invoke("drive", { map: arenas.map, title: "FREEPLAY", sub: name, back: ig.freeBack ? ig.freeBack() : "" }).catch(() => false);
+      driving = false;
+      if (!ok) ctx.ui.toast(L("Rocket League ist gerade nicht bereit dafür", "Rocket League is not ready for that right now"), "error");
+      page.load();
+    };
     const name = (arenas.arenas.find((x) => x.id === arenas.map) || {}).name || "";
     const shops = arenas.workshop || [];
     const chosen = (id) => id === arenas.map;
@@ -966,7 +976,7 @@ module.exports = function activate(ctx) {
       right: {
         nodes: h("div", { class: "g-panel g-glass mv" }, ig.big([{ label: L("XP heute", "XP today"), value: num(s.xp), sub: t(L("von {n}", "of {n}"), { n: num(s.cap) }) }, { label: L("Tage in Folge", "Days in a row"), value: num(s.streak || 0), sub: s.streak > 1 && s.streakBonus ? `+${Math.round(s.streakBonus * (s.streakBonus < 1 ? 100 : 1))} % XP` : null }]), ig.track(s.cap ? s.xp / s.cap : 0), h("div", { class: "pt-gap" }, ig.meter(L("Nächste XP", "Next XP"), fp.blockMs ? (fp.activeMs || 0) / fp.blockMs : 0, `${clock(fp.activeMs || 0)} / ${clock(fp.blockMs || 3e5)}`)), ig.line(full ? L("Für heute ist das Limit erreicht.", "Today's limit is reached.") : fp.counting ? L(`Zählt gerade, ${fp.touches} Ballkontakte`, `Counting, ${fp.touches} touches`) : L(`+${s.blockXp} XP für je 5 Minuten mit ${fp.blockTouches} Ballkontakten`, `+${s.blockXp} XP for every 5 minutes with ${fp.blockTouches} touches`), "dim pt-gap")),
       },
-      bar: { say: [say(L("Arena:", "Arena:"), name), inside ? t(L("Du bist im Freeplay", "You are in free play")) : fp.on === false ? t(RLC.training.why.off) : t(L("Allein auf dem Platz", "Alone on the pitch"))], cta: { key: "fp/go", title: L("Freeplay", "Free play"), icon: "play", off: !!s.launching || inside || fp.on === false, busy: !!s.launching, run: start } },
+      bar: { say: [say(L("Arena:", "Arena:"), name), driving ? t(L("Die Arena lädt …", "The arena is loading …")) : fp.on === false ? t(RLC.training.why.off) : t(L("Allein auf dem Platz", "Alone on the pitch"))], cta: { key: "fp/go", title: L("Freeplay", "Free play"), icon: "play", off: !!s.launching || driving, busy: !!s.launching || driving, run: start } },
     };
   }
 

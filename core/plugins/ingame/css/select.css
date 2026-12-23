@@ -1,0 +1,30 @@
+/* what is selected: one look everywhere, seen from the couch. The same red light as in the first menu, on whatever a controller, the keys or the mouse stand on (loaded last) */
+:is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .g-btn2, .g-who, .g-chip, .ig-ib, .pt-arena, .a-opt, .g-tr, .gr-item, .gr-paint, .cr-odd, .ig-dr-page, .g-lead):is(.rlc-gp-focus, .gp-focus) {
+  border-color: #ffc0a4 !important; background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .85), 0 0 34px rgba(255, 98, 76, .62) !important; z-index: 2; }
+:is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .pt-arena, .a-opt, .g-tr, .g-who):is(.rlc-gp-focus, .gp-focus) :is(b, small, span, p, svg, em) { color: #fff !important; }
+:is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row):is(.rlc-gp-focus, .gp-focus) { transform: translateX(8px); }
+:is(#ig, #ig-over, .ig-lay) .g-card:is(.rlc-gp-focus, .gp-focus)::before, :is(#ig, #ig-over, .ig-lay) .g-card:is(.rlc-gp-focus, .gp-focus)::after { opacity: 0; }
+:is(#ig, #ig-over, .ig-lay) .g-card:is(.rlc-gp-focus, .gp-focus) .g-side { border-color: rgba(255, 220, 205, .4); }
+:is(#ig, #ig-over, .ig-lay) .g-card:is(.rlc-gp-focus, .gp-focus) .g-tag { border-color: #ffe2d6; background: rgba(60, 12, 10, .4); }
+/* the big button is red already: it gets a white ring */
+:is(#ig, #ig-over, .ig-lay) :is(.g-cta, .v-go, .ig-item.lead):is(.rlc-gp-focus, .gp-focus) { box-shadow: 0 0 0 4px #fff, 0 0 60px rgba(255, 112, 84, .9) !important; }
+/* chosen, but not what you stand on (today's match, the arena that is set, the entry the panel shows): quiet, so that there is only one light */
+:is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .pt-arena).on:not(.rlc-gp-focus, .gp-focus) { border-color: rgba(255, 150, 124, .6) !important; box-shadow: none !important; background: linear-gradient(90deg, rgba(255, 112, 84, .16), rgba(255, 112, 84, .04)), var(--glass) !important; transform: none; }
+:is(#ig, #ig-over, .ig-lay) .g-card.on:not(.rlc-gp-focus, .gp-focus)::before, :is(#ig, #ig-over, .ig-lay) .g-card.on:not(.rlc-gp-focus, .gp-focus)::after { opacity: 0; }
+/* the mouse: lighter than the selection, still clear */
+html:not(.rlc-pad) :is(#ig, #ig-over) :is(.g-card, .g-row, .ig-tile, .pt-arena, .g-btn2, .g-who):hover:not(.rlc-gp-focus) { border-color: #ff9d86 !important; background: linear-gradient(180deg, rgba(150, 66, 60, .85), rgba(96, 40, 42, .85)) !important; }
+
+/* a text never leaves its button: one line, cut with dots */
+.ig-item small, .ig-item small > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .ig-item-t { overflow: hidden; }
+.g-btn2 > span, .g-cta small, .g-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .g-cta b > span { white-space: nowrap; }
+
+/* every message in one place: bottom right, over the bar and the key hints, the newest at the bottom */
+:host-context(html.rlc-ingame) .rlc-notes { top: auto; right: 52px; bottom: 178px; width: 440px; display: flex; flex-direction: column-reverse; gap: 12px; }
+:host-context(html.rlc-ingame) .rlc-note.plain { padding: 15px 20px; } :host-context(html.rlc-ingame) .rlc-note.plain .rlc-note-t { font-size: 20px; line-height: 1.35; font-weight: 500; }
+:host-context(html.rlc-ingame) .rlc-note.ok { box-shadow: 0 16px 44px rgba(0, 0, 0, .5), inset 4px 0 0 #5fd6a0 !important; }
+html.rlc-ingame #toast-root { display: none !important; } /* the game's own messages: shown in the same place (ui/notes.js) */
+
+/* on the air: a sign, not a loose text */
+.ig-top .shb-head-live { display: inline-flex !important; align-items: center; gap: 9px; height: 47px; padding: 0 14px !important; border-radius: 7px; border: 1.5px solid rgba(255, 122, 110, .7) !important; background: rgba(214, 52, 48, .28) !important; font-size: 17px; font-weight: 650; letter-spacing: .05em; color: #fff; }
+.ig-top .shb-head-live i { width: 11px; height: 11px; border-radius: 50%; background: #ff4b41; box-shadow: 0 0 12px #ff4b41; animation: ig-live 1.4s ease-in-out infinite; } @keyframes ig-live { 50% { opacity: .35; } }
+.ig-top .shb-head-live span { padding-left: 10px; border-left: 1.5px solid rgba(255, 190, 180, .35); font-weight: 500; letter-spacing: 0; color: #ffe1dc; }

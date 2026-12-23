@@ -93,7 +93,7 @@ module.exports = function activate(ctx) {
   /** pages whose name only makes sense under their section */
   const NAMES = { "ranked.play": L("Ranked", "Ranked"), "ranked.boards": L("Bestenliste", "Leaderboard") };
   const nameOf = (tab) => t(NAMES[/** @type {keyof typeof NAMES} */ (tab.id)] || tab.title);
-  const subOf = (tab) => tab.subtitle || SUBS[/** @type {keyof typeof SUBS} */ (tab.id)] || null;
+  const subOf = (tab) => SUBS[/** @type {keyof typeof SUBS} */ (tab.id)] || tab.subtitle || null; // the short one: it is one line in a button
   const groupOf = (section) => HOME_OF[/** @type {keyof typeof HOME_OF} */ (section)] || section;
   /** @returns {{ id: string, icon: string, title: any, sub?: any, tabs: any[] }[]} */
   function groups(withSettings) {
@@ -206,18 +206,39 @@ module.exports = function activate(ctx) {
     de.classList.toggle("ig-bare", !!(now && front.startsWith("tab/")));
     de.classList.toggle("ig-page", !front && !win);
     de.classList.toggle("ig-window", !front && win);
+    const y = !front && !!document.querySelector("#office-root .ow-x"); // Y: an app over the arena (css/y.css)
+    de.classList.toggle("ig-y", y);
     de.classList.toggle("ig-career", !!c);
     drawRight(c);
     drawHead(front, win);
     drawHints(front, win);
-    if (!front) ig.shot(ig.pageShot ? ig.pageShot(pageNow(), win) : "page");
+    if (!front) ig.shot(y ? "social" : ig.pageShot ? ig.pageShot(pageNow(), win) : "page");
   }
 
   // ------------------------------------------------------------------ front screens
 
   const lite = () => de.classList.contains("rlc-lite");
+  /** where the selection stood on every screen (and on every page inside a page): going back returns there */
+  const stood = new Map();
+  function spot() {
+    const p = (screens.get(state.front) || {}).page;
+    const sub = p && p.sub;
+    return [state.front, p ? p.part : "", sub && typeof sub === "object" ? [sub.kind, sub.pid, sub.id, sub.role].join() : sub || ""].join("|");
+  }
+  ctx.focus.onMark((/** @type {any} */ el) => {
+    const key = el && state.el && state.el.contains(el) && el.getAttribute("data-focus-key");
+    if (key) stood.set(spot(), key);
+  });
+  /** what a screen starts on: on the way back the button that was pressed, else its own start @param {any} el @param {boolean} [back] */
+  ig.startOf = (el, back) => {
+    const key = back && stood.get(spot());
+    return (key && el.querySelector(`[data-focus-key="${CSS.escape(key)}"]:not(:disabled)`)) || el.querySelector("[data-focus-default]");
+  };
+
   function showFront(id, dir) {
     const old = state.el;
+    // a window of the game that closes gives the screen below it back
+    const back = dir === "back" || /^win\//.test(state.front || "");
     if (old) {
       old.classList.add("out", dir === "back" ? "to-right" : "to-left");
       old.inert = true;
@@ -238,7 +259,7 @@ module.exports = function activate(ctx) {
     if (ctx.input.pointer) return;
     // what slides in is still invisible: the screen's own start is taken by name, not searched
     requestAnimationFrame(() => {
-      const first = el.isConnected && el.querySelector("[data-focus-default]");
+      const first = el.isConnected && ig.startOf(el, back);
       if (first) ctx.focus.mark(first, true, true);
       else ctx.focus.ensure();
     });

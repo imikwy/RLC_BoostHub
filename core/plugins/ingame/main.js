@@ -87,6 +87,39 @@ module.exports = function activate(ctx) {
     return host.send({ t: "free", on: true, title: text(p.title), sub: text(p.sub), back: text(p.back), mode: Number(p.mode) || 0, since: Math.max(0, Number(p.since) || 0) });
   }, { duringMatch: true });
   host.on.free = () => ctx.ui.push("free", { on: false });
+  // training's free play: the menu stands in free play itself, so the player just drives off, in the arena they picked
+  let driving = false;
+  ctx.actions.register("drive", async (/** @type {any} */ p) => {
+    const status = () => (bm() && bm().status()) || {};
+    if (driving || !p || !status().alive || status().where !== "freeplay") return false;
+    driving = true;
+    try {
+      const map = String(p.map || "");
+      if (/^[A-Za-z0-9_]{3,48}$/.test(map) && map.toLowerCase() !== arena.toLowerCase()) {
+        const o = sceneOf(map);
+        if (!bm().send("ingame", shot ? { ...o, ...shotOf(shot, map), t: undefined } : o)) return false;
+        arena = map;
+        sentAt = Date.now();
+        ctx.events.emit("ingame:scene", { arena: map });
+        // it is loaded when the game was away for a moment and our scene stands again
+        const t0 = Date.now();
+        let gone = false;
+        for (;;) {
+          await new Promise((r) => setTimeout(r, 250));
+          const s = status();
+          const up = !!s.alive && s.where === "freeplay" && s.showroom !== false;
+          if (!up) gone = true;
+          else if (gone || Date.now() - t0 > 7000) break;
+          if (Date.now() - t0 > 35000) return false;
+        }
+        await new Promise((r) => setTimeout(r, 700));
+      }
+      const text = (/** @type {any} */ v) => String(v == null ? "" : v).slice(0, 120);
+      return !!host.send({ t: "free", on: true, title: text(p.title), sub: text(p.sub), back: text(p.back), mode: 0, since: 0 });
+    } finally {
+      driving = false;
+    }
+  }, { duringMatch: true });
   ctx.actions.register("window", () => host.on.window && host.on.window());
   // "Quit game": Rocket League first, then the hub, also when Rocket League cannot be closed
   ctx.actions.register("quit", async () => {

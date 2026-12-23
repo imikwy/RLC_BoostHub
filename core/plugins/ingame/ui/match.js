@@ -35,7 +35,8 @@ module.exports = function activate(ctx) {
   const KINDS = ["preview", "seriessim", "fulltime"];
   /** the screen for the game's window that is open, "" when it has none here */
   ig.winFront = () => {
-    if (RLC.shell.overlays && RLC.shell.overlays.open) return "";
+    // a question on top (the kickoffs): the screen it was asked on stays, the game's own window under it is never seen
+    if (RLC.shell.overlays && RLC.shell.overlays.open) return /^win\//.test(ig.state.front || "") && (win() || (ig.modalFront && ig.modalFront())) ? ig.state.front : "";
     if (ig.modalFront && ig.modalFront()) return ig.modalFront();
     const el = win();
     const kind = el && KINDS.find((k) => el.classList.contains("ow-" + k));
