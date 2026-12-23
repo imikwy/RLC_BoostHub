@@ -424,6 +424,7 @@ module.exports = function activate(ctx) {
       const same = peer.road && peer.road.key === v.key;
       setPeer(l.entry, { road: v, roadOn: true, roadChat: ROAD.mergeChat(same ? peer.roadChat : [], chat) });
       save();
+      for (const x of ROAD.news(peer.road, v)) ctx.ui.push("road", { kind: "news", id, name, what: x.kind, x: x.x });
     } else if (type === "road:chat") {
       if ((peer.roadChat || []).some((x) => x.id === b.id)) return;
       setPeer(l.entry, { roadChat: ROAD.mergeChat(peer.roadChat, [{ ...b, me: false, from: b.from || name, at: b.at || Date.now() }]) });

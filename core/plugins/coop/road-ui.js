@@ -157,6 +157,8 @@ module.exports = function roadUi(ctx) {
       if (!res || !res.ok) draft = text;
       redraw();
     };
+    // the page is drawn again while you type: the caret stays at the end of what you wrote
+    input.addEventListener("focus", () => input.setSelectionRange && input.setSelectionRange(input.value.length, input.value.length), { once: true });
     input.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), send()));
     return h(
       "div",
@@ -275,7 +277,18 @@ module.exports = function roadUi(ctx) {
       recap(m.recap, m.name);
     } else if (m.kind === "chat" && !(dlg && view === "play" && pair === m.id))
       ui.notify({ kicker: L("Road to Pro", "Road to Pro"), icon: ctx.icon ? ctx.icon("users", 16) : null, title: m.name || "?", text: m.text || "", action: { label: L("Antworten", "Reply"), run: () => open(m.id, { view: "play" }) }, timeout: 15000 });
-    else if (m.kind === "answer") {
+    else if (m.kind === "news") {
+      const x = m.x || "";
+      const NEWS = {
+        due: [t("Spieltag: {x}", "Match day: {x}", { x }), t("{name} kann jederzeit mit dir loslegen.", "{name} can start with you at any time.", { name: m.name })],
+        invite: [t("{x} lädt euch ein", "{x} invite you two", { x }), t("Sag, was du davon hältst.", "Say what you think of it.")],
+        offer: [t("{x} bietet euch einen Vertrag", "{x} offer you a contract", { x }), t("Sag, was du davon hältst.", "Say what you think of it.")],
+        signed: [t("Ihr spielt jetzt für {x}", "You play for {x} now", { x }), t("Beide unter Vertrag.", "Both of you under contract.")],
+        in: [t("Du bist im Team {x}", "You are in the team {x}", { x }), ""],
+        out: [t("Du bist nicht mehr im Team {x}", "You are no longer in the team {x}", { x }), t("Ihr bleibt verbunden.", "You stay linked.")],
+      }[m.what];
+      if (NEWS) ui.notify({ kicker: L("Road to Pro", "Road to Pro"), icon: ctx.icon ? ctx.icon("target", 16) : null, title: NEWS[0], text: NEWS[1], action: { label: L("Ansehen", "View"), run: () => open(m.id, { view: "play" }) }, timeout: 15000 });
+    } else if (m.kind === "answer") {
       const what = { cup: L("Ihr spielt. Rocket League öffnet sich.", "You play. Rocket League opens."), enter: L("Ihr seid angemeldet.", "You are entered."), six: L("Es geht in die 6Mans-Lobby.", "Into the 6Mans lobby."), ranked: L("Die Ranked-Party kommt.", "The Ranked party is coming."), day: L("Es geht in den nächsten Tag.", "On to the next day.") }[m.what];
       ui.toast(m.yes ? `${m.name}: ${ctx.t(what)}` : t("{name}: gerade nicht.", "{name}: not right now.", { name: m.name || "?" }), m.yes ? "ok" : "");
     }

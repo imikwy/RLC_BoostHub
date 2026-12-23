@@ -382,7 +382,12 @@ function makeDuo({ ctx, log, safe, dataOf, cardOf, faTeam, userOf, setUp, ranked
         const id = askKey(p.id, b), again = asks.has(id);
         asks.set(id, { ...x, key: id });
         while (asks.size > 6) asks.delete(asks.keys().next().value);
-        if (!again) push("duoAsk", { ...describe(state, r, asks.get(id)) });
+        if (!again) {
+          push("duoAsk", { ...describe(state, r, asks.get(id)) });
+          // in Rocket League too, while the user is in its menu or in free play
+          const said = { cup: { de: "Lass uns spielen", en: "Let's play our match" }, enter: { de: "Melden wir uns an?", en: "Shall we enter a cup?" }, six: { de: "6Mans?", en: "6Mans?" }, ranked: { de: "Ranked?", en: "Ranked?" }, day: { de: "Fertig für heute", en: "Done for today" } }[b.what];
+          safe("toast", () => svc()?.toast?.(p.name, typeof ctx.t === "function" ? ctx.t(said) : said.en));
+        }
       }
       changed();
     })

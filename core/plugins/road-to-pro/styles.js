@@ -766,5 +766,6 @@ button.rp-moment:hover, button.rp-log:hover, button.rp-line:hover, button.rp-tr:
 .rp-duo-l:not(.human) > b { font-weight: 500; color: var(--rlc-text-dim); }
 .rp-duo-l:not(.opp) + .rp-duo-l.opp { border-top: 2px solid rgba(255,255,255,.18); }
 .rp-duo-l em { margin-left: 10px; padding: 2px 9px; border-radius: 99px; background: rgba(240,199,104,.14); color: var(--rlc-gold); font-style: normal; font-size: 12px; font-weight: 700; }
+@media (max-width: 1300px), (max-height: 940px) { .rp-page.rp-duo-page { height: auto; min-height: 0; grid-template-rows: auto auto; } .rp-duo-story .rp-scroll { max-height: 236px; } }
 @media (max-width: 1300px) { .rp-duo-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rp-duo-stage .rp-center { grid-column: 1 / -1; grid-row: 1; } .rp-duo-stage > .rp-card { max-width: none; } }
 `);

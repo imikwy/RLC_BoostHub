@@ -386,3 +386,16 @@ test("road together: a road too big for one packet of the direct link goes in pa
   assert.ok(j.size() <= 8);
   for (const bad of [null, {}, { m: "a", i: 5, n: 2, d: "" }, { m: "a", i: 0, n: 999, d: "" }, { m: "a", i: 0, n: 2, d: "x".repeat(2000) }]) assert.equal(j.add("f1", bad), null);
 });
+
+test("road together: the friend hears what is new on the road once: match day, an invitation, an offer, the contract, in or out of the team", () => {
+  const v = (o) => ({ key: "a", team: { name: "TPG", inTeam: true, club: false }, next: null, deal: null, ...o });
+  const cup = { id: "c", title: "Cup", due: false, with: true };
+  assert.deepEqual(ROAD.news(null, v()), [], "the first look at a road is no news");
+  assert.deepEqual(ROAD.news(v(), { ...v(), key: "b" }), []);
+  assert.deepEqual(ROAD.news(v({ next: cup }), v({ next: { ...cup, due: true } })), [{ kind: "due", x: "Cup" }]);
+  assert.deepEqual(ROAD.news(v({ next: { ...cup, due: true } }), v({ next: { ...cup, due: true } })), []);
+  assert.deepEqual(ROAD.news(v(), v({ next: { ...cup, due: true, with: false } })), [], "a cup the user plays alone");
+  assert.deepEqual(ROAD.news(v({ deal: { kind: "invite", id: "1", club: "K" } }), v({ deal: { kind: "offer", id: "1", club: "K" } })), [{ kind: "offer", x: "K" }]);
+  assert.deepEqual(ROAD.news(v(), v({ team: { name: "K", club: true, inTeam: true } })), [{ kind: "signed", x: "K" }]);
+  assert.deepEqual(ROAD.news(v(), v({ team: { name: "TPG", inTeam: false } })), [{ kind: "out", x: "TPG" }]);
+});

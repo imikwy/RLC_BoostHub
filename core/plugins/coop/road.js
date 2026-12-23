@@ -179,6 +179,17 @@ function makeJoiner(now = Date.now) {
   };
 }
 
+/** what is new for the friend between two views of the same road: codes with a name, the window has the words */
+function news(before, after) {
+  if (!before || !after || before.key !== after.key) return [];
+  const out = [], n = after.next, was = before.next;
+  if (after.team.club && !before.team.club) out.push({ kind: "signed", x: after.team.name });
+  if (n && n.due && n.with && !n.live && !(was && was.id === n.id && was.due)) out.push({ kind: "due", x: n.title });
+  if (after.deal && after.deal.kind !== "trial" && !(before.deal && before.deal.kind === after.deal.kind && before.deal.id === after.deal.id)) out.push({ kind: after.deal.kind, x: after.deal.club });
+  if (after.team.inTeam !== before.team.inTeam) out.push({ kind: after.team.inTeam ? "in" : "out", x: after.team.name });
+  return out;
+}
+
 /** lines of a chat put together: each once, in the order they were written, the newest kept */
 function mergeChat(a, b) {
   const by = new Map();
@@ -186,4 +197,4 @@ function mergeChat(a, b) {
   return [...by.values()].sort((x, y) => (x.at || 0) - (y.at || 0)).slice(-CHAT_KEEP);
 }
 
-module.exports = { clean, view, split, makeJoiner, mergeChat, ASKS, MOMENTS, CHAT_MAX, CHAT_KEEP };
+module.exports = { clean, view, split, makeJoiner, news, mergeChat, ASKS, MOMENTS, CHAT_MAX, CHAT_KEEP };

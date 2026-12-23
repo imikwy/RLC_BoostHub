@@ -134,7 +134,7 @@ module.exports = function duoUi(ctx) {
     const m = list.find((x) => x.online && !x.inParty && !x.invited);
     if (m) return { label: L(`${m.name} in die Party holen`, `Bring ${m.name} into the party`), run: () => invite(m) };
     const due = b.mine.find((x) => x.due && x.ready && !x.live && list.some((y) => x.roster?.includes(y.name)));
-    if (due) return { label: L(`${X(due.stage)} spielen`, `Play the ${X(due.stage)}`), hint: due.title, run: () => road.go({ tab: "cups", event: due.id, view: "cups" }) };
+    if (due) return { label: L(`${X(due.stage)} spielen`, `Play now: ${X(due.stage)}`), hint: due.title, run: () => road.go({ tab: "cups", event: due.id, view: "cups" }) };
     return { label: "6Mans", hint: T("Ihr steht immer auf derselben Seite.", "You always stand on the same side."), run: () => road.go({ tab: "sixmans" }) };
   }
 
@@ -174,6 +174,8 @@ module.exports = function duoUi(ctx) {
     const box = scroller("duo-chat", "rp-duo-chat", seen.length ? seen.map((x) => h("div", { class: x.pid == null ? "me" : "" }, h("small", null, x.pid == null ? T("du", "you") : x.from), h("p", null, x.text))) : note(L("Schreib deinem Freund. Er liest es im Hub, im Menü auch in Rocket League.", "Write to your friend. They read it in the hub, and in Rocket League's menu too.")));
     setTimeout(() => (box.scrollTop = box.scrollHeight), 0);
     const input = kit.input({ value: draft, maxLength: 240, placeholder: L(`Nachricht an ${names(list)}`, `Message to ${names(list)}`), key: "rp/duo/say", onInput: (x) => (draft = x) });
+    // the page is drawn again while you type: the caret stays at the end of what you wrote
+    input.addEventListener("focus", () => input.setSelectionRange?.(input.value.length, input.value.length), { once: true });
     input.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), send()));
     return h("section", { class: "rp-card rp-duo-talk" }, h("div", { class: "rp-card-h" }, h("h3", null, T("Chat", "Chat")), h("div", { class: "rp-card-r" }, h("small", null, list.some((m) => m.online) ? "" : T("kommt an, sobald ihr beide online seid", "arrives once you are both online")))), box, h("div", { class: "rp-duo-say" }, input, kit.button(L("Senden", "Send"), { small: true, key: "rp/duo/send", onClick: send })));
   }
