@@ -441,6 +441,11 @@ function makeCareerPlay(api) {
         const bm = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
         if (bm && typeof bm.sendBoard === "function") bm.sendBoard(fx.id);
       });
+      // the same for its length: "from the next game on" also in the middle of a series
+      safe("match length", () => {
+        const cs = ctx.services.has("career-settings") ? ctx.services.get("career-settings") : null;
+        if (cs && typeof cs.beforeGame === "function") cs.beforeGame(fx.id);
+      });
       const done = waitFor(run);
       clearTimeout(lobbyTimer);
       api.setPhase("starting");

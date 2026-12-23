@@ -319,6 +319,8 @@ module.exports = function activate(ctx) {
 
   // ---- the career setup (career-setup plugin): a new career's own settings, and its start money once
   ctx.services.provide("career-settings", {
+    /** before a game together (co-op): it goes around the locker, which tells the length for every game else */
+    beforeGame: (fixtureId) => lengthFor(ctx.game.state(), fixtureId),
     configureNew: (state, o) => {
       if (!state || !o) return false;
       if (typeof o.firstSplitLock === "boolean") ctx.settings.set("firstSplitLock", o.firstSplitLock, state);
