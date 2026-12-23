@@ -30,6 +30,8 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
 - **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
 - **Fix: a match length under 5 minutes did nothing in a match with friends:** the kickoff put the clock back to 5:00. It counts now, also when you change it in the middle of a series.
+- **Fix: a friend no longer drops out of a series** when the relays between the two hubs are away for a while: the direct link counts too.
+- **Fix: a ranked match that waits no longer opens over what you are doing:** it says so and stays under Ranked.
 - **Fix: in a match with friends the bots could have the names of the last career opponents,** and the host the Epic name instead of the career's.
 - **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
 
@@ -1018,11 +1020,11 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
-## [0.3.0-beta.2] – The menu inside Rocket League and a career together, for supporters first (2026-12-23)
+## [0.3.0-beta.3] – The menu inside Rocket League and a career together, for supporters first (2026-12-23)
 
 Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**, or unpack the ZIP and run `Install.bat` once over your install (saves, settings and plugins stay). Friends in co-op need this version too.
 
-**For supporters and testers** (with their code: Settings → Rocket League & bots → "Menu in the game"; for everybody else the hub stays as it is)
+**For supporters and testers** (with their access code: Settings → Updates → "Enter a code"; it brings this version and the menu)
 - **The menu inside Rocket League:** your car in the arena, the whole career around it, made for a controller. BoostHub opens right in the game.
 - **A career together:** one world, everybody with their own player, contract and path, up to 100 people. At the same club or at different ones, with one calendar for all.
 - **Clubhouse, team training, locker room:** call the squad to training, play it out on the pitch, get ready on match day, vote for the best after the match.
@@ -1044,6 +1046,13 @@ Installs with automatic updates on (and **Beta versions too**) get it by themsel
 **Good to know**
 - The career together was played with two hubs and two Rocket Leagues on one PC, and joining, chat and calendar over the internet relays. Many people at once are only simulated so far. Tell us what you see.
 - The world of a career together goes on while its host is there. The host's own 1v1 and 2v2 cups are the host's to play.
+
+## [0.3.0-beta.2] – Early versions with an access code (2026-12-23)
+
+Installs with automatic updates on (and **Beta versions too**) get it by themselves, as always: nothing to do by hand. Otherwise Settings → Updates → **Check now**.
+
+**New**
+- **Early access:** Settings → Updates → **Enter a code**. Whoever has an access code gets versions that are not there for everybody yet, and from then on they come like any other update. Without a code nothing changes.
 
 ## [0.3.0-beta.1] – Club editor, save backups, co-op and bots (2026-12-23)
 
