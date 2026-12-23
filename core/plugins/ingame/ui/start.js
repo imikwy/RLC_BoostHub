@@ -338,6 +338,27 @@ module.exports = function activate(ctx) {
     );
     if (rs.length) show(Math.min(Number(g("preRegion")) || 0, rs.length - 1));
   }
+  /** the game's buttons for the roster years, and for the worlds (the official one and your own) */
+  const YEAR = "#app .pick-league-chip[data-action='pre-rosters']";
+  const WORLD = "#app .pick-league-chip:not([data-action='pre-rosters'])";
+  /** the worlds as one list: they have names of any length, and there can be many */
+  function worldPick() {
+    const real = /** @type {any} */ ($("#app .pick-league-select"));
+    const chips = $$(WORLD);
+    if ((real ? real.options.length : chips.length) < 2) return null;
+    const names = (real ? [...real.options] : chips).map((x) => x.textContent.replace(/\s+/g, " ").trim());
+    const el = h("select", { class: "ig-in ig-world", "data-focus-key": "ig/club/world", "aria-label": t(L("Welt", "World")) }, names.map((x, i) => h("option", { value: String(i) }, x)));
+    el.value = String(Math.max(0, real ? real.selectedIndex : chips.findIndex((b) => b.classList.contains("on"))));
+    el.addEventListener("change", () => {
+      const now = /** @type {any} */ ($("#app .pick-league-select"));
+      if (now) {
+        now.selectedIndex = Number(el.value);
+        now.dispatchEvent(new Event("change", { bubbles: true }));
+      } else again(WORLD, Number(el.value));
+      setTimeout(ig.sync, 40);
+    });
+    return el;
+  }
   /** "Your own team" is what is selected on the club step (no club is, then) */
   let ownOn = false;
   /** a team was just made (plugin "career-setup"): it is taken at once, on to the last step @param {number} ri @param {number} ci */
@@ -354,13 +375,13 @@ module.exports = function activate(ctx) {
   ig.screens.set("club", {
     cls: "g-two clubs",
     // the region step: the list shows the region itself, moving through it is no other screen
-    sig: () => onRoad() ? "road" + regions().length : JSON.stringify([g("preRegion"), g("preRosterYear"), regions().length, g("preMode"), ((regions()[g("preRegion")] || {}).clubs || []).length]),
+    sig: () => onRoad() ? "road" + regions().length : JSON.stringify([g("preRegion"), g("preRosterYear"), $$(WORLD).findIndex((b) => b.classList.contains("on")), regions().length, g("preMode"), ((regions()[g("preRegion")] || {}).clubs || []).length]),
     draw(el) {
       if (onRoad()) return regionScreen(el);
       const rs = regions();
       const ri = Number(g("preRegion")) || 0;
       const reg = rs[ri] || { clubs: [], name: "" };
-      const years = $$("#app .pick-league-chip");
+      const years = $$(YEAR);
       const own = $("#app .rlc-setup-own");
       let was = false; // the mouse: the first click shows a club, the second one takes it
       const info = h("aside", { class: "ig-club g-glass mv" });
@@ -412,7 +433,7 @@ module.exports = function activate(ctx) {
       };
       el.append(
         ig.head(L("Verein wählen", "Choose a club"), reg.name, () => cancel(), L("Zurück", "Back")),
-        h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, rs.map((r, i) => h("button", { class: i === ri ? "on" : "", tabindex: "-1", onclick: () => region(i) }, r.name))), ...ig.keys("pages").slice(1), years.length ? h("div", { class: "ig-seg small rlc-no-focus" }, years.map((b, i) => h("button", { class: b.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => again("#app .pick-league-chip", i) }, b.textContent.trim()))) : null),
+        h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, rs.map((r, i) => h("button", { class: i === ri ? "on" : "", tabindex: "-1", onclick: () => region(i) }, r.name))), ...ig.keys("pages").slice(1), years.length ? h("div", { class: "ig-seg small rlc-no-focus" }, years.map((b, i) => h("button", { class: b.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => again(YEAR, i) }, b.textContent.trim()))) : null, worldPick()),
         h("div", { class: "ig-club-scroll" }, grid),
         info
       );
@@ -428,7 +449,7 @@ module.exports = function activate(ctx) {
       if (a === "pagePrev") region((Number(g("preRegion")) || 0) - 1);
       else if (a === "pageNext") region((Number(g("preRegion")) || 0) + 1);
       else if (a === "aux") {
-        const years = $$("#app .pick-league-chip");
+        const years = $$(YEAR);
         const next = years.find((b) => !b.classList.contains("on"));
         if (next) next.click();
         setTimeout(ig.sync, 30);
@@ -436,7 +457,7 @@ module.exports = function activate(ctx) {
       return true;
     },
     back: () => cancel(),
-    hints: () => onRoad() ? [["confirm", L("Auswählen", "Choose")], ["back", L("Zurück", "Back")]] : [["confirm", L("Auswählen", "Choose")], ["pages", L("Region", "Region"), () => region((Number(g("preRegion")) || 0) + 1)], ...($$("#app .pick-league-chip").length > 1 ? [["aux", L("Kader-Jahr", "Roster year"), () => ig.screens.get("club").action("aux")]] : []), ["back", L("Zurück", "Back")]],
+    hints: () => onRoad() ? [["confirm", L("Auswählen", "Choose")], ["back", L("Zurück", "Back")]] : [["confirm", L("Auswählen", "Choose")], ["pages", L("Region", "Region"), () => region((Number(g("preRegion")) || 0) + 1)], ...($$(YEAR).length > 1 ? [["aux", L("Kader-Jahr", "Roster year"), () => ig.screens.get("club").action("aux")]] : []), ["back", L("Zurück", "Back")]],
   });
   const cancel = () => back("mode", () => act({ action: "pre-new" }));
   function pick() {

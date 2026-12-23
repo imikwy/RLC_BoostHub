@@ -69,4 +69,20 @@ module.exports = function activate(ctx) {
   };
   RLC.events.on("core:selfUpdate", update);
   RLC.invoke("core", "selfUpdate.state").then(update, () => {});
+
+  // a question that closes gives the selection back to the button it came from (not to the start of the page)
+  const overlays = RLC.shell.overlays;
+  const show = overlays.show.bind(overlays);
+  overlays.show = (/** @type {any} */ def = {}) => {
+    const was = /** @type {any} */ (ctx.focus.current);
+    const key = was && was.getAttribute && was.getAttribute("data-focus-key");
+    return show({
+      ...def,
+      onClose: (/** @type {any} */ v) => {
+        const at = was && was.isConnected ? was : key && ig.root.querySelector(`.ig-screen:not(.out) [data-focus-key="${CSS.escape(key)}"]`);
+        if (at && !ctx.input.pointer) ctx.focus.mark(at, true);
+        if (def.onClose) def.onClose(v);
+      },
+    });
+  };
 };

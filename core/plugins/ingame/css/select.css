@@ -11,8 +11,10 @@
 /* chosen, but not what you stand on (today's match, the arena that is set, the entry the panel shows): quiet, so that there is only one light */
 :is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .pt-arena).on:not(.rlc-gp-focus, .gp-focus) { border-color: rgba(255, 150, 124, .6) !important; box-shadow: none !important; background: linear-gradient(90deg, rgba(255, 112, 84, .16), rgba(255, 112, 84, .04)), var(--glass) !important; transform: none; }
 :is(#ig, #ig-over, .ig-lay) .g-card.on:not(.rlc-gp-focus, .gp-focus)::before, :is(#ig, #ig-over, .ig-lay) .g-card.on:not(.rlc-gp-focus, .gp-focus)::after { opacity: 0; }
+/* a club: with the mouse nothing else is lit, so the chosen one is */
+html:not(.rlc-pad) #ig .ig-tile.on:not(.rlc-gp-focus) { border-color: #ffc0a4 !important; background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .7), 0 0 30px rgba(255, 98, 76, .5) !important; }
 /* the mouse: lighter than the selection, still clear */
-html:not(.rlc-pad) :is(#ig, #ig-over) :is(.g-card, .g-row, .ig-tile, .pt-arena, .g-btn2, .g-who):hover:not(.rlc-gp-focus) { border-color: #ff9d86 !important; background: linear-gradient(180deg, rgba(150, 66, 60, .85), rgba(96, 40, 42, .85)) !important; }
+html:not(.rlc-pad) :is(#ig, #ig-over) :is(.g-card, .g-row, .ig-tile, .pt-arena, .g-btn2, .g-who):hover:not(.rlc-gp-focus, .ig-tile.on) { border-color: #ff9d86 !important; background: linear-gradient(180deg, rgba(150, 66, 60, .85), rgba(96, 40, 42, .85)) !important; }
 
 /* a text never leaves its button: one line, cut with dots */
 .ig-item small, .ig-item small > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } .ig-item-t { overflow: hidden; }
@@ -21,6 +23,9 @@ html:not(.rlc-pad) :is(#ig, #ig-over) :is(.g-card, .g-row, .ig-tile, .pt-arena, 
 /* every message in one place: bottom right, over the bar and the key hints, the newest at the bottom */
 :host-context(html.rlc-ingame) .rlc-notes { top: auto; right: 52px; bottom: 178px; width: 440px; display: flex; flex-direction: column-reverse; gap: 12px; }
 :host-context(html.rlc-ingame) .rlc-note.plain { padding: 15px 20px; } :host-context(html.rlc-ingame) .rlc-note.plain .rlc-note-t { font-size: 20px; line-height: 1.35; font-weight: 500; }
+/* only the newest one is there in full: the older ones shrink to their line, so three never hide the page */
+:host-context(html.rlc-ingame) .rlc-note:not(:first-child, .plain) { padding: 11px 20px; opacity: .92; } :host-context(html.rlc-ingame) .rlc-note:not(:first-child, .plain) :is(.rlc-note-x, .rlc-note-b, .rlc-note-k) { display: none; } :host-context(html.rlc-ingame) .rlc-note:not(:first-child, .plain) .rlc-note-t { margin: 0; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:host-context(html.rlc-ingame) .rlc-note-b .rlc-key { display: none; } /* the key stands in the hints at the bottom, as the one in the player's hands */
 :host-context(html.rlc-ingame) .rlc-note.ok { box-shadow: 0 16px 44px rgba(0, 0, 0, .5), inset 4px 0 0 #5fd6a0 !important; }
 html.rlc-ingame #toast-root { display: none !important; } /* the game's own messages: shown in the same place (ui/notes.js) */
 

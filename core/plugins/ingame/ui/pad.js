@@ -419,11 +419,37 @@ module.exports = function activate(ctx) {
     return true;
   }
 
+  /**
+   * Y's timeline: up and down go from post to post, not through every name and link on the way. The author is one step
+   * to the left of the text, the translation one to the right. An open answer box is walked through as it stands.
+   * @param {string} dir
+   */
+  function alongPosts(dir) {
+    const cur = ctx.focus.current;
+    const post = cur && cur.isConnected ? cur.closest("#office-root .xs-feed .x-post") : null;
+    if (!post || post.querySelector(".x-reply-box")) return false;
+    const mainOf = (/** @type {Element} */ p) => p.querySelector('[data-focus-key^="ypost/"]');
+    const mine = mainOf(post);
+    let to = null;
+    if (dir === "up" || dir === "down") {
+      const all = [...post.parentElement.querySelectorAll(":scope > .x-post")].filter((p) => mainOf(p) && p.getClientRects().length);
+      const next = all[all.indexOf(post) + (dir === "down" ? 1 : -1)];
+      to = next && mainOf(next);
+    } else if (cur === mine) to = post.querySelector(dir === "left" ? ".x-name[data-action]" : ".x-translate button, .x-reply-btn");
+    else if ((dir === "right" && cur.matches(".x-name")) || (dir === "left" && !cur.matches(".x-name"))) to = mine;
+    // further left the places of Y, wherever the post stands
+    if (!to && dir === "left") to = document.querySelector("#office-root .xs-rail .xs-nav.on");
+    if (!to) return false;
+    ctx.focus.mark(to, true);
+    return true;
+  }
+
   /** @type {Element | null} */ let beside = null;
   const candidates = ctx.focus.candidates.bind(ctx.focus);
   ctx.focus.candidates = () => (beside ? candidates().filter((/** @type {Element} */ e) => !beside.contains(e)) : candidates());
   const move = ctx.focus.move.bind(ctx.focus);
   ctx.focus.move = (/** @type {string} */ dir) => {
+    if (alongPosts(dir)) return true;
     const was = ctx.focus.current;
     const column = was && was.isConnected && (dir === "up" || dir === "down") && was.closest(".g-left, .g-right");
     beside = column && column.parentElement ? column.parentElement.querySelector(column.classList.contains("g-left") ? ":scope > .g-right" : ":scope > .g-left") : null;
