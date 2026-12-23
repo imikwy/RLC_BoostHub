@@ -615,6 +615,8 @@ module.exports = function activate(ctx) {
   ctx.services.provide("rl-window", {
     toGame: (/** @type {string} */ why) => svcFocus("game", String(why || "asked"), [0, 1500, 4000]),
     toHub: (/** @type {string} */ why) => svcFocus("hub", String(why || "asked"), [0, 1200]),
+    /** the process list, asked now: true, false, null (cannot be told) */
+    running: () => module.exports.rlRunningAsync(),
     /** the player quits: it may close by itself first, then it is closed */
     close: () => module.exports.quitRocketLeague(),
     /** surely not running, and nobody opens it right now */

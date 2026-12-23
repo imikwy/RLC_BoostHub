@@ -255,6 +255,43 @@ test("ingame: without the in-game window the plugin does nothing; with it the sc
   }
 });
 
+test("ingame: BoostHub's title lies over Rocket League while it opens, and never longer than it should", async (t) => {
+  const run = async ({ running, status, after }) => {
+    t.mock.timers.reset();
+    t.mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
+    const did = [];
+    const services = { "bm-plugin": { state: () => ({ dir: "x" }), status: () => status, send: () => true }, "rl-window": { running: async () => running.now, closed: () => false, open() {}, toGame: () => did.push("front") } };
+    const ctx = {
+      actions: { register() {} }, log: { info() {}, warn: (m, e) => assert.fail(m + e) },
+      services: { has: (n) => n in services, get: (n) => services[n] }, events: { emit() {} },
+      settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} }, game: { state: () => null, get: () => null },
+    };
+    globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit() {} } }, tell() {}, showCover: () => did.push("cover"), dropCover: () => did.push("away"), watched: () => true };
+    const stop = activate(ctx);
+    const pass = async (s) => { for (let i = 0; i < s; i++) { t.mock.timers.tick(1000); await new Promise((r) => setImmediate(r)); } };
+    await pass(1);
+    await after(pass, did);
+    stop();
+    delete globalThis.__rlcIngameHost;
+  };
+  await run({ running: { now: true }, status: { alive: false }, after: async (pass, did) => assert.deepEqual(did, [], "it is open already") });
+  const running = { now: false };
+  const status = { alive: false, where: "menu", pid: 3 };
+  await run({ running, status, after: async (pass, did) => {
+    assert.deepEqual(did, ["cover"]);
+    running.now = true;
+    await pass(40);
+    Object.assign(status, { alive: true });
+    await pass(3);
+    assert.deepEqual(did, ["cover"], "Rocket League's own menu stays under it");
+    status.where = "freeplay";
+    await pass(3);
+    assert.deepEqual(did, ["cover", "away", "front"]);
+  } });
+  await run({ running: { now: false }, status: { alive: false }, after: async (pass, did) => { await pass(28); assert.deepEqual(did, ["cover", "away"], "Epic may ask something"); } });
+  await run({ running: { now: false }, status: { alive: false }, after: async (pass, did) => assert.deepEqual(did, ["cover"]) });
+});
+
 test("ingame: Quit game closes Rocket League first and then the hub, also when Rocket League does not close", async () => {
   const done = [];
   const actions = {};

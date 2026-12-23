@@ -27,6 +27,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Y and Discord keep their own look** in it, like YouTube and Twitch.
 - **Fix: L1/R1 did nothing on some pages, or only sometimes** (Socials): the hub's page under the menu still listened and took the buttons. A page of the menu now hears them first, and a press while it still loads counts.
 - **Fix: the right stick scrolls every page of the menu**, and lists with nothing to select (all transactions) scroll with the d-pad and the left stick too.
+- **Opening a career takes about a second** (measured 1.3 s instead of 9.3 s with a big save): the game held every stored text against 28,000 text patterns of all languages; now each text only meets the ones that can fit. The result is the same. This helps the hub's own window too.
+- **The car stands on its platform to the pixel:** the platform guessed the car's outline from its hitbox and cut into low cars. It now asks the game's own depth picture what stands in front of it. Car and platform stand a little above the pitch, so no grass covers the tyres.
+- **Fix: after a change of arena the car was back in Rocket League's own look** instead of your preset.
+- **BoostHub's title shows from the first moment** while Rocket League opens, and Rocket League's own menu is left about four seconds sooner. For the last seconds Rocket League's own title still shows.
 - **"Quit game" closes Rocket League and the hub** (it did nothing in this menu). The title says BoostHub, with RL Career above it.
 - A match, a drill, a co-op game and your own free play keep the game to themselves; the menu comes back afterwards. Offline only, with BakkesMod, like everything of ours in the game.
 - **Fix: the car editor's live look did nothing on the car** (also in the hub's own garage). It went through BakkesMod's item mod, which Rocket League did not take in our tests; now it goes through the game's own functions, at once and without a respawn. Your own car comes back when you leave the editor.

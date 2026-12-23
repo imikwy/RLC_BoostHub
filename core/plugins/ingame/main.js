@@ -26,6 +26,10 @@ const PODIUM_MS = 8500;
 const STUCK_MS = 150 * 1000;
 /** nothing opens it at all (the bots are not installed yet, Epic did not start it): no need to wait that long */
 const CLOSED_MS = 40 * 1000;
+/** BoostHub's title never lies over the screen longer than this, whatever happened under it */
+const COVER_MS = 110 * 1000;
+/** no Rocket League by then: Epic may have something to say (sign in, an update), and the title would hide it */
+const EPIC_MS = 25 * 1000;
 /** the player closed Rocket League: the hub in it ends too (it may be closed for a moment to be opened again) */
 const LEFT_MS = 12 * 1000;
 
@@ -33,11 +37,12 @@ const LEFT_MS = 12 * 1000;
 module.exports = function activate(ctx) {
   const host = /** @type {any} */ (globalThis).__rlcIngameHost;
   // what the choice of the menu needs to know: which one is on, and whether the other one can work on this PC
-  ctx.actions.register("state", () => {
+  const needs = () => {
     const link = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
     const s = link && typeof link.state === "function" ? link.state() || {} : {};
-    return { active: !!host, tester: ctx.settings.get("tester") === true, needs: !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "" };
-  }, { duringMatch: true });
+    return !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "";
+  };
+  ctx.actions.register("state", () => ({ active: !!host, tester: ctx.settings.get("tester") === true, needs: needs() }), { duringMatch: true });
   const offCode = ctx.settings.onChange((/** @type {any} */ e) => {
     if (!e || e.key !== "code" || !String(e.value || "").trim()) return;
     const ok = isCode(e.value);
@@ -111,6 +116,49 @@ module.exports = function activate(ctx) {
   let quietSince = Date.now(); // no answer from Rocket League since
   let seen = false; // the menu was there once
   let closedSince = 0; // it is surely not running since
+
+  // BoostHub's title over Rocket League while it opens: from the first moment until our arena stands in the game
+  let coverSince = 0;
+  let coverSeen = false; // Rocket League was there under it
+  let coverAsk = false;
+  let shownSince = 0;
+  const uncover = () => {
+    coverSince = 0;
+    host.dropCover();
+  };
+  // (a moment later: the plugin that opens Rocket League starts after this one)
+  const covering = setTimeout(async () => {
+    const rl = rlWindow();
+    if (typeof host.showCover !== "function" || !rl || typeof rl.running !== "function" || needs()) return;
+    if ((await rl.running()) !== false) return; // it is open already: the menu is there in a moment
+    coverSince = Date.now();
+    try {
+      host.showCover();
+    } catch (e) {
+      coverSince = 0;
+      ctx.log.warn("the title over Rocket League:", e);
+    }
+  }, 150);
+  function cover(/** @type {any} */ s, /** @type {number} */ now) {
+    if (!coverSince) return;
+    const there = s.alive && s.where === "freeplay" && host.watched();
+    shownSince = there ? shownSince || now : 0;
+    if ((shownSince && now - shownSince >= 700) || now - coverSince > (coverSeen ? COVER_MS : EPIC_MS) || (s.alive && busy(s))) {
+      const rl = rlWindow();
+      uncover();
+      if (there && rl && typeof rl.toGame === "function") rl.toGame("the menu is there");
+      return;
+    }
+    if (coverSeen || coverAsk) return;
+    coverAsk = true;
+    rlWindow()
+      .running()
+      .then((/** @type {any} */ r) => {
+        coverAsk = false;
+        if (r === true && coverSince) coverSeen = true;
+      })
+      .catch(() => (coverAsk = false));
+  }
   function tick() {
     const link = bm();
     const now = Date.now();
@@ -125,6 +173,7 @@ module.exports = function activate(ctx) {
       seen = false;
       return host.electron.app.quit();
     }
+    cover(s, now);
     if (typeof host.tell === "function") host.tell(!s.alive && now - quietSince > (closed ? CLOSED_MS : STUCK_MS));
     if (!link || typeof link.status !== "function") return;
     // a match of ours is on: the plugin keeps the menu's "match found" up until the game stands (ingameCurtain)
@@ -133,7 +182,7 @@ module.exports = function activate(ctx) {
     if (told.playing && !playing) endedAt = now;
     if (s.alive && (playing !== told.playing || (playing && told.pid !== (s.pid || 0))) && link.send("ingame", { match: playing })) told = { playing, pid: s.pid || 0 };
     menuSince = s.alive && s.where === "menu" ? menuSince || now : 0;
-    const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000 && now - endedAt >= PODIUM_MS && !searchesInGame(), menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000) });
+    const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000 && now - endedAt >= PODIUM_MS && !searchesInGame(), menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000), first: !!s.pid && s.pid !== pid && !told.playing });
     if (what !== "scene") return;
     const last = arena || ARENAS[Math.floor(Math.random() * ARENAS.length)];
     const map = arenaAfter(String(ctx.settings.get("arena")), last);
@@ -157,7 +206,7 @@ module.exports = function activate(ctx) {
     if (rl && typeof rl.toGame === "function" && !quietSince) rl.toGame("BoostHub was started again");
   };
   // this menu lives in Rocket League: it opens with the hub, whatever "Open with the hub" says
-  const opening = setTimeout(() => host.on.open && host.on.open(), 4000);
+  const opening = setTimeout(() => host.on.open && host.on.open(), 2500);
   if (opening && typeof opening.unref === "function") opening.unref();
   host.on.window = () => {
     ctx.settings.set("menu", "window");
@@ -185,6 +234,8 @@ module.exports = function activate(ctx) {
     if (typeof offArena === "function") offArena();
     if (typeof offCode === "function") offCode();
     host.on.show = host.on.open = host.on.window = null;
+    clearTimeout(covering);
+    if (coverSince) uncover();
     const link = bm();
     // Rocket League stays open: its own menu back
     if (link) link.send("ingame", { on: false });

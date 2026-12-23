@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- While Rocket League opens: BoostHub's title over it, in the same place as the one inside the game (css/start.css of the
+     "ingame" plugin), so one becomes the other. No scripts; the button in the corner is a link that core/boot/ingame.js
+     catches, and its word comes with the address (#de, #en). -->
+<meta charset="utf-8">
+<title>BoostHub</title>
+<style>
+  /* the menu counts 1080 points on every screen */
+  :root { --u: calc(100vh / 1080); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070b18; cursor: default; user-select: none; }
+  body { color: #f1f5fa; font-family: Bahnschrift, "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+  .pic { position: fixed; inset: -2%; background: url("../assets/ranked/postmatch/arena.jpg") 50% 40% / cover; animation: near 60s ease-out both; }
+  .pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7, 11, 24, .9), rgba(7, 11, 24, .42) 45%, rgba(7, 11, 24, .3) 65%, rgba(7, 11, 24, .6)); }
+  .logo { position: fixed; left: calc(71 * var(--u)); bottom: calc(206 * var(--u)); line-height: 1; text-transform: uppercase; }
+  .logo small { display: block; margin-left: calc(6 * var(--u)); font-size: calc(30 * var(--u)); font-weight: 550; font-stretch: 88%; letter-spacing: .3em; color: #f0b653; }
+  .logo b { display: block; margin: calc(8 * var(--u)) 0 0 calc(-4 * var(--u)); font-size: calc(226 * var(--u)); font-weight: 600; font-stretch: 78%; text-shadow: 0 6px 40px rgba(3, 7, 20, .55); }
+  .line { position: fixed; left: calc(77 * var(--u)); bottom: calc(126 * var(--u)); width: calc(420 * var(--u)); height: calc(4 * var(--u)); border-radius: 9px; overflow: hidden; background: rgba(150, 182, 212, .24); }
+  .line i { display: block; width: 36%; height: 100%; border-radius: 9px; background: #ff8266; animation: run 1.5s cubic-bezier(.5, 0, .5, 1) infinite; }
+  a { display: none; position: fixed; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u)); border-radius: calc(7 * var(--u)); font-size: calc(18 * var(--u)); color: #b4c1d0; text-decoration: none; background: rgba(18, 28, 44, .5); }
+  a:hover { color: #fff; background: rgba(40, 58, 84, .8); }
+  a:target { display: block; }
+  @keyframes run { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
+  @keyframes near { to { transform: scale(1.06); } }
+</style>
+<div class="pic"></div>
+<div class="logo"><small>RL Career</small><b>BoostHub</b></div>
+<div class="line"><i></i></div>
+<a id="de" href="boosthub:hide">Ausblenden</a>
+<a id="en" href="boosthub:hide">Hide</a>

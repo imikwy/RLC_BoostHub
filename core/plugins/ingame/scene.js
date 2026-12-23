@@ -71,21 +71,24 @@ const sceneOf = (arena) => ({ ...lit(VIEW, arena), on: true, map: arena });
 
 /** the main menu must show this long before our arena is loaded: between two maps the game says "menu" too */
 const MENU_MS = 4000;
+/** just opened, nothing was played yet: its menu is its menu */
+const FIRST_MS = 300;
 /** an arena that was asked for gets this long before it is asked for again */
 const LOAD_MS = 45000;
 
 /**
  * What the plugin in Rocket League gets now.
- * @param {{ alive: boolean, where: string, busy: boolean, asked: boolean, menuFor: number, sentFor: number, fresh: boolean }} s
+ * @param {{ alive: boolean, where: string, busy: boolean, asked: boolean, menuFor: number, sentFor: number, fresh: boolean, first?: boolean }} s
  *   busy: a match, a drill or a co-op game is running or starting; asked: the hub wants to be seen (back after a series);
- *   menuFor / sentFor: ms in the main menu / since our arena was last asked for; fresh: this run of the game knows us
+ *   menuFor / sentFor: ms in the main menu / since our arena was last asked for; fresh: this run of the game knows us;
+ *   first: this run of the game has not had anything from us yet
  * @returns {"" | "scene" | "wait"} "scene": load our arena; "wait": the hub is meant to show, but not over what runs
  */
 function next(s) {
   if (!s.alive) return "";
   if (s.busy) return "wait";
   if (s.sentFor < LOAD_MS && s.fresh) return "";
-  if (s.where === "menu") return s.menuFor >= MENU_MS ? "scene" : "";
+  if (s.where === "menu") return s.menuFor >= (s.first ? FIRST_MS : MENU_MS) ? "scene" : "";
   // after a series the game stands in the arena with the result: only when the hub is asked for
   if (s.where === "offline-match" && s.asked) return "scene";
   // the hub started again while its arena is still loaded

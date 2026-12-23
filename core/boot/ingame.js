@@ -7,7 +7,8 @@
  * plugin sends the mouse, the keys and the controller back.
  *
  * For testers, unlocked by their code: then it is the menu, unless they chose the window (a setting, in the game too).
- * Nothing shows on the desktop. Only when Rocket League does not come up, a small window (the panel) says so.
+ * While Rocket League opens, BoostHub's title lies over it (the cover) until the menu is there. Only when Rocket League
+ * does not come up, a small window (the panel) says so.
  */
 
 const fs = require("fs");
@@ -134,6 +135,7 @@ class Ingame {
     this.log = o.logger;
     this.language = o.language || (() => "en");
     /** @type {any} */ this.panel = null;
+    /** @type {any} */ this.cover = null;
     /** the "ingame" plugin listens: the hub wants to be seen (the game's own show / focus, a second start), a button of the panel */
     /** @type {{ show: Function | null, open: Function | null, window: Function | null }} */ this.on = { show: null, open: null, window: null };
     /** @type {any} */ this.win = null;
@@ -208,10 +210,59 @@ class Ingame {
     p.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(panelPage(this.language()))).catch(() => {});
   }
 
+  /**
+   * BoostHub's title over the screen while Rocket League opens. It never takes the keyboard (the game that opens needs
+   * it), and a button in the corner puts it away. Put in front once, never again: Rocket League's window comes over it
+   * for its last seconds, and fighting for the place made the graphics driver reset (2026-12-23).
+   */
+  showCover() {
+    if (this.cover || process.env.BOOSTHUB_INGAME === "1") return;
+    const { BrowserWindow, screen } = this.electron;
+    const b = screen.getPrimaryDisplay().bounds;
+    const c = new BrowserWindow({ ...b, show: false, frame: false, focusable: false, skipTaskbar: true, resizable: false, movable: false, fullscreenable: false, hasShadow: false, roundedCorners: false, backgroundColor: "#070b18", title: "BoostHub", webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    this.cover = c;
+    c.webContents.on("will-navigate", (/** @type {any} */ e) => {
+      e.preventDefault();
+      this.log.info("the title over Rocket League: put away by the player");
+      this.dropCover();
+    });
+    c.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    c.on("closed", () => this.cover === c && (this.cover = null));
+    c.once("ready-to-show", () => {
+      if (this.cover !== c) return;
+      c.setAlwaysOnTop(true, "screen-saver");
+      c.showInactive();
+    });
+    c.loadFile(path.join(__dirname, "cover.html"), { hash: this.language() === "de" ? "de" : "en" }).catch(() => {});
+  }
+
+  /** the menu is there (or the player wants to see the desktop): away softly */
+  dropCover() {
+    const c = this.cover;
+    if (!c) return;
+    this.cover = null;
+    c.setIgnoreMouseEvents(true);
+    let o = 1;
+    const t = setInterval(() => {
+      o -= 0.1;
+      if (o > 0 && !c.isDestroyed()) return c.setOpacity(o);
+      clearInterval(t);
+      if (!c.isDestroyed()) c.destroy();
+    }, 28);
+  }
+
+  /** does the plugin take the pictures? (then the page can be seen in the game) */
+  watched() {
+    return !!this.view;
+  }
+
   /** Rocket League does not answer (the panel says so), or it does (the panel goes, the hub stays) @param {boolean} stuck */
   tell(stuck) {
     if (stuck === !!this.panel || (stuck && process.env.BOOSTHUB_INGAME === "1")) return;
-    if (stuck) return this.openPanel();
+    if (stuck) {
+      this.dropCover();
+      return this.openPanel();
+    }
     const p = this.panel;
     this.panel = null;
     p.removeAllListeners("closed");
