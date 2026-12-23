@@ -449,6 +449,13 @@ module.exports = function activate(ctx) {
   ig.shared = (today, own) => {
     const v = V();
     if (!v.on) return null;
+    // the world is the host's: without them no day passes and no match counts (ranked and training always do)
+    if (v.role === "member" && (v.coming || !T().company())) {
+      const n = v.host || "Host";
+      return v.coming
+        ? { main: { title: L("Einen Moment", "One moment"), icon: "forward", busy: true, sub: t(L("Die Welt von {n} kommt", "{n}'s world is coming"), { n }), run: () => {} }, more: [], say: null }
+        : { main: { title: L("Zum Match", "To the match"), icon: "forward", off: true, sub: t(L("Wartet auf {n}", "Waiting for {n}"), { n }), run: () => {} }, more: [], say: [[t(L("Weiter geht es, sobald {n} da ist", "It goes on when {n} is here"), { n })]] };
+    }
     const m = today || (v.match && v.match.theirs) ? v.match : null;
     if (m && !m.theirs && m.who.length > 1) {
       const ready = m.who.filter((p) => p.ready && p.pid !== m.lead).length;
@@ -463,7 +470,7 @@ module.exports = function activate(ctx) {
     }
     // a club-mate's cup match: theirs to play, the day is everybody's
     if (m && m.theirs) return { main: { title: v.day && v.day.mine ? L("Doch nicht", "Not yet") : L("Tag beenden", "End the day"), icon: "calendar", sub: t(L("{n} spielt heute allein", "{n} plays on their own today"), { n: m.leadName }), run: () => (v.day && v.day.mine ? T().done(false) : endDay()) }, more: [], say: null };
-    if (today || !T().company()) return v.role === "member" && !T().company() && !today ? { main: { title: L("Zum Match", "To the match"), icon: "forward", off: true, sub: t(L("Wartet auf {n}", "Waiting for {n}"), { n: v.host || "Host" }), run: () => {} }, more: [], say: [[t(L("Die Welt dreht sich weiter, sobald {n} da ist", "The world moves on when {n} is here"), { n: v.host || "Host" })]] } : null;
+    if (today || !T().company()) return null;
     const d = v.day || {};
     const n = left(d.left);
     return {
@@ -507,7 +514,9 @@ module.exports = function activate(ctx) {
     const more = (v.people || []).filter((p) => p.online).length - list.length;
     return h("button", { class: "tg-strip g-glass rlc-no-focus", tabindex: "-1", onclick: () => page.show() }, h("div", null, list.map((p) => face(p, 46, ringOf(p))), more > 0 ? h("em", null, "+" + more) : null), h("span", null, h("b", null, `${d.done || 0} / ${d.here || list.length}`), t(L(" fertig für heute", " done for today"))));
   };
-  ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, T().ahead]) : "");
+  ig.companySig = () => (V().on && (T().company() || V().role === "member") ? stable([V().people, V().day, V().match, V().coming, T().ahead]) : "");
+  /** whose career this is, when it is not mine; "" else */
+  ig.guestOf = () => (V().on && V().role === "member" ? V().host || "Host" : "");
   ig.club = (part) => {
     page.show();
     if (part) page.go(part);

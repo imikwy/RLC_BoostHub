@@ -856,6 +856,8 @@ module.exports = function activate(ctx) {
       role: host ? "host" : "member",
       linked: host ? true : !!(shared && coop() && coop().peers().some((/** @type {any} */ p) => p.id === memberLink && p.online)),
       host: member ? store.get(s).host : "",
+      // the host is here, their world is still on its way (or newer than ours)
+      coming: !!member && !!(coop() && coop().peers().some((/** @type {any} */ p) => p.id === memberLink && p.online && p.open)) && (!shared || (shared.date && shared.date !== s.currentDate)),
       me,
       date: s.currentDate,
       team: { id: team.id, name: team.name },
