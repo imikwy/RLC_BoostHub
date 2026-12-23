@@ -30,8 +30,6 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
 - **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
 - **Fix: a match length under 5 minutes did nothing in a match with friends:** the kickoff put the clock back to 5:00. It counts now, also when you change it in the middle of a series.
-- **Fix: a friend no longer drops out of a series** when the relays between the two hubs are away for a while: the direct link counts too.
-- **Fix: a ranked match that waits no longer opens over what you are doing:** it says so and stays under Ranked.
 - **Fix: in a match with friends the bots could have the names of the last career opponents,** and the host the Epic name instead of the career's.
 - **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
 
