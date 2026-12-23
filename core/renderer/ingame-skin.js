@@ -11,8 +11,8 @@
 /** rules about things that are really made of gold (or have a colour of their own) stay as they are */
 const KEEP = /medal|trophy|podium|\bcup|coin|star|rank|\bpos|place|gold|laurel|crown|tier|emblem|title-|confetti|xb-|ps-/i;
 /** apps with a window of their own look like themselves, not like the menu: Y (the game's xs-*, xm-* ... and our ys-*) and
- *  the Discord client of Road to Pro (rtp-*) */
-const APP = /\.(?:xs|xm|xc|xa|ys|rtp)(?:-|\b)/;
+ *  the Discord client of Road to Pro (rtp-*, but for its 6Mans match screen) */
+const APP = /\.(?:xs|xm|xc|xa|ys)(?:-|\b)|\.rtp-(?!ms|ov|6m|ghost|live|row-acts)/;
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.max(a, Math.min(b, v));
 
@@ -178,6 +178,8 @@ h1, h2, h3, .rlc-subhead-title { font-stretch: 84%; letter-spacing: 0; }
 .rlc-pill { border-radius: 6px; font-stretch: 86%; text-transform: uppercase; letter-spacing: .02em; }
 .rlc-pill.active { color: #fff; }
 .rlc-key { font-stretch: 86%; }
+/* Road to Pro's Discord: its own look, under the title and as big as the picture allows */
+.rlc-page:has(.rtp-discord) { padding-top: 82px; } .rlc-page .rtp-discord { zoom: 1.2; height: 548px; max-height: none; min-height: 0; }
 /* friends, messages and the rest: a glass panel that comes in from the right */
 .rlc-side { background: linear-gradient(270deg, rgba(7, 11, 22, .72), rgba(7, 11, 22, .2) 48%, rgba(7, 11, 22, 0) 70%); }
 .rlc-side-panel { top: 40px; right: 40px; bottom: 40px; width: 640px; height: auto; padding: 26px 0 10px; border: 1.5px solid rgba(146, 178, 208, .4); border-radius: 12px; overflow: hidden;

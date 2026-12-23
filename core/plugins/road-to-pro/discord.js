@@ -193,6 +193,8 @@ function post(r, channel, text, from = "BoostHub News", extra = {}) {
 const PREF = ["ka", "zo", "ri", "vex", "lu", "mi", "dra", "no", "sy", "kai", "ze", "ta", "ro", "fy", "jin", "ak", "el", "ny", "va", "sk", "ly", "ty", "ar", "go", "ix", "pe", "ru", "sha", "mo", "zy", "ha", "be", "lo", "fi", "dex", "nu", "ra", "vo", "ky", "en", "re", "so", "da", "ma", "te", "ne", "vi", "sa", "ko", "ja"];
 const MID = ["ro", "x", "n", "k", "v", "s", "l", "m", "z", "t", "r", "d", "p", "c", "f", "g", "h", "b", "w", "y"];
 const SUF = ["", "_rl", "rl", "x", "z", "99", "2s", "gg", "tv", "o", "y", "ix", "on", "er", "7", "jr", "fn", "fps", "k", "zz"];
+/** what the syllables must never spell (the same check as ranked/world.js) */
+const RUDE = /(?<![dg])r[a4]pe(?!x)|raping|n[i1]g(?!h)|f[a4]g|kys|p[e3]d[o0]|cum|nazi|anus|cunt|slut|whore|hitl|kike|coon|chink|t[a4]rd|porn|dick|cock|penis|\bsex/i;
 const REG_LIST = ["eu", "na", "sam", "mena", "oce", "apac", "ssa"];
 
 /** Build 2,500+ living Discord member pool (ALL native BoostHub pros + subs + ALL deduplicated 100-team regional pool + ALL Diamond I+ ranked + realistic stacks!) */
@@ -327,7 +329,7 @@ function buildMemberPool(r, rankedPool = [], extendedPlayers = []) {
       let nm = a + m + b + s;
       if (rand() < 0.35) nm = nm.charAt(0).toUpperCase() + nm.slice(1);
       if (nm.length > 14) nm = nm.slice(0, 14);
-      if (map.has(nm.toLowerCase())) continue;
+      if (map.has(nm.toLowerCase()) || RUDE.test(nm)) continue;
 
       // Realistic RL player pyramid with healthy GC1 (1435-1574) & GC2 (1575-1714) density for 6Mans Rank C!
       const roll = rand();

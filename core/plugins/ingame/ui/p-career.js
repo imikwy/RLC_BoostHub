@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Pages about the career itself: Road to Pro, condition, rivals, objectives, the agency (contract, move, manager, agent,
+ * Pages about the career itself: condition, rivals, objectives, the agency (contract, move, manager, agent,
  * coach, sponsors, mail) and, for a manager, the inbox with the office, job offers and the club's businesses.
  */
 module.exports = function activate(ctx) {
@@ -119,70 +119,6 @@ module.exports = function activate(ctx) {
     return el;
   }
   Object.assign(ig, { more: { go, btns, name, face, who, wide, asset, chip, chev, dial, dialKey, typeNumber, spark, ask } });
-
-  // ------------------------------------------------------------------ Road to Pro
-
-  ig.own("road-to-pro.main", {
-    place: "career",
-    mid: true,
-    when: () => !!ig.career() && !!RLC.roadToPro && RLC.roadToPro.shown(),
-    load: () => RLC.roadToPro.view(),
-    sub: (v) => (v.road ? t(L("Free Agent seit {d}", "Free agent since {d}"), { d: ig.date(v.since) }) : ""),
-    view(v, part, page) {
-      const X = RLC.roadToPro;
-      const role = (r) => X.ROLE[r] || X.ROLE.squad;
-      const act = async (...a) => {
-        await X.act(...a);
-        page.load();
-      };
-      const past = (n) => (v.history || []).slice(0, n).map((x, i) => ig.row({ i, title: t(X.KIND[x.kind] || L(x.kind, x.kind), { club: x.club || "", from: x.from || "" }), side: ig.date(x.date), cls: "cr-slim" }));
-      if (!v.on || (!v.road && !v.signed)) return { left: { nodes: ig.empty("check", L("Du hast schon einen Club", "You already have a club"), L("Road to Pro ist ein eigener Modus: Du wählst ihn beim Start einer neuen Karriere.", "Road to Pro is its own mode: you pick it when you start a new career.")) }, right: (v.history || []).length ? { title: L("Bisher", "So far"), nodes: h("div", { class: "g-cards g-rows" }, past(8)) } : null };
-      if (!v.road) {
-        const s = v.signed;
-        return {
-          left: { title: L("Geschafft", "You made it"), nodes: ig.panel(null, who(ctx.icon("trophy", 64), s.club, role(s.role)), ig.kv([[L("Unterschrieben am", "Signed on"), ig.date(s.date)], [L("Rolle", "Role"), role(s.role)]])) },
-          right: v.history.length ? { title: L("Dein Weg", "Your road"), nodes: ig.scroll("road/h", h("div", { class: "g-cards g-rows" }, past(30))) } : null,
-        };
-      }
-      if (page.sub === "history") return { title: L("Bisher", "So far"), left: { nodes: ig.scroll("road/h", h("div", { class: "g-cards g-rows" }, past(60))) } };
-      let main;
-      let bar;
-      const more = [];
-      if (v.offer) {
-        const o = v.offer;
-        main = [who(ctx.icon("briefcase", 64), o.club, L("Vertragsangebot", "Contract offer")), ig.big([{ label: L("Lohn pro Woche", "Wage a week"), value: "$" + o.wage }, { label: L("Laufzeit", "Length"), value: o.seasons, sub: t(o.seasons === 1 ? L("Saison", "season") : L("Saisons", "seasons")) }]), ig.kv([[L("Rolle", "Role"), role(o.role), o.role === "starter" ? "good" : ""], [L("Gilt bis", "Open until"), ig.date(o.expires)]])];
-        bar = { say: [t(L("Angebot von", "Offer from")), h("strong", null, o.club)], cta: { key: "road/go", first: true, icon: "edit", title: L("Unterschreiben", "Sign"), run: () => act("sign", null, { kicker: L("Vertrag", "Contract"), title: t(L("Bei {club} unterschreiben?", "Sign with {club}?"), { club: o.club }), yes: L("Unterschreiben", "Sign"), no: L("Noch nicht", "Not yet") }) } };
-        more.push(ig.btn2("road/no", "close", L("Ablehnen", "Turn down"), () => act("refuse", null, { kicker: L("Angebot", "Offer"), title: t(L("Das Angebot von {club} ablehnen?", "Turn down {club}'s offer?"), { club: o.club }), yes: L("Ablehnen", "Turn down"), no: L("Zurück", "Back"), danger: true })));
-      } else if (v.trial) {
-        const x = v.trial;
-        main = [who(ctx.icon("target", 64), x.club, L("Probetraining", "Trial")), ig.line(L("Ein Spiel mit zwei Spielern des Clubs gegen ein Team der Region. Ein Sieg hilft, eine hohe Niederlage schadet.", "One game with two of the club's players against a side of the region. A win helps, a big loss hurts.")), !x.canPlay && x.why ? ig.line(typeof x.why === "string" ? x.why : text(x.why), "dim") : null];
-        const sim = () => act("play", { how: "sim" });
-        bar = { say: [t(L("Probetraining bei", "Trial at")), h("strong", null, x.club)], cta: x.canPlay ? { key: "road/go", first: true, icon: "play", title: L("Spielen", "Play"), sub: "Rocket League", run: () => act("play", { how: "rl" }) } : { key: "road/go", first: true, icon: "forward", title: L("Simulieren", "Simulate"), run: sim } };
-        if (x.canPlay) more.push(ig.btn2("road/sim", "forward", L("Simulieren", "Simulate"), sim));
-        more.push(ig.btn2("road/no", "close", L("Absagen", "Call it off"), () => act("decline", null, { kicker: L("Probetraining", "Trial"), title: t(L("Das Probetraining bei {club} absagen?", "Call off the trial at {club}?"), { club: x.club }), yes: L("Absagen", "Call it off"), no: L("Zurück", "Back"), danger: true })));
-      } else if (v.invite) {
-        const x = v.invite;
-        main = [who(ctx.icon("inbox", 64), x.club, L("Einladung zum Probetraining", "Invitation to a trial")), ig.kv([[L("Antworten bis", "Answer by"), ig.date(x.expires)]])];
-        bar = { say: [t(L("Einladung von", "Invitation from")), h("strong", null, x.club)], cta: { key: "road/go", first: true, icon: "check", title: L("Zusagen", "Say yes"), run: () => act("accept") } };
-        more.push(ig.btn2("road/no", "close", L("Absagen", "Say no"), () => act("decline")));
-      } else {
-        main = [who(ctx.icon("search", 64), v.placed ? L("Noch keine Einladung", "No invitation yet") : L("Erst auf die Rangliste", "Get on the ladder first"), L("Die Scouts", "The scouts")), ig.line(v.placed ? L("Spiel Ranked und steig auf. Clubs laden dich ein, sobald du fast so gut bist wie ihre Stammspieler. 2v2 und 3v3 zählen am meisten.", "Play Ranked and climb. Clubs invite you once you are nearly as good as their starters. 2v2 and 3v3 count the most.") : L("Spiel deine Platzierungsspiele in einem Modus fertig. Erst mit einem Rang sieht dich ein Club.", "Finish your placement matches in one playlist. A club only sees you once you have a rank."))];
-        bar = { say: [t(L("Der Weg führt über", "The road leads through")), h("strong", null, "Ranked")], cta: { key: "road/go", first: true, icon: "play", title: "Ranked", run: () => ig.openPage("ranked.play") } };
-      }
-      const best = Math.max(1, v.level || 0, ...v.watching.map((c) => c.bar));
-      return {
-        left: { title: L("Als Nächstes", "Next step"), nodes: [ig.panel(null, main), btns(more, v.history.length ? ig.btn2("road/h", "calendar", L("Bisher", "So far"), () => page.open("history")) : null)] },
-        right: {
-          title: L("So sehen dich die Scouts", "How the scouts rate you"),
-          nodes: [
-            ig.panel(null, ig.big([{ label: L("Dein Niveau", "Your level"), value: v.level != null ? Math.round(v.level) : "–" }, { label: L("Aus Ranked", "From Ranked"), value: v.rank != null ? Math.round(v.rank) : "–" }, { label: L("Rangliste", "Ladder"), value: "+" + (v.ladder || 0) }])),
-            v.watching.length ? ig.panel(L("Clubs deiner Region", "Clubs of your region"), v.watching.slice(0, 6).map((c) => ig.meter(c.name, (v.level || 0) >= c.bar ? 1 : (v.level || 0) / (c.bar || best), t(c.close ? L("in Reichweite · {n}", "within reach · {n}") : L("ab {n}", "from {n}"), { n: c.bar }), c.close))) : null,
-          ],
-        },
-        bar,
-      };
-    },
-  });
 
   // ------------------------------------------------------------------ condition (wellbeing)
 

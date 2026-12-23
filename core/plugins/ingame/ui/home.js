@@ -39,7 +39,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the first list
 
   /** one place for each menu: its list and all its pages stand there (Play has its own for ranked and training) */
-  const PLACE = { career: "career", team: "team", garage: "garage", competitions: "cups", wealth: "money", social: "social", stats: "stats" };
+  const PLACE = { "road-to-pro": "career", career: "career", team: "team", garage: "garage", competitions: "cups", wealth: "money", social: "social", stats: "stats" };
   /** the car keeps its spot in the picture from the list to every page of a menu; the garage has its own cameras */
   ig.midOf = (place) => (place && place !== "garage" ? 0.05 : null);
   /** the place of the menu a page belongs to, "" when the page decides @param {string} tab */
@@ -121,7 +121,7 @@ module.exports = function activate(ctx) {
     shot: "play",
     sig: () => {
       const d = day();
-      return JSON.stringify([ig.facts(), d.choices.map((x) => [x.title, x.sub]), d.busy, d.over, d.s, d.d && d.d.advance && d.d.advance.days.map((x) => x.num + (x.today ? "*" : "")), (ig.groups()[0] || { tabs: [] }).tabs.map((x) => x.id)]);
+      return JSON.stringify([ig.facts(), d.choices.map((x) => [x.title, x.sub]), d.busy, d.over, ig.roadToday ? (ig.roadToday() || {}).title : 0, d.s, d.d && d.d.advance && d.d.advance.days.map((x) => x.num + (x.today ? "*" : "")), (ig.groups()[0] || { tabs: [] }).tabs.map((x) => x.id)]);
     },
     draw(el) {
       const f = ig.facts();
@@ -136,6 +136,9 @@ module.exports = function activate(ctx) {
           : { title: d.s.next ? L("Anhalten", "Stop") : L("Zum Match", "To the match"), icon: d.s.next ? "pause" : "forward", busy: !!d.s.next, sub: d.s.note || (n ? `${ig.when(n.days)} · vs ${n.name}` : ""), run: () => career().next() };
       const cards = [];
       if (n || d.over) cards.push({ key: "play/next", on: true, first: true, art: d.over || !n ? ctx.icon("trophy", 80) : crest(n.logo, n.name), title: d.over ? L("Saison beendet", "Season complete") : "vs " + n.name, lines: d.over ? [t(L("Neue Saison, neue Titel", "New season, new titles"))] : [n.event, today ? t(L("Heute", "Today")) : `${ig.when(n.days)} · ${n.date}`], side: [ig.tag(today ? L("Matchtag", "Match day") : L("Als Nächstes", "Up next"))], run: main.run });
+      // Road to Pro: the cup of the day
+      const cup = ig.roadToday ? ig.roadToday() : null;
+      if (cup) cards.push({ key: "play/road", on: !cards.length, first: !cards.length, art: ctx.icon("trophy", 78), title: cup.title, lines: [cup.sub], side: [ig.tag(L("Spieltag", "Match day"))], run: cup.run });
       for (const tab of (ig.groups()[0] || { tabs: [] }).tabs) cards.push({ key: "play/" + tab.id, art: ctx.icon(ICON[/** @type {keyof typeof ICON} */ (tab.id)] || "medal", 78), title: ig.nameOf(tab), lines: [ig.subOf(tab)], side: t(L("Öffnen", "Open")), run: () => ig.openPage(tab.id) });
       if (RLC.shell.sideTabs.has("coop.side")) cards.push({ key: "play/coop", art: ctx.icon("users", 78), title: L("Mit Freunden", "With friends"), lines: [t(L("Zusammen in eine Karriere", "One career together"))], side: t(L("Einladen", "Invite")), run: () => ctx.ui.openSide("coop.side") });
       el.classList.add("g-two");

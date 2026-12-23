@@ -262,6 +262,11 @@ module.exports = function activate(ctx) {
       ctx.log.info(`ranked world seeded: ${Object.keys(w.pros).length} pros, ${w.rnd.length} unknown players`);
     }
     worlds.set(d, w);
+    const renamed = W.cleanTags(w);
+    if (renamed) {
+      d.world = W.pack(w);
+      ctx.log.info(`ranked: ${renamed} unknown player(s) with a name nobody should have got another one`);
+    }
     syncTop(state, d, w);
     syncReal(state, d, w);
     return w;

@@ -88,7 +88,10 @@ module.exports = function activate(ctx) {
   function open(save) {
     if (!save) return;
     act({ action: "pre-load" });
-    act({ action: "pre-pick-save", id: save.id });
+    // the game opens a save that is pressed while it is the selected one: it is only selected here, or it opened twice
+    // (every plugin started the career two times: titles told twice)
+    if (ctx.game.has("preLoadPick")) set("preLoadPick", save.id);
+    else act({ action: "pre-pick-save", id: save.id });
     ig.car("go");
     loading(save);
     act({ action: "pre-open", id: save.id });
@@ -287,10 +290,45 @@ module.exports = function activate(ctx) {
     safe(() => ctx.game.render(), null);
     ig.sync();
   }
+  /** Road to Pro starts without a club: this step is about the region (plugin "career-setup") */
+  const onRoad = () => document.documentElement.hasAttribute("data-rlc-road-to-pro");
+  function regionScreen(el) {
+    const rs = regions();
+    const say = (/** @type {string} */ sel) => ($(sel) || { textContent: "" }).textContent.trim();
+    const panel = h("div", { class: "g-panel g-glass s-mode s-road mv" });
+    const cards = [];
+    const show = (/** @type {number} */ i) => {
+      cards.forEach((c, k) => c.classList.toggle("on", k === i));
+      if (Number(g("preRegion")) !== i) {
+        set("preRegion", i);
+        safe(() => ctx.game.render(), null);
+      }
+      panel.replaceChildren(
+        h("b", null, rs[i].name),
+        h("p", null, say("#app .rlc-rtp-lead")),
+        ig.kv($$("#app .rlc-rtp-steps li").map((x, k) => [`${k + 1}  ${(x.querySelector("b") || x).textContent}`, ""])),
+        h("p", null, say("#app .rlc-rtp-note"))
+      );
+    };
+    rs.forEach((x, i) => {
+      const c = ig.row({ key: "ig/region/" + x.id, i, first: i === (Number(g("preRegion")) || 0), art: ctx.icon("globe", 32), title: x.name, sub: t(L("{n} Vereine schauen zu", "{n} clubs are watching"), { n: (x.clubs || []).length }), side: t(L("Wählen", "Select")), run: () => (show(i), pick()) });
+      c.addEventListener("focus", () => show(i));
+      c.addEventListener("mouseenter", () => ctx.input.pointer && show(i));
+      cards.push(c);
+    });
+    el.append(
+      ig.head("Road to Pro", L("Wo fängst du an?", "Where do you start?"), () => cancel(), L("Zurück", "Back")),
+      h("div", { class: "g-left" }, ig.sec(L("Region wählen", "Choose your region")), h("div", { class: "g-cards g-rows" }, cards)),
+      h("div", { class: "g-right s-r" }, ig.sec(L("So läuft es", "How it goes")), panel)
+    );
+    if (rs.length) show(Math.min(Number(g("preRegion")) || 0, rs.length - 1));
+  }
   ig.screens.set("club", {
     cls: "g-two clubs",
-    sig: () => JSON.stringify([g("preRegion"), g("preRosterYear"), regions().length, g("preMode"), ((regions()[g("preRegion")] || {}).clubs || []).length]),
+    // the region step: the list shows the region itself, moving through it is no other screen
+    sig: () => onRoad() ? "road" + regions().length : JSON.stringify([g("preRegion"), g("preRosterYear"), regions().length, g("preMode"), ((regions()[g("preRegion")] || {}).clubs || []).length]),
     draw(el) {
+      if (onRoad()) return regionScreen(el);
       const rs = regions();
       const ri = Number(g("preRegion")) || 0;
       const reg = rs[ri] || { clubs: [], name: "" };
@@ -335,6 +373,7 @@ module.exports = function activate(ctx) {
       }
     },
     action(a) {
+      if (onRoad()) return false;
       if (a === "pagePrev") region((Number(g("preRegion")) || 0) - 1);
       else if (a === "pageNext") region((Number(g("preRegion")) || 0) + 1);
       else if (a === "aux") {
@@ -346,7 +385,7 @@ module.exports = function activate(ctx) {
       return true;
     },
     back: () => cancel(),
-    hints: () => [["confirm", L("Auswählen", "Choose")], ["pages", L("Region", "Region"), () => region((Number(g("preRegion")) || 0) + 1)], ...($$("#app .pick-league-chip").length > 1 ? [["aux", L("Kader-Jahr", "Roster year"), () => ig.screens.get("club").action("aux")]] : []), ["back", L("Zurück", "Back")]],
+    hints: () => onRoad() ? [["confirm", L("Auswählen", "Choose")], ["back", L("Zurück", "Back")]] : [["confirm", L("Auswählen", "Choose")], ["pages", L("Region", "Region"), () => region((Number(g("preRegion")) || 0) + 1)], ...($$("#app .pick-league-chip").length > 1 ? [["aux", L("Kader-Jahr", "Roster year"), () => ig.screens.get("club").action("aux")]] : []), ["back", L("Zurück", "Back")]],
   });
   const cancel = () => back("mode", () => act({ action: "pre-new" }));
   function pick() {
@@ -370,7 +409,7 @@ module.exports = function activate(ctx) {
     draw(el) {
       const club = (regions()[Number(g("preRegion")) || 0] || { clubs: [] }).clubs[Number(g("preClub")) || 0] || {};
       const titleEl = $("#app .pre-title");
-      const name = (titleEl && titleEl.textContent.trim()) || club.name || "";
+      const name = onRoad() ? "Road to Pro" : (titleEl && titleEl.textContent.trim()) || club.name || "";
       const fields = $$("#app .pre-form .pre-field").filter((f) => !f.classList.contains("pap-field"));
       const main = h("div", { class: "ig-form-col g-panel g-glass" });
       const side = h("div", { class: "ig-form-col g-panel g-glass" });
@@ -388,7 +427,9 @@ module.exports = function activate(ctx) {
         const real = /** @type {any} */ (f.querySelector("input, select"));
         if (!real) continue;
         const node = field(f, real);
-        if (!FIRST.test(real.id)) rest.append(node);
+        // Road to Pro's own start: pace and sub-region beside the name, the three start ranks beside the rating
+        if (/^rtp/.test(real.dataset.rlcSetup || "")) (real.type === "range" ? side : main).append(node);
+        else if (!FIRST.test(real.id)) rest.append(node);
         else (n++ % 2 && !/pre-(player|manager|name|nation|pronoun|age|savename)/.test(real.id) ? side : /pre-(rating|diff)/.test(real.id) ? side : main).append(node);
       }
       const hintText = $("#app .rlc-setup-hint");
@@ -403,8 +444,8 @@ module.exports = function activate(ctx) {
         bar,
         h("div", { class: "ig-form" }, more ? rest : h("div", { class: "ig-form-cols" }, main, side)),
         ig.bar(
-          [[t(L("Verein: ", "Club: ")), h("strong", null, club.name || name)], [t(L("Region: ", "Region: ")), h("strong", null, (regions()[Number(g("preRegion")) || 0] || {}).name || "")]],
-          { key: "ig/form/go", icon: "play", title: go ? go.textContent.trim() : L("Karriere starten", "Start the career"), run: () => begin({ club: name, logo: club.logo }) }
+          [onRoad() ? [h("strong", null, "Road to Pro")] : [t(L("Verein: ", "Club: ")), h("strong", null, club.name || name)], [t(L("Region: ", "Region: ")), h("strong", null, (regions()[Number(g("preRegion")) || 0] || {}).name || "")]],
+          { key: "ig/form/go", icon: "play", title: go ? go.textContent.trim() : L("Karriere starten", "Start the career"), run: () => begin(onRoad() ? { club: "Road to Pro" } : { club: name, logo: club.logo }) }
         )
       );
     },
@@ -451,8 +492,10 @@ module.exports = function activate(ctx) {
       control = h("select", { class: "ig-in", "data-focus-key": key, disabled: real.disabled || null, onchange: (e) => send(e.target.value) }, [...real.options].map((o) => h("option", { value: o.value, disabled: o.disabled || null }, o.textContent.trim() || t(L("Bitte wählen …", "Please choose …")))));
       control.value = real.value;
     } else if (real.type === "range") {
-      const out = h("output", null, real.value);
-      control = h("div", { class: "ig-range" }, h("input", { type: "range", min: real.min, max: real.max, step: real.step, value: real.value, "data-focus-key": key, oninput: (e) => ((out.textContent = e.target.value), send(e.target.value)) }), out);
+      // a start rank says its name, not only the number
+      const said = () => (real.dataset.rlcMmrMode ? ($(`#app [data-rlc-mmr-out="${real.dataset.rlcSetup}"]`) || { textContent: "" }).textContent : "");
+      const out = h("output", { class: real.dataset.rlcMmrMode ? "wide" : null }, said() || real.value);
+      control = h("div", { class: "ig-range" }, h("input", { type: "range", min: real.min, max: real.max, step: real.step, value: real.value, "data-focus-key": key, oninput: (e) => ((out.textContent = e.target.value), send(e.target.value), said() && (out.textContent = said())) }), out);
     } else {
       control = h("input", { class: "ig-in", type: real.type, maxlength: real.maxLength > 0 ? String(real.maxLength) : null, min: real.min || null, max: real.max || null, placeholder: real.placeholder, value: real.value, "data-focus-key": key, oninput: (e) => send(e.target.value) });
     }

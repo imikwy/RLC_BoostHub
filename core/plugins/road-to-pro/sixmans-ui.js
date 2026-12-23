@@ -194,6 +194,20 @@ module.exports = function sixmansPage(ctx) {
     const bestOf = Number(live?.bestOf || lobby?.bestOf) || 5;
     const hw = Math.max(Number(live?.homeWins) || 0, Number(sixOv.homeWins) || 0);
     const aw = Math.max(Number(live?.awayWins) || 0, Number(sixOv.awayWins) || 0);
+    // the menu inside Rocket League has a screen of its own for this (plugin "ingame", ui/p-road.js)
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.sixmans) {
+      const simulate = async () => {
+        const res = await act("sixmans", { id: lobby?.id, type: "play", how: "sim" });
+        if (res?.ok && res.result) openSixOverlay("result", { lobby, rank: rankId, result: res.result });
+        else if (stage === "error") closeSixOverlay();
+      };
+      const done = RLC.ingame.sixmans(body, {
+        stage, lobby, rank: rankId, games: { no: gameNo, home: hw, away: aw }, result: sixOv.result, err: sixOv.err, canPlay: Boolean(sc.canPlayLive), load: hubLoad, play: () => launchSixMansLive(), sim: simulate, cancel: () => cancelSixLive(), close: () => closeSixOverlay(),
+        leave: async () => { const left = await act("sixmans", { type: "cancel", id: lobby?.id }); if (left?.ok) closeSixOverlay(); },
+        draft: async (name) => { const x = await act("sixmans", { type: "draft", id: lobby.id, name }); if (x?.ok) openSixOverlay("found", { lobby: x.lobby, rank: rankId }); },
+      });
+      if (done) return;
+    }
     const titles = {
       found: t(L("Match gefunden", "Match found")),
       loading: t(L(`Spiel ${gameNo} wird geladen`, `Loading game ${gameNo}`)),

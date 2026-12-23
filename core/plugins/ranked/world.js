@@ -101,6 +101,19 @@ const SYL = ["ka", "zo", "ri", "vex", "lu", "mi", "dra", "no", "sy", "kai", "ze"
 const WORDS = ["Flick", "Ghost", "Nova", "Pixel", "Turbo", "Drift", "Frost", "Echo", "Rapid", "Volt", "Blaze", "Orbit", "Zenith", "Comet", "Rogue", "Aero", "Static", "Vortex", "Spark", "Lunar", "Kinetic", "Rift", "Halo", "Neon", "Storm", "Shadow", "Apex", "Mirage", "Cipher", "Pulse", "Saber", "Fable", "Glide", "Hyper", "Jolt", "Karma", "Lynx", "Mako", "Nimbus", "Onyx"];
 const ENDS = ["", "", "", "", "rl", "x", "z", "o", "y", "ix", "on", "er", "_", "TV", "YT", "GG", "ss"];
 
+/** the syllables are thrown together: what they must never spell ("drape", "grape" and "HyperApex" are fine) */
+const RUDE = /(?<![dg])r[a4]pe(?!x)|raping|n[i1]g(?!h)|f[a4]g|kys|p[e3]d[o0]|cum|nazi|anus|cunt|slut|whore|hitl|kike|coon|chink|t[a4]rd|porn|dick|cock|penis|\bsex/i;
+const rude = (/** @type {any} */ name) => RUDE.test(String(name || ""));
+
+/** worlds from before the check: players with such a name get another one (never a real player of the user's list) */
+function cleanTags(world) {
+  const bad = world.rnd.filter((/** @type {any} */ row) => rude(row[1]) && !(world.real && world.real[row[0]] != null));
+  if (!bad.length) return 0;
+  const taken = new Set(world.rnd.map((/** @type {any} */ row) => String(row[1]).toLowerCase()));
+  for (const row of bad) row[1] = tagFor(rng(`${world.seed}:name:${row[0]}`), taken);
+  return bad.length;
+}
+
 /** a new gamer tag (not one of `taken`) */
 function tagFor(rand, taken) {
   for (let tries = 0; tries < 40; tries++) {
@@ -116,7 +129,7 @@ function tagFor(rand, taken) {
     else if (c < 0.36) t = t.toUpperCase();
     else t = t.charAt(0).toUpperCase() + t.slice(1);
     t = t.slice(0, 14);
-    if (t.length >= 3 && !(taken && taken.has(t.toLowerCase()))) {
+    if (t.length >= 3 && !rude(t) && !(taken && taken.has(t.toLowerCase()))) {
       if (taken) taken.add(t.toLowerCase());
       return t;
     }
@@ -1701,6 +1714,8 @@ module.exports = {
   addDays,
   daysBetween,
   tagFor,
+  rude,
+  cleanTags,
   proActivity,
   proModeOffset,
   soloFromCareer,

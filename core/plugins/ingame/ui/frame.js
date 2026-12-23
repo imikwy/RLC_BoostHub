@@ -36,6 +36,7 @@ module.exports = function activate(ctx) {
 
   const GROUPS = [
     { id: "play", icon: "play", title: L("Spielen", "Play") },
+    { id: "road-to-pro", icon: "target", title: L("Road to Pro", "Road to Pro"), sub: L("6Mans, Team, Cups, RLCS", "6Mans, team, cups, RLCS") },
     { id: "career", icon: "trophy", title: L("Karriere", "Career"), sub: L("Verein, Verträge, Leben", "Club, contracts, life") },
     { id: "team", icon: "users", title: L("Team & Kader", "Team & roster"), tag: true, sub: L("Kader, Transfers, Staff", "Squad, transfers, staff") },
     { id: "garage", icon: "car", title: L("Garage", "Garage"), sub: L("Dein Auto, dein Titel", "Your car, your title") },
@@ -68,6 +69,12 @@ module.exports = function activate(ctx) {
     "hub.season": L("Kalender, Tabelle, Turnierbaum", "Calendar, table, bracket"),
     "ewc.view": L("Das grosse Sommerturnier", "The big summer event"),
     "tournaments.main": L("Cups und LANs, auch eigene", "Cups and LANs, your own too"),
+    "road-to-pro.page": L("Was als Nächstes ansteht", "What comes next"),
+    "road-to-pro.discord": L("Server, Nachrichten, Team-Chat", "Servers, messages, team chat"),
+    "road-to-pro.sixmans": L("Zu sechst um deinen Rang", "Six players, one rank"),
+    "road-to-pro.stack": L("Mitspieler, Tryouts, Abmachungen", "Teammates, tryouts, agreements"),
+    "road-to-pro.cups": L("Vom offenen Cup bis zur RLCS", "From the open cup to the RLCS"),
+    "road-to-pro.career": L("Ansehen, Angebote, Geld", "Standing, offers, money"),
     "ranked.play": L("1v1, 2v2 und 3v3 um deinen Rang", "1v1, 2v2 and 3v3 for your rank"),
     "ranked.boards": L("Die besten Spieler der Welt", "The best players in the world"),
     "stats.me": L("Deine Zahlen, Saison und Karriere", "Your numbers, season and career"),
@@ -97,6 +104,8 @@ module.exports = function activate(ctx) {
         const id = PAGE_OF[/** @type {keyof typeof PAGE_OF} */ (tab.id)] || groupOf(s.id);
         let g = out.find((x) => x.id === id);
         if (!g) out.push((g = { id, icon: s.icon, title: s.title, tabs: [] }));
+        // after the road is done the same section has another name
+        if (id === "road-to-pro") g.title = s.title;
         g.tabs.push(tab);
       }
     }
@@ -240,12 +249,14 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ top right: who, when, how much; friends, settings
 
+  /** things in the window's header that have another place here: the home screen, and Rocket League itself */
+  const HEADER_OF_THE_WINDOW = /^(career-ui\.|keep-rl-open\.|road-to-pro\.)/;
   let rightSig = "";
   function drawRight(c) {
     const f = c ? ig.facts() : null;
     const side = shell.sideAvailable ? shell.sideBadgeTotal() : 0;
     const mail = shell.tabs.has("hub.inbox") ? safe(() => shell.tabBadge(shell.tabs.get("hub.inbox")), 0) : 0;
-    const extra = [...shell.headerItems.values()].filter((x) => !/^career-ui\./.test(x.id)).sort((a, b) => a.order - b.order);
+    const extra = [...shell.headerItems.values()].filter((x) => !HEADER_OF_THE_WINDOW.test(x.id)).sort((a, b) => a.order - b.order);
     const nodes = extra.map((x) => safe(() => x.render(), null)).filter(Boolean);
     const sig = JSON.stringify([f && [f.name, f.ovr, f.avatar.slice(-40), f.date, f.money, f.crest], side, mail, shell.mode, state.front, nodes.map((n) => n.outerHTML)]);
     if (sig === rightSig) return;

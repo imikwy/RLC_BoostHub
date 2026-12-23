@@ -1375,6 +1375,8 @@ module.exports = function activate(ctx) {
       const bar = player() ? { say: [meRow.pos ? [t(L("Dein Platz: ", "Your place: ")), h("strong", null, "#" + nf(meRow.pos))] : meRow.placement && !meRow.placement.done ? t(L("Platzierung {a} von {b}", "Placement {a} of {b}"), { a: meRow.placement.played, b: meRow.placement.of }) : t(L("Noch ohne Platz", "Not placed yet")), meRow.mmr ? `${nf(meRow.mmr)} MMR · ${R().rankLabel(meRow.tier, meRow.div)}` : null], cta: { key: "comp/lb/play", title: L("Ranked spielen", "Play ranked"), run: () => ctx.ui.select("ranked.play") } } : null;
       if (!rows.length) return { left: { nodes: [ig.empty("medal", L("Niemand in dieser Auswahl", "Nobody in this selection"))] }, bar };
       const around = !meRow.inList && Array.isArray(meRow.around) ? meRow.around.filter((r) => r && r.key && !rows.some((x) => x.key === r.key)) : [];
+      // co-op friends below the list's end (in it they are rows like any other)
+      const pals = (v.friends || []).filter((r) => r && r.key && ![...rows, ...around].some((x) => x.key === r.key));
       const box = h("div", { class: "g-detail" });
       const show = async (r) => {
         const have = lb.prof.get(r.key);
@@ -1386,10 +1388,10 @@ module.exports = function activate(ctx) {
       };
       const ld = ig.listDetail({
         id: `comp/lb/${lb.mode}/${lb.region}/${lb.filter}`,
-        items: [...rows, ...(around.length ? [{ key: "around", head: L("Rund um dich", "Around you") }, ...around] : [])],
+        items: [...rows, ...(around.length ? [{ key: "around", head: L("Rund um dich", "Around you") }, ...around] : []), ...(pals.length ? [{ key: "pals", head: L("Freunde", "Friends") }, ...pals] : [])],
         key: (r) => r.key,
         head: (r) => r.head,
-        row: (r) => ({ cls: r.kind === "u" ? "c-lb me" : "c-lb", art: [h("em", { class: r.pos <= 3 ? "t" : "" }, r.pos ? nf(r.pos) : "–"), R().emblem(r.tier, 50)], title: h("span", null, r.name || "?", r.crew ? B().crewBadge(r.crew) : null), sub: [r.org || (r.fa ? t(L("Free Agent", "Free agent")) : null), B().REGION[r.region], r.kind === "r" ? t(r.real ? L("echter Spieler", "real player") : L("unbekannt", "unknown")) : null].filter(Boolean).join(" · "), side: [h("b", null, nf(r.mmr)), h("small", { class: r.trend > 0 ? "c-ok" : r.trend < 0 ? "c-bad" : "c-dim" }, r.trend ? (r.trend > 0 ? "+" : "−") + Math.abs(r.trend) : "–")] }),
+        row: (r) => ({ cls: r.kind === "u" ? "c-lb me" : "c-lb", art: [h("em", { class: r.pos <= 3 ? "t" : "" }, r.pos ? nf(r.pos) : "–"), R().emblem(r.tier, 50)], title: h("span", null, r.name || "?", r.crew ? B().crewBadge(r.crew) : null), sub: [r.org || (r.fa ? t(L("Free Agent", "Free agent")) : null), B().REGION[r.region], r.friend ? t(L("Freund", "Friend")) : null, r.kind === "r" ? t(r.real ? L("echter Spieler", "real player") : L("unbekannt", "unknown")) : null].filter(Boolean).join(" · "), side: [h("b", null, nf(r.mmr)), h("small", { class: r.trend > 0 ? "c-ok" : r.trend < 0 ? "c-bad" : "c-dim" }, r.trend ? (r.trend > 0 ? "+" : "−") + Math.abs(r.trend) : "–")] }),
         run: () => toRight(),
         detail: () => box,
         onPick: (r) => {
@@ -1409,7 +1411,7 @@ module.exports = function activate(ctx) {
       }
       if (a !== "aux2") return false;
       const v = page.v || {};
-      const opts = B().filters.filter(([k]) => k !== "unknown" || v.showRandoms !== false);
+      const opts = B().filters.filter(([k]) => (k === "unknown" ? v.showRandoms !== false : k !== "friends" || v.hasFriends));
       ctx.ui.choice({ title: L("Wen zeigen?", "Show whom?"), options: [...opts.map(([k, label], i) => ({ label, value: i + 1, tag: k === lb.filter ? L("Aktuell", "Current") : null })), { label: L("Echte Spieler einfügen", "Paste real players"), value: 99 }] }).then((x) => {
         if (x === 99) return page.open(realPage(page));
         if (!x) return;
