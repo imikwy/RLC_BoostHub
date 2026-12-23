@@ -404,5 +404,5 @@ module.exports = function activate(ctx) {
   });
 
   // for the menu inside Rocket League (ingame/ui/p-tools.js)
-  if (typeof RLC !== "undefined") RLC.editor = { invoke: (action, q) => ctx.invoke(action, q), gameLater, rankName, CHEM, chemTier, openMine: () => ctx.events.emit("world-plus:open-mine"), on: () => inCareer() && ctx.settings.get("enabled") !== false };
+  if (typeof RLC !== "undefined") RLC.editor = { invoke: (action, q) => ctx.invoke(action, q), gameLater, rankName, CHEM, chemTier, openMine: () => ctx.events.emit("world-plus:open-mine"), pickPicture: clubs.pickPicture, shrinkUrl: clubs.shrinkUrl, on: () => inCareer() && ctx.settings.get("enabled") !== false };
 };

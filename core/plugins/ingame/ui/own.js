@@ -98,11 +98,11 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ a page
 
   /**
-   * @param {string} id the tab it stands in for ("stats.me")
+   * @param {string} id the tab it stands in for ("stats.me"); with over: a name of its own, page.show() opens it
    * @param {{
    *   place?: string | ((v: any, part: string) => string), mid?: number | boolean, wide?: boolean,
    *   title?: any | ((v: any) => any), sub?: any | ((v: any, part: string) => any),
-   *   when?: () => boolean, load?: () => any, every?: number, sig?: (v: any, part: string) => any,
+   *   over?: boolean, when?: () => boolean, load?: () => any, every?: number, sig?: (v: any, part: string) => any,
    *   parts?: { id: string, title: any, badge?: any }[] | ((v: any) => { id: string, title: any, badge?: any }[]),
    *   view: (v: any, part: string, page: any) => any, back?: (page: any) => boolean, action?: (a: string, page: any) => boolean, hints?: (v: any, part: string) => any[]
    * }} def
@@ -111,6 +111,13 @@ module.exports = function activate(ctx) {
     const val = (x, ...a) => (typeof x === "function" ? x(...a) : x);
     const page = {
       id,
+      /** a page over whatever is there (over: true): what the hub shows as a window of its own */
+      show() {
+        while (page.sub) page.sub = null;
+        page.v = null;
+        ig.showOver("tab/" + id);
+        page.load();
+      },
       /** @type {any} */ v: null,
       /** @type {any} */ err: null,
       part: "",
@@ -171,6 +178,7 @@ module.exports = function activate(ctx) {
         return;
       }
       if (def.back && def.back(page)) return;
+      if (def.over) return void ig.leaveOver();
       ig.goBack();
     };
     ig.screens.set("tab/" + id, {
@@ -178,7 +186,7 @@ module.exports = function activate(ctx) {
       mid: () => (ig.placeOf(id) ? ig.midOf(ig.placeOf(id)) : def.mid === true ? 0.05 : def.mid),
       // the hub's page is not drawn under this one; keep: this page needs something of it
       alone: !!def.alone,
-      when: def.when || (() => !!ig.career()),
+      when: def.when || (() => def.over || !!ig.career()),
       sig: () => {
         if (!page.busy && (page.v == null ? Date.now() - page.at > 1500 : Date.now() - page.at > (def.every || 6000))) page.load();
         return JSON.stringify([page.part, page.v == null, def.sig ? safe(() => def.sig(page.v, page.part), 0) : page.v], (_, x) => (typeof x === "function" ? undefined : x));
@@ -190,7 +198,7 @@ module.exports = function activate(ctx) {
         const out = page.v == null ? null : safe(() => def.view(page.v, part, page), null) || logged();
         el.classList.toggle("g-two", !!(out && out.right));
         el.classList.toggle("g-parts", list.length > 1);
-        el.append(ig.head((out && out.title) || title, (out && out.sub) || val(def.sub, page.v, part) || "", leave, page.sub ? L("Zurück", "Back") : null));
+        el.append(ig.head((out && out.title) || title, (out && out.sub) || val(def.sub, page.v, part) || "", leave, page.sub || def.over ? L("Zurück", "Back") : null));
         if (list.length > 1) el.append(h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), seg(list, part, page.go), ...ig.keys("pages").slice(1), (out && out.tools) || null));
         if (!out) {
           if (page.err || page.v != null) el.append(h("div", { class: "g-left" }, empty("info", L("Das liess sich nicht laden", "This could not be loaded"), page.err ? page.err.message : "")));
@@ -217,7 +225,7 @@ module.exports = function activate(ctx) {
         return false;
       },
       back: leave,
-      hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub ? L("Zurück", "Back") : L("Menü", "Menu")]],
+      hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub || def.over ? L("Zurück", "Back") : L("Menü", "Menu")]],
     });
     const logged = () => (ctx.log.warn(id + ": nothing drawn"), null);
     return page;

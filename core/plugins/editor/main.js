@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const E = require("./logic");
 const C = require("./clubs");
+const PICS = require("./pictures");
 
 /**
  * Editor (main process): the window asks for teams and players and changes one value at a time; every change is
@@ -235,6 +236,29 @@ module.exports = function activate(ctx) {
     },
     ready: () => on(ctx.game.state()) && gameParts().ready,
   });
+  // a logo picked inside Rocket League: the newest pictures of this PC (pictures.js)
+  let electron = null;
+  try {
+    electron = require("electron");
+  } catch (e) {
+    /* tests: no pictures */
+  }
+  const app = electron && electron.app;
+  const pics = PICS.create({
+    nativeImage: electron && electron.nativeImage,
+    dirs: () =>
+      app
+        ? ["downloads", "desktop", "pictures"].map((k) => {
+            try {
+              return app.getPath(k);
+            } catch (e) {
+              return "";
+            }
+          })
+        : [],
+  });
+  ctx.actions.register("pictures", () => pics.list());
+  ctx.actions.register("picture", (q) => pics.read(q && q.id));
   /** the players of a club to swap with (never the user) */
   ctx.actions.register("club.squad", (q) => {
     const state = current();

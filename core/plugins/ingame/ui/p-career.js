@@ -687,13 +687,15 @@ module.exports = function activate(ctx) {
             left: { nodes: ig.panel(null, who(face("", 72), cc.agent.name, tl("Your agent - {n}% of your wage", { n: Math.round(cc.agent.cut * 100) }), cc.agent.searching ? chip(L("Sucht Clubs", "Looking"), "good") : null), talk("agent", (cc.agentMessages || []).map((x) => ({ me: x.from === "me", note: x.from === "note", text: x.text })))) },
             right: {
               title: L("Was sagst du?", "What do you say?"),
-              nodes: h("div", { class: "g-cards g-rows" }, [
+              nodes: ig.scroll("ag/say", h("div", { class: "g-cards g-rows" }, [
                 say("ag/find", { label: tl("Find me a club"), detail: tl("Your agent makes calls: clubs come in more often until the window shuts.") }, send("find"), true),
                 say("ag/market", { label: tl("How is the market looking?"), detail: tl("Which clubs could take you right now.") }, send("market")),
+                // the clubs he named: he can ask them for an offer (plugin "agent-offers")
+                ...(safe(() => ctx.game.snapshot().rlcCore.plugins["agent-offers"].clubs, null) || []).map((c) => say("ag/offer/" + c.clubId, { label: t(L("Hol mir ein Angebot von {club}", "Get me an offer from {club}"), { club: c.name }), detail: t(L("Dein Agent ruft sie an. Das Angebot kommt in ein paar Tagen, dann entscheidet dein Club.", "Your agent calls them. The offer comes in a few days, then your club decides.")) }, () => chat(page, "agent", "rlc-offer", c.clubId))),
                 say("ag/renew", { label: tl("Let us talk about a new contract"), detail: tl("Set out your wage, length and bonuses - your agent takes them to the club.") }, send("renew")),
                 say("ag/all", { label: t(L("Andere Agenten ansehen", "Look at other agents")), detail: t(L("Ein neuer ersetzt den alten", "A new one replaces the old one")) }, () => page.open("agent:all")),
                 say("ag/fire", { label: tl("Part ways"), detail: tl("No cut any more - and nobody working for you."), tone: "cold" }, send("fire")),
-              ]),
+              ])),
             },
           };
         }

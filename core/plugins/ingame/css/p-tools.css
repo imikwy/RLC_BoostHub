@@ -17,3 +17,9 @@
 .tl-short { display: grid; gap: 11px; } .tl-short > div { display: grid; grid-template-columns: 172px 1fr; gap: 14px; align-items: baseline; } .tl-short small { font-size: 17.5px; color: var(--dim); } .tl-short b { font-size: 18.5px; line-height: 1.35; font-weight: 500; }
 .tl-note { display: flex; gap: 11px; margin-top: 14px; font-size: 18px; line-height: 1.4; color: #dfe7f0; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); } .tl-note svg { flex: none; margin-top: 2px; }
 .st-stand > svg { width: 120px; height: 120px; color: #b9c8d8; }
+
+/* a colour as a value, and names that fit while typing */
+.tl-paint { display: inline-block; flex: none; width: 54px; height: 30px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, .3); } .tl-big-paint { height: 96px; margin-top: 18px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .22); }
+.tl-offers { margin-top: 10px; } .tl-offers:empty { display: none; }
+.wd-paints { display: inline-flex; gap: 8px; } .wd-tag { font-size: 17px; letter-spacing: .02em; }
+.tl-pictures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 4px; } .tl-picture { display: grid; gap: 7px; min-width: 0; padding: 10px !important; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, .16); background: rgba(9, 15, 28, .5); } .tl-picture > span { display: grid; place-items: center; height: 112px; } .tl-picture img { max-width: 100%; max-height: 112px; object-fit: contain; border-radius: 5px; } .tl-picture small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--dim); } .tl-picture:is(:hover, .rlc-gp-focus) { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral), 0 0 22px rgba(255, 112, 84, .4); }

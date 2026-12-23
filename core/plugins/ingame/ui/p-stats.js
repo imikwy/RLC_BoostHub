@@ -70,7 +70,7 @@ module.exports = function activate(ctx) {
     const now = RLC.shell.activeTab();
     const id = (now && now.id) || "";
     // left for another page: next time it starts at its beginning
-    for (const [k, st] of stacks) if (st.length && k !== id) st.length = 0;
+    for (const [k, st] of stacks) if (st.length && k !== id && ig.over !== "tab/" + k) st.length = 0;
     if (id === shown) return;
     shown = id;
     // back on a page: its list shows what is still selected

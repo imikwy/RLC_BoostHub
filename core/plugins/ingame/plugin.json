@@ -37,7 +37,9 @@
     "ui/p-tools.js",
     "ui/p-garage.js",
     "ui/p-settings.js",
-    "ui/p-system.js"
+    "ui/p-system.js",
+    "ui/p-saves.js",
+    "ui/p-world.js"
   ],
   "styles": [
     "css/look.css",

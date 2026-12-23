@@ -155,7 +155,12 @@ module.exports = function activate(ctx) {
     );
   }
 
+  // the menu inside Rocket League draws its own page from these
+  RLC.saveBackups = { invoke: (action, q) => ctx.invoke(action, q), KIND, day, clock };
+
   function open() {
+    // that menu is there: its page instead of this window
+    if (RLC.ingame && RLC.ingame.backups && RLC.ingame.backups()) return;
     picked = null;
     ui.overlay({
       kind: "wide",

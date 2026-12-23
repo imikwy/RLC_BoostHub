@@ -19,9 +19,9 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ values
 
   /**
-   * @typedef {{ id: string, head?: any, label?: any, sub?: any, art?: any, about?: any, type?: "num"|"pick"|"switch"|"text"|"go", value?: any, set?: (v: any) => void,
+   * @typedef {{ id: string, head?: any, label?: any, sub?: any, art?: any, about?: any, type?: "num"|"pick"|"switch"|"text"|"color"|"go", value?: any, set?: (v: any) => void,
    *   min?: number, max?: number, step?: number, jump?: number, amount?: boolean, fmt?: (v: any) => string, options?: { value: any, label: any }[], run?: () => void,
-   *   side?: any, off?: boolean, more?: () => any, cls?: string, long?: number }} Value
+   *   side?: any, off?: boolean, more?: () => any, cls?: string, long?: number, hold?: any, find?: (q: string) => Promise<{ value: string, sub?: string }[]> }} Value
    */
 
   /** the selected value and the key of its row @type {{ x: Value, key: string } | null} */
@@ -32,7 +32,10 @@ module.exports = function activate(ctx) {
     const o = (x.options || []).find((y) => y.value === x.value);
     return o ? String(text(o.label)) : "–";
   };
-  const shown = (x) => (x.type === "switch" ? t(x.value ? L("An", "On") : L("Aus", "Off")) : x.type === "pick" ? labelOf(x) : x.fmt ? x.fmt(x.value) : x.type === "text" ? String(x.value || "–") : n0(x.value));
+  /** colours to walk through with left and right; any other one is typed */
+  const PAINT = ["#d7263d", "#ff4b3e", "#ff7a1a", "#f2a516", "#f2c14e", "#ffe34d", "#b6e02e", "#4cc24a", "#1f8a4c", "#0f6b5c", "#17b8a6", "#35d0e8", "#2fa4ff", "#3a7bd5", "#2451c6", "#1b2a6b", "#5a3fd6", "#8b45e0", "#c04be0", "#f255b1", "#ff8fb8", "#7a4a2b", "#ffffff", "#c3ccd6", "#7c8894", "#38424d", "#101418"];
+  const swatch = (hex) => h("em", { class: "tl-paint", style: { background: hex } });
+  const shown = (x) => (x.type === "color" ? String(x.value).toUpperCase() : x.type === "switch" ? t(x.value ? L("An", "On") : L("Aus", "Off")) : x.type === "pick" ? labelOf(x) : x.fmt ? x.fmt(x.value) : x.type === "text" ? String(x.value || "–") : n0(x.value));
 
   function step(x, n, big) {
     if (x.off) return;
@@ -40,6 +43,10 @@ module.exports = function activate(ctx) {
     if (x.type === "pick") {
       const i = x.options.findIndex((o) => o.value === x.value);
       return x.set(x.options[(i + n + x.options.length) % x.options.length].value);
+    }
+    if (x.type === "color") {
+      const i = PAINT.indexOf(String(x.value).toLowerCase());
+      return x.set(PAINT[(Math.max(i, n > 0 ? -1 : 0) + n + PAINT.length) % PAINT.length]);
     }
     if (x.type !== "num") return;
     // a held arrow gets faster on the big numbers
@@ -58,9 +65,28 @@ module.exports = function activate(ctx) {
       const v = await choose(x.label, x.options.map((o) => ({ id: o.value, title: o.label })), x.value);
       return v == null ? null : x.set(v);
     }
+    if (x.type === "color") return paint(x);
     write(x);
   }
-  /** a text or an exact number, typed in a small window */
+  /** every colour at once, and a field for any other */
+  function paint(x) {
+    const input = h("input", { class: "ig-in", type: "text", maxlength: 7, value: String(x.value).toUpperCase(), placeholder: "#3A7BD5" });
+    const typed = () => {
+      const v = input.value.trim().replace(/^#?/, "#").toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(v)) return ctx.ui.toast(t(L("Eine Farbe hat sechs Zeichen, zum Beispiel #3A7BD5", "A colour has six characters, for example #3A7BD5")), "error"), false;
+      if (v !== x.value) x.set(v);
+    };
+    const o = ctx.ui.overlay({
+      title: x.label,
+      render: (el) =>
+        el.append(
+          h("div", { class: "gr-colors" }, PAINT.map((hex) => h("button", { class: ["gr-paint", hex === x.value && "on"], "data-focus-key": "tl/paint/" + hex, "data-focus-default": hex === x.value ? "1" : null, title: hex.toUpperCase(), style: { background: hex }, onclick: () => (x.set(hex), o.close()) }))),
+          h("div", { class: "ig-lay-in" }, input)
+        ),
+      buttons: [{ label: L("Übernehmen", "Apply"), kind: "primary", onClick: typed }, { label: L("Abbrechen", "Cancel") }],
+    });
+  }
+  /** a text or an exact number, typed in a small window; x.find: names that fit are offered below */
   function write(x) {
     const num = x.type === "num";
     const input = h("input", { class: "ig-in", type: num ? "number" : "text", maxlength: x.max && !num ? x.max : null, value: x.value == null ? "" : String(x.value), placeholder: x.hold ? t(x.hold) : "" });
@@ -69,10 +95,22 @@ module.exports = function activate(ctx) {
       const v = Number(input.value);
       if (input.value !== "" && Number.isFinite(v)) x.set(Math.max(x.min, Math.min(x.max, v)));
     };
+    const offers = x.find ? h("div", { class: "g-cards g-rows tl-offers" }) : null;
+    let asked = 0;
+    const offer = () => {
+      const mine = ++asked;
+      const q = input.value.trim();
+      setTimeout(async () => {
+        if (mine !== asked) return;
+        const list = q ? await x.find(q).catch(() => []) : [];
+        if (mine === asked) offers.replaceChildren(...list.slice(0, 5).map((n, i) => ig.row({ key: "tl/offer/" + i, i, title: n.value, sub: n.sub, run: () => (x.set(n.value), o.close()) })));
+      }, 200);
+    };
+    if (offers) input.addEventListener("input", offer);
     const o = ctx.ui.overlay({
       title: x.label,
       text: num ? t(L("Von {a} bis {b}", "From {a} to {b}"), { a: x.fmt ? x.fmt(x.min) : n0(x.min), b: x.fmt ? x.fmt(x.max) : n0(x.max) }) : x.about,
-      render: (el) => el.append(h("div", { class: "ig-lay-in" }, input)),
+      render: (el) => el.append(h("div", { class: "ig-lay-in" }, input), offers || ""),
       buttons: [{ label: L("Übernehmen", "Apply"), kind: "primary", onClick: save }, { label: L("Abbrechen", "Cancel") }],
     });
     input.addEventListener("keydown", (e) => {
@@ -90,6 +128,7 @@ module.exports = function activate(ctx) {
     if (x.type === "switch") return h("i", { class: ["s-switch", x.value && "on"] });
     if (x.type === "text") return h("span", { class: "s-pick" }, h("b", null, shown(x)), h("i", { class: "r" }));
     const arrows = (...c) => h("span", { class: "s-pick tl-val" }, h("i", { class: "l" }), c, h("i", { class: "r" }));
+    if (x.type === "color") return arrows(swatch(x.value), h("b", { class: "tl-n" }, shown(x)));
     return x.type === "num" && !x.amount ? arrows(ig.track(share(x)), h("b", { class: "tl-n" }, shown(x))) : arrows(h("b", null, shown(x)));
   }
   /** what the selected value is and does */
@@ -98,6 +137,7 @@ module.exports = function activate(ctx) {
       null,
       h("div", { class: "tl-now" }, h("span", null, text(x.label)), h("b", { class: x.type === "num" || (x.type !== "text" && shown(x).length < 9) ? "" : "small" }, shown(x))),
       x.type === "num" && !x.amount ? h("div", { class: "tl-range" }, h("small", null, x.fmt ? x.fmt(x.min) : n0(x.min)), ig.track(share(x)), h("small", null, x.fmt ? x.fmt(x.max) : n0(x.max))) : null,
+      x.type === "color" ? h("div", { class: "tl-big-paint", style: { background: x.value } }) : null,
       x.about ? h("p", { class: "s-text" }, text(x.about)) : null
     );
   }
@@ -130,6 +170,61 @@ module.exports = function activate(ctx) {
     }
     return false;
   }
+
+  // ------------------------------------------------------------------ the form of a club (editor and "My world")
+
+  const PLACES = 5;
+  /** an empty club, or one to change @param {any} [o] */
+  const clubDraft = (o) => ({
+    was: o ? o.name : null, name: (o && o.name) || "", tag: (o && o.tag) || "", region: (o && o.region) || "eu", coach: (o && o.coach) || "", also: false, url: null,
+    c1: (o && o.colors && o.colors[0]) || "#3a7bd5", c2: (o && o.colors && o.colors[1]) || "#f2c14e",
+    places: Array.from({ length: PLACES }, (_, i) => ((r) => ({ handle: r.handle || "", rating: r.rating == null ? null : r.rating, known: r.handle && !r.new ? {} : null }))((o && o.roster && o.roster[i]) || {})),
+  });
+  /** what the main part takes */
+  const clubData = (d) => ({ name: d.name, tag: d.tag, region: d.region, colors: [d.c1, d.c2], coach: d.coach, roster: d.places.filter((p) => p.handle).map((p) => ({ handle: p.handle, rating: p.known ? null : p.rating })) });
+  /**
+   * @param {any} d the draft
+   * @param {{ regions: { value: string, label: any }[], find: (q: string) => Promise<{ value: string, sub: string }[]>, top: number, draw: () => void }} o
+   * @returns {any[]} values
+   */
+  function clubValues(d, o) {
+    const put = (k) => (v) => ((d[k] = v), o.draw());
+    const GUESS = 70;
+    const player = (p, i) => {
+      const n = i + 1;
+      const fresh = p.handle && !p.known;
+      return [
+        {
+          id: "p" + n, type: "text", max: 24, label: t(L("Spieler {n}", "Player {n}"), { n }), value: p.handle, find: o.find, hold: i < 3 ? L("Pflicht", "Required") : L("Optional", "Optional"),
+          sub: p.handle ? (fresh ? L("Neuer Spieler", "New player") : (p.known && p.known.sub) || "") : i < 3 ? L("Pflicht", "Required") : L("Optional", "Optional"),
+          about: L("Ein bekannter Name holt diesen Spieler in den Club, ein neuer Name wird ein neuer Spieler.", "A known name brings that player to the club, a new name becomes a new player."),
+          set: async (v) => {
+            p.handle = v;
+            p.known = null;
+            o.draw();
+            const list = v ? await o.find(v).catch(() => []) : [];
+            if (p.handle !== v) return;
+            p.known = list.find((x) => x.value.toLowerCase() === v.toLowerCase()) || null;
+            if (p.known) p.handle = p.known.value;
+            o.draw();
+          },
+        },
+        fresh ? { id: "r" + n, type: "num", min: 40, max: o.top, step: 1, jump: 5, label: t(L("Rating von {name}", "Rating of {name}"), { name: p.handle }), value: p.rating == null ? GUESS : p.rating, sub: p.rating == null ? L("Automatisch: das Spiel schätzt es", "Automatic: the game estimates it") : "", fmt: String, set: (v) => ((p.rating = v), o.draw()) } : null,
+      ];
+    };
+    return [
+      { id: "name", type: "text", max: 32, label: L("Name", "Name"), value: d.name, set: put("name") },
+      { id: "tag", type: "text", max: 4, label: L("Kürzel", "Tag"), value: d.tag, hold: L("Leer: aus dem Namen", "Empty: from the name"), about: L("2 bis 4 Buchstaben oder Zahlen. Leer: aus dem Namen.", "2 to 4 letters or numbers. Empty: from the name."), set: (v) => put("tag")(v.toUpperCase()) },
+      { id: "region", type: "pick", label: L("Region", "Region"), options: o.regions, value: d.region, set: put("region") },
+      { id: "c1", type: "color", label: L("Farbe 1", "Colour 1"), value: d.c1, set: put("c1") },
+      { id: "c2", type: "color", label: L("Farbe 2", "Colour 2"), value: d.c2, set: put("c2") },
+      { id: "coach", type: "text", max: 24, label: L("Coach", "Coach"), value: d.coach, hold: L("Optional", "Optional"), sub: L("Optional", "Optional"), set: put("coach") },
+      { id: "hp", head: L("Kader: 3 bis 5 Spieler", "Roster: 3 to 5 players") },
+      ...d.places.flatMap(player),
+    ];
+  }
+  // "My world" (p-world.js) is made of the same rows
+  ig.tools = { values, turn, first, clubDraft, clubData, clubValues, chevron };
 
   /** the first data of a page: then its list is there, and the selection goes to it */
   async function first(page, load) {
@@ -263,6 +358,10 @@ module.exports = function activate(ctx) {
     });
     const wallet = p.isUser && E.teams.wallet != null;
     return [
+      {
+        id: "club", type: "go", art: p.teamId === -1 ? ctx.icon("user", 30) : crest(p.teamId), label: L("Club wechseln", "Change club"), sub: teamName(p.teamId), run: () => move(p),
+        more: () => ig.panel(null, show(p.teamId === -1 ? ctx.icon("user", 110) : crest(p.teamId), teamName(p.teamId), L("Ohne Ablöse, der Vertrag bleibt.", "No fee, the contract stays."))),
+      },
       one("rating", L("Rating", "Rating"), 40, top, 5, L("Die Stärke im Spiel und in Rocket League.", "The strength in the game and in Rocket League.")),
       one("potential", L("Potenzial", "Potential"), 40, top, 5, L("Bis wohin sich der Spieler entwickeln kann.", "How far the player can develop.")),
       one("age", L("Alter", "Age"), 16, 40, 5),
@@ -301,6 +400,123 @@ module.exports = function activate(ctx) {
     const id = await choose(L("Spieler von welchem Team?", "Players of which team?"), [...list.map((x) => ({ id: x.id, title: { en: x.name } })), { id: -1, title: t(L("Vereinslose ({n})", "Free agents ({n})"), { n: E.teams.free }) }], E.team);
     if (id != null) toPlayers(page, id);
   }
+  // ------------------------------------------------------------------ clubs: change, move a player, new, deleted
+
+  /** one change of the clubs, then everything is read again @returns {Promise<any>} the answer, null when it did not work */
+  async function change(action, q) {
+    let r = null;
+    try {
+      r = await ED().invoke(action, q);
+    } catch (e) {
+      r = { ok: false, message: { de: e.message, en: e.message } };
+    }
+    if (!r || !r.ok) {
+      ctx.ui.toast(r && r.message ? ctx.t(r.message, r.vars) : t(L("Das ging nicht.", "That did not work.")), "error");
+      drawEditor();
+      return null;
+    }
+    await ctx.game.refresh().catch(() => null);
+    await loadEditor().catch(() => null);
+    drawEditor();
+    return r;
+  }
+  const signedOn = (r) => (r.signed && r.signed.length ? " " + t(L("Nachverpflichtet: {list}.", "Signed as a replacement: {list}."), { list: r.signed.join(", ") }) : "");
+  const region = (id) => {
+    const r = (E.teams.regions || []).find((x) => x.id === id);
+    const names = RLC.worldPlus && RLC.worldPlus.REGION;
+    return (names && names[id]) || (r && r.name) || id || "";
+  };
+
+  /** a picture of this PC, picked with the menu's own keys; use(url) gets it small */
+  async function picture(use) {
+    const r = await ED().invoke("pictures").catch(() => null);
+    const list = (r && r.pictures) || [];
+    const o = ctx.ui.overlay({
+      kind: "wide",
+      title: L("Bild wählen", "Choose a picture"),
+      text: L("Deine neuesten Bilder aus Downloads, Desktop und Bilder", "Your newest pictures from Downloads, Desktop and Pictures"),
+      render: (el) =>
+        el.append(
+          list.length
+            ? h("div", { class: "tl-pictures" }, list.map((p, i) => h("button", { class: "tl-picture", "data-focus-key": "tl/pic/" + p.id, "data-focus-default": i ? null : "1", title: p.folder, onclick: () => take1(p) }, h("span", null, p.thumb ? h("img", { src: p.thumb, alt: "" }) : ctx.icon("news", 40)), h("small", null, p.name))))
+            : ig.empty("info", L("Keine Bilder gefunden", "No pictures found"), L("Lege ein PNG oder JPG in den Ordner Downloads.", "Put a PNG or JPG into your Downloads folder."))
+        ),
+      buttons: [{ label: L("Anderer Ordner (Windows)", "Another folder (Windows)"), onClick: () => void ED().pickPicture(use) }, { label: L("Abbrechen", "Cancel") }],
+    });
+    async function take1(p) {
+      o.close();
+      try {
+        const x = await ED().invoke("picture", { id: p.id });
+        use(await ED().shrinkUrl(x.url));
+      } catch (e) {
+        ctx.ui.toast(t(L("Dieses Bild geht nicht.", "That picture does not work.")), "error");
+      }
+    }
+  }
+  async function logo(x) {
+    const how = await ctx.ui.choice({
+      title: L("Logo", "Logo"),
+      options: [
+        { label: L("Bild wählen", "Choose a picture"), hint: L("Von diesem PC", "From this PC"), value: "file" },
+        E.teams.worldPlus ? { label: L("Wappen zeichnen", "Draw a crest"), hint: L("In den Farben des Clubs", "In the club's colours"), value: "crest" } : null,
+      ].filter(Boolean),
+    });
+    if (how === "file") picture((url) => change("club.logo", { id: x.id, url }));
+    if (how === "crest") change("club.logo", { id: x.id });
+  }
+  async function closeClub(x, page) {
+    if (!(await ig.more.ask(t(L("{name} löschen?", "Delete {name}?"), { name: x.name }), t(L("Seine Spieler werden Free Agents und der Club spielt keine Events mehr. Frühere Resultate bleiben. Du kannst ihn hier wieder zurückholen.", "Its players become free agents and the club plays no more events. Past results stay. You can bring it back here.")), t(L("Löschen", "Delete")), true))) return;
+    const r = await change("club.close", { id: x.id });
+    if (!r) return;
+    ctx.ui.toast(t(r.closed ? L("{name} ist gelöscht.", "{name} is deleted.") : r.waits ? L("{name} wird nach {event} gelöscht.", "{name} will be deleted after {event}.") : L("{name} wird nach seinem letzten Spiel gelöscht.", "{name} will be deleted after its last match."), { name: r.name || x.name, event: r.waits }));
+    if (r.closed && page.sub) page.sub = null;
+    drawEditor();
+  }
+  async function reopen(c) {
+    if (!(await ig.more.ask(t(L("{name} zurückholen?", "Bring {name} back?"), { name: c.name }), "", t(L("Zurückholen", "Bring back"))))) return;
+    const r = await change("club.reopen", { id: c.id });
+    if (r) ctx.ui.toast(t(L("{name} ist zurück.", "{name} is back."), { name: r.name || c.name }) + signedOn(r), "success");
+  }
+  /** a player to another club, in one go: which one, who comes in return */
+  async function move(p) {
+    const clubs = E.teams.teams.filter((x) => x.id !== p.teamId);
+    const list = clubs.map((x) => ({ id: x.id, title: `${x.name} (${x.players})` }));
+    if (p.teamId !== -1 && !p.isUser) list.unshift({ id: -1, title: t(L("Vereinslos", "Free agent")) });
+    const to = await choose(t(L("Wohin wechselt {name}?", "Where does {name} go?"), { name: p.name }), list, null);
+    if (to == null) return;
+    const club = clubs.find((x) => x.id === to);
+    let swap = null;
+    if (club && !p.isUser && p.teamId !== -1) {
+      const squad = await ED().invoke("club.squad", { id: to }).catch(() => null);
+      const full = club.players >= E.teams.maxSquad;
+      swap = await choose(full ? L("Der Kader ist voll: wer kommt dafür?", "The squad is full: who comes in return?") : L("Wer kommt im Tausch?", "Who comes in return?"), [...(full ? [] : [{ id: 0, title: L("Niemand", "Nobody") }]), ...((squad && squad.players) || []).map((x) => ({ id: x.id, title: `${x.name} (${x.rating})` }))], null);
+      if (swap == null) return;
+    }
+    const r = await change("club.transfer", { playerId: p.id, to, swap: swap || null });
+    if (!r) return;
+    if (r.player) keep(r.player);
+    ctx.ui.toast(t(r.to == null ? L("{name} ist jetzt Free Agent.", "{name} is a free agent now.") : r.swap ? L("{name} wechselt zu {to}, {swap} kommt dafür.", "{name} moves to {to}, {swap} comes in return.") : L("{name} wechselt zu {to}.", "{name} moves to {to}."), { name: p.name, to: r.to, swap: r.swap }) + signedOn(r), "success");
+    drawEditor();
+  }
+  async function findPlayers(q) {
+    const r = await ED().invoke("search", { q });
+    return ((r && r.players) || []).filter((p) => !p.isUser).map((p) => ({ value: p.name, sub: `${p.team || t(L("Vereinslos", "Free agent"))}  ·  ${p.rating}` }));
+  }
+  function newClub(page) {
+    const own = teamById(E.teams.own);
+    page.open({ kind: "new", d: Object.assign(clubDraft(), { region: (own && own.region) || (E.teams.regions[0] && E.teams.regions[0].id) }) });
+    drawEditor();
+  }
+  async function createClub(d, page) {
+    const r = await change("club.create", { ...clubData(d), url: d.url, also: d.also });
+    if (!r) return;
+    ctx.ui.toast(t(L("{name} ist jetzt in deiner Karriere.", "{name} is in your career now."), { name: r.name }) + signedOn(r), "success");
+    if (d.also && r.also === false) ctx.ui.toast(t(L("In «Meine Welt» gibt es diesen Club schon oder der Name ist im Spiel vergeben.", "\"My world\" already has this club, or the game uses the name.")), "error");
+    page.sub = null;
+    if (r.teamId != null && teamById(r.teamId)) page.open({ kind: "team", id: r.teamId });
+    drawEditor();
+  }
+
   /** the players of a team @param {number} id */
   async function toPlayers(page, id) {
     E.team = id;
@@ -316,17 +532,20 @@ module.exports = function activate(ctx) {
     const own = E.teams.own;
     const q = E.q.toLowerCase();
     const input = finder(L("Team suchen", "Search a team"));
+    const tools = h("div", { class: "st-tools" }, filter("ed/new", "aux2", L("Neuer Club", "New club"), () => newClub(page)));
+    const gone = (E.teams.closed || []).filter((c) => !q || c.name.toLowerCase().includes(q));
     const list = E.teams.teams.filter((x) => !q || x.name.toLowerCase().includes(q) || String(x.abbrev || "").toLowerCase().includes(q)).sort((a, b) => Number(b.id === own) - Number(a.id === own));
-    if (!list.length) return { left: { nodes: [input, ig.empty("shield", L("Kein Team mit diesem Namen", "No team with that name"))] } };
+    if (!list.length && !gone.length) return { tools, left: { nodes: [input, ig.empty("shield", L("Kein Team mit diesem Namen", "No team with that name"))] } };
     const ld = ig.listDetail({
       id: "ed/teams" + (q ? "/find" : ""),
-      items: list,
+      items: [...list, ...(gone.length ? [{ id: "gone", head: L("Gelöschte Clubs", "Deleted clubs") }] : []), ...gone.map((c) => ({ ...c, gone: true }))],
       key: (x) => String(x.id),
-      row: (x) => ({ art: crest(x.id), cls: x.id === own ? "st-me" : "", title: x.name, sub: t(x.players === 1 ? L("1 Spieler", "1 player") : L("{n} Spieler", "{n} players"), { n: x.players }), side: [h("b", { class: "tl-money" }, ctx.ui.money(x.budget)), chevron()] }),
-      detail: teamCard,
-      run: (x) => page.open({ kind: "team", id: x.id }),
+      head: (x) => x.head,
+      row: (x) => x.gone ? { art: crest(x.id), title: x.name, sub: region(x.region), side: soft(L("Zurückholen", "Bring back")) } : ({ art: crest(x.id), cls: x.id === own ? "st-me" : "", title: x.name, sub: t(x.players === 1 ? L("1 Spieler", "1 player") : L("{n} Spieler", "{n} players"), { n: x.players }), side: [h("b", { class: "tl-money" }, ctx.ui.money(x.budget)), chevron()] }),
+      detail: (x) => (x.gone ? ig.panel(null, show(crest(x.id), x.name, L("Dieser Club ist gelöscht. Seine früheren Resultate bleiben.", "This club is deleted. Its past results stay."))) : teamCard(x)),
+      run: (x) => (x.gone ? reopen(x) : page.open({ kind: "team", id: x.id })),
     });
-    return { left: { nodes: [input, h("div", { class: "st-short" }, ig.scroll("ed/teams", ld.list))] }, right: { nodes: ld.detail } };
+    return { tools, left: { nodes: [input, h("div", { class: "st-short" }, ig.scroll("ed/teams", ld.list))] }, right: { nodes: ld.detail } };
   }
   const teamCard = (x) => ig.panel(null, h("div", { class: "st-crest" }, crest(x.id)), h("div", { class: "tl-name" }, x.name), ig.kv([[L("Budget", "Budget"), money(x.budget)], [L("Follower", "Followers"), n0(x.followers)], [L("Spieler", "Players"), String(x.players)]]));
 
@@ -371,10 +590,44 @@ module.exports = function activate(ctx) {
         title: x.name,
         sub: x.id === E.teams.own ? t(L("Dein Team", "Your team")) : t(L("Team", "Team")),
         ...values("ed/t/" + x.id, [
+          x.closing ? { id: "keep", type: "go", art: ctx.icon("alert", 30), label: L("Doch behalten", "Keep it after all"), sub: x.closing.event ? t(L("Wird nach {event} gelöscht", "Will be deleted after {event}"), { event: x.closing.event }) : L("Wird nach dem letzten Spiel gelöscht", "Will be deleted after its last match"), run: () => change("club.keep", { id: x.id }), more: () => teamCard(x) } : null,
+          { id: "name", type: "text", max: 32, label: L("Name", "Name"), value: x.name, set: (v) => v && v !== x.name && change("club.edit", { id: x.id, name: v }) },
+          { id: "tag", type: "text", max: 4, label: L("Kürzel", "Tag"), value: x.abbrev || "", about: L("2 bis 4 Buchstaben oder Zahlen.", "2 to 4 letters or numbers."), set: (v) => v.toUpperCase() !== x.abbrev && change("club.edit", { id: x.id, tag: v }) },
+          ...[0, 1].map((i) => ({
+            id: "c" + (i + 1), type: "color", label: i ? L("Farbe 2", "Colour 2") : L("Farbe 1", "Colour 1"), value: x.colors[i] || (i ? "#f2c14e" : "#3a7bd5"),
+            set: (v) => {
+              x.colors = [x.colors[0] || "#3a7bd5", x.colors[1] || "#f2c14e"];
+              x.colors[i] = v;
+              later(["team", x.id, "colors"].join("/"), async () => {
+                const r = await ED().invoke("club.edit", { id: x.id, colors: x.colors.slice() });
+                if (r && r.ok) x.changed = true;
+                return r;
+              });
+            },
+          })),
+          { id: "logo", type: "go", art: crest(x.id), label: L("Logo", "Logo"), sub: E.teams.worldPlus ? L("Eigenes Bild oder gezeichnetes Wappen", "A picture of your own or a drawn crest") : L("Eigenes Bild", "A picture of your own"), run: () => logo(x), more: () => teamCard(x) },
+          x.changed ? { id: "reset", type: "go", art: ctx.icon("refresh", 30), label: L("Original", "Original"), sub: L("Name, Kürzel, Farben und Logo wie vorher", "Name, tag, colours and logo as before"), run: () => change("club.reset", { id: x.id }), more: () => teamCard(x) } : null,
           one("budget", L("Budget", "Budget"), 1000000000, [10000, 100000, 1000000], money),
           one("followers", L("Follower", "Followers"), 50000000, [1000, 10000, 100000], n0),
           { id: "players", type: "go", label: L("Spieler", "Players"), side: [soft(String(x.players)), chevron()], run: () => toPlayers(page, x.id), more: () => null },
+          x.id === E.teams.own || x.closing ? null : { id: "close", type: "go", art: ctx.icon("trash", 30), label: L("Club löschen", "Delete club"), sub: L("Seine Spieler werden Free Agents", "Its players become free agents"), run: () => closeClub(x, page), more: () => teamCard(x) },
         ], null, ig.panel(null, who(crest(x.id), x.name, [t(x.players === 1 ? L("1 Spieler", "1 player") : L("{n} Spieler", "{n} players"), { n: x.players })]))),
+      };
+    },
+    new(sub, page) {
+      const d = sub.d;
+      const ready = d.name && d.places.filter((p) => p.handle).length >= 3;
+      const pic = () => (d.url ? h("img", { src: d.url, alt: "" }) : ctx.icon("shield", 110));
+      return {
+        title: L("Neuer Club", "New club"),
+        sub: L("Spielt ab dem nächsten Event, das noch nicht ausgelost ist", "Plays from the next event that is not drawn yet"),
+        ...values("ed/new", [
+          ...clubValues(d, { regions: E.teams.regions.map((r) => ({ value: r.id, label: region(r.id) })), find: findPlayers, top: E.teams.manager ? 95 : 99, draw: drawEditor }),
+          { id: "hx", head: L("Mehr", "More") },
+          { id: "logo", type: "go", art: d.url ? h("img", { src: d.url, alt: "" }) : ctx.icon("shield", 30), label: L("Logo", "Logo"), sub: L("Optional, ein eigenes Bild", "Optional, a picture of your own"), run: () => picture((url) => ((d.url = url), drawEditor())), more: () => ig.panel(null, show(pic(), d.name || L("Neuer Club", "New club"), L("Ein Bild von diesem PC.", "A picture from this PC."))) },
+          E.teams.worldPlus ? { id: "also", type: "switch", label: L("Auch für neue Karrieren", "For new careers too"), sub: L("Kommt zusätzlich in «Meine Welt»", "Also goes into \"My world\""), value: d.also, set: (v) => ((d.also = v), drawEditor()) } : null,
+          { id: "go", type: "go", off: !ready, art: ctx.icon("check", 30), label: L("Club erstellen", "Create club"), sub: ready ? "" : L("Braucht einen Namen und 3 Spieler", "Needs a name and 3 players"), run: () => createClub(d, page), more: () => ig.panel(null, show(pic(), d.name || L("Neuer Club", "New club"), d.places.map((p) => p.handle).filter(Boolean).join(", "))) },
+        ]),
       };
     },
     chem() {
@@ -441,6 +694,7 @@ module.exports = function activate(ctx) {
         if (page.sub) return false;
         if (a === "aux" && page.part !== "you") return typeOn(), true;
         if (a === "aux2" && page.part === "players") return pickTeam(page), true;
+        if (a === "aux2" && page.part === "teams") return newClub(page), true;
         return false;
       },
       back() {
@@ -450,7 +704,7 @@ module.exports = function activate(ctx) {
         drawEditor();
         return true;
       },
-      hints: (_, part) => (editor.sub ? [["pages", L("Grosse Schritte", "Big steps")]] : part === "you" ? [] : [["aux", L("Suchen", "Search"), () => typeOn()], ...(part === "players" ? [["aux2", L("Team", "Team"), () => pickTeam(editor)]] : [])]),
+      hints: (_, part) => (editor.sub ? [["pages", L("Grosse Schritte", "Big steps")]] : part === "you" ? [] : [["aux", L("Suchen", "Search"), () => typeOn()], ...(part === "players" ? [["aux2", L("Team", "Team"), () => pickTeam(editor)]] : [["aux2", L("Neuer Club", "New club"), () => newClub(editor)]])]),
     })
   );
   const goEditor = editor.go;

@@ -130,6 +130,7 @@ module.exports = function activate(ctx) {
   };
   const openPage = (id) => {
     drawer(false);
+    ig.over = "";
     const a = shell.activeTab();
     if (a && a.id === id && (!state.front || state.front === "tab/" + id)) return;
     shell.select(id);
@@ -150,6 +151,23 @@ module.exports = function activate(ctx) {
     return { id: tab.id, section: tab.section, group: g ? g.id : tab.section, title: own || (tab.pageTitle ? t(tab.pageTitle) : nameOf(tab)), kicker: g ? t(g.title) : t(L("Einstellungen", "Settings")), sub };
   }
 
+  /** where the screen over everything was opened: it goes when that changes */
+  const overAt = () => `${!!ig.career()}/${(shell.activeTab() || { id: "" }).id}`;
+  ig.showOver = (id) => {
+    drawer(false);
+    state.overFrom = state.front;
+    state.overAt = overAt();
+    ig.over = id;
+    ctx.focus.unmark();
+    sync();
+  };
+  ig.leaveOver = () => {
+    ig.over = "";
+    ig.back = state.overFrom;
+    ctx.focus.unmark();
+    sync();
+  };
+
   function sync() {
     const c = ig.career();
     const win = safe(dialog, false);
@@ -161,6 +179,9 @@ module.exports = function activate(ctx) {
     if (c && win && ig.winFront) front = safe(ig.winFront, "") || front;
     const own = tab && screens.get("tab/" + tab.id);
     if (own && (!own.when || own.when())) front = "tab/" + tab.id;
+    // a screen of this menu that is no page of the hub, over whatever is there (backups): until its back, or another page
+    if (ig.over && (state.overAt !== overAt() || front === "title")) ig.over = "";
+    if (ig.over && !win && screens.has(ig.over)) front = ig.over;
     const now = front ? screens.get(front) : null;
     state.window = win;
     if (front !== state.front) showFront(front, ig.back === front ? "back" : "on");
@@ -287,6 +308,7 @@ module.exports = function activate(ctx) {
     if (first && !ctx.input.pointer) ctx.focus.mark(first, true);
   };
   function settings() {
+    if (ig.over) return ig.leaveOver();
     const tab = shell.activeTab();
     if (tab && tab.section === "settings") return goBack();
     state.from = state.front || (tab ? tab.id : null);
@@ -403,6 +425,7 @@ module.exports = function activate(ctx) {
     return g ? g.tabs : [];
   };
   function step(n) {
+    if (ig.over) return false;
     const list = siblings();
     const tab = shell.activeTab();
     if (!tab || list.length < 2) return false;
@@ -413,6 +436,7 @@ module.exports = function activate(ctx) {
   /** to the career's menu; with a group, straight to its list */
   function home(level) {
     drawer(false);
+    ig.over = "";
     if (ig.level) ig.level(level || "root");
     const first = shell.tabsOf("home")[0];
     if (first) shell.select(first.id);
