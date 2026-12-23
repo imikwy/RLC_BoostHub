@@ -449,7 +449,7 @@ module.exports = function activate(ctx) {
       ctx.ui.choice({ title: byId(pick).name, options: Object.entries(CHEER).map(([id, x]) => ({ label: x, value: id })) }).then((x) => x && T().do({ what: "cheer", pid: pick, kind: x }));
       return true;
     },
-    hints: () => (((V().club || {}).locker || {}).closed ? [] : [["aux", L("Zuruf", "Say something")]]),
+    hints: () => ((room() || { closed: true }).closed ? [] : [["aux", L("Zuruf", "Say something")]]),
   });
 
   // ------------------------------------------------------------------ Play: the match and the calendar are everybody's
@@ -615,6 +615,8 @@ module.exports = function activate(ctx) {
     if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
     const cards = RLC.shell.overlays;
     if (cards && !cards.quiet) cards.quiet = () => /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || "");
+    // the ones that were up already step aside too
+    if (cards && cards.notes) cards.notes.style.visibility = cards.quiet() ? "hidden" : "";
     if (cards && cards.waiting && cards.waiting.length && Date.now() - released > 900) (released = Date.now()), cards.release();
     // a locker room that opened while the final score was on the screen
     const k = V().on && V().club && V().club.locker;
