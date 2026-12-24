@@ -198,8 +198,10 @@ module.exports = function activate(ctx) {
     if (moved) return openPage(moved[0], moved[1]);
     let front = "";
     if (ig.wantFront) front = ig.wantFront({ career: c, page: shell.page, win }) || "";
-    // a page this menu draws itself
-    const tab = c && !win ? shell.activeTab() : null;
+    // a page this menu draws itself. The settings are there without a career too (F10 in the main menu showed an empty
+    // page: only the title of the hub's own one was left of it)
+    const open = win ? null : shell.activeTab();
+    const tab = c || (open && open.section === "settings") ? open : null;
     // the game's own window, drawn by us (match.js)
     if (win && ig.winFront && front !== "title") front = safe(ig.winFront, "") || front;
     const run = c && !win && ig.matchFront ? safe(ig.matchFront, "") : "";

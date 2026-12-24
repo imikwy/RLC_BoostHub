@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Crash test of the whole app** *(in progress; every page is walked through from the start, block by block)*
+- **Fix: the settings were empty in the main menu.** F10 before a career was open showed a title and nothing below it, so nobody without a career could go back to the hub's own window.
+- **Languages have their plain names** in the menu inside Rocket League ("Polski", not "PLPolski").
+- **"Menu in Rocket League" in the window's main menu looks like its neighbours,** no longer bright white.
+
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.
 - **Fix: Ranked could hang for good.** When a match broke off or did not get started, the screen stayed on "Live in Rocket League" or "Loading the match", over everything, and no other match could be started. Now it says why and offers "Start again" and "Simulate". The same in 6Mans. (Reported by quindub: a ranked game would not start.)

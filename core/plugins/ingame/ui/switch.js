@@ -40,7 +40,7 @@ module.exports = function activate(ctx) {
   // the game's main menu has no top bar: there the button stands first in the row under the three cards
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   try {
-    ctx.hooks.around("hub:langButtonHtml", (next, ...args) => `<button class="btn" data-rlc-ingame-switch="1" data-focus-key="ingame/switch-menu">${esc(ctx.t(TITLE))}</button>${next(...args) || ""}`);
+    ctx.hooks.around("hub:langButtonHtml", (next, ...args) => `<button class="btn ghost" data-rlc-ingame-switch="1" data-focus-key="ingame/switch-menu">${esc(ctx.t(TITLE))}</button>${next(...args) || ""}`);
   } catch (e) {
     ctx.log.warn("main menu: the language button was not found, no button to the menu in Rocket League there");
   }

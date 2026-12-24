@@ -184,6 +184,8 @@ module.exports = function activate(ctx) {
     }
     setTimeout(ig.sync, 30);
   };
+  /** a language's name alone: its button in the game's menu has a flag (or two letters for one) and a tick beside it */
+  const langName = (/** @type {any} */ x) => ((x.querySelector(".lang-name") || x).textContent || "").trim() + (x.getAttribute("aria-checked") === "true" ? "  ✓" : "");
   /** the game's language, from its own menu */
   async function language() {
     const b = $("#app .lang-btn");
@@ -191,7 +193,7 @@ module.exports = function activate(ctx) {
     await new Promise((r) => setTimeout(r, 120));
     const opts = $$("[data-action='set-lang'], [data-action='lang-set'], .lang-menu [data-lang], .lang-menu button").filter((x) => x.getClientRects().length || x.textContent.trim());
     if (!opts.length) return;
-    const pick = await ctx.ui.choice({ title: L("Sprache", "Language"), options: opts.map((x, i) => ({ label: x.textContent.trim(), value: i + 1 })) });
+    const pick = await ctx.ui.choice({ title: L("Sprache", "Language"), options: opts.map((x, i) => ({ label: langName(x), value: i + 1 })) });
     if (pick) opts[pick - 1].click();
     else if ($("#app .lang-btn[aria-expanded='true']")) $("#app .lang-btn").click();
   }
