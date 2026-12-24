@@ -24,7 +24,7 @@ test("editor: the manifest is valid, no sharp s; values stay inside the game's l
   assert.equal(E.valueFor("player", "form", 9), 5);
   assert.equal(E.valueFor("player", "age", 15.6), 16);
   assert.equal(E.valueFor("player", "morale", 55.4), 55);
-  assert.equal(E.valueFor("player", "wage", 5), null, "only the fields it knows");
+  assert.equal(E.valueFor("player", "salary", 5), null, "only the fields it knows");
   assert.equal(E.valueFor("player", "rating", "x"), null);
   assert.equal(E.valueFor("team", "budget", -5), 0);
   assert.equal(E.valueFor("wallet", "balance", 250000), 250000);
@@ -112,7 +112,7 @@ test("editor: the actions change the career and save it", async () => {
   assert.equal(saves, 6, "every change saved");
 
   assert.equal((await inv("set", { kind: "player", id: 99, field: "rating", value: 80 })).ok, false);
-  assert.equal((await inv("set", { kind: "player", id: 2, field: "wage", value: 80 })).ok, false);
+  assert.equal((await inv("set", { kind: "player", id: 2, field: "salary", value: 80 })).ok, false);
   // another player's ranked MMR is ranked's: without that plugin there is nothing to show and nothing to set
   assert.equal(pl.players[1].ranked, null);
   assert.equal((await inv("set", { kind: "player", id: 2, field: "mmr2", value: 1255 })).ok, false);

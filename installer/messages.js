@@ -65,6 +65,12 @@ const MESSAGES = {
 
   savesBackup: { de: (v) => `Bisherige Spielstände gesichert: ${v.dir}`, en: (v) => `Earlier saves backed up: ${v.dir}` },
   savesImport: { de: (v) => `Spielstände und Einstellungen werden übernommen aus: ${v.dir}`, en: (v) => `Taking over saves and settings from: ${v.dir}` },
+  botsCopy: {
+    de: (v) => `Die Community-Bots kommen mit (${v.mb} MB in ${v.files} Dateien). Das kann ein paar Minuten dauern, bitte offen lassen.`,
+    en: (v) => `The community bots come along (${v.mb} MB in ${v.files} files). This can take a few minutes, please leave this open.`,
+  },
+  botsLabel: { de: "Bots", en: "Bots" },
+  botsLater: { de: (v) => `Die Bots wurden nicht ganz kopiert (${v.why}). BoostHub bietet sie im Spiel zum Installieren an.`, en: (v) => `The bots were not copied completely (${v.why}). BoostHub offers to install them in the game.` },
   savesNone: { de: "Keine Spielstände gefunden: Start mit leerem Spielstand-Ordner.", en: "No saves found: starting with an empty save folder." },
   savesKept: { de: "Vorhandene Spielstände bleiben unverändert.", en: "Existing saves stay as they are." },
 

@@ -117,7 +117,10 @@ function main() {
     const from = args.import === "none" ? null : args.import && args.import !== true ? path.resolve(args.import) : newestDataDir();
     if (from && fs.existsSync(path.join(from, "saves"))) {
       say(T("savesImport", { dir: from }));
-      copyTree(from, dataDir, lib.skipData);
+      // The saves first: they are small and what matters. The community bots are 2 GB in 35,000 files, and without a
+      // word about them the window looked as if it hung (testers closed it and began again and again).
+      copyTree(from, dataDir, (rel) => lib.skipData(rel) || lib.isBots(rel));
+      startBots(from, dataDir);
     } else {
       fs.mkdirSync(dataDir, { recursive: true });
       say(T("savesNone"));
@@ -126,6 +129,14 @@ function main() {
     say(T("savesKept"));
   }
   });
+
+  // the community bots: also the rest of them, when the window was closed in the middle of it the last time
+  try {
+    copyBots(dataDir);
+  } catch (e) {
+    say(T("botsLater", { why: String((e && /** @type {any} */ (e).message) || e) }));
+    logLine(`stack (bots): ${(e && /** @type {any} */ (e).stack) || e}`);
+  }
 
   // every built-in plugin on for a data folder BoostHub has never run with (a player's own choices are never changed)
   step("plugins", () => enableAllPlugins(root, dataDir));
@@ -392,12 +403,42 @@ function copyGame(from, to) {
   copyTree(from, to, skip, T("copyLabel"));
 }
 
+/** The bots still have to be copied from there: kept in a file, so a closed window goes on where it stopped. @param {string} from @param {string} dataDir */
+function startBots(from, dataDir) {
+  if (!fs.existsSync(path.join(from, "rlbot"))) return;
+  fs.mkdirSync(path.join(dataDir, "rlbot"), { recursive: true });
+  fs.writeFileSync(path.join(dataDir, "rlbot", lib.BOTS_TODO), JSON.stringify({ from: path.join(from, "rlbot") }));
+}
+
 /**
- * @param {string} from @param {string} to
- * @param {(rel: string) => boolean} [skip]
- * @param {string} [label] show progress
+ * Copy the community bots when startBots left a note. What is there already with the same size is not copied again;
+ * the "ready" files the game asks for come last, so half a copy never counts as installed bots.
+ * @param {string} dataDir
  */
-function copyTree(from, to, skip = () => false, label) {
+function copyBots(dataDir) {
+  const to = path.join(dataDir, "rlbot");
+  const note = path.join(to, lib.BOTS_TODO);
+  if (!fs.existsSync(note)) return;
+  const from = String((readJson(note) || {}).from || "");
+  if (from && fs.existsSync(from) && !lib.samePath(from, to)) {
+    const files = listFiles(from, lib.skipBots).filter((f) => {
+      try {
+        return fs.statSync(path.join(to, f.rel)).size !== f.size || lib.isReady(f.rel);
+      } catch (e) {
+        return true;
+      }
+    });
+    files.sort((a, b) => Number(lib.isReady(a.rel)) - Number(lib.isReady(b.rel)));
+    if (files.length) {
+      say(T("botsCopy", { mb: Math.round(files.reduce((a, f) => a + f.size, 0) / 1e6), files: files.length }));
+      copyFiles(from, to, files, T("botsLabel"), 1);
+    }
+  }
+  fs.rmSync(note, { force: true });
+}
+
+/** @param {string} from @param {(rel: string) => boolean} skip @returns {{ rel: string, size: number }[]} */
+function listFiles(from, skip) {
   /** @type {{ rel: string, size: number }[]} */
   const files = [];
   (function walk(rel) {
@@ -414,6 +455,20 @@ function copyTree(from, to, skip = () => false, label) {
       }
     }
   })("");
+  return files;
+}
+
+/**
+ * @param {string} from @param {string} to
+ * @param {(rel: string) => boolean} [skip]
+ * @param {string} [label] show progress
+ */
+function copyTree(from, to, skip = () => false, label) {
+  copyFiles(from, to, listFiles(from, skip), label);
+}
+
+/** @param {string} from @param {string} to @param {{ rel: string, size: number }[]} files @param {string} [label] show progress @param {number} [every] in steps of so many percent */
+function copyFiles(from, to, files, label, every = 10) {
   const total = files.reduce((a, f) => a + f.size, 0) || 1;
   let done = 0;
   let shown = -1;
@@ -427,7 +482,7 @@ function copyTree(from, to, skip = () => false, label) {
       if (/** @type {any} */ (e).code !== "ENOENT") throw e;
     }
     done += f.size;
-    const pct = Math.floor((done / total) * 10) * 10;
+    const pct = Math.floor(((done / total) * 100) / every) * every;
     if (label && pct !== shown) {
       shown = pct;
       process.stdout.write(`\r  ${label}: ${pct}%   `);
@@ -732,4 +787,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parseArgs, newestMtime, probe, runningPids, desktopUpkeep, copyTree, documentsDir, desktopDir, APP_NAME, OLD_NAMES };
+module.exports = { parseArgs, newestMtime, probe, runningPids, desktopUpkeep, copyTree, startBots, copyBots, documentsDir, desktopDir, APP_NAME, OLD_NAMES };

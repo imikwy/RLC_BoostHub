@@ -2,7 +2,7 @@
   "id": "editor",
   "name": "Editor",
   "title": { "de": "Editor", "en": "Editor" },
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": {
     "de": "Ändere Spieler und Teams deiner Karriere: Rating, Potenzial, Alter, Form, Moral und Follower jedes Spielers, deine Chemie mit jedem Mitspieler, das Budget der Teams und dein Geld. Benenne Clubs um, gib ihnen ein Logo und Farben, verschiebe Spieler, erstelle und lösche Clubs, mitten in der Karriere. Unter Einstellungen → Editor.",
     "en": "Change the players and teams of your career: every player's rating, potential, age, form, morale and followers, your chemistry with each team-mate, the teams' budgets and your money. Rename clubs, give them a logo and colours, move players, create and delete clubs, in the middle of a career. Under Settings → Editor."
@@ -11,6 +11,14 @@
     {
       "de": "Jeder Spieler: Rating, Potenzial, Alter, Form, Moral, Follower",
       "en": "Every player: rating, potential, age, form, morale, followers"
+    },
+    {
+      "de": "Dazu Name, Land, Vertrag, Lohn, Rolle, Verletzung und Statistiken; neue Spieler erstellen, Spieler entfernen und zurückholen",
+      "en": "Also name, country, contract, wage, role, injury and stats; create new players, remove players and bring them back"
+    },
+    {
+      "de": "Regionen: alle Spieler einer Region auf einmal stärker oder schwächer, jederzeit zurück",
+      "en": "Regions: every player of a region stronger or weaker in one go, and back at any time"
     },
     {
       "de": "Chemie mit jedem Mitspieler einzeln, von −100 bis +100",

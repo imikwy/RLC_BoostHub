@@ -25,3 +25,12 @@
 .tl-pictures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 4px; } .tl-picture { display: grid; gap: 7px; min-width: 0; padding: 10px !important; border-radius: 9px; border: 1.5px solid rgba(255, 255, 255, .16); background: rgba(9, 15, 28, .5); } .tl-picture > span { display: grid; place-items: center; height: 112px; } .tl-picture img { max-width: 100%; max-height: 112px; object-fit: contain; border-radius: 5px; } .tl-picture small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--dim); } .tl-picture:is(:hover, .rlc-gp-focus) { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral), 0 0 22px rgba(255, 112, 84, .4); }
 /* a rank's emblem beside a name comes as its picture alone, in its own size: it stays in its place */
 .st-pic > img { width: 100%; height: 100%; object-fit: contain; }
+
+/* choose from a long list: search, regions, the list */
+.tl-pick-in { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; height: 720px; max-height: calc(100vh - 260px); } .tl-pick-in > .ig-in { width: 100%; } .tl-pick-in:not(:has(.tl-pick-tabs)) { grid-template-rows: auto minmax(0, 1fr); }
+.tl-pick-tabs button { flex: 1 1 0; height: 42px; padding: 0 10px !important; border: 0; background: none; font-family: inherit; font-stretch: inherit; font-size: 19px !important; text-align: center; cursor: pointer; } .tl-pick-tabs button.rlc-gp-focus { outline: 0 !important; color: #fff !important; box-shadow: inset 0 0 0 2px #ffc0a4; }
+.tl-pick-list .g-row { font-family: inherit; font-stretch: inherit; text-align: left; cursor: pointer; }
+.tl-pick-list { overflow-y: auto; padding: 4px 14px 4px 4px; align-content: start; } .tl-pick-list .g-row { min-height: 64px; } .tl-pick-list .g-art :is(img, svg) { width: 40px; height: 40px; object-fit: contain; }
+.tl-files .g-row { min-height: 64px; font-family: inherit; font-stretch: inherit; text-align: left; cursor: pointer; }
+.tl-stars { color: var(--amber); letter-spacing: 1px; font-size: 18px; }
+.wd-club { display: flex; align-items: center; gap: 22px; } .wd-club > span { width: 96px; height: 96px; display: grid; place-items: center; } .wd-club > span img { max-width: 96px; max-height: 96px; object-fit: contain; } .wd-club b { display: block; font-size: 32px; line-height: 1.15; font-weight: 600; } .wd-squad { margin-top: 18px; }

@@ -85,6 +85,17 @@ class GameAdapter {
   _wire() {
     const k = this.kernel;
     if (this.probes["engine:advance"]) {
+      // A day the game itself fails on: its window swallows the error and stays on the same date, so without this
+      // line nobody could tell why ("it won't let me advance"). The game still gets its error.
+      k.hooks.around(k.canonicalHook("engine:advance"), "core", (next, ...args) => {
+        const from = args[0] && args[0].currentDate;
+        try {
+          return next(...args);
+        } catch (e) {
+          this.log.error(`advance failed: the day after ${from} could not be worked out (now ${args[0] && args[0].currentDate}):`, e);
+          throw e;
+        }
+      }, { priority: 1e6 });
       k.hooks.after(k.canonicalHook("engine:advance"), "core", (_result, args) => {
         const state = args[0];
         // a calendar step that stops on the same day is hard to see from outside: say why, and which fixture holds it

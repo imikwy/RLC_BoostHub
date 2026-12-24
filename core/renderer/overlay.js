@@ -36,7 +36,7 @@ const CSS = `
 .rlc-ov-body:empty { display: none; }
 .rlc-ov-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 16px 30px 24px; }
 .rlc-ov-foot:empty { display: none; }
-.rlc-ov-opts { display: grid; gap: 10px; padding: 16px 30px 26px; }
+.rlc-ov-opts { display: grid; gap: 10px; padding: 16px 30px 26px; overflow: auto; min-height: 0; }
 .rlc-ov-opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; text-align: left; padding: 14px 18px; border-radius: 14px;
   border: 1px solid var(--rlc-line-2); background: rgba(255,255,255,.035); color: var(--rlc-text); font: inherit; }
 .rlc-ov-opt b { font-size: 15px; }

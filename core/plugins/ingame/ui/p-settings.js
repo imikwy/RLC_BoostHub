@@ -14,11 +14,11 @@ module.exports = function activate(ctx) {
     { id: "rl", title: L("Rocket League", "Rocket League"), top: ["ingame/menu", "ingame/arena", "ingame/titleScreen", "ingame/rumble", "ingame/sounds", "keep-rl-open/withHub", "keep-rl-open/enabled", "car-presets/inGame", "car-presets/gameMenu", "car-presets/noticePosition", "car-presets/scoreboard"], of: ["ingame", "keep-rl-open", "car-presets", "titles", "clan-tag", "match-report", "commentator"] },
     { id: "keys", title: L("Steuerung", "Controls"), top: ["car-presets/keySearchPad", "car-presets/keySearchKb", "car-presets/keyForfeitPad", "car-presets/keyForfeitKb", "car-presets/matchBinds", "car-presets/bindTacticUp", "car-presets/bindTacticDown", "car-presets/bindKickoffLeft", "car-presets/bindKickoffRight"], core: /input|pad|control|hint|key|hold/i, chat: true, of: [] },
     { id: "match", title: L("Match & Bots", "Match & bots"), top: ["career-settings/difficulty", "career-settings/matchLength", "career-settings/seriesLength", "bot-tuning/presetAll", "bot-tuning/humanBots", "bot-tuning/chatAmount", "career-settings/forfeitBots", "career-settings/forfeitMine", "career-settings/botSystem"], of: ["career-settings", "bot-tuning", "sim-rest"], links: ["bot-tuning.presets"] },
-    { id: "career", title: L("Karriere", "Career"), top: ["career-ui/nextStop", "training/xp", "training/level", "wellbeing/strength", "lifestyle/strength", "road-to-pro/pace"], of: ["career-ui", "career-setup", "road-to-pro", "career-history", "play-as-pro", "training", "wellbeing", "lifestyle", "player-staff"] },
+    { id: "career", title: L("Karriere", "Career"), top: ["career-ui/nextStop", "training/xp", "training/level", "wellbeing/strength", "lifestyle/strength", "road-to-pro/pace"], first: ["editor.main"], of: ["career-ui", "career-setup", "road-to-pro", "career-history", "play-as-pro", "training", "wellbeing", "lifestyle", "player-staff"] },
     { id: "team", title: L("Team", "Team"), top: ["squad-cards/enabled", "staff/difficulty", "youth-academy/growth", "squad-voice/openness", "club-offers/amount", "player-photos/pack"], of: ["staff", "youth-academy", "club-business", "club-offers", "squad-cards", "squad-voice", "player-photos"] },
     { id: "world", title: L("Welt", "World"), top: ["tournaments/circuit", "tournaments/money", "world-plus/mode", "world-plus/dropped", "rivals/frequency", "awards/ceremony"], of: ["world-plus", "tournaments", "ewc", "nations", "duo-picks", "rivals", "records", "awards", "archives", "region-stats"] },
     { id: "online", title: L("Ranked & Online", "Ranked & online"), top: ["ranked/worldSize", "ranked/seasonCycle", "ranked/streakBonus", "ranked/mmrModel", "ranked/placements", "together/countdown", "coop/enabled", "coop/afterMatch", "social/enabled"], of: ["ranked", "coop", "together", "social", "y-social", "creator-hub"] },
-    { id: "hub", title: L("BoostHub", "BoostHub"), top: ["menu-music/play", "menu-music/volume"], core: /./, of: ["menu-music", "setup", "changelog", "editor", "crew", "lang-ru", "lang-pl", "lang-pt"], links: ["hub.setup", "core.plugins", "editor.main", "core.system"] },
+    { id: "hub", title: L("BoostHub", "BoostHub"), top: ["menu-music/play", "menu-music/volume"], core: /./, of: ["menu-music", "setup", "changelog", "editor", "crew", "lang-ru", "lang-pl", "lang-pt"], links: ["hub.setup", "core.plugins", "core.system"] },
   ];
   /** every pick of the quick chat wheels is a setting of its own: they get a line of their own under Controls */
   const isChat = (s) => /^qc/.test(s.key);
@@ -162,14 +162,16 @@ module.exports = function activate(ctx) {
     if (topic.id === "rl") {
       out.push({ kind: "go", id: "rl-menu", icon: "gear", title: L("Einstellungen von Rocket League", "Rocket League's own settings"), sub: L("Kamera, Steuerung, Grafik, Ton", "Camera, controls, video, audio"), about: L("Öffnet das Menü von Rocket League. Schliesst du es, bist du wieder hier. Nichts wird dafür beendet.", "Opens Rocket League's own menu. Close it and you are back here. Nothing is shut down for it."), run: () => ig.rocketLeague() });
     }
+    const link = (/** @type {string} */ id) => {
+      const tab = RLC.shell.tabs.get(id);
+      if (tab && !(tab.visible && !tab.visible())) out.push({ kind: "go", id, icon: id === "editor.main" ? "edit" : "chevron", title: ig.nameOf(tab), sub: ig.subOf(tab), run: () => ig.openPage(id) });
+    };
+    (topic.first || []).forEach(link);
     out.push(...topic.top.map(find).filter(Boolean));
     const core = by.get("core");
     if (topic.core && core) out.push(...core.settings.filter((s) => (topic.id === "keys" ? topic.core.test(s.key) : !TOPICS[1].core.test(s.key))).map((s) => settingItem(core, s)));
-    for (const id of topic.links || []) {
-      const tab = RLC.shell.tabs.get(id);
-      if (tab && !(tab.visible && !tab.visible())) out.push({ kind: "go", id, icon: "chevron", title: ig.nameOf(tab), sub: ig.subOf(tab), run: () => ig.openPage(id) });
-    }
-    const more = topic.of.map((o) => by.get(o)).filter((g) => g && g.settings.some((s) => !isChat(s)));
+    (topic.links || []).forEach(link);
+    const more = topic.of.map((o) => by.get(o)).filter((g) => g && g.owner !== "editor" && g.settings.some((s) => !isChat(s))); // (a second "Editor" with only its switch in it was taken for the editor itself)
     if (topic.chat && by.get("ranked")) more.push({ owner: "chat", title: L("Schnell-Chat", "Quick chat"), settings: by.get("ranked").settings.filter(isChat) });
     if (topic.id === "hub") for (const g of groups) if (!TOPICS.some((x) => x.of.includes(g.owner)) && g.owner !== "core") more.push(g);
     if (more.length) out.push({ kind: "head", id: "h-more", title: L("Alles nach Funktion", "Everything by feature") }, ...more.map((g) => ({ kind: "group", id: "g/" + g.owner, g })));
