@@ -5280,6 +5280,53 @@ module.exports = function activate(ctx) {
         },
         null
       ),
+    /**
+     * The editor: another player's MMR in every mode, { [mode]: { mmr, tier, div } }, or null (ranked is off, not a
+     * player career, or he is not in the ranked world: the user, a retired player).
+     */
+    playerMmrs: (pid) =>
+      safe(
+        "service playerMmrs",
+        () => {
+          const state = ctx.game.state();
+          if (!on(state) || !isPlayer(state)) return null;
+          const row = world(state, data(state)).pros[pid];
+          if (!row) return null;
+          const out = {};
+          for (const m of R.MODES) {
+            const x = W.modeOf(row, 0, m);
+            const r = x ? R.rankOf(x.mmr, m) : null;
+            out[m] = { mmr: x ? x.mmr : null, tier: r ? r.i : -1, div: r ? r.div : 0 };
+          }
+          return out;
+        },
+        null
+      ),
+    /**
+     * The editor: another player's MMR in one mode, set by hand. He plays at that strength from now on (W.setProMmr),
+     * so the ladder does not pull him back to what his rating says. Returns { mmr, tier, div } or null.
+     */
+    setPlayerMmr: (pid, mode, mmr) =>
+      safe(
+        "service setPlayerMmr",
+        () => {
+          const state = ctx.game.state();
+          if (!on(state) || !isPlayer(state)) return null;
+          const p = state.players.find((x) => x && x.id === Number(pid));
+          if (!isPro(state, p)) return null;
+          const d = data(state);
+          const w = world(state, d);
+          if (!w.pros[p.id]) syncWorldPros(state, w);
+          const x = W.setProMmr(w, { id: p.id, rating: Number(p.rating) || 60 }, mode, mmr);
+          if (!x) return null;
+          d.world = W.pack(w);
+          ctx.log.info(`editor: ${p.name} ${R.MODE_KEYS[Number(mode)]} MMR set to ${x.mmr}`);
+          safe("push", () => ctx.ui.push("party", { kind: "editor" }));
+          const r = R.rankOf(x.mmr, Number(mode));
+          return { mmr: x.mmr, tier: r.i, div: r.div };
+        },
+        null
+      ),
     /** the editor: a ranked rule of this career (rewardWins or placements, 1 to 10); returns the value set or null */
     setRule: (key, value) =>
       safe(

@@ -213,6 +213,32 @@ test("ingame: every file of the menu is there, listed and free of syntax errors"
     }
 });
 
+test("ingame: in the hub's own window the plugin still says who is a tester, so the way to the menu shows", () => {
+  // Super Shad, 2026-12-24: back in the window, no way to the menu in Rocket League again. "state" threw there
+  // ("Cannot access 'visible' before initialization"), so the window never learned that he is a tester.
+  const actions = {};
+  const set = { tester: true };
+  const ctx = {
+    actions: { register: (name, fn) => (actions[name] = fn) },
+    log: { info() {}, warn: (m, e) => assert.fail(m + e) },
+    services: { has: () => true, get: () => ({ state: () => ({ enabled: true, dir: "x" }) }) },
+    events: { emit() {}, on() {} },
+    settings: { get: (k) => set[k], set: (k, v) => (set[k] = v), onChange: () => () => {} },
+    ui: { push() {} },
+    game: { state: () => ({}), get: () => null },
+  };
+  assert.equal(globalThis.__rlcIngameHost, undefined);
+  const stop = activate(ctx);
+  assert.deepEqual(actions.state(), { active: false, visible: false, tester: true, needs: "" });
+  set.tester = false;
+  assert.equal(actions.state().tester, false);
+  stop();
+  // the page's side: the button in the main menu is a tester's only
+  const src = fs.readFileSync(path.join(__dirname, "..", "core", "plugins", "ingame", "ui", "switch.js"), "utf8");
+  assert.match(src, /hub:langButtonHtml[\s\S]{0,120}tester \?/, "the main menu's button");
+  assert.match(src, /RLC\.ingameMenu = \{ tester/, "the access card's button");
+});
+
 test("ingame: without the in-game window the plugin does nothing; with it the scene is sent once and taken back", (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1e6 });
   const sent = [];

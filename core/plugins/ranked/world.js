@@ -160,6 +160,9 @@ function proActivity(seed, pid, mode) {
 const SOLO_MAX = 120; // the most the career's record moves a pro's 1v1 strength
 const SOLO_LIST_MAX = 600; // a real 1v1 leaderboard may move him further: it is his real 1v1 MMR
 function proModeOffset(world, pid, mode) {
+  // an MMR set by hand (the editor) says how strong he is in that mode: it counts before everything else
+  const hand = world && world.hand && world.hand[pid];
+  if (hand && Number.isFinite(hand[Number(mode) - 1])) return hand[Number(mode) - 1];
   if (Number(mode) !== 1 || !world) return 0;
   const list = world.soloList && world.soloList[pid];
   if (Number.isFinite(list)) return list;
@@ -246,6 +249,26 @@ function soloFromCareer(state) {
     if (o) out[pid] = o;
   }
   return out;
+}
+
+/**
+ * A pro's MMR in one mode, set by hand (the editor). The row gets it, and the gap to what his rating says is kept in
+ * world.hand ({ [playerId]: [1v1, 2v2, 3v3] }, skill points, null where nothing was set): the days that follow play
+ * him at that strength instead of pulling him back to his rating. His rating growing still moves him.
+ * pro = { id, rating }. Returns the mode as modeOf gives it, or null (not in the world, no such mode).
+ */
+function setProMmr(world, pro, mode, mmr) {
+  const m = Number(mode);
+  const row = world && world.pros && pro ? world.pros[pro.id] : null;
+  if (!row || !R.MODES.includes(m) || !Number.isFinite(Number(mmr))) return null;
+  const v = Math.round(R.clamp(Number(mmr), R.RULES.minMmr, R.RULES.maxMmr));
+  const was = modeOf(row, 0, m);
+  setMode(row, 0, m, { mmr: v, u: 0.12, peak: v, prev: v, games: was ? was.games : 0 });
+  if (!world.hand || typeof world.hand !== "object") world.hand = {};
+  const hand = Array.isArray(world.hand[pro.id]) ? world.hand[pro.id] : [null, null, null];
+  hand[m - 1] = Math.round(fromWorld(world, m, v) - R.skillOfRating(Number(pro.rating) || 60, m));
+  world.hand[pro.id] = hand;
+  return modeOf(row, 0, m);
 }
 
 /** the career's 1v1 strengths into the world (soloFromCareer). Returns how many pros' strength changed. */
@@ -385,14 +408,14 @@ function pack(world) {
       enc(r[9], 1) +
       packModes(r, RND_HEAD)
   );
-  return { v: world.v, seed: world.seed, size: world.size, top: world.top === "real" ? "real" : "compact", real: world.real || {}, realSig: world.realSig || "", solo: world.solo || {}, soloList: world.soloList || {}, day: world.day, season: world.season, next: world.next, week: world.week, P, R: Rn, hall: world.hall || {}, signed: world.signed || [] };
+  return { v: world.v, seed: world.seed, size: world.size, top: world.top === "real" ? "real" : "compact", real: world.real || {}, realSig: world.realSig || "", solo: world.solo || {}, soloList: world.soloList || {}, day: world.day, season: world.season, next: world.next, week: world.week, P, R: Rn, hall: world.hall || {}, signed: world.signed || [], ...(world.hand && Object.keys(world.hand).length ? { hand: world.hand } : {}) };
 }
 
 /** the stored world back into rows */
 function unpack(stored) {
   if (!stored || typeof stored !== "object") return null;
   const world = emptyWorld(stored.seed, stored.size);
-  Object.assign(world, { v: stored.v || STORE_VERSION, top: stored.top === "real" ? "real" : "compact", real: stored.real && typeof stored.real === "object" ? stored.real : {}, realSig: typeof stored.realSig === "string" ? stored.realSig : "", solo: stored.solo && typeof stored.solo === "object" ? stored.solo : {}, soloList: stored.soloList && typeof stored.soloList === "object" ? stored.soloList : {}, day: stored.day || null, season: stored.season == null ? null : stored.season, next: Number(stored.next) || 1000000, week: stored.week == null ? null : stored.week, hall: stored.hall && typeof stored.hall === "object" ? stored.hall : {}, signed: Array.isArray(stored.signed) ? stored.signed : [] });
+  Object.assign(world, { v: stored.v || STORE_VERSION, top: stored.top === "real" ? "real" : "compact", real: stored.real && typeof stored.real === "object" ? stored.real : {}, realSig: typeof stored.realSig === "string" ? stored.realSig : "", solo: stored.solo && typeof stored.solo === "object" ? stored.solo : {}, soloList: stored.soloList && typeof stored.soloList === "object" ? stored.soloList : {}, day: stored.day || null, season: stored.season == null ? null : stored.season, next: Number(stored.next) || 1000000, week: stored.week == null ? null : stored.week, hall: stored.hall && typeof stored.hall === "object" ? stored.hall : {}, signed: Array.isArray(stored.signed) ? stored.signed : [], hand: stored.hand && typeof stored.hand === "object" && !Array.isArray(stored.hand) ? stored.hand : {} });
   for (const [id, s] of Object.entries(stored.P || {})) if (typeof s === "string") world.pros[id] = unpackModes(s, []);
   for (const s of stored.R || []) {
     if (typeof s !== "string") continue;
@@ -559,6 +582,7 @@ function syncPros(world, pros) {
   for (const id of Object.keys(world.pros)) {
     if (!ids.has(id)) {
       delete world.pros[id];
+      if (world.hand) delete world.hand[id];
       removed++;
     }
   }
@@ -1718,6 +1742,7 @@ module.exports = {
   cleanTags,
   proActivity,
   proModeOffset,
+  setProMmr,
   soloFromCareer,
   setSolo,
   fillProModes,

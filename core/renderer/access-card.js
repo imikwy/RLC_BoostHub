@@ -66,11 +66,15 @@ function openAccessCard(RLC) {
         a ? null : button("go", L("Code prüfen", "Check the code"), "primary", go),
         a && state.phase === "ready" ? button("restart", L("Jetzt neu starten", "Restart now"), "primary", () => RLC.invoke("core", "selfUpdate.restart").catch(fail)) : null,
         a && state.phase === "error" ? button("again", L("Nochmals versuchen", "Try again"), "primary", () => RLC.invoke("core", "selfUpdate.check").then(() => RLC.invoke("core", "selfUpdate.download")).catch(() => {})) : null,
+        // the code is active and the hub shows in its own window: the way to the menu inside Rocket League is here too
+        a && state.phase !== "ready" && toMenu() ? button("menu", toMenu().title, state.phase === "error" ? "ghost" : "primary", () => (box.close(null), toMenu().toGame())) : null,
         a ? button("forget", L("Code entfernen", "Remove the code"), "ghost", forget) : null,
         button("close", L("Schliessen", "Close"), "ghost", () => box.close(null)),
       ].filter(Boolean)
     );
   };
+  /** the in-game menu's plugin, in the hub's own window, for a tester (plugins/ingame/ui/switch.js); else null */
+  const toMenu = () => (RLC.ingameMenu && RLC.ingameMenu.tester() ? RLC.ingameMenu : null);
   const fail = (/** @type {any} */ e) => RLC.ui.toast(t("core.error", { msg: String((e && e.message) || e).replace(/^locked:\s*/, "") }), "error");
   async function go() {
     if (busy) return;

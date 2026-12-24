@@ -47,7 +47,18 @@ module.exports = function activate(ctx) {
     form: Number(p.form) || 0,
     morale: Math.round(Number(p.morale) || 0),
     followers: Math.round(Number(p.followers) || 0),
+    // his ranked MMR per mode, when ranked runs in this career (never the user's: that one is the "ranked" action)
+    ranked: p.isUser ? null : mmrsOf(p.id),
   });
+  /** another player's ranked MMR: { [mode]: { mmr, tier, div } } or null */
+  const mmrsOf = (id) => {
+    const r = ctx.services.has("ranked") ? ctx.services.get("ranked") : null;
+    try {
+      return r && typeof r.playerMmrs === "function" ? r.playerMmrs(id) : null;
+    } catch (e) {
+      return null;
+    }
+  };
   /** the user's team-mates with their chemistry with him (the relations both ways in ctx.career, -100..100) */
   const matesOut = (state) => {
     if (isManager(state)) return [];
@@ -302,6 +313,15 @@ module.exports = function activate(ctx) {
     const state = current();
     const kind = q && q.kind;
     const field = String((q && q.field) || "");
+    // another player's ranked MMR (mmr1, mmr2, mmr3): ranked keeps it, its data stays its own
+    const mode = kind === "player" && /^mmr[123]$/.test(field) ? Number(field.slice(3)) : 0;
+    if (mode) {
+      const p = state.players.find((x) => x && x.id === Number(q.id));
+      const r = rankedSvc();
+      const out = p && !p.isUser && r && typeof r.setPlayerMmr === "function" ? r.setPlayerMmr(p.id, mode, Number(q.value)) : null;
+      if (!out) return { ok: false, error: "ranked" };
+      return saved({ ok: true, player: playerOut(p) });
+    }
     const v = E.valueFor(kind, field, q && q.value, { manager: isManager(state) });
     if (v == null) return { ok: false, error: "field" };
     if (kind === "player") {

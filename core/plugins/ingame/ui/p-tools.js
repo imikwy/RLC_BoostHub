@@ -350,6 +350,21 @@ module.exports = function activate(ctx) {
       one("morale", L("Moral", "Morale"), 0, 100, 10),
       { ...one("followers", L("Follower", "Followers"), 0, 50000000, 100000, null, n0), amount: true, step: 1000, long: 10000 },
       wallet ? { id: "wallet", type: "num", label: L("Kontostand", "Balance"), amount: true, min: -1000000, max: 1000000000, step: 1000, long: 10000, jump: 100000, fmt: money, value: E.teams.wallet, set: (v) => ((E.teams.wallet = v), store("wallet", 0, "balance", v)) } : null,
+      // another player's ranked MMR (your own is under "You")
+      ...(p.ranked && !p.isUser
+        ? [
+            { id: "hmmr", head: L("Ranked-MMR", "Ranked MMR") },
+            ...[1, 2, 3].map((mode) => {
+              const m = p.ranked[mode] || {};
+              const v = m.mmr == null ? 600 : m.mmr;
+              return {
+                id: "mmr" + mode, type: "num", art: rankPic(m), label: `${mode}v${mode}`, sub: rankText(m), min: 0, max: 3000, step: 5, long: 20, jump: 100, value: v, fmt: String,
+                set: (x) => ((p.ranked[mode] = { ...m, mmr: x }), store("player", p.id, "mmr" + mode, x)),
+                more: () => ig.panel(`${mode}v${mode}`, show(rankPic(m), rankText(m), `${v} MMR`), h("p", { class: "s-text tl-mid" }, t(L("So stark spielt er ab jetzt in Ranked. Sein Rating im Team bleibt, wie es ist.", "This is how strong he plays in ranked from now on. His rating in the team stays as it is.")))),
+              };
+            }),
+          ]
+        : []),
     ];
   }
 

@@ -3144,6 +3144,19 @@ test("ranked: the editor sets your MMR per mode; the wins per reward level are a
   assert.equal(svc.userMmrs().modes[2].tier, R.SSL);
   assert.equal(svc.setUserMmr(7, 100), null, "no such mode");
   assert.equal(svc.setUserMmr(1, 99999).mmr, R.RULES.maxMmr, "bounded");
+  // another player's MMR (Wingzxyy: a friend made as a bot who is Champion 3 in real life)
+  const st = game.state();
+  const other = st.players.find((p) => !p.isUser && p.id !== st.userPlayerId && !p.retired);
+  const was = svc.playerMmrs(other.id);
+  assert.ok(was && was[2].mmr > 0 && was[2].tier >= 0, "every player of the career has a rank in every mode");
+  const set = svc.setPlayerMmr(other.id, 2, 1255);
+  assert.equal(set.mmr, 1255);
+  assert.deepEqual(svc.playerMmrs(other.id)[2], set, "read back as it was set");
+  assert.equal(svc.playerMmrs(other.id)[3].mmr, was[3].mmr, "the other modes stay");
+  assert.equal(svc.setPlayerMmr(st.userPlayerId, 2, 1255), null, "your own MMR is setUserMmr's");
+  assert.equal(svc.playerMmrs(st.userPlayerId), null);
+  assert.equal(svc.setPlayerMmr(other.id, 9, 1255), null, "no such mode");
+  assert.equal(svc.setPlayerMmr(987654, 2, 1255), null, "nobody of this career");
   kernel.stop();
   // the wins per reward level
   const u = { reward: { level: -1, wins: 0 } };

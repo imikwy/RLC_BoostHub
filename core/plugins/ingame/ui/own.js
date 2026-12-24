@@ -171,6 +171,11 @@ module.exports = function activate(ctx) {
       },
     };
     const parts = () => (page.v == null ? [] : val(def.parts, page.v) || []);
+    /** inside the page (a training area): the bar lists its neighbours, so L1/R1 lead on from here too */
+    const mates = () => {
+      const m = page.v != null && page.sub && def.mates ? safe(() => def.mates(page), null) : null;
+      return m && m.list && m.list.length > 1 ? m : null;
+    };
     const partNow = () => {
       const list = parts();
       if (list.length && !list.some((x) => x.id === page.part)) page.part = list[0].id;
@@ -217,12 +222,14 @@ module.exports = function activate(ctx) {
       draw(el) {
         const part = partNow();
         const list = parts();
+        const near = list.length > 1 ? null : mates();
         const title = (page.v == null && typeof def.title === "function" ? "" : val(def.title, page.v)) || safe(() => ig.nameOf(RLC.shell.tabs.get(id)), "");
         const out = page.v == null ? null : safe(() => def.view(page.v, part, page), null) || logged();
         el.classList.toggle("g-two", !!(out && out.right));
-        el.classList.toggle("g-parts", list.length > 1);
+        el.classList.toggle("g-parts", list.length > 1 || !!near);
         el.append(ig.head((out && out.title) || title, (out && out.sub) || (page.v == null && typeof def.sub === "function" ? "" : val(def.sub, page.v, part)) || "", leave, page.sub || def.over ? L("Zurück", "Back") : null));
         if (list.length > 1) el.append(h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), seg(list, part, page.go), ...ig.keys("pages").slice(1), (out && out.tools) || null));
+        else if (near) el.append(h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), seg(near.list, near.at, near.go), ...ig.keys("pages").slice(1), (out && out.tools) || null));
         if (!out) {
           if (page.err || page.v != null) el.append(h("div", { class: "g-left" }, empty("info", L("Das liess sich nicht laden", "This could not be loaded"), page.err ? page.err.message : "")));
           return;
@@ -242,10 +249,16 @@ module.exports = function activate(ctx) {
         if (a !== "pagePrev" && a !== "pageNext") return false;
         const n = a === "pageNext" ? 1 : -1;
         if (page.v == null && !page.err && def.parts) return (page.early += n), true;
+        const near = mates();
+        if (near && parts().length < 2) {
+          const i = Math.max(0, near.list.findIndex((x) => x.id === near.at));
+          near.go(near.list[(((i + n) % near.list.length) + near.list.length) % near.list.length].id);
+          return true;
+        }
         return turn(n);
       },
       back: leave,
-      hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub || def.over ? L("Zurück", "Back") : L("Menü", "Menu")]],
+      hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 || mates() ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub || def.over ? L("Zurück", "Back") : L("Menü", "Menu")]],
     });
     const logged = () => (ctx.log.warn(id + ": nothing drawn"), null);
     return page;

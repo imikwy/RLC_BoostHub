@@ -1102,6 +1102,8 @@ module.exports = function activate(ctx) {
         if (isPlayer()) return [{ id: "train", title: L("Üben", "Practise") }, { id: "free", title: L("Freeplay", "Free play") }, { id: "week", title: L("Diese Woche", "This week") }];
         return [{ id: "ses", title: L("Einheiten", "Sessions") }, ...(snap().kickoffBook ? [{ id: "kick", title: L("Kickoffs", "Kickoffs") }] : [])];
       },
+      // inside an area the bar lists the areas: L1/R1 go on to the next one, as they do between the parts
+      mates: (page) => (isPlayer() && !running() && page.sub && page.sub.kind === "area" ? { list: areaList().map((a) => ({ id: a.id, title: a.title })), at: page.sub.id, go: (id) => id !== page.sub.id && page.open({ kind: "area", id }) } : null),
       view(v, part, page) {
         if (isPlayer()) {
           const d = running();

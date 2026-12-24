@@ -46,6 +46,11 @@ module.exports = function activate(ctx) {
     const s = link && typeof link.state === "function" ? link.state() || {} : {};
     return !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "";
   };
+  /** can the player see this menu in Rocket League? The window holds its music until then */
+  // declared up here: in the hub's own window nothing below the early return runs, and "state" is asked there too. As
+  // long as it stood further down, the action threw in the window, so a tester there was not known as one and found no
+  // way back to the menu in Rocket League (Super Shad, 2026-12-24; so since 0.3.0-beta.4).
+  let visible = false;
   ctx.actions.register("state", () => ({ active: !!host, visible, tester: ctx.settings.get("tester") === true, needs: needs() }), { duringMatch: true });
   // the access code for early versions unlocks the menu too: nobody types a code twice
   ctx.events.on("core:access", (/** @type {any} */ a) => {
@@ -231,8 +236,6 @@ module.exports = function activate(ctx) {
     Promise.resolve(rl.restart()).catch((/** @type {any} */ e) => ctx.log.warn("Rocket League could not be restarted:", e));
   }
   host.on.restart = () => rlWindow() && again(rlWindow());
-  /** can the player see this menu in Rocket League? The window holds its music until then */
-  let visible = false;
   let hiddenSince = 0;
   function look(/** @type {any} */ s, /** @type {number} */ now) {
     const there = !!s.alive && (typeof host.watched !== "function" || host.watched());

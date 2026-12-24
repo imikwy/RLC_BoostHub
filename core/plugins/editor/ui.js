@@ -247,6 +247,18 @@ module.exports = function activate(ctx) {
         slide("player", p, "form", t("Form", "Form"), -5, 5),
         slide("player", p, "morale", t("Moral", "Morale"), 0, 100),
         amount("player", p.id, "followers", t("Follower", "Followers"), p.followers, [1000, 10000, 100000]),
+        // another player's ranked MMR (your own is in the Ranked card)
+        ...(p.ranked && !p.isUser
+          ? [1, 2, 3].map((mode) => {
+              const m = p.ranked[mode] || {};
+              const rank = m.tier >= 0 ? `${rankName(m.tier)}${m.tier < 21 && m.div ? ` · Div ${["I", "II", "III", "IV"][m.div - 1]}` : ""}` : t("Noch kein Rang", "No rank yet");
+              return kit.field({
+                label: t("Ranked {m}v{m}", "Ranked {m}v{m}", { m: mode }),
+                text: rank,
+                control: kit.slider({ value: m.mmr == null ? 600 : m.mmr, min: 0, max: 3000, step: 5, key: `ed/player/${p.id}/mmr${mode}`, format: (x) => `${x} MMR`, onChange: (x) => set("player", p.id, "mmr" + mode, x) }),
+              });
+            })
+          : []),
       ],
     });
   }
