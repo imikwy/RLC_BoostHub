@@ -1,9 +1,11 @@
 # Season calendar: a full, real-feeling season from day one
 
-Status: implemented (tournaments 0.2.0, career-ui 0.1.17). Code: `core/plugins/tournaments/circuit.js` (plan and
-fields), `core/plugins/tournaments/main.js` (per season, per day, mails), `core/plugins/career-ui/calendar.js` (the
-month card). Tests: `test/tournaments-circuit.test.js`, `test/career-ui-calendar.test.js`, the in-game test in
-`test/tournaments.test.js`.
+Status: implemented (tournaments 0.2.0, career-ui 0.1.17); version 2 with special events, other formats, the
+Midweek Series and the season page: tournaments 0.4.0, career-ui 0.1.20 (section 8). Code:
+`core/plugins/tournaments/circuit.js` (plan and fields), `mixed.js` (drafted rosters), `season.js` and `season-ui.js`
+(the season page), `main.js` (per season, per day, mails), `core/plugins/ewc/engine.js` (the formats),
+`core/plugins/career-ui/calendar.js` (the month card). Tests: `test/tournaments-circuit.test.js`,
+`test/tournaments-specials.test.js`, `test/career-ui-calendar.test.js`, the in-game test in `test/tournaments.test.js`.
 
 ## 1. The complaint
 
@@ -191,3 +193,83 @@ Existing careers get "realistic" and their plan from the current day on (nothing
 - Other regions' Club Leagues are not played as matches (see 4.2).
 - Prize pools of the Club Championship are estimates until Epic/BLAST publish them; `circuit.js` keeps them in one
   place.
+
+## 8. Version 2: special events, other formats, the season page
+
+Players wanted a calendar that stays realistic but is fuller, with events that are not the same clubs in the same
+upper and lower bracket again.
+
+### 8.1 What is new on the calendar
+
+| Event | Rosters | Format (rotates) | When |
+| --- | --- | --- | --- |
+| **Mixed Duos** (2v2, region) | captains pick a partner from another club | lives, GSL groups | late October |
+| **Captains Draft** (3v3, LAN) | 8 captains, a snake draft, no club mates | gauntlet, lives | early January |
+| **Nations Showdown** (3v3, LAN) | the 8 strongest nations' best three | groups + gauntlet, gauntlet | March |
+| **Next Gen Cup** (3v3, region) | a draft among players up to 18 | lives, groups + gauntlet | April/May |
+| **All-Star Weekend** (3v3, LAN) | every region's three stars (level and fans), one per club, and Team World | gauntlet, groups + gauntlet | late June |
+| **Generations Cup** (3v3) | every captain drafts one rookie and one veteran | groups + gauntlet, lives | June/July |
+| **Atlantic Cup** and its sisters (LAN) | the clubs, four per region | region against region on points | late August |
+| **Last Club Standing** (3v3, region) | the clubs | two or three lives | November |
+| **Legends Cup** (from 2028) | a draft among players from 23 | gauntlet, groups + gauntlet | September |
+| **Midweek Series** (region) | the clubs, 3v3, 2v2 and 1v1 in turn | one-evening knockout, points 10/7/5/3/1; the best eight play a gauntlet seeded by points | 7 or 9 nights, finals in August |
+
+Four of them are in every season (Captains Draft, All-Star Weekend, the clash, Mixed Duos), the others rotate:
+6 a season in realistic, 8 in advanced. A 2026 season has 34 events in realistic (20 before) and 43 in advanced (25); its longest gap shrinks from 36 to 18 days.
+
+Models in the real scene: Twitch Rivals' Rocket League Showdown (captains draft mixed teams in snake order), the
+showmatches of creators such as Feer and Wiiz (pros from different clubs, 1v1 and 2v2), the World Cup of nations. The
+names are ours, as for the other third-party series.
+
+### 8.2 The formats
+
+- **Gauntlet** (`ladder`): the two lowest seeds open, the winner stays on and meets the next better seed, seed 1 waits
+  in the final. Seeding is worth something, and every series is a bigger one than the last.
+- **Lives** (`lives`): no bracket. A lost series costs a life, every round is drawn again (same record first, no
+  rematch while another pairing exists), the last one standing wins.
+- **Region against region** (`clash`): two camps, everybody plays everybody of the other side, a series won is a point.
+  Level: the best of both sides play the decider. The whole camp wins, titles included.
+
+The gauntlet and the lives can be picked for your own tournaments too.
+
+### 8.3 How drafted teams are played
+
+The game plays matches between clubs. A drafted team is therefore **carried** by the club of one of its players; the
+hooks the 1v1/2v2 tournaments already use put the drafted players in the line-ups (`lineupFor`, `sideLineup`). The
+user's team is always carried by the user's own club, and no other team is, so his matches are real match days with
+his drafted mates. Everything we draw shows the team's own name. Prize money is split per player (the user's share goes
+to his wallet, the others' to their clubs), titles go to the players and not to the carrying club, club histories do
+not count these events for clubs that only carried a team.
+
+The user gets in when he is good enough, when he is a crowd favourite (the fans' wild card), or always in the events of
+his region. As captain he drafts himself; a manager drafts for his star. A no, or no answer, gives the place to the next
+best player.
+
+### 8.4 Filling the year
+
+Specials and nights are placed where they fill the widest gap their window reaches (a little different per career),
+never on a game event, a free week or each other. The test plays through 2026 to 2034 in both modes and all seven
+regions: nothing is dropped, no gap of more than 24 days (realistic) or 21 (advanced), the winter and free weeks
+included.
+
+A running career gets the new events from the current day on, with a mail; what has been played or announced stays.
+
+### 8.5 The season page
+
+Competitions → **Season calendar**: the season as five acts (Opening, Split 1, Split 2, Summer, Worlds) next to each
+other on one screen, every event a row with its date, kind and the user's place. On top the event that counts now (a
+decision that waits, then what runs, then what comes next) with a countdown, what is special about it, and the buttons:
+accept, draft, view. A row puts its event in focus, a second press opens it.
+
+In the menu inside Rocket League there is no such page: the same events are the part "Events" of Competitions →
+**Season** (`core/plugins/ingame/ui/p-comp.js`), in the rows that page always had, under the five acts as section
+heads. The panel on the right says what the event is and holds the buttons (accept, decline, to the draft, view, the
+Midweek Series table, host in a free week); the draft is a part of the tournament's page. Whatever opens
+`tournaments.season` there lands on that part.
+
+### 8.6 Limits
+
+- Drafted line-ups and the new formats were tested with simulated games of a stand-in for the hub, not in RL Career Hub
+  or Rocket League itself. In the hub's own match screens the carrying clubs' crests show.
+- Reports from December 2026 say the RLCS may pause in spring 2027 for a move to Unreal Engine 6. That was not
+  official when this was written, so the plan does not have it.

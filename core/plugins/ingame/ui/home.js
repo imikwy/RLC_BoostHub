@@ -190,7 +190,7 @@ module.exports = function activate(ctx) {
     ig.screens.set(key, {
       shot: PLACE[/** @type {keyof typeof PLACE} */ (id)] || "home",
       mid: ig.midOf(PLACE[/** @type {keyof typeof PLACE} */ (id)]),
-      sig: () => JSON.stringify([(group() || { tabs: [] }).tabs.map((x) => [x.id, t(x.title), RLC.shell.tabBadge(x)])]),
+      sig: () => JSON.stringify([(group() || { tabs: [] }).tabs.map((x) => [x.id, t(x.title), ig.tabBadge(x)])]),
       draw(el) {
         const g = group();
         if (!g) return;
@@ -198,7 +198,7 @@ module.exports = function activate(ctx) {
         el.append(
           ig.levelHead(g.title, () => up("root")),
           menuList(
-            g.tabs.map((tab) => ({ id: tab.id, title: ig.nameOf(tab), sub: ig.subOf(tab), badge: RLC.shell.tabBadge(tab), on: last.get(tab.section) === tab.id, run: () => ig.openPage(tab.id) })),
+            g.tabs.map((tab) => ({ id: tab.id, title: ig.nameOf(tab), sub: ig.subOf(tab), badge: ig.tabBadge(tab), on: last.get(tab.section) === tab.id, run: () => ig.openPage(tab.id) })),
             { id, cls: g.tabs.length > 9 ? "dense" : "" }
           )
         );

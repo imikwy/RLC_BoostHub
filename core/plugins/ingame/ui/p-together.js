@@ -242,7 +242,7 @@ module.exports = function activate(ctx) {
     sub: L("Eine Karriere, jeder lebt sein eigenes Leben darin", "One career, everybody lives a life of their own in it"),
     load: () => T().load(),
     every: 4000,
-    sig: () => JSON.stringify([V().careers, V().self]),
+    sig: () => JSON.stringify([V().careers, V().self, ig.friendRoads ? ig.friendRoads().map((x) => [x.key, x.title, x.lines]) : 0]),
     view: () => {
       const v = V();
       const self = v.self || { name: "", waiting: 0 };
@@ -250,6 +250,8 @@ module.exports = function activate(ctx) {
       // one that can be entered now stands first
       const now = (c) => (c.online && c.open ? 1 : 0);
       const cards = (v.careers || []).slice().sort((x, y) => now(y) - now(x)).map((c, i) => c.old ? ig.card({ key: "fr/" + c.id, i, first: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: c.name || t(L("Ein Freund", "A friend")), lines: [t(c.online ? L("Braucht das Menü im Spiel für eine gemeinsame Karriere", "Needs the menu in the game for a career together") : L("Offline", "Offline"))], side: "", run: () => ctx.ui.openSide("coop.side") }) : ig.card({ key: "fr/" + c.id, i, first: !i, on: !i, art: face({ name: c.name || "?", pic: c.face }, 104, c.online ? "here" : "off"), title: t(L("Karriere mit {n}", "Career with {n}"), { n: c.name || "?" }), lines: [line(c)], side: c.mine || (c.online && c.open) ? [ig.tag(c.mine ? L("Weiter", "Continue") : L("Beitreten", "Join"))] : "", run: () => (c.mine || (c.online && c.open) ? enter(c) : ctx.ui.toast(t(L("{n} muss diese Karriere erst öffnen.", "{n} has to open this career first."), { n: c.name || "?" }))) }));
+      // Road to Pro with a friend (co-op): their road, as a page of its own
+      for (const x of ig.friendRoads ? ig.friendRoads() : []) cards.push(ig.card({ ...x, i: cards.length, first: !cards.length }));
       cards.push(ig.card({ key: "fr/code", i: cards.length, first: !cards.length, art: ctx.icon("plus", 78), title: L("Code eingeben", "Enter a code"), lines: [t(self.waiting ? L("Wartet auf Antwort …", "Waiting for an answer …") : L("Von einem Freund, der eine Karriere hat", "From a friend who has a career"))], side: "", run: () => enterCode() }));
       return {
         left: { title: L("Karrieren deiner Freunde", "Your friends' careers"), nodes: ig.scroll("fr/list", h("div", { class: ["g-cards", cards.length > 3 && "g-tight"] }, cards)) },
@@ -640,7 +642,7 @@ module.exports = function activate(ctx) {
     }
     if (ig.state.front !== "tab/over.training" && game.on) quitDrill();
     const cards = RLC.shell.overlays;
-    if (cards && !cards.quiet) cards.quiet = () => RLC.shell.sideOpen || T().ahead || /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || ""); // days that fly by too
+    if (cards && !cards.quiet) cards.quiet = () => RLC.shell.sideOpen || !!(T() && T().ahead) || /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || ""); // days that fly by too
     // the ones that were up already step aside too
     if (cards && cards.notes) cards.notes.style.visibility = cards.quiet() ? "hidden" : "";
     if (cards && cards.waiting && cards.waiting.length && Date.now() - released > 900) (released = Date.now()), cards.release();
@@ -723,7 +725,7 @@ module.exports = function activate(ctx) {
     if (!r || !r.ok) {
       el.classList.add("out");
       setTimeout(() => el.remove(), 420);
-      const WHY = { version: L("Ihr habt verschiedene Versionen vom Spiel. Bringt beide auf den neuesten Stand.", "You have different versions of the game. Update both to the newest one."), offline: L("{n} hat gerade keine Karriere offen.", "{n} has no career open right now."), slow: L("Die Verbindung zu {n} kam nicht zustande.", "The connection to {n} did not work.") };
+      const WHY = { version: L("Ihr habt verschiedene Versionen vom Spiel. Bringt beide auf den neuesten Stand.", "You have different versions of the game. Update both to the newest one."), offline: L("{n} hat gerade keine Karriere offen.", "{n} has no career open right now."), slow: L("Die Verbindung zu {n} kam nicht zustande.", "The connection to {n} did not work."), other: L("{n} hat gerade eine andere Karriere offen als eure gemeinsame.", "{n} has another career open right now, not the one you share."), quiet: L("{n} antwortet nicht. Habt ihr beide die neueste Version?", "{n} does not answer. Do you both have the newest version?"), world: L("Die Karriere von {n} konnte nicht geladen werden.", "The career of {n} could not be loaded.") };
       return ctx.ui.toast(t(WHY[r && r.error] || L("Das hat nicht geklappt.", "That did not work."), { n: c.name }), "error");
     }
     ig.openSave(r.save);

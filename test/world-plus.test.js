@@ -1164,3 +1164,161 @@ test("merge: an add-only pack (Liquipedia) never changes the game's orgs or play
   // the Liquipedia pack says so itself
   assert.equal(JSON.parse(fs.readFileSync(path.join(PLUGIN, "packs", "rl-liquipedia.json"), "utf8")).manifest.addOnly, true);
 });
+
+// ---------------------------------------------------------------- rosters from three sources, colours, portraits
+
+const infoPlayer = (id, team) => `{{Infobox player|id=${id}|country=France|status=Active|roles=Player|team=${team}}}`;
+
+test("liquipedia: staff squads and database rosters are not read as players", () => {
+  const t = LP.parseTeamPage(
+    `{{Infobox team|name=Furious|region=oce|location=Brazil|coach={{Flag|br}} Bruno '''"[[page (Coach)|bruno]]"''' Roschel|manager={{Flag|ro}} '''[[Mana]]'''<br>{{Flag|nl}} '''[[Second]]'''}}
+===Active===
+{{ActiveSquadAuto}}
+==Organization==
+===Active===
+{{Squad|type=staff|status=active|{{Person|flag=br|id=raizen|role=Founder & CEO}}|{{Person|id=Airini|role=Psychologist}}}}
+{{ActiveOrganizationAuto|{{SquadAutoRow|id=Reece|name=Reece R}}}}`,
+    "Furious",
+  );
+  assert.equal(t.auto, true);
+  assert.deepEqual(t.active, [], "founders and psychologists do not play");
+  assert.deepEqual(t.staff.map((s) => s.id), ["raizen", "Airini", "Reece"]);
+  assert.equal(t.coach, "bruno");
+  assert.equal(t.manager, "Mana");
+  assert.equal(LP.regionOf(t.region, t.location), "oce");
+});
+
+test("liquipedia: line-ups, participant tabs and playoffs", () => {
+  const opp = (team, ps) => `{{Opponent|${team}|players={{Persons|${ps.map((p) => `{{Person|${p}}}`).join("|")}}}}}`;
+  const text = `{{Infobox league|edate=2026-04-05}}
+==Participants==
+{{Tabs dynamic|name1=Top 16|name2=Places 17-32|content1={{TeamParticipants|${opp("Ace", ["a1", "a2", "a3", "a4|status=sub|played=false", "ac|type=staff|role=coach"])}|${opp("Bee", ["b1", "b2", "b3"])}|${opp("Out", ["o1", "o2", "o3"])}}}|content2={{TeamParticipants|${opp("Cee", ["c1", "c2|link=C2 (French Player)|flag=fr", "c3"])}}}}}
+===Playoffs===
+{{Bracket|Bracket/2|R1M1={{Match|opponent1={{TeamOpponent|Ace|score=1}}|opponent2={{TeamOpponent|Bee|score=4}}}}}}`;
+  assert.equal(LP.eventDate(text), "2026-04-05");
+  const l = LP.parseLineups(text);
+  assert.deepEqual(l.map((x) => x.team), ["Ace", "Bee", "Out", "Cee"]);
+  assert.deepEqual([l[0].players.map((p) => p.id), l[0].substitutes.map((p) => p.id), l[0].coach.id], [["a1", "a2", "a3"], ["a4"], "ac"]);
+  assert.equal(l[3].players[1].link, "C2 (French Player)");
+  const place = Object.fromEntries(LP.parseEventPage(text).map((r) => [r.team, r.place]));
+  assert.deepEqual(place, { Ace: 2, Bee: 1, Out: 16, Cee: 32 });
+  assert.equal(LP.eventTier({ tier: 1, page: "x" }, 12), 1);
+  assert.equal(LP.eventTier({ tier: 2, page: "RLCS/2026/Paris Major/Europe/Open 4" }, 16), 2);
+  assert.equal(LP.eventTier({ tier: 2, page: "RLCS/2026/Paris_Major/Oceania/Open_4" }, 1), 3, "a smaller region: one tier lower");
+  assert.equal(LP.eventTier({ tier: 2, page: "RLCS/2026/Paris Major/Europe/Open 4" }, 128), 4);
+});
+
+test("liquipedia: the current roster comes from the players' own pages first", () => {
+  const team = (name, body = "{{ActiveSquadAuto}}") => LP.parseTeamPage(`{{Infobox team|name=${name}|region=Europe}}\n===Active===\n${body}`, name);
+  const teams = [team("Ace"), team("Bee", "{{Squad|status=active|{{Person|id=gone}}|{{Person|id=a1}}|{{Person|id=nopage}}|{{Person|id=b1}}}}"), team("Empty")];
+  const players = new Map(
+    [["a1", "Ace"], ["a2", "Ace"], ["a3", "Ace FC"], ["gone", "Elsewhere"], ["b1", "Bee"], ["b2", "Bee"], ["free", ""]].map(([id, t]) => [id, LP.parsePlayerPage(infoPlayer(id, t), id)]),
+  );
+  players.set("old", LP.parsePlayerPage("{{Infobox player|id=old|status=Retired|roles=Player|team=Bee}}", "old"));
+  players.set("ac", LP.parsePlayerPage("{{Infobox player|id=ac|status=Active|roles=Coach|team=Ace}}", "ac"));
+  const events = [{ date: "2026-01-01", lineups: [{ team: "Ace", players: [{ id: "a2" }, { id: "gone" }, { id: "free" }], substitutes: [], coach: null }] }];
+  LP.resolveRosters({ teams, players, events, aliases: { Ace: ["Ace FC"] } });
+  assert.deepEqual(teams[0].active.map((r) => r.id), ["a2", "a1", "a3"], "the last starters first; who left or has no club is not in it");
+  assert.equal(teams[0].coach, "ac");
+  assert.deepEqual(teams[1].active.map((r) => r.id), ["b1", "b2", "nopage"], "a1 plays for Ace, gone left, old retired");
+  assert.deepEqual(teams[2].active, []);
+});
+
+test("liquipedia: short names, and Liquipedia's own licence field", () => {
+  assert.equal(LP.tagFrom("Karmine Corp", ["Karmine", "KCORP", "KC"]), "KC");
+  assert.equal(LP.tagFrom("Team Vitality", ["Vitality", "RV", "VIT"]), "VIT");
+  assert.equal(LP.tagFrom("Infamous", ["Berserkers", "+966"]), null);
+  assert.equal(LP.tagFrom("BIG", []), "BIG");
+  assert.equal(LP.tagFrom("Shopify Rebellion", ["Shopify"]), null);
+  const file = (licence, note = "") => `== Summary ==\n{{FileInfo\n|license=${licence}\n|author=Ann\n|copyright=\n|note=${note}\n}}`;
+  assert.deepEqual([LP.parseLicence(file("cc-by")).licence, LP.parseLicence(file("cc-by")).author], ["CC-BY", "Ann"], "an empty copyright field does not make it unfree");
+  assert.equal(LP.parseLicence(file("pd")).licence, "Public domain");
+  for (const no of ["fairuselogo", "permission", "copyright", ""]) assert.equal(LP.parseLicence(file(no)).free, false, no);
+  assert.equal(LP.parseLicence(file("cc-by", "Only used with permission of the photographer")).free, false);
+});
+
+test("liquipedia: a logo from the archive, only when it is that club's", () => {
+  const pick = (title, names, comment = "") => LP.logoFiles(title, names.map((name) => ({ name, comment })));
+  assert.deepEqual(pick("Gentle Mates", ["Gentle_Mates_2024_darkmode.png", "Gentle_Mates_2024_lightmode.png", "Gentle_Mates_allmode.png"]), { light: "Gentle Mates 2024 lightmode.png", dark: "Gentle Mates 2024 darkmode.png" });
+  assert.deepEqual(pick("777 (Saudi Arabian Team)", ["777_allmode.png"]), { light: "777 allmode.png", dark: null });
+  assert.equal(pick("Cold", ["Cold_Esports_allmode.png", "Cold_allmode.png"]), null, "a plain word: could be another game's team");
+  assert.ok(pick("Cold", ["Cold_allmode.png"], "{{FileInfo\n|game=rocketleague\n}}"));
+  assert.equal(pick("Red Torch", ["Red_Torch_allmode.png"], "{{FileInfo\n|game=pubgm\n}}"), null);
+  assert.equal(pick("Red Torch", ["Red_Torch_Academy_allmode.png", "Red_Torch_roster.jpg"]), null);
+  assert.ok(pick("Dignitas", ["Dignitas_2021_full_lightmode.png"]));
+});
+
+test("merge: a namesake who stopped does not take the place of a club's player; your own pack does", () => {
+  const make = (id, category, players, orgs = []) => ({
+    pack: packs.validatePack({ format: "rlc-world-pack", formatVersion: 1, manifest: { id, name: id, category, version: "1", date: "2026-01-01", source: { name: "t", url: "https://x", licence: "CC0" } }, orgs, players }, {}).pack,
+    file: id, assetDir: "", source: "test",
+  });
+  const club = make("a-club", "rl-active", ["Jam", "Jem", "Jim"].map((handle) => ({ handle, status: "active", nation: "Ireland", team: "Jam Club" })), [{ name: "Jam Club", region: "eu", status: "active", roster: ["Jam", "Jem", "Jim"] }]);
+  const old = make("b-old", "rl-active", [{ handle: "Jam", status: "retired", nation: "Australia" }, { handle: "Jem", status: "active", nation: "Norway" }]);
+  const mine = make("c-mine", "custom", [{ handle: "Jim", nation: "Japan" }]);
+  const { real: out } = mergeWorld(hubReal(), [club, old, mine], { ...BASE_OPTS, categories: ["rl-active", "custom"] });
+  assert.deepEqual(findTeam(out, "Jam Club").players.map((p) => [p.name, p.nation]), [["Jam", "Ireland"], ["Jem", "Ireland"], ["Jim", "Japan"]]);
+});
+
+test("logo colours: read from a PNG, a real colour before black and white", () => {
+  const zlib = require("node:zlib");
+  const { readPng, logoColors, isColor } = require("../scripts/logo-colors");
+  const chunk = (type, body) => {
+    const b = Buffer.alloc(12 + body.length);
+    b.writeUInt32BE(body.length, 0);
+    b.write(type, 4, "latin1");
+    body.copy(b, 8);
+    return b; // the reader does not check the sum
+  };
+  const png = (w, h, at) => {
+    const head = Buffer.alloc(13);
+    head.writeUInt32BE(w, 0);
+    head.writeUInt32BE(h, 4);
+    head[8] = 8;
+    head[9] = 6;
+    const raw = Buffer.alloc((w * 4 + 1) * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set(at(x, y), y * (w * 4 + 1) + 1 + x * 4);
+    return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  };
+  const red = png(20, 20, (x, y) => (y < 2 ? [0, 0, 0, 0] : x < 12 ? [0, 0, 0, 255] : [220, 20, 30, 255]));
+  assert.deepEqual(logoColors(readPng(red)), ["#dc141e", "#000000"]);
+  const onWhite = png(20, 20, (x, y) => (x > 4 && x < 15 && y > 4 && y < 15 ? [0, 90, 200, 255] : [255, 255, 255, 255]));
+  assert.equal(logoColors(readPng(onWhite))[0], "#005ac8", "the background does not count");
+  assert.equal(logoColors(readPng(png(20, 20, () => [0, 0, 0, 0]))), null);
+  assert.equal(readPng(Buffer.from("not a png at all, really not one of them")), null);
+  const { writePng, forDark } = require("../scripts/logo-colors");
+  const black = png(10, 10, (x) => (x < 5 ? [0, 0, 0, 0] : x < 9 ? [0, 0, 0, 255] : [200, 160, 40, 255]));
+  const light = readPng(forDark(black));
+  assert.deepEqual([...light.data.subarray(6 * 4, 6 * 4 + 4)], [255, 255, 255, 255], "black turns white for the dark menu");
+  assert.deepEqual([...light.data.subarray(9 * 4, 9 * 4 + 4)], [200, 160, 40, 255], "a colour stays");
+  assert.deepEqual(readPng(writePng(readPng(red))).data, readPng(red).data);
+  assert.deepEqual([isColor("#dc141e"), isColor("#101820"), isColor("#f8fafc")], [true, false, false]);
+});
+
+test("merge: a crest in the club's own colours and tag; a portrait for every player without a photo", () => {
+  const P = require("../core/plugins/world-plus/lib/portrait");
+  assert.deepEqual(P.portraitSpec("Vatira"), P.portraitSpec("Vatira"), "always the same");
+  assert.deepEqual(["M0nkey M00n", "zen", "10M GOAT", "Þór", ""].map(P.initialsOf), ["MM", "ZE", "1G", "ÞO", "?"]);
+  const raw = {
+    format: "rlc-world-pack",
+    formatVersion: 1,
+    manifest: { id: "look", name: "t", category: "rl-active", version: "1", date: "2026-01-01", source: { name: "t", url: "https://x", licence: "CC0" } },
+    orgs: [{ name: "Look Club", region: "eu", status: "active", tag: "LKC", colors: ["#112233", "#ffcc00"], roster: ["Lk1", "Lk2", "Lk3"] }],
+    players: ["Lk1", "Lk2", "Lk3", "LkFree"].map((handle) => ({ handle, status: "active", tier: 4 })),
+  };
+  const checked = packs.validatePack(raw, { file: "look.json" });
+  assert.equal(checked.ok, true);
+  const asked = [];
+  const { real: out } = mergeWorld(hubReal(), [{ pack: checked.pack, file: "look.json", assetDir: "", source: "test" }], {
+    ...BASE_OPTS,
+    photos: true,
+    categories: ["rl-active"],
+    crest: (name, used, look) => (asked.push([name, look]), { key: "c", colors: look.colors || ["#000000", "#ffffff"], tag: look.abbrev || "XXX" }),
+    portrait: (name) => "p-" + name,
+  });
+  const club = findTeam(out, "Look Club");
+  assert.deepEqual(asked.find((a) => a[0] === "Look Club")[1], { abbrev: "LKC", colors: ["#112233", "#ffcc00"] });
+  assert.deepEqual([club.abbrev, club.colors, club.logo], ["LKC", ["#112233", "#ffcc00"], "custom:c"]);
+  assert.deepEqual(club.players.map((p) => p.photo), ["custom:p-Lk1", "custom:p-Lk2", "custom:p-Lk3"]);
+  assert.equal(out.customFreeAgents.find((p) => p.name === "LkFree").photo, "custom:p-LkFree");
+});

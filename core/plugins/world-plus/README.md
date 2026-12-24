@@ -40,6 +40,13 @@ an ordinary pack, read and merged like any other, so one truth:
 
 Loaded careers stay as they are: My world, like every pack, is for new careers.
 
+## Portraits
+
+A pack player without a photo gets a portrait (`lib/portrait.js`): a figure without a face in a jersey with a headset
+and his initials, always the same for the same name. It never pretends to show the real person. It is made the way crests
+are (registered in the `ArtBank`, drawn by the window, 160 px). Setting "Drawn portraits for players without a photo"
+off: the same silhouette for everyone.
+
 ## Categories
 
 Every pack has one category; the settings show a switch only for categories that have a pack.
@@ -65,15 +72,17 @@ Pictures sit in a folder named like the pack: `<id>/logos/...`, `<id>/photos/...
 turned into PNG and shrunk to 256 px). A pack in your folder with the id of a built-in one replaces it.
 Built in: `rl-corrections` (community reports) and `rl-more-players` (935 real players on Liquipedia the game lacks,
 as of 2026-12-15; the list with nation and category: [docs/MORE-REAL-PLAYERS.md](../../../docs/MORE-REAL-PLAYERS.md)).
-`rl-liquipedia` (built with `scripts/liquipedia-pack.js`, as of 2026-12-20): every active org of the scene with its
-roster, coach and Y handle, and the disbanded ones (so the game's copies get replaced). Only esports orgs become clubs:
-national, school and women's teams are left out (their players stay free agents). Liquipedia has no team logo with a
-free licence, so these orgs wear a crest drawn for them.
+`rl-liquipedia` (built with `scripts/liquipedia-pack.js`, as of 2026-12-23): the 212 active orgs of the scene with a
+current roster of three or more, with coach, colours, tag and Y handle, and the disbanded ones. Only esports orgs become
+clubs: national, school and women's teams are left out (their players stay free agents). Hardly any team logo has a free
+licence (five do, from Wikimedia Commons), so the others wear a crest drawn for them in their own colours. The pictures'
+authors and licences: `packs/rl-liquipedia/CREDITS.md`. What is still missing, club by club: [docs/WORLD-GAPS.md](../../../docs/WORLD-GAPS.md).
 
 ## Crests
 
-A club without a logo of its own (a new org, or one that replaces a disbanded org) gets a crest (`lib/crest.js`): a
-shape, the club's two colours with a pattern, and its tag, always the same for the same name. The crest's colours become
+A club without a logo of its own (a new org, one that replaces a disbanded org, or an org of the game whose logo is
+missing or wrong) gets a crest (`lib/crest.js`): a
+shape, the club's two colours (the pack's when it has them) with a pattern, and its tag, always the same for the same name. The crest's colours become
 the club's and its tag the club's tag, so crest, kit and scoreboard belong together like a club of the game. The main
 part asks (`ArtBank.registerCrest`, `deps.draw`), the game window draws it on a canvas in the hub's Montserrat and sends
 it back as a PNG (`crestDrawn`), and it is written like every world-editor picture ("custom:<key>"), so the game shows
@@ -176,7 +185,21 @@ The script follows the terms: one request every 2 seconds, gzip, `action=query` 
 50 pages per request, every answer cached in `.liquipedia-cache/` (an interrupted run resumes; `--offline`
 uses the cache only, `--refresh` asks again). See the script's header for every option.
 
+**Rosters.** Most kept team pages only say `{{ActiveSquadAuto}}`: their roster is in Liquipedia's database, not in the
+page's text. `resolveRosters` puts it together from (1) the club each player's own page names, (2) the squad on the team
+page and (3) the club's last line-up in the season's RLCS tournaments (starters, substitutes, coach). A player whose own
+page names another club, or says he stopped, is on no other roster; nobody is on two. `type=staff` squads are staff.
+
+**Levels.** Places come from the participant tabs of a tournament page ("Top 16", "Places 17-32") and its playoff
+bracket. An open counts as tier 2 for its first 16, one tier less for each step below, and one tier less in Oceania,
+Asia-Pacific and Sub-Saharan Africa. A club without an open or a major this season is tier 4.
+
+**Colours and tags.** The two club colours are read off the logo (`scripts/logo-colors.js`: a small thumbnail is looked
+at, the logo itself is not kept). Where the page names no logo, `logoFiles` looks for it in Liquipedia's picture archive; tags are the short names that lead to the club's page ("KC", "SSG").
+
 Licences: Liquipedia's text is CC-BY-SA 3.0; the pack says so in its manifest and the plugin shows the
 attribution. Logos and photos are only downloaded when their file page shows a free licence (CC-BY, CC-BY-SA,
 CC0, public domain; not NC/ND, fair use or "copyright"), with licence, author and source stored for each.
-Most team logos are not free: those clubs get the placeholder logo.
+Most team logos are not free: those clubs get a crest. The few free pictures on Wikimedia Commons are named one by one in
+the script (`WIKIMEDIA`), as most esports people there with a player's name are somebody else; black logos are turned
+white for the dark menu.

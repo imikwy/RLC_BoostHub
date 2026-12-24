@@ -101,6 +101,37 @@ test("ingame: the hub's windows hand over to the menu's own pages", () => {
   for (const f of ["save-backups/ui.js", "world-plus/ui.js"]) assert.match(plug(f), /if \(RLC\.ingame && RLC\.ingame\./);
 });
 
+test("ingame: the season calendar is a part of the Saison page, with the tournaments plugin's own words", () => {
+  const frame = read("frame.js");
+  // never a page of its own in this menu: not listed, and whatever opens it lands on the season's events
+  assert.match(frame, /const INSTEAD = \{ "tournaments\.season": \["hub\.season", "events"\] \};/);
+  assert.match(frame, /if \(INSTEAD\[[^\]]+\]\) continue;/);
+  assert.match(frame, /const to = INSTEAD\[[^\]]+\];\s+if \(to\) \[id, part\] = to;/);
+  assert.match(frame, /if \(moved\) return openPage\(moved\[0\], moved\[1\]\);/);
+  const comp = read("p-comp.js");
+  assert.match(comp, /parts: \(\) => \[[^\n]*\{ id: "events", title: L\("Events", "Events"\) \}/);
+  // what the page asks the tournaments plugin for is handed over, and the hub's own page is still there
+  const ui = fs.readFileSync(path.join(__dirname, "../core/plugins/tournaments/ui.js"), "utf8");
+  const bridge = ui.slice(ui.indexOf("RLC.tournaments = {"));
+  for (const k of ["view,", "call:", "take:", "tab:", "season:"]) assert.ok(bridge.includes(k), k);
+  const asked = new Set([...comp.matchAll(/\b(?:sx|SX\(\))\.(\w+)/g)].map((m) => m[1]));
+  assert.ok(asked.size >= 4);
+  for (const k of asked) assert.match(bridge, new RegExp(`\\b${k}: seasonUi\\.${k}\\b`), k);
+  assert.match(ui, /id: SEASON_PAGE,/);
+  const L = (de, en) => ({ de, en });
+  const s = require("../core/plugins/tournaments/season-ui").createSeason({ ctx: {}, h() {}, t: (x) => x.de, L, icon() {}, btn() {}, money: String, place: String, shortDate: String });
+  assert.deepEqual(Object.keys(s.text.ACT), require("../core/plugins/tournaments/season").ACTS, "a head for every act");
+  for (const k of ["TIER", "ROSTER", "DUOS", "FORMAT", "ABOUT", "HOW", "POT"]) assert.ok(s.text[k], k);
+  assert.equal(s.rosterText({ roster: "draft", size: 2 }), "Gemischte Duos");
+  assert.equal(s.rosterText({ roster: "allstar", size: 3 }), "Regionsauswahl");
+  assert.equal(s.formatText({ format: "groups+ladder" }), "Gruppen + Gauntlet");
+  assert.equal(s.where({ lan: true, city: "London" }), "LAN London");
+  assert.ok(s.aboutText({ kind: "midweek-3" }).includes("10, 7, 5, 3, 1"));
+  // texts of this menu never use the sharp s
+  const mine = comp.slice(comp.indexOf("the whole season (the tournaments plugin's calendar)"), comp.indexOf("the page itself"));
+  assert.ok(mine.length > 2000 && !mine.includes("ß"));
+});
+
 test("ingame: the plugin's own words for where the game is are the ones the menu asks for", () => {
   const cpp = fs.readFileSync(path.join(__dirname, "../bakkesmod/src/plugin.cpp"), "utf8");
   const words = [...cpp.matchAll(/case Where::\w+: return "([\w-]+)";/g)].map((m) => m[1]);

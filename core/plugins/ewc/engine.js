@@ -620,9 +620,100 @@ function swissFirst(seeds) {
   return pairs;
 }
 
+// ------------------------------------------------------------------ show formats: gauntlet, lives, clash
+
 /**
- * Multi-stage events. ev.stages = [{ key, type: "se"|"de"|"rr"|"gsl"|"swiss", prefix, size, advance, groups,
- *   third, reset, wins, losses, bo: { all, semi, final, third }, from, to }], ev.stageIndex, ev.slots, ev.field.
+ * The gauntlet ("ladder", king of the hill): the two lowest seeds open, the winner meets the next seed up, until
+ * somebody stands in front of seed 1 in the final. A good seed is worth something: seed 1 plays one series, seed 8
+ * would have to win seven. Ids: <prefix>-l<match>, the last one <prefix>-final.
+ */
+function ladder(prefix, n, opts = {}) {
+  const slots = [];
+  const count = Math.max(1, n - 1);
+  const id = (i) => (i === count - 1 ? `${prefix}-final` : `${prefix}-l${i + 1}`);
+  for (let i = 0; i < count; i++) {
+    const last = i === count - 1;
+    const b = i === 0 ? seed(n - 1) : winnerOf(id(i - 1));
+    slots.push(slot(id(i), last ? "final" : "ladder", seed(n - 2 - i), b, { bestOf: last ? opts.finalBestOf || opts.bestOf || 5 : opts.bestOf || 5, eliminates: true, place: last ? { win: 1, lose: 2 } : { lose: n - i }, wave: i, round: i }));
+  }
+  return slots;
+}
+
+/**
+ * Lives ("last one standing"): no bracket at all. Every club has `lives` lives, a lost series costs one, every round
+ * is drawn again among the clubs still alive (same record first, no rematch while another pairing exists), and the
+ * last one with a life wins. The table is a Swiss table without a number of wins to reach.
+ */
+const livesTable = (slots, seeds, lives) => swissTable(slots, seeds, Infinity, lives);
+function livesNext(st, slots) {
+  const rows = livesTable(slots, st.seeds, st.lives || 2);
+  const alive = rows.filter((r) => !r.status);
+  if (alive.length < 2) return null;
+  if (alive.length === 2) return { pairs: [[alive[0].teamId, alive[1].teamId]], final: true };
+  return { pairs: swissPairs(rows), final: false };
+}
+/** the rounds a field of n needs (clubs with the same record meet; a dry run on the numbers) */
+function livesWaves(n, lives) {
+  let c = Array.from({ length: lives }, (_, i) => (i ? 0 : n));
+  let rounds = 0;
+  while (c.reduce((a, b) => a + b, 0) > 1 && rounds < 30) {
+    const next = c.map(() => 0);
+    let odd = -1; // a club left over at a record meets the next record down
+    for (let l = 0; l < lives; l++) {
+      let k = c[l];
+      if (odd >= 0 && k > 0) {
+        next[odd]++; // the better record wins
+        if (l + 1 < lives) next[l + 1]++;
+        k--;
+        odd = -1;
+      }
+      next[l] += Math.floor(k / 2);
+      if (l + 1 < lives) next[l + 1] += Math.floor(k / 2);
+      if (k % 2) odd = l;
+    }
+    if (odd >= 0) next[odd]++; // a bye
+    c = next;
+    rounds++;
+  }
+  return Math.max(1, rounds);
+}
+/** the round a club lost its last life in (null: still alive) */
+function livesOut(slots, teamId, lives) {
+  let lost = 0;
+  for (const s of slots.slice().sort((a, b) => (a.round || 0) - (b.round || 0))) {
+    if (s.winner == null || s.winner === teamId || (s.teamA !== teamId && s.teamB !== teamId)) continue;
+    if (++lost >= lives) return s.round || 0;
+  }
+  return null;
+}
+
+/**
+ * The clash (two camps, like a Ryder Cup): the first half of the seeds against the second half. Everybody plays
+ * everybody of the other camp once, a series won is a point for the camp. Level at the end: the best club of each
+ * camp plays the decider (`decider`, skipped when it is not needed).
+ */
+function clash(prefix, n, opts = {}) {
+  const k = Math.floor(n / 2);
+  const slots = [];
+  for (let r = 0; r < k; r++) for (let i = 0; i < k; i++) slots.push(slot(`${prefix}-r${r + 1}m${i + 1}`, "clash", seed(i), seed(k + ((i + r) % k)), { bestOf: opts.bestOf || 5, wave: r, round: r }));
+  slots.push(slot(`${prefix}-decider`, "final", { decider: 0 }, { decider: 1 }, { bestOf: opts.finalBestOf || opts.bestOf || 5, wave: k, round: k, decider: true }));
+  return slots;
+}
+/** the clash's table: every club with its camp (0|1), and the camps' points */
+function clashTable(slots, seeds) {
+  const k = Math.floor(seeds.length / 2);
+  const rows = rrTable(slots.filter((s) => !s.decider), seeds, null).map((r) => Object.assign(r, { camp: seeds.indexOf(r.teamId) < k ? 0 : 1 }));
+  const points = [0, 0];
+  for (const r of rows) points[r.camp] += r.w;
+  const dec = slots.find((s) => s.decider && s.winner != null && !s.skipped);
+  if (dec) points[seeds.indexOf(dec.winner) < k ? 0 : 1]++;
+  return { rows, points, winner: points[0] === points[1] ? null : points[0] > points[1] ? 0 : 1 };
+}
+
+/**
+ * Multi-stage events. ev.stages = [{ key, type: "se"|"de"|"rr"|"gsl"|"swiss"|"ladder"|"lives"|"clash", prefix, size,
+ *   advance, groups, third, reset, wins, losses, lives, bo: { all, semi, final, third }, from, to }], ev.stageIndex,
+ *   ev.slots, ev.field.
  * A stage is drawn when the one before is over (the first with ev.field); its qualifiers seed the next.
  * Slots carry `stageKey`, `wave` (round inside the stage) and `day` (day of the event).
  */
@@ -644,6 +735,9 @@ function stageWaves(st, n) {
   const t = st.type;
   if (t === "swiss") return Math.max(1, (st.wins || 3) + (st.losses || 3) - 1);
   if (t === "gsl") return 3;
+  if (t === "ladder") return Math.max(1, n - 1);
+  if (t === "lives") return livesWaves(n, st.lives || 2);
+  if (t === "clash") return Math.floor(n / 2) + 1;
   if (t === "rr") {
     const g = Math.max(1, st.groups || 1);
     const size = Math.ceil(n / g);
@@ -697,6 +791,15 @@ function drawStage(ev, st, seeds, lib) {
   } else if (st.type === "swiss") {
     st.groupsList = [{ prefix: st.prefix, letter: "", seeds: seeds.slice(), kind: "swiss" }];
     slots = swissSlots(st, swissFirst(seeds), 0);
+  } else if (st.type === "ladder") {
+    st.groupsList = [];
+    slots = ladder(st.prefix, seeds.length, { bestOf: bo });
+  } else if (st.type === "lives") {
+    st.groupsList = [{ prefix: st.prefix, letter: "", seeds: seeds.slice(), kind: "lives" }];
+    slots = swissSlots(st, swissFirst(seeds), 0, "lives");
+  } else if (st.type === "clash") {
+    st.groupsList = [{ prefix: st.prefix, letter: "", seeds: seeds.slice(), kind: "clash" }];
+    slots = clash(st.prefix, seeds.length, { bestOf: bo });
   }
   const waves = stageWaves(st, seeds.length);
   for (const s of slots) {
@@ -709,11 +812,11 @@ function drawStage(ev, st, seeds, lib) {
   return slots;
 }
 
-function swissSlots(st, pairs, round) {
+function swissSlots(st, pairs, round, stage) {
   const idx = (t) => st.seeds.indexOf(t);
   const out = [];
   pairs.forEach(([a, b], i) => {
-    const s = slot(`${st.prefix}-s${round + 1}m${i + 1}`, "swiss", seed(idx(a)), b === BYE ? { bye: true } : seed(idx(b)), { wave: round, round });
+    const s = slot(`${st.prefix}-s${round + 1}m${i + 1}`, stage || "swiss", seed(idx(a)), b === BYE ? { bye: true } : seed(idx(b)), { wave: round, round });
     if (b === BYE) Object.assign(s, { teamA: a, teamB: BYE, winner: a, bye: true, score: [0, 0] });
     out.push(s);
   });
@@ -733,6 +836,16 @@ function settle(ev, st, lib) {
     let any = false;
     for (const s of slots) {
       if (s.winner != null) continue;
+      if (s.decider) {
+        // the clash's decider: only when the camps are level after every other series
+        if (s.teamA != null || slots.some((x) => x !== s && x.winner == null)) continue;
+        const tb = clashTable(slots, seeds);
+        const best = (camp) => tb.rows.find((r) => r.camp === camp).teamId;
+        Object.assign(s, { teamA: best(0), teamB: best(1) });
+        if (tb.winner != null) Object.assign(s, { winner: best(tb.winner), skipped: true });
+        any = true;
+        continue;
+      }
       if (s.resetOf) {
         const first = lib.byId(slots, s.resetOf);
         if (first && first.winner != null && first.winner === first.teamA) {
@@ -765,6 +878,7 @@ function stageOver(ev, st) {
   if (!slots.length) return false;
   if (!slots.every((s) => s.winner != null)) return false;
   if (st.type === "swiss") return swissTable(slots, st.seeds, st.wins || 3, st.losses || 3).every((r) => r.status);
+  if (st.type === "lives") return !livesNext(st, slots);
   return true;
 }
 
@@ -812,6 +926,13 @@ function groupRanking(ev, st, g, lib) {
 function stageTable(ev, st, g, lib) {
   const slots = stageSlots(ev, st).filter((s) => s.id.indexOf(g.prefix + "-") === 0);
   if (g.kind === "swiss") return swissTable(stageSlots(ev, st), st.seeds, st.wins || 3, st.losses || 3);
+  if (g.kind === "lives") {
+    const lives = st.lives || 2;
+    const rows = livesTable(slots, st.seeds, lives).map((r) => Object.assign(r, { left: Math.max(0, lives - r.l), outIn: livesOut(slots, r.teamId, lives) }));
+    // alive first (fewest losses), then the clubs that lasted longest
+    return rows.sort((a, b) => (b.left > 0) - (a.left > 0) || (a.left > 0 ? b.left - a.left : b.outIn - a.outIn) || b.w - a.w || a.seed - b.seed);
+  }
+  if (g.kind === "clash") return clashTable(slots, st.seeds).rows;
   const adv = groupAdvance(st, g);
   if (g.kind === "rr") return rrTable(slots, g.seeds, adv);
   const done = slots.length && slots.every((s) => s.winner != null);
@@ -880,6 +1001,18 @@ function runStages(state, ev, env = {}) {
       }
     }
     settle(ev, st, lib);
+    // lives: the next round is drawn among the clubs still alive
+    if (st.type === "lives" && slots.every((s) => s.winner != null)) {
+      const nx = livesNext(st, slots);
+      if (nx) {
+        const round = Math.max(...slots.map((s) => s.round || 0)) + 1;
+        const next = swissSlots(st, nx.pairs, round, nx.final ? "final" : "lives");
+        const waves = stageWaves(st, st.seeds.length);
+        for (const s of next) Object.assign(s, { stageKey: st.key, bestOf: boFor(st, s), day: dayFor(st, round, waves) });
+        ev.slots = ev.slots.concat(next);
+        continue;
+      }
+    }
     // Swiss: the next round once this one is over
     if (st.type === "swiss" && slots.every((s) => s.winner != null) && !stageOver(ev, st)) {
       const rows = swissTable(stageSlots(ev, st), st.seeds, st.wins || 3, st.losses || 3);
@@ -937,7 +1070,20 @@ function eventPlacings(ev, lib) {
     const offset = k === stages.length - 1 ? 0 : (st.out || []).length;
     const gone = (st.seeds || []).filter((t) => isTeam(t) && !(k < stages.length - 1 && (st.out || []).includes(t)));
     let keyOf;
-    if ((st.type === "se" || st.type === "de") && !(st.advance && st.advance > 1)) {
+    if (st.type === "lives") {
+      // the winner, then by the round the last life went (the same round shares a place)
+      const outIn = new Map(gone.map((t) => [t, livesOut(slots, t, st.lives || 2)]));
+      const val = (t) => (outIn.get(t) == null ? 999 : outIn.get(t));
+      for (const t of gone) if (!out.has(t)) out.set(t, offset + 1 + gone.filter((x) => val(x) > val(t)).length);
+      continue;
+    }
+    if (st.type === "clash") {
+      // a camp wins together: its clubs share the first place, the other camp the one after
+      const tb = clashTable(slots, st.seeds);
+      for (const r of tb.rows) if (!out.has(r.teamId)) out.set(r.teamId, tb.winner == null || r.camp === tb.winner ? 1 : 1 + tb.rows.filter((x) => x.camp === tb.winner).length);
+      continue;
+    }
+    if ((st.type === "ladder" || st.type === "se" || st.type === "de") && !(st.advance && st.advance > 1)) {
       for (const p of placings({ slots, field: st.seeds })) if (isTeam(p.teamId) && !out.has(p.teamId)) out.set(p.teamId, p.place);
       continue;
     }
@@ -991,7 +1137,8 @@ function standing(ev, teamId) {
       const r = swissTable(slots, st.seeds, st.wins || 3, st.losses || 3).find((x) => x.teamId === teamId);
       return { status: r && r.status === "out" ? "out" : "in" };
     }
-    if (st.type === "se" || st.type === "de") return { status: eliminated({ slots }, teamId) ? "out" : "in" };
+    if (st.type === "lives") return { status: livesOut(slots, teamId, st.lives || 2) == null ? "in" : "out" };
+    if (st.type === "se" || st.type === "de" || st.type === "ladder") return { status: eliminated({ slots }, teamId) ? "out" : "in" };
     return { status: "in" };
   }
   return { status: "in" };
@@ -1081,6 +1228,11 @@ module.exports = {
   roundRobin,
   gsl4,
   seCut,
+  ladder,
+  clash,
+  clashTable,
+  livesTable,
+  livesWaves,
   rrTable,
   swissTable,
   swissPairs,

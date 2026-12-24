@@ -244,6 +244,8 @@ module.exports = function activate(ctx) {
   /** a 1v1/2v2 entry stands for its open, later its finals */
   const live = (e) => {
     if (!e.duel) return e;
+    // a row of the season calendar is one of the two, not whichever is next
+    if (e.at) return call("duelFull", e.at.id) || e.at;
     const parts = [e.m.open, e.m.finals].filter((x) => x && !x.skipped);
     const now = parts.find((x) => x.stage !== "done") || parts[parts.length - 1];
     return (now && call("duelFull", now.id)) || now || e;
@@ -510,14 +512,17 @@ module.exports = function activate(ctx) {
   const openEvent = (page, e) => {
     const x = e.rlcEvent || e;
     if (x.page) {
-      if (x.page === "tournaments.main" && x.id) wanted.tour = String(x.id).replace(/^d:tournaments:/, "");
+      const tid = x.page === "tournaments.main" && x.id ? String(x.id).replace(/^d:tournaments:/, "") : "";
+      // planned and not a tournament yet: its row in the season's list
+      if (tid.startsWith("c:") && sea.d) return toRow(page, "c" + tid.slice(2));
+      if (tid) wanted.tour = tid;
       return ctx.ui.select(x.page);
     }
     if (e.id === "wc" || e.kind === "worldcup") return page.home(), page.go("cup");
     const s = strip().find((k) => (e.duelId != null ? k.duel && [k.m.open, k.m.finals].some((o) => o && o.id === e.duelId) : k.id === e.id));
     if (s) page.open(eventPage(page, s));
   };
-  const wanted = { tour: null };
+  const wanted = { tour: null, host: false };
 
   const writeNote = async (iso) => {
     const old = (S().notes || {})[iso] || "";
@@ -966,30 +971,243 @@ module.exports = function activate(ctx) {
     };
   };
 
+  // ------------------------------------------------------------------ the whole season (the tournaments plugin's calendar)
+
+  /** the season as the tournaments plugin tells it: five acts with every event, its own and the game's; d: null without it */
+  const sea = { d: null, key: "", n: 0, fresh: false, wait: false, show: "", keep: "", team: new Map() };
+  const SX = () => (RLC.tournaments && RLC.tournaments.season) || null;
+  /** what its answer hangs on: the day and how the tournaments stand */
+  const seaKey = () => {
+    const v = SX() ? safe(() => TR().view(), null) : null;
+    return v ? [C().season, C().currentDate, v.list.map((c) => [c.id, c.status, c.userInvite || "", c.turn ? 1 : 0, c.day || 0])].join() : "";
+  };
+  const seaLoad = async () => {
+    // without the plugin, or with its pages off in this career, the season is the game's alone
+    if (!SX() || !safe(() => TR().view(), null)) return void (sea.d = null);
+    // after an answer or a pick the list in the snapshot is old
+    if (sea.fresh && ctx.game.refresh) await Promise.resolve(ctx.game.refresh()).catch(() => {});
+    sea.fresh = false;
+    const d = await TR().call("season").catch(() => null);
+    sea.d = d && Array.isArray(d.acts) && d.acts.some((a) => a.events.length) ? d : null;
+    sea.key = seaKey();
+    sea.team.clear();
+    sea.n++;
+  };
+  const seaMid = (r) => /^midweek/.test(r.kind || "");
+  const seaHasMid = () => !!sea.d && (!!sea.d.midweek || sea.d.acts.some((a) => a.events.some(seaMid)));
+  const seaName = (r) => (r.tier === "free" ? t(SX().text.TIER.free) : String(r.name || "").replace(/\s+20\d\d(?=$| )/, ""));
+  const seaArt = (r, big) => (r.size && r.size < 3 ? h("b", { class: ["c-mode", big && "big"] }, `${r.size}v${r.size}`) : cup(r.kind === "worldcup" ? "worldcup" : r.tier === "rlcs-top" || r.tier === "intl" ? "major" : "regional"));
+
+  /** a row of the plugin's events, in the look of the game's own */
+  const seaRow = (r) => {
+    const free = r.tier === "free";
+    const m = r.mine ? r.mine.state : null;
+    const side = free
+      ? null
+      : r.status === "live"
+        ? tag(L("Läuft", "Live"), "hot")
+        : r.status === "done"
+          ? m === "played" && r.mine.place
+            ? h("b", { class: r.mine.place === 1 ? "c-gold" : "" }, place(r.mine.place))
+            : h("span", { class: "c-dim" }, "–")
+          : r.turn
+            ? tag(L("Draft", "Draft"), "hot")
+            : m === "invited"
+              ? tag(L("Einladung", "Invitation"), "hot")
+              : m === "in"
+                ? tag(L("Dabei", "Entered"), "good")
+                : r.inDays >= 0 && r.inDays < 60
+                  ? h("span", { class: "c-dim" }, ig.when(r.inDays))
+                  : null;
+    return { cls: r.status === "done" ? "c-ev past" : "c-ev", art: free ? ctx.icon("calendar", 30) : seaArt(r), title: seaName(r), sub: [days(r.start, r.end), free ? null : SX().rosterText(r) || SX().where(r)].filter(Boolean).join(" · "), side };
+  };
+  /** the user's own team at an event with drafted teams or selections: asked once, its line joins the others when it is known */
+  const seaTeam = (r, kv) => {
+    if (!r.open || !r.roster || r.roster === "camps") return;
+    const say = (names) => names && kv.isConnected && kv.append(...ig.kv([[L("Dein Team", "Your team"), names]]).children);
+    if (!sea.team.has(r.open))
+      sea.team.set(
+        r.open,
+        TR().call("detail", { id: r.open }).then((d) => {
+          const x = d && d.mixed ? d.mixed.teams.find((k) => k.mine) : null;
+          return x ? x.players.map((p) => p.name).join(", ") || x.name : "";
+        }).catch(() => "")
+      );
+    // the panel may be drawn again before the answer is there: every drawing waits for the same one
+    sea.team.get(r.open).then(say);
+  };
+  /** accept or decline an invitation; a captain's yes leads into the draft */
+  const seaAnswer = async (page, r, yes) => {
+    const res = await TR().call("invite", { id: r.open, yes }).catch(() => null);
+    if (res && res.ok) ctx.ui.toast(t(yes ? L("Zugesagt", "Accepted") : L("Abgesagt", "Declined")), "success");
+    else ctx.ui.toast(t(L("Das geht nicht mehr.", "That is no longer possible.")), "error");
+    sea.fresh = true;
+    sea.keep = r.id;
+    await page.load();
+    if (res && res.ok && yes && res.draft) page.open(tourPage(page, r.open, "teams"));
+  };
+  /** what a press on a row shows: the tournament, the World Cup, another plugin's page */
+  const seaOpen = (page, r, part) => {
+    if (r.open) return page.open(tourPage(page, r.open, part));
+    if (r.kind === "worldcup") return page.go("cup");
+    const e = r.source === "plugin" ? (call("calEventList") || []).find((k) => k && k.rlcEvent && r.id.endsWith(`${k.rlcEvent.owner}:${k.rlcEvent.id}`)) : null;
+    return e ? openEvent(page, e) : toRight();
+  };
+  const seaDetail = (page, r) => {
+    const sx = SX();
+    const T = sx.text;
+    if (r.tier === "free") return [ig.panel(T.TIER.free, h("b", { class: "c-date" }, days(r.start, r.end)), ig.line(T.ABOUT.free, "dim")), RLC.shell.tabs.has("tournaments.main") ? btns(ig.btn2("comp/sea/host", "trophy", L("Turnier hosten", "Host a tournament"), () => ((wanted.host = true), ig.openPage("tournaments.main")))) : null];
+    const m = r.mine ? r.mine.state : null;
+    const invited = m === "invited";
+    const stat = r.status === "live" ? t(L("Läuft", "Live")) : r.status === "done" ? t(L("Beendet", "Finished")) : ig.when(r.inDays);
+    const rule = r.rule && r.rule.limit != null ? (Array.isArray(r.rule.limit) ? t(L("Rookies bis {a}, Veteranen ab {b} Jahren.", "Rookies up to {a}, veterans from {b} years."), { a: r.rule.limit[0], b: r.rule.limit[1] }) : r.rule.ages === "max" ? t(L("Alterslimit: {n} Jahre.", "Age limit: {n} years."), { n: r.rule.limit }) : t(L("Ab {n} Jahren.", "From {n} years on."), { n: r.rule.limit })) : "";
+    const about = [r.camps && r.camps.length === 2 ? `${r.camps[0]} – ${r.camps[1]}.` : "", sx.aboutText(r), rule].filter(Boolean).join(" ");
+    const state = invited ? L("Deine Antwort fehlt noch.", "Your answer is still open.") : r.turn ? L("Der Draft wartet auf dich.", "The draft waits for you.") : m === "in" && r.status !== "done" ? L("Du bist dabei.", "You are in.") : r.source === "planned" && r.from ? t(L("Das Feld steht ab {d}.", "The field is set from {d}."), { d: day(r.from) }) : "";
+    const format = sx.formatText(r);
+    const facts = ig.kv([
+      [L("Art", "Kind"), [r.debut ? t(L("Neu", "New")) : null, t(T.TIER[r.tier] || T.TIER.region), sx.rosterText(r)].filter(Boolean).join(" · ")],
+      [L("Austragung", "Where"), sx.where(r)],
+      format ? [L("Format", "Format"), format] : null,
+      r.size ? [L("Feld", "Field"), r.teams ? `${r.teams} × ${r.size}v${r.size}` : `${r.size}v${r.size}`] : null,
+      r.prize ? [L("Preisgeld", "Prize pool"), cash(r.prize)] : null,
+      r.status === "live" && r.day && r.day > sea.d.today ? [L("Nächster Spieltag", "Next match day"), day(r.day)] : null,
+      r.status === "done" && r.champion ? [L("Sieger", "Champion"), r.champion] : null,
+    ]);
+    seaTeam(r, facts);
+    return [
+      ig.panel(
+        null,
+        h("div", { class: "c-evhead" }, seaArt(r, true), h("div", null, h("b", null, seaName(r)), h("small", null, `${days(r.start, r.end)} · ${stat}`)), m === "played" && r.mine.place ? h("strong", { class: r.mine.place <= 3 ? "c-gold" : "" }, place(r.mine.place)) : null),
+        about ? ig.line(about, "dim") : null,
+        facts,
+        state ? ig.line(state) : null
+      ),
+      btns(
+        invited ? [ig.btn2("comp/sea/y", "check", r.roster === "draft" ? L("Zusagen und draften", "Accept and draft") : L("Zusagen", "Accept"), () => seaAnswer(page, r, true)), ig.btn2("comp/sea/n", "close", L("Absagen", "Decline"), () => seaAnswer(page, r, false))] : null,
+        r.turn && !invited ? ig.btn2("comp/sea/draft", "users", L("Zum Draft", "To the draft"), () => seaOpen(page, r, "teams")) : null,
+        r.open || r.kind === "worldcup" || r.source === "plugin" ? ig.btn2("comp/sea/open", "bracket", L("Turnier ansehen", "View tournament"), () => seaOpen(page, r)) : null,
+        seaMid(r) ? ig.btn2("comp/sea/mw", "chart", "Midweek Series", () => page.open(midweekPage())) : null
+      ),
+    ];
+  };
+
+  /** the Midweek Series: the points of the region's clubs, and its nights */
+  const midweekPage = () => ({
+    title: "Midweek Series",
+    view: () => {
+      const d = sea.d || { acts: [] };
+      const m = d.midweek;
+      const nights = d.acts.flatMap((a) => a.events).filter(seaMid);
+      const rows = m ? m.rows.concat(m.own && m.own.place > 8 ? [m.own] : []) : [];
+      return {
+        title: "Midweek Series",
+        sub: m ? t(L("{n} von {of} Abenden gespielt", "{n} of {of} nights played"), { n: m.nights, of: m.of }) : "",
+        left: { nodes: [m ? ig.scroll("comp/mw", ig.panel(null, ig.table([{ label: "#", w: "52px" }, { label: L("Team", "Team"), left: true }, { label: L("Punkte", "Points"), w: "110px" }], rows.map((x, i) => ({ me: x.own, first: !i, key: "comp/mw/" + x.teamId, run: () => showClub(x.teamId), cells: [x.place, h("span", null, mark(club(x.teamId)), x.name), h("b", null, String(x.points))] }))))) : ig.empty("chart", L("Noch kein Abend gespielt", "No night played yet"))] },
+        right: {
+          nodes: [
+            ig.panel(
+              L("Abende", "Nights"),
+              nights.length ? ig.kv(nights.map((e) => [e.short || seaName(e), e.status === "done" ? e.champion || "–" : e.status === "live" ? t(L("Läuft", "Live")) : `${day(e.start)} · ${e.size}v${e.size}`])) : null,
+              ig.line(L("Jeder Platz gibt Punkte: 10 für den Sieg, 7, 5, 3 und 1 fürs Mitspielen.", "Every place gives points: 10 for the win, 7, 5, 3 and 1 for playing."), "dim"),
+              ig.line(L("Die besten acht spielen die Midweek Finals, gesetzt nach Punkten.", "The best eight play the Midweek Finals, seeded by points."), "dim")
+            ),
+          ],
+        },
+      };
+    },
+  });
+
   // ------------------------------------------------------------------ the page itself
 
-  const seasonView = (page) => {
-    const list = strip();
-    if (!list.length) return leagueView(page);
-    const now = list.find((e) => running(live(e))) || list.find((e) => live(e).stage === "pending") || list[list.length - 1];
-    let split = null;
+  /** the rows of the season: under the five acts with the plugin's calendar, else the game's events under their splits */
+  const seasonItems = (list) => {
     const items = [];
-    for (const e of list) {
-      const s = e.duel ? split : e.kind === "worlds" || e.kind === "lcq" ? "end" : e.split;
-      if (s !== split) items.push({ id: "split" + s, head: s === "end" ? L("Saisonabschluss", "Season finale") : t(L("Split {n}", "Split {n}"), { n: s }) });
-      split = s;
-      items.push(e);
+    if (!sea.d) {
+      let split = null;
+      for (const e of list) {
+        const s = e.duel ? split : e.kind === "worlds" || e.kind === "lcq" ? "end" : e.split;
+        if (s !== split) items.push({ id: "split" + s, head: s === "end" ? L("Saisonabschluss", "Season finale") : t(L("Split {n}", "Split {n}"), { n: s }) });
+        split = s;
+        items.push(e);
+      }
+      return items;
     }
-    const ld = ig.listDetail({ id: "comp/ev/" + C().season + "/" + now.id, items, key: (e) => String(e.id), head: (e) => e.head, row: eventRow, run: (e) => page.open(eventPage(page, e)), detail: (e) => [...eventDetail(e).filter(Boolean), btns(ig.btn2("comp/ev/open", "bracket", L("Tableau ansehen", "View bracket"), () => page.open(eventPage(page, e))), e.duel && e.m.canChange && !S().duels.playerCareer ? ig.btn2("comp/ev/entry", "edit", e.m.entry ? L("Meldung ändern", "Change entry") : L("Melden", "Enter"), () => page.open(entryPage(page, e))) : null)] });
+    const used = new Set();
+    for (const a of sea.d.acts) {
+      if (!a.events.length) continue;
+      items.push({ id: "act-" + a.key, head: SX().text.ACT[a.key] });
+      for (const r of a.events) {
+        // the game's own events keep their rows and their pages
+        const n = r.source === "game" ? Number(r.id.slice(1)) : null;
+        const e = n == null ? null : r.id[0] === "g" ? list.find((k) => !k.duel && k.id === n) : r.id[0] === "d" ? list.find((k) => k.duel && [k.m.open, k.m.finals].some((o) => o && o.id === n)) : null;
+        if (e) used.add(e);
+        items.push(!e ? { id: r.id, sea: r } : e.duel ? { ...e, id: r.id, name: r.name, at: [e.m.open, e.m.finals].find((o) => o && o.id === n) } : e);
+      }
+    }
+    // an event of the game the calendar leaves out still has its row
+    return items.concat(list.filter((e) => !used.has(e)));
+  };
+  const evKey = (e) => (e.sea ? e.sea.id : String(e.id));
+  /** the rows, the one the page opens on, and the name of the list (for ig.pick) */
+  const seasonList = () => {
+    const list = strip();
+    const items = seasonItems(list);
+    const real = items.filter((e) => !e.head);
+    const game = list.find((e) => running(live(e))) || list.find((e) => live(e).stage === "pending") || list[list.length - 1];
+    // with the calendar: a decision that waits, what runs, what comes (the plugin's own order)
+    const f = sea.d ? sea.d.focus : null;
+    const now = (f && real.find((e) => (e.sea ? e.sea.id : e.duel ? e.id : "g" + e.id) === f)) || (game && real.find((e) => e === game || (e.duel && game.duel && e.mode === game.mode && e.at && e.at.id === live(game).id))) || real[0];
+    return { items, now, id: "comp/ev/" + C().season + "/" + (now ? evKey(now) : "") };
+  };
+  /** from the calendar to a row of the season's list */
+  const toRow = (page, key) => {
+    const l = seasonList();
+    ig.pick(l.id, key);
+    if (l.now) seen.add(evKey(l.now));
+    sea.show = key;
+    page.home();
+    page.go("events");
+  };
+  const seasonView = (page) => {
+    const l = seasonList();
+    const now = l.now;
+    if (!now) return leagueView(page);
+    // after the player's own answer the selection stays on that event, whatever comes next now
+    if (sea.keep && l.items.some((e) => !e.head && evKey(e) === sea.keep)) {
+      ig.pick(l.id, sea.keep);
+      seen.add(evKey(now));
+      sea.show = sea.keep;
+    }
+    sea.keep = "";
+    const ld = ig.listDetail({
+      id: l.id,
+      items: l.items,
+      key: evKey,
+      head: (e) => e.head,
+      row: (e) => (e.sea ? seaRow(e.sea) : eventRow(e)),
+      run: (e) => (e.sea ? seaOpen(page, e.sea, e.sea.turn ? "teams" : "") : page.open(eventPage(page, e))),
+      detail: (e) => (e.sea ? seaDetail(page, e.sea) : [...eventDetail(e).filter(Boolean), btns(ig.btn2("comp/ev/open", "bracket", L("Tableau ansehen", "View bracket"), () => page.open(eventPage(page, e))), e.duel && e.m.canChange && !S().duels.playerCareer ? ig.btn2("comp/ev/entry", "edit", e.m.entry ? L("Meldung ändern", "Change entry") : L("Melden", "Enter"), () => page.open(entryPage(page, e))) : null)]),
+    });
+    const rowOf = (key) => [...ld.list.querySelectorAll("[data-focus-key]")].find((b) => b.dataset.focusKey === `${l.id}/${key}`);
     // the event that runs or comes next is where the page opens
-    const start = ld.list.querySelector(`[data-focus-key="comp/ev/${C().season}/${now.id}/${now.id}"]`);
-    if (start && !seen.has(now.id)) {
-      seen.add(now.id);
+    const start = rowOf(evKey(now));
+    if (start && !seen.has(evKey(now))) {
+      seen.add(evKey(now));
       ld.list.querySelectorAll("[data-focus-default]").forEach((x) => x.removeAttribute("data-focus-default"));
       start.setAttribute("data-focus-default", "1");
       start.dispatchEvent(new Event("focus"));
-      setTimeout(() => start.scrollIntoView({ block: "center" }), 30);
+      sea.show = evKey(now);
     }
+    // that row in sight and selected: the list is long. Drawn again before it happened, the next drawing does it
+    const show = sea.show ? rowOf(sea.show) : null;
+    if (show)
+      setTimeout(() => {
+        if (!show.isConnected) return;
+        show.scrollIntoView({ block: "center" });
+        if (!ctx.input.pointer) ctx.focus.mark(show, true, true);
+        sea.show = "";
+      }, 30);
+    else sea.show = "";
     return { left: { nodes: [ig.scroll("comp/ev", ld.list)] }, right: { nodes: [ld.detail] } };
   };
   const seen = new Set();
@@ -1008,32 +1226,40 @@ module.exports = function activate(ctx) {
     };
   };
 
-  own("hub.season", {
+  const season = own("hub.season", {
     place: "cups",
     mid: true,
     every: 1e9,
     title: L("Saison", "Season"),
-    load: () => ({}),
+    load: async () => (await seaLoad(), {}),
     // the game's data is at hand: the page follows it, nothing is asked again and again
     sig: () => {
       const c = C();
       const sim = simOn();
-      return { d: c.currentDate, s: c.season, n: (c.fixtures || []).reduce((a, f) => a + (f && f.played ? 1 : 0), 0), e: events().map((e) => e.stage + (e.slots || []).filter((s) => s.winner != null).length).join(), u: S().duels ? S().duels.modes.map((m) => [m.entry, m.open && m.open.stage, m.finals && m.finals.stage]) : 0, w: S().intl ? [S().intl.offers.length, S().intl.cup && S().intl.cup.stage, S().intl.side && S().intl.side.coach] : 0, note: S().notes, sim: sim ? [sim.done, sim.why, sim.results.length] : 0 };
+      // the plugin's calendar is asked again when the day or one of its tournaments moved on
+      if (SX() && !sea.wait && !season.busy && season.v != null && seaKey() !== sea.key) {
+        sea.wait = true;
+        setTimeout(() => ((sea.wait = false), season.load()), 0);
+      }
+      return { q: sea.n, d: c.currentDate, s: c.season, n: (c.fixtures || []).reduce((a, f) => a + (f && f.played ? 1 : 0), 0), e: events().map((e) => e.stage + (e.slots || []).filter((s) => s.winner != null).length).join(), u: S().duels ? S().duels.modes.map((m) => [m.entry, m.open && m.open.stage, m.finals && m.finals.stage]) : 0, w: S().intl ? [S().intl.offers.length, S().intl.cup && S().intl.cup.stage, S().intl.side && S().intl.side.coach] : 0, note: S().notes, sim: sim ? [sim.done, sim.why, sim.results.length] : 0 };
     },
-    sub: () => {
+    sub: (v, part) => {
       const race = call("racePoints");
-      return [t(L("Saison {n}", "Season {n}"), { n: C().season }), ig.date(C().currentDate), race && events().length ? t(race.of(me()) === 1 ? L("1 Punkt", "1 point") : L("{n} Punkte", "{n} points"), { n: nf(race.of(me())) }) : null].filter(Boolean).join(" · ");
+      const all = part === "events" && sea.d ? sea.d.totals : null;
+      return [t(L("Saison {n}", "Season {n}"), { n: C().season }), ig.date(C().currentDate), race && events().length ? t(race.of(me()) === 1 ? L("1 Punkt", "1 point") : L("{n} Punkte", "{n} points"), { n: nf(race.of(me())) }) : null, all ? t(L("{n} Events", "{n} events"), { n: all.events }) : null, all && all.titles ? t(all.titles === 1 ? L("1 Titel", "1 title") : L("{n} Titel", "{n} titles"), { n: all.titles }) : all && all.best ? t(L("bester Platz: {p}", "best place: {p}"), { p: place(all.best) }) : null].filter(Boolean).join(" · ");
     },
-    parts: () => [{ id: "events", title: L("Events", "Events") }, { id: "cal", title: L("Kalender", "Calendar") }, { id: "matches", title: L("Matches", "Matches") }, { id: "rank", title: L("Rangliste", "Standings") }, S().intl ? { id: "cup", title: L("World Cup", "World Cup"), badge: !player() && S().intl.offers.length } : null, { id: "hist", title: L("Verlauf", "History") }].filter(Boolean),
-    view: (v, part, page) => ({ cal: calendarView, matches: matchesView, rank: rankingView, cup: wcView, hist: historyView })[part]?.(page) || seasonView(page),
+    // a league without RLCS events keeps its table in front, the calendar's events come after it
+    parts: () => [!strip().length && sea.d ? { id: "table", title: L("Tabelle", "Table") } : null, { id: "events", title: L("Events", "Events") }, { id: "cal", title: L("Kalender", "Calendar") }, { id: "matches", title: L("Matches", "Matches") }, { id: "rank", title: L("Rangliste", "Standings") }, S().intl ? { id: "cup", title: L("World Cup", "World Cup"), badge: !player() && S().intl.offers.length } : null, { id: "hist", title: L("Verlauf", "History") }].filter(Boolean),
+    view: (v, part, page) => ({ table: leagueView, cal: calendarView, matches: matchesView, rank: rankingView, cup: wcView, hist: historyView })[part]?.(page) || seasonView(page),
     action: (a, page) => {
       const n = a === "aux" ? -1 : a === "aux2" ? 1 : 0;
       if (!n) return false;
+      if (page.part === "events") return n < 0 && seaHasMid() ? (page.open(midweekPage()), true) : false;
       if (page.part === "cal") return (cal.month += n), (cal.day = ""), page.draw(), true;
       if (page.part === "rank") return turnRegion(page, n), true;
       return false;
     },
-    hints: (v, part) => (part === "cal" ? [["aux", L("Monat zurück", "Previous month")], ["aux2", L("Monat vor", "Next month")]] : part === "rank" ? [["aux", L("Region zurück", "Previous region")], ["aux2", L("Region vor", "Next region")]] : []),
+    hints: (v, part) => (part === "events" ? (seaHasMid() ? [["aux", L("Midweek Series", "Midweek Series")]] : []) : part === "cal" ? [["aux", L("Monat zurück", "Previous month")], ["aux2", L("Monat vor", "Next month")]] : part === "rank" ? [["aux", L("Region zurück", "Previous region")], ["aux2", L("Region vor", "Next region")]] : []),
     back: (page) => {
       // from a day's buttons back to the day
       const c = ctx.focus.current;
@@ -1570,19 +1796,38 @@ module.exports = function activate(ctx) {
   const headName = (x) => (String(x).length > 22 ? h("span", { class: "c-longt" }, x) : x);
   const vs = (c) => `${c.teamSize}v${c.teamSize}`;
 
-  const tourPage = (page, id) => {
+  /** @param {string} [part] the part it opens on ("teams": the draft) */
+  const tourPage = (page, id, part) => {
     let d = null;
-    const load = async () => { d = await TR().call("detail", { id }).catch(() => null); if (!d) d = { gone: true }; page.draw(); };
+    let first = true;
+    const drafting = () => !!(d && d.mixed && d.mixed.draft && !d.mixed.draft.done);
+    const load = async () => {
+      d = await TR().call("detail", { id }).catch(() => null);
+      if (!d) d = { gone: true };
+      // a draft that waits for the user is what they come for
+      if (first && !part && page.sub === self && drafting() && d.mixed.draft.turn && d.card.userInvite === "accepted" && SX()) page.part = "teams";
+      first = false;
+      page.draw();
+    };
     load();
-    const T1 = (k) => { const c = club(k); if (c.name) return c; const n = d.names && d.names[k]; return n ? { ...n, id: k } : {}; };
-    const act = async (name, args, ok) => { const r = await TR().call(name, args).catch((e) => ({ ok: false, text: e.message })); if (r && r.ok === false) oops(r); else if (ok) ctx.ui.toast(text(ok), "success"); await load(); page.load(); };
+    // a drafted team has its own name and no crest: the club only carries it
+    const T1 = (k) => { const n = d.names && d.names[k]; if (n && n.mixed) return { ...n, id: k }; const c = club(k); if (c.name) return c; return n ? { ...n, id: k } : {}; };
+    // the season's list hangs on the tournaments in the snapshot: fetched again after an answer
+    const reload = () => ((sea.fresh = true), page.id === "hub.season" && (sea.keep = "t" + id), page.load());
+    const act = async (name, args, ok) => { const r = await TR().call(name, args).catch((e) => ({ ok: false, text: e.message })); if (r && r.ok === false) oops(r); else if (ok) ctx.ui.toast(text(ok), "success"); await load(); reload(); };
+    const answer = async (yes) => {
+      await act("invite", { id, yes }, yes ? L("Zugesagt", "Accepted") : L("Abgesagt", "Declined"));
+      // a captain's yes starts the draft
+      if (yes && page.sub === self && drafting() && d.mixed.draft.turn && SX()) page.go("teams");
+    };
     const cancel = async () => {
       const b = d.budget;
       if (await ask(b ? L("Turnier absagen?", "Cancel the tournament?") : L("Aus dem Kalender nehmen?", "Take it off the calendar?"), b ? t(L("Zurück kommen {m}. Eingeladene Teams und Fans nehmen es dir übel.", "{m} comes back. Invited teams and fans will hold it against you."), { m: cash(b.refundNow) }) : t(L("Es kostet dich nichts.", "It costs you nothing.")), L("Absagen", "Cancel it"), "danger")) act("cancel", { id });
     };
     const one = (s) => {
       const sd = (k, i) => ({ team: k != null && k >= 0 ? T1(k) : null, me: k === me() ? k : null, label: s.bye && k === -1 ? t(L("Freilos", "Bye")) : t(L("offen", "TBD")), score: s.score && !s.bye ? s.score[i] : null, win: s.winner != null && s.winner === k });
-      return { key: "comp/tm/" + s.id, done: s.winner != null, a: sd(s.a, 0), b: sd(s.b, 1), meta: [`Bo${s.bestOf}`, s.winner == null && s.day != null ? day(addDays(d.startDate, s.day)) : null, s.skipped ? t(L("nicht nötig", "not needed")) : null].filter(Boolean).join(" · ") };
+      // a drafted team is no club: a press must not show the club that carries it
+      return { key: "comp/tm/" + s.id, done: s.winner != null, a: sd(s.a, 0), b: sd(s.b, 1), meta: [`Bo${s.bestOf}`, s.winner == null && s.day != null ? day(addDays(d.startDate, s.day)) : null, s.skipped ? t(L("nicht nötig", "not needed")) : null].filter(Boolean).join(" · "), run: d.mixed ? () => {} : undefined };
     };
     const round = (n) => t(L("Runde {n}", "Round {n}"), { n });
     const named = (k, list) => (list[0] && X().SLOT_STAGE[list[0].stage] && list[0].stage !== "group" && list[0].stage !== "swiss" ? X().SLOT_STAGE[list[0].stage] : round(k + 1));
@@ -1597,14 +1842,21 @@ module.exports = function activate(ctx) {
         return h("div", { class: "c-swiss mv" }, p.rounds.map((r, i) => h("div", null, h("span", { class: "c-colh" }, round(i + 1)), r.buckets.map((b) => h("div", { class: "g-glass" }, h("b", null, `${b.w}:${b.l}`), h("span", null, t(L("{n} Serien", "{n} series"), { n: b.matches })))), r.through.map((x) => h("div", { class: "g-glass in" }, h("b", null, `${x.w}:${x.l}`), h("span", null, t(L("{n} weiter", "{n} through"), { n: x.n })))), r.out.map((x) => h("div", { class: "g-glass out" }, h("b", null, `${x.w}:${x.l}`), h("span", null, t(L("{n} raus", "{n} out"), { n: x.n })))))));
       if (p.kind === "tree") return bracket({ id: "comp/tpv", cols: tree() });
       if (p.kind === "de") return bracket({ id: "comp/tpv", cols: tree().concat([{ title: L("Grand Final", "Grand final"), list: [{ key: "comp/pv/gf", id: "gf", from: [`u${p.rounds.length - 1}-0`], a: ghost(t(L("Sieger Upper Bracket", "Upper bracket winner"))), b: ghost(t(L("Sieger Lower Bracket", "Lower bracket winner"))), meta: p.reset ? t(L("mit Bracket-Reset", "with a bracket reset")) : "" }] }]) });
+      // the show formats: the gauntlet is a chain of matches, lives and the clash of two regions have no bracket
+      if (p.kind === "ladder") return bracket({ id: "comp/tpv", cols: p.matches.map((m, i) => ({ title: round(i + 1), list: [{ key: "comp/pv/l" + i, id: "l" + i, from: i ? ["l" + (i - 1)] : [], a: pv(m.a), b: m.b.win != null ? ghost(t(L("Sieger davor", "Winner before"))) : pv(m.b) }] })) });
+      if (p.kind === "lives") return ig.empty("bracket", L("Noch nicht ausgelost", "Not drawn yet"), t(L("{n} Teams, {l} Leben. Etwa {r} Runden, bis nur noch eines steht.", "{n} teams, {l} lives. About {r} rounds until only one is left."), { n: p.n, l: p.lives, r: p.rounds }));
+      if (p.kind === "clash") return ig.empty("bracket", L("Noch nicht ausgelost", "Not drawn yet"), t(L("{k} gegen {k} Clubs, {p} Serien, {p} Punkte. Bei Gleichstand spielen die Besten beider Seiten die Entscheidung.", "{k} against {k} clubs, {p} series, {p} points. If it is level, the best of both sides play the decider."), { k: p.k, p: p.points }));
+      if (!p.groups) return ig.empty("bracket", L("Noch nicht ausgelost", "Not drawn yet"));
       return h("div", { class: ["c-groups", p.groups.length > 2 && "four"] }, p.groups.map((gr) => ig.panel(t(L("Gruppe {g}", "Group {g}"), { g: gr.letter }), ig.line(p.advance ? t(L("{n} Teams, die besten {a} weiter", "{n} teams, the best {a} go through"), { n: gr.n, a: p.advance }) : t(L("{n} Teams", "{n} teams"), { n: gr.n })))));
     };
-    const table1 = (rows, key) => ig.table([{ label: "#", w: "38px" }, { label: L("Team", "Team"), left: true }, { label: L("Serien", "Series"), w: "76px" }, { label: L("Spiele", "Games"), w: "76px" }, { label: "", w: "78px" }], rows.map((r, i) => ({ me: r.teamId === me(), key: `comp/tt1/${key}/${r.teamId}`, run: () => showClub(r.teamId), cells: [i + 1, h("span", null, mark(T1(r.teamId)), nameOf(T1(r.teamId))), `${r.w}:${r.l}`, `${r.gw}:${r.gl}`, r.status === "out" ? h("em", { class: "c-dim" }, t(L("raus", "out"))) : r.status ? h("em", { class: "c-ok" }, t(L("weiter", "through"))) : ""] })));
+    const table1 = (rows, key) => ig.table([{ label: "#", w: "38px" }, { label: L("Team", "Team"), left: true }, { label: L("Serien", "Series"), w: "76px" }, { label: L("Spiele", "Games"), w: "76px" }, { label: "", w: "78px" }], rows.map((r, i) => ({ me: r.teamId === me(), key: `comp/tt1/${key}/${r.teamId}`, run: () => (d.mixed ? null : showClub(r.teamId)), cells: [i + 1, h("span", null, mark(T1(r.teamId)), nameOf(T1(r.teamId))), `${r.w}:${r.l}`, `${r.gw}:${r.gl}`, r.status === "out" ? h("em", { class: "c-dim" }, t(L("raus", "out"))) : r.status ? h("em", { class: "c-ok" }, t(L("weiter", "through"))) : ""] })));
     const stage = (st) => {
       if (!st.drawn) return preview(st);
       const slots = st.slots.filter((s) => !(s.bye && st.type !== "swiss"));
       if (st.type === "rr" || st.type === "gsl") return h("div", { class: ["c-groups", st.groups.length > 2 && "four"] }, st.groups.map((gr, i) => h("div", { class: "c-gcol" }, ig.panel(gr.letter ? t(L("Gruppe {g}", "Group {g}"), { g: gr.letter }) : t(L("Tabelle", "Table")), table1(gr.table, i)), btns(ig.btn2("comp/tgo/" + i, "bracket", L("Spiele", "Matches"), () => page.open(rounds(st, gr)))))));
       if (st.type === "swiss") return bracket({ id: "comp/tsw", cols: colsOf(slots, { col: (s) => s.round || 0, title: (k) => round(k + 1), one, tree: false }) });
+      // lives and the clash of two regions: round after round, no tree (every round is drawn anew)
+      if (st.type === "lives" || st.type === "clash") return bracket({ id: "comp/tsw", cols: colsOf(slots.filter((s) => !(s.stage === "final" && (s.skipped || s.a == null))), { col: (s) => s.round || 0, title: (k, list) => (st.type === "clash" && list[0] && list[0].stage === "final" ? L("Entscheidung", "Decider") : round(k + 1)), one, tree: false }) });
       if (st.type === "de") {
         const wave = (s) => s.wave || 0;
         const most1 = (list) => Math.max(1, ...[...new Set(list.map(wave))].map((k) => list.filter((s) => wave(s) === k).length));
@@ -1628,14 +1880,78 @@ module.exports = function activate(ctx) {
       return bracket({ id: "comp/tko", cols });
     };
     const rounds = (st, gr) => ({ title: gr && gr.letter ? t(L("Gruppe {g}", "Group {g}"), { g: gr.letter }) : t(L("Spiele", "Matches")), view: () => ({ title: gr && gr.letter ? t(L("Gruppe {g}", "Group {g}"), { g: gr.letter }) : t(L("Spiele", "Matches")), sub: d.card.name, full: [bracket({ id: "comp/tgr", cols: colsOf(st.slots.filter((s) => !gr || s.id.startsWith(gr.prefix + "-")), { col: (s) => s.wave || 0, title: (k) => round(k + 1), one, tree: false }) })] }) });
+    // drafted teams and selections: while the draft runs the players left, the teams so far and the button that picks
+    let sel = null;
+    let busy = false;
+    const pickNow = async () => {
+      const p = drafting() ? d.mixed.draft.pool.find((x) => x.id === sel && x.can) : null;
+      if (!p || busy) return;
+      busy = true;
+      page.draw();
+      const r = await TR().call("draftPick", { id, player: p.id }).catch(() => null);
+      busy = false;
+      if (r && r.ok) {
+        d = r.detail || d;
+        const own = r.done && d.mixed ? d.mixed.teams.find((x) => x.mine) : null;
+        if (own) ctx.ui.toast(t(L("Dein Team steht: {p}", "Your team is set: {p}"), { p: own.players.map((x) => x.name).join(", ") }), "success");
+      } else ctx.ui.toast(t(L("Dieser Spieler ist nicht mehr da.", "This player is gone.")), "error");
+      page.draw();
+      reload();
+    };
+    const teamsView = () => {
+      const m = d.mixed;
+      const dr = m.draft;
+      // a duo is named after its two players: their clubs say more than the names again
+      const who = (x) => (m.size === 2 && x.players.length === 2 && x.name.includes(" & ") ? x.players.map((p) => p.clubName).filter(Boolean) : x.players.map((p) => p.name)).join(", ");
+      if (!drafting()) {
+        const ld = ig.listDetail({
+          id: "comp/tms/" + id,
+          items: m.teams.map((x, i) => ({ ...x, i })),
+          key: (x) => String(x.i),
+          row: (x) => ({ cls: x.mine ? "c-rk0 me" : "", art: mark({ name: x.name }), title: x.name, sub: who(x), side: x.level ? h("b", null, String(Math.round(x.level))) : null }),
+          run: () => toRight(),
+          detail: (x) => ig.panel(x.mine ? L("Dein Team", "Your team") : x.name, ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Club", "Club"), left: true }, { label: L("Rating", "Rating"), w: "90px" }], x.players.map((p, k) => ({ me: p.user, key: `comp/tmp/${x.i}/${p.id}`, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [k === 0 && dr ? `${p.name} (C)` : p.name, p.clubName || "–", p.rating] })))),
+        });
+        return { left: { nodes: [ig.scroll("comp/tms", ld.list)] }, right: { nodes: [ld.detail] } };
+      }
+      const POT = TR().season.text.POT;
+      const items = (m.pots ? [0, 1] : [null]).flatMap((k) => [k != null ? { id: "pot" + k, head: POT[k] } : null, ...dr.pool.filter((p) => k == null || p.pot === k)]).filter(Boolean);
+      const lid = "comp/dr/" + id;
+      if (!dr.pool.some((p) => p.id === sel && (p.can || !dr.turn))) sel = (dr.pool.find((p) => p.can) || dr.pool[0] || {}).id;
+      ig.pick(lid, String(sel));
+      const name = h("span", null, "");
+      const open = d.invites.find((r) => r.userInvite && r.status === "pending");
+      const ld = ig.listDetail({
+        id: lid,
+        items,
+        key: (p) => String(p.id),
+        head: (p) => p.head,
+        row: (p) => ({ art: h("b", { class: "c-mode" }, String(p.rating)), title: p.name, sub: [p.clubName, p.nation ? call("nationText", p.nation) || p.nation : null, p.age ? t(L("{n} Jahre", "age {n}"), { n: p.age }) : null].filter(Boolean).join(" · "), off: dr.turn && !p.can }),
+        // a press on a player leads to the button that drafts him
+        run: () => { const b = keyed("comp/dr/go") || keyed("comp/dr/yes"); if (b && !b.disabled) ctx.focus.mark(b, true); },
+        onPick: (p) => { sel = p.id; name.textContent = p.name; },
+        detail: () => [],
+      });
+      const teams = ig.panel(L("Teams", "Teams"), h("div", { class: "c-top" }, m.teams.map((x) => h("div", { class: x.mine ? "me" : "" }, h("em", null, x.level ? String(Math.round(x.level)) : "–"), h("b", null, x.name, h("i", null, who(x) || "–")), x.clock ? h("small", null, t(L("wählt …", "picking …"))) : null))));
+      return {
+        left: { title: dr.turn ? L("Du bist dran", "You are on the clock") : L("Noch zu haben", "Still available"), nodes: [ig.scroll("comp/dr", ld.list)] },
+        right: { nodes: [ig.scroll("comp/drt", teams)] },
+        bar: {
+          say: [t(L("Pick {a} von {b}", "Pick {a} of {b}"), { a: dr.pick, b: dr.of }), round(dr.round)],
+          cta: !dr.turn && open ? { key: "comp/dr/yes", title: L("Zusagen und draften", "Accept and draft"), run: () => answer(true) } : { key: "comp/dr/go", title: L("Draften", "Draft"), sub: name, off: !dr.turn || busy, busy, run: pickNow },
+        },
+      };
+    };
     let at = null;
-    return {
+    const self = {
       title: L("Turnier", "Tournament"),
+      part: part || "",
       parts: () => {
         if (!d || d.gone) return [];
         if (d.archived) return [];
         const mine = !d.card.ai && !d.card.organized;
-        return [{ id: "info", title: L("Übersicht", "Overview") }, { id: "tree", title: L("Tableau", "Bracket") }, { id: "field", title: L("Teilnehmer", "Field") }, mine ? { id: "spons", title: L("Sponsoren", "Sponsors"), badge: d.sponsors.filter((s) => s.status === "offered").length } : null, mine ? { id: "money", title: L("Finanzen", "Money") } : null, { id: "prizes", title: L("Preisgeld", "Prize money") }].filter(Boolean);
+        const mixed = !!d.mixed && !!SX();
+        return [{ id: "info", title: L("Übersicht", "Overview") }, mixed ? { id: "teams", title: drafting() ? L("Draft", "Draft") : L("Teams", "Teams") } : null, { id: "tree", title: L("Tableau", "Bracket") }, mixed ? null : { id: "field", title: L("Teilnehmer", "Field") }, mine ? { id: "spons", title: L("Sponsoren", "Sponsors"), badge: d.sponsors.filter((s) => s.status === "offered").length } : null, mine ? { id: "money", title: L("Finanzen", "Money") } : null, { id: "prizes", title: L("Preisgeld", "Prize money") }].filter(Boolean);
       },
       action: (a) => {
         if (a !== "aux" || page.part !== "tree" || !d || !d.stages || d.stages.length < 2) return false;
@@ -1662,8 +1978,9 @@ module.exports = function activate(ctx) {
         if (part === "tree") {
           const i = Math.min(at == null ? d.stageIndex || 0 : at, d.stages.length - 1);
           const st = d.stages[i];
-          return { ...head, sub: [word(X().STAGE_KEY, st.key), word(X().STAGE_TYPE, st.type), st.drawn ? null : t(L("Vorschau", "Preview")), !st.drawn && st.preview && st.preview.kind === "de" ? t(L("Lower Bracket mit {n} Runden", "lower bracket with {n} rounds"), { n: st.preview.lower.length }) : null].filter(Boolean).join(" · "), full: [stage(st)] };
+          return { ...head, sub: [word(X().STAGE_KEY, st.key), word(X().STAGE_TYPE, st.type), st.drawn ? null : t(L("Vorschau", "Preview")), !st.drawn && st.preview && st.preview.kind === "de" ? t(L("Lower Bracket mit {n} Runden", "lower bracket with {n} rounds"), { n: st.preview.lower.length }) : null, st.clash && d.camps && d.camps.length === 2 ? `${d.camps[0].label} ${st.clash[0]}:${st.clash[1]} ${d.camps[1].label}` : null].filter(Boolean).join(" · "), full: [stage(st)] };
         }
+        if (part === "teams" && d.mixed) return { ...head, ...teamsView() };
         if (part === "field") {
           const ld = ig.listDetail({ id: "comp/tf/" + id, items: d.invites, key: (r) => String(r.teamId), row: (r) => ({ cls: r.teamId === me() ? "c-rk0 me" : "", art: mark(T1(r.teamId)), title: nameOf(T1(r.teamId)), sub: [(d.names[r.teamId] || {}).rank ? "#" + d.names[r.teamId].rank : null, word(X().WHY, r.why)].filter(Boolean).join(" · "), side: tag(word(X().INV_STATUS, r.status), tone(X().INV_STATUS, r.status)) }), run: (r) => (cfg.nations ? null : showClub(r.teamId)), detail: (r) => ig.panel(null, h("div", { class: "c-evhead" }, mark(T1(r.teamId)), h("div", null, h("b", null, nameOf(T1(r.teamId))), h("small", null, String((d.names[r.teamId] || {}).region || "").toUpperCase()))), ig.kv([[L("Rangliste", "Ranking"), (d.names[r.teamId] || {}).rank ? "#" + d.names[r.teamId].rank : "–"], r.status === "pending" ? [L("Antwort bis", "Answer by"), day(r.answerOn)] : null, r.chance != null ? [L("Chance auf Zusage", "Chance of a yes"), typeof r.chance === "number" ? Math.round(r.chance * (r.chance <= 1 ? 100 : 1)) + " %" : String(r.chance)] : null, ((d.lineups || {})[r.teamId] || []).length ? [L("Aufstellung", "Line-up"), d.lineups[r.teamId].map((p) => (typeof p === "object" ? p.name : ((C().players || []).find((k) => k && k.id === p) || {}).name)).join(", ")] : null])) });
           return { ...head, left: { nodes: [ig.scroll("comp/tf", ld.list)] }, right: { nodes: [ld.detail] } };
@@ -1695,7 +2012,7 @@ module.exports = function activate(ctx) {
               res && res.champion != null ? ig.panel(null, h("div", { class: "c-champ" }, mark(T1(res.champion)), h("b", null, nameOf(T1(res.champion))), h("small", null, res.runnerUp != null ? t(L("{s} im Final gegen {r}", "{s} in the final against {r}"), { s: res.score || "", r: nameOf(T1(res.runnerUp)) }) : "")), res.own ? ig.kv([[L("Dein Team", "Your team"), `${place(res.own.place)} · ${cash(res.own.prize)}`]]) : null, res.flop ? ig.line(L("Das Turnier gilt als Flop: das kostet Ansehen.", "The tournament counts as a flop: that costs reputation."), "c-bad") : null) : null,
               d.cancelled ? ig.panel(L("Abgesagt", "Cancelled"), ig.line(t(L("Am {d}. Zurück: {m}.", "On {d}. Refunded: {m}."), { d: day(d.cancelled.date), m: cash(d.cancelled.refund || 0) }))) : null,
               nextM ? ig.panel(L("Dein nächstes Spiel", "Your next match"), h("div", { class: "c-solo1" }, match({ ...one(nextM), key: "comp/tnext" }))) : null,
-              open ? [ig.panel(L("Einladung an dein Team", "Invitation to your team"), ig.line(t(L("{h} lädt dich ein. Antwort bis {d}.", "{h} invites you. Answer by {d}."), { h: d.host.name, d: day(open.answerOn) }))), btns(ig.btn2("comp/ti/y", "check", L("Zusagen", "Accept"), () => act("invite", { id, yes: true }, L("Zugesagt", "Accepted"))), ig.btn2("comp/ti/n", "close", L("Absagen", "Decline"), () => act("invite", { id, yes: false }, L("Abgesagt", "Declined"))))] : null,
+              open ? [ig.panel(L("Einladung an dein Team", "Invitation to your team"), ig.line(t(L("{h} lädt dich ein. Antwort bis {d}.", "{h} invites you. Answer by {d}."), { h: d.host.name, d: day(open.answerOn) }))), btns(ig.btn2("comp/ti/y", "check", d.mixed && d.mixed.kind === "draft" ? L("Zusagen und draften", "Accept and draft") : L("Zusagen", "Accept"), () => answer(true)), ig.btn2("comp/ti/n", "close", L("Absagen", "Decline"), () => answer(false)))] : null,
               !c.ai && c.status === "announced" ? [ig.panel(L("Bis zum Start", "Until the start"), ig.meter(L("Zusagen", "Accepted"), c.accepted / (c.planned || 1), `${c.accepted} / ${c.planned}`), ig.kv([[L("Antworten offen", "Answers open"), c.pending], b ? [L("Sponsoren zugesagt", "Sponsors signed"), cash(d.sponsors.filter((s) => s.status === "accepted").reduce((a, s) => a + s.amount, 0))] : null, b ? [b.startPayment >= 0 ? L("Am ersten Tag erhältst du", "On the first day you get") : L("Am ersten Tag zahlst du", "On the first day you pay"), cash(Math.abs(b.startPayment))] : null])), btns(ig.btn2("comp/tc", "close", b ? L("Turnier absagen", "Cancel the tournament") : L("Aus dem Kalender nehmen", "Take it off the calendar"), cancel))] : null,
               c.status !== "announced" && !res && !d.cancelled && !nextM ? ig.panel(L("Läuft", "Running"), ig.line(c.own && c.own.status === "out" ? L("Dein Team ist ausgeschieden.", "Your team is out.") : c.own ? L("Dein Team ist noch dabei.", "Your team is still in.") : L("Ohne dein Team.", "Without your team."))) : null,
               c.ai && c.status === "announced" && !open ? ig.panel(L("Feld", "Field"), h("div", { class: "c-crests" }, d.invites.slice(0, 16).map((r) => mark(T1(r.teamId))))) : null,
@@ -1704,6 +2021,7 @@ module.exports = function activate(ctx) {
         };
       },
     };
+    return self;
   };
   const prizeRow = (r) => h("div", null, h("em", { class: r.from === 1 ? "c-gold" : "" }, span(r.from, r.to)), h("b", null, r.to > r.from ? t(L("je Team", "each")) : ""), h("small", null, cash(r.each)));
   const moneyPanel = (lines, net, prize) => ig.panel(L("Abrechnung", "Money sheet"), h("div", { class: "c-top" }, lines.map((l) => h("div", null, h("em", { class: "c-dim" }, day(l.date)), h("b", null, word(X().LINE, l.key)), h("small", { class: l.amount >= 0 ? "c-ok" : "" }, signed(l.amount)))), net != null ? h("div", { class: "c-sum" }, h("b", null, t(L("Ergebnis", "Result"))), h("small", { class: net >= 0 ? "c-ok" : "c-bad" }, signed(net))) : null, prize ? h("div", null, h("b", null, t(L("Preisgeld deines Teams", "Your team's prize money"))), h("small", null, cash(prize))) : null));
@@ -2039,10 +2357,17 @@ module.exports = function activate(ctx) {
     },
     sig: () => {
       // a mail, a note or the calendar wants to show one tournament
-      const id = wanted.tour || safe(() => TR().take(), null);
+      const took = wanted.tour ? null : safe(() => TR().take(), null);
+      const id = wanted.tour || took;
       if (id) {
+        // a note about a draft opens the tournament on its draft
+        const part = took && safe(() => TR().tab(), "") === "teams" ? "teams" : "";
         wanted.tour = null;
-        setTimeout(() => (tours.home(), tours.open(tourPage(tours, id))), 0);
+        setTimeout(() => (tours.home(), tours.open(tourPage(tours, id, part))), 0);
+      } else if (wanted.host) {
+        // a free week of the season's list: straight to hosting
+        wanted.host = false;
+        setTimeout(() => (tours.home(), tours.open(templates(tours))), 0);
       }
       const v = safe(() => TR().view(), null);
       return v && [v.today, v.list.map((c) => [c.id, c.status, c.accepted, c.offers, c.day]), (v.asks || []).map((a) => [a.id, a.status])];

@@ -139,6 +139,7 @@ module.exports = function activate(ctx) {
       (r) => {
         const before = JSON.stringify(headerParty());
         v = r;
+        if (ctx.coopRoad) ctx.coopRoad.update(r);
         if (api) api.refresh();
         else if (ui.sideOpen && ui.sideTab === TAB) ui.refreshSide();
         else if (menuDlg) menuDlg.update();
@@ -256,6 +257,9 @@ module.exports = function activate(ctx) {
     if (v.party) box.append(partyCard(v.party, api));
     if (v.result) box.append(resultCard(v.result, api));
 
+    // ---- Road to Pro together: the way to the road of a friend's career
+    if (ctx.coopRoad) for (const x of v.mates || []) if (x.road) box.append(ctx.coopRoad.card(x));
+
     // ---- the host side: invite (only with a career open)
     if (v.inCareer) {
       if (shownCode) {
@@ -344,7 +348,7 @@ module.exports = function activate(ctx) {
       box.append(h("div", { class: "sx-sec" }, t("Freunde", "Friends"), h("i", null, `${mates.length}`)));
       box.append(h("div", { class: "sx-list" }, mates.map((x) => mateRow(x, api))));
     }
-    for (const x of mates) if (x.path) box.append(pathCard(x));
+    for (const x of mates) if (x.path && !x.road) box.append(pathCard(x));
 
     // your name in a friend's career: without a career of your own, pick one before (or after) entering a code
     if (!v.inCareer) {
@@ -776,6 +780,8 @@ module.exports = function activate(ctx) {
   });
 
   ctx.on("changed", () => load());
+  // who is there when the hub starts: the header's faces, an open invite, the road of a friend's career
+  setTimeout(() => load(), 1200);
   ctx.on("message", () => load());
 
   // ---- a new career with friends from its first day: a block in the game's start step (the new-career setup)
@@ -810,6 +816,8 @@ module.exports = function activate(ctx) {
         })
         .catch(() => (asking = false));
     }
+    // Road to Pro has no club to share: the friend is the first mate of the user's own team (road-to-pro/duo.js)
+    const onRoad = () => document.documentElement.getAttribute("data-rlc-road-to-pro") === "1";
     function startBlock() {
       const list = (start && start.list) || [];
       const rows = list.length
@@ -824,8 +832,12 @@ module.exports = function activate(ctx) {
         ? `<div class="rlc-coop-code">${esc(tx("Code für einen neuen Mitspieler:", "Code for a new teammate:"))}<code>${esc(start.code)}</code><button type="button" data-rlc-coop-copy="${esc(start.code)}">${esc(tx("Kopieren", "Copy"))}</button></div>`
         : `<div class="rlc-coop-code"><button type="button" data-rlc-coop-code="1">${esc(tx("Code für einen neuen Mitspieler", "Code for a new teammate"))}</button><span>${esc(tx("Er gibt ihn in seinem Hub ein (Tab → Co-op).", "They enter it in their hub (Tab → Co-op)."))}</span></div>`;
       return (
-        `<div class="rlc-coop-start"><div class="rlc-coop-head"><b>${esc(tx("Mit Freunden spielen", "Play with friends"))}</b><span>${esc(
-          list.length
+        `<div class="rlc-coop-start"><div class="rlc-coop-head"><b>${esc(onRoad() ? tx("Zusammen Profi werden", "Turn pro together") : tx("Mit Freunden spielen", "Play with friends"))}</b><span>${esc(
+          onRoad()
+            ? list.length
+              ? tx("Bis zu zwei Freunde starten mit dir ohne Verein, auf deinem Rang und in deinem Team: Cups, 6Mans, Probetraining und Vertrag erlebt ihr gemeinsam.", "Up to two friends start with you: no club, your rank, your team. Cups, 6Mans, trials and the contract are yours together.")
+              : tx("Noch niemand verbunden: mach einen Code, dann geht dein Freund den Weg vom ersten Tag an mit dir.", "Nobody linked yet: make a code and your friend walks the road with you from day one.")
+            : list.length
             ? tx("Wen du hier wählst, ist vom ersten Tag an Spieler in deinem Team und wird in die Karriere-Party eingeladen.", "Whoever you pick here is a player of your team from day one and gets invited into the career party.")
             : tx("Noch niemand verbunden: mach einen Code, dann spielt ihr diese Karriere zusammen.", "Nobody linked yet: make a code, then you play this career together.")
         )}</span></div>${rows}${code}</div>`
@@ -836,8 +848,6 @@ module.exports = function activate(ctx) {
         const html = next(...args);
         if (typeof html !== "string") return html;
         try {
-          // Road to Pro starts alone (a free agent has no team to share)
-          if (document.documentElement.getAttribute("data-rlc-road-to-pro") === "1") return html;
           loadStart(false);
           const go = html.indexOf('data-action="pre-start"');
           const at = go > 0 ? html.lastIndexOf("<button", go) : -1;
@@ -872,7 +882,6 @@ module.exports = function activate(ctx) {
           return;
         }
         if (el.closest('[data-action="pre-start"]')) {
-          if (document.documentElement.getAttribute("data-rlc-road-to-pro") === "1") return;
           ctx.invoke("planCareer", { ids: [...picks] }).catch(() => {});
         }
       },
@@ -1066,4 +1075,20 @@ module.exports = function activate(ctx) {
     if (n) ui.toast(t(n[0], n[1], { name: (m && m.name) || "?" }), m.kind === "join" ? "ok" : m.kind === "declined" || m.kind === "leave" ? "error" : "");
     load();
   });
+
+  // the menu inside Rocket League draws the road of a friend's career as a page of its own (ingame/ui/p-road.js): the
+  // view as it was last loaded, and what a friend can say to the host (road.js has the messages)
+  if (typeof RLC !== "undefined")
+    RLC.coop = {
+      get v() {
+        return v;
+      },
+      view: () => ctx.invoke("view").then((r) => (r ? (v = r) : v)),
+      roadOpen: (pair, seen) => ctx.invoke("roadOpen", { pair, seen: !!seen }),
+      roadAsk: (pair, what, extra) => ctx.invoke("roadAsk", { pair, what, ...(extra || {}) }),
+      roadVote: (pair, key, yes) => ctx.invoke("roadVote", { pair, key, yes }),
+      roadChat: (pair, text) => ctx.invoke("roadChat", { pair, text }),
+      /** the answer to a host's invite into their party */
+      answer: (id, yes) => ctx.invoke("answer", { id, yes: !!yes }),
+    };
 };

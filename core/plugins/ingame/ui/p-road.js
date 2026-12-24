@@ -4,14 +4,18 @@
  * Road to Pro: what is next, 6Mans, the team, the cups with the RLCS tables, and the career so far. The data, the words
  * and every action come from the plugin itself (RLC.road, core/plugins/road-to-pro): a page here never has a rule of its
  * own. Discord is not here: it is an app and keeps its own look (renderer/ingame-skin.js, APP).
+ *
+ * Together (co-op, docs/plans/road-to-pro-together.md): the page for you and your friend, what the other pages show of
+ * them (who plays along, what they think, what they suggest), and for the friend the road of the host's career as a
+ * page over the screen (RLC.coop, core/plugins/coop).
  */
 module.exports = function activate(ctx) {
   const ig = ctx.ig;
   if (!ig) return;
   const { h, L, t, safe } = ig;
-  const { go, btns, name, who, chip, dial, dialKey } = ig.more;
+  const { go, btns, name, who, chip, dial, dialKey, talk } = ig.more;
   const R = () => RLC.road;
-  const T = (de, en) => t(L(de, en));
+  const T = (de, en, vars) => t(L(de, en), vars);
   const X = (x) => R().X(x);
   const num = (n) => R().fmtNum(n);
   const day = (iso) => R().fmtDay(iso);
@@ -29,6 +33,104 @@ module.exports = function activate(ctx) {
   const wonWord = (won) => h("b", { class: won ? "g-up" : "g-down" }, won ? T("Sieg", "Win") : T("Niederlage", "Loss"));
   const note = (x) => ig.line(X(x), "dim");
   const say = (x, cls) => ig.line(X(x), cls);
+
+  // ------------------------------------------------------------------ together: a friend on the same road (co-op)
+
+  /** the words and steps of "together" (road-to-pro/duo-ui.js) */
+  const D = () => R().duo;
+  const duoNow = () => safe(() => R().scene().duo, null);
+  /** the friends who play this career; team: only those who are in the team now */
+  const friends = (team) => ((duoNow() || {}).mates || []).filter((m) => !team || m.inTeam);
+  const asksOf = () => (duoNow() || {}).asks || [];
+  const and = (list) => list.map((m) => m.name).join(T(" und ", " and "));
+  const friendFace = (m, px) => face(member(m.name), false, px);
+  const invite = (page, m) => run(page, () => D().invite(m));
+  /** what makes a page with a friend on it draw again */
+  const duoSig = (v) => {
+    const d = v.scene.duo;
+    return d ? [d.on, (d.mates || []).map((m) => [m.pid, m.inTeam, m.online, m.inParty, m.invited, m.linked, m.game, m.ready, m.series, m.mmr]), (d.asks || []).map((a) => a.key), (d.chat || []).length, ((d.chat || []).slice(-1)[0] || {}).id, d.unread, d.series, d.wins, d.streak, d.ranked, (d.recaps || []).map((x) => [x.id, x.live, x.place]), (d.moments || []).length, d.votes, d.locked, d.names, d.me && d.me.games, d.me && d.me.cash] : 0;
+  };
+  /** who of the friends plays this one (roster: the names of the line-up); a press brings them into the party */
+  const seats = (page, roster, key) => {
+    const list = friends().filter((m) => roster.includes(m.name));
+    if (!list.length) return null;
+    return h("div", { class: "g-cards g-rows" }, list.map((m) => {
+      const can = m.online && !m.inParty && !m.invited;
+      return can
+        ? ig.row({ key: `${key}/${m.pid}`, art: friendFace(m), title: T("{name} in die Party holen", "Bring {name} into the party", { name: m.name }), sub: D().seat(m).text, side: ctx.icon("chevron", 22), run: invite(page, m) })
+        : ig.row({ art: friendFace(m), title: D().seat(m).text, side: m.online && !m.inParty ? chip(L("Eingeladen", "Invited"), "warn") : null, cls: "cr-slim" });
+    }));
+  };
+  /** what the friends think of a cup or an offer */
+  const votes = (key) => {
+    const list = D().votesOf(key);
+    return list.length ? ig.panel(null, list.map((x) => h("p", { class: ["g-line", x.up ? "g-up" : "g-down"] }, x.text))) : null;
+  };
+  /** the game's own next day, as if pressed (it waits for the party the co-op way) */
+  const nextDay = () => {
+    ig.home("play");
+    setTimeout(() => safe(() => RLC.career.advance(), null), 500);
+  };
+  /** the user's answer to what a friend suggested; a yes leads to where it happens */
+  const answer = (page, a, yes) => async () => {
+    const res = await R().act("duo", { type: "answer", key: a.key, yes });
+    await page.load();
+    if (!yes || !res || !res.ok) return;
+    if (res.open === "day") nextDay();
+    else if (res.open === "ranked") ig.openPage("ranked.play");
+    else if (res.open === "sixmans") R().go({ tab: "sixmans" });
+    else if (res.open === "cups") R().go({ tab: "cups", event: res.event, view: "cups" });
+  };
+  /** a suggestion waits: every page of the road answers it with one key */
+  const askNow = (page) => {
+    const a = asksOf()[0];
+    if (!a || !page.v) return false;
+    ctx.ui.choice({ title: D().askText(a), options: [{ label: D().yesText(a), value: "yes", kind: "primary" }, { label: L("Gerade nicht", "Not now"), value: "no" }] }).then((x) => x && answer(page, a, x === "yes")());
+    return true;
+  };
+  /** where friends are invited in this menu */
+  const inviteFriend = () => (ig.clubOn && ig.clubOn() ? ig.club("invite") : ctx.ui.openSide("coop.side"));
+  const rankedTogether = (page, list) => async () => {
+    const res = await R().act("discord", { type: "partyRanked", names: list.map((m) => m.name), mode: list.length > 1 ? 3 : 2 });
+    await page.load();
+    if (res && res.ok) ig.openPage("ranked.play");
+  };
+  const removeFriend = (page, f) => async () => {
+    if (!(await ig.more.ask(T("{name} aus dem Team nehmen?", "Remove {name} from the team?", { name: f.name }), T("Ihr bleibt verbunden. Unter «Zu zweit» holst du deinen Freund jederzeit zurück.", "You stay linked. You can bring your friend back under \"Together\" at any time."), T("Entfernen", "Remove"), true))) return;
+    await run(page, () => R().act("discord", { type: "removeStack", name: f.name }))();
+  };
+  /** a friend of the team: they decide for themselves, so there is no trust, no plan and nothing to offer them */
+  function friendNodes(f, page) {
+    const d = duoNow() || {};
+    const bots = d.names || [];
+    const room = bots.length + friends(true).length < 2;
+    return [
+      ig.panel(null, who(friendFace(f, 84), f.name, D().state(f)[0], chip(L("Freund", "Friend"), "good")), ig.big([1, 2, 3].map((mode) => ({ label: `${mode}v${mode}`, value: num(f.mmr[mode - 1]), sub: rankOf(f.mmr[mode - 1], mode) })))),
+      f.inTeam ? null : room ? go("road/friend/bring", "plus", T("{name} ins Team holen", "Bring {name} into the team", { name: f.name }), run(page, () => D().bring(f))) : go("road/friend/bring", "plus", T("Platz machen für {name}", "Make room for {name}", { name: f.name }), run(page, () => D().makeRoom(f)), { off: !bots.length || !!d.locked }),
+      ig.panel(
+        L("Zusammen", "Together"),
+        ig.kv([f.since ? [L("Zusammen seit", "Together since"), day(f.since)] : null, [L("Serien zusammen", "Series together"), T("{n}, davon {w} gewonnen", "{n}, {w} won", { n: f.series, w: f.wins })], [L("Tore und Vorlagen", "Goals and assists"), `${f.stats.goals} + ${f.stats.assists}`], [L("Rating", "Rating"), String(f.rating)]]),
+        note(L("Dein Freund entscheidet für sich selbst: keine Abwerbung, keine simulierten Spiele. Freies Spiel in Rocket League zählt als Training.", "Your friend decides for themselves: nobody poaches them, no simulated games. Free play in Rocket League counts as training."))
+      ),
+      btns(ig.btn2("road/friend/dm", "chat", L("Schreiben", "Message"), () => (page === pages.duo ? page.go("chat") : R().go({ tab: "duo", view: "chat" }))), f.online && !f.inParty && !f.invited ? ig.btn2("road/friend/party", "users", L("In die Party holen", "Bring into the party"), invite(page, f)) : null, f.inTeam && !board().club && !d.locked ? ig.btn2("road/friend/out", "close", L("Aus dem Team nehmen", "Remove from the team"), removeFriend(page, f)) : null),
+    ];
+  }
+  /** one series the friends played together: the result, then everybody's numbers. you: the name on this screen */
+  const recapNodes = (x, o) => {
+    const opt = o || {};
+    const cols = [{ label: L("Spieler", "Player"), left: true }, { label: L("Tore", "Goals"), w: "62px" }, { label: L("Vorl.", "Assists"), w: "62px" }, { label: L("Paraden", "Saves"), w: "78px" }, { label: L("Schüsse", "Shots"), w: "78px" }, { label: L("Punkte", "Score"), w: "74px" }];
+    const rows = (team) => (x.lines || []).filter((l) => l.team === team).map((l) => ({ me: !!l.human, cells: [[l.you ? T("{name} (du)", "{name} (you)", { name: l.name }) : l.name, x.best && l.name === x.best && l.team === 0 ? h("small", { class: "c-dim" }, "  " + T("Bester", "Best")) : null], l.goals || 0, l.assists || 0, l.saves || 0, l.shots || 0, l.score || 0] }));
+    return [
+      ig.panel(
+        opt.title ? null : x.title,
+        ig.big([{ label: x.champion ? L("Cup gewonnen", "Cup won") : x.won ? L("Serie gewonnen", "Series won") : L("Serie verloren", "Series lost"), value: `${(x.score || [])[0] || 0}–${(x.score || [])[1] || 0}`, cls: x.won ? "good" : "" }]),
+        ig.line([x.stage ? safe(() => D().stageOf(x.stage), x.stage) : null, x.opp ? T("gegen {o}", "against {o}", { o: x.opp }) : null, x.champion ? null : x.place > 1 ? `Top ${x.place}` : null, x.money ? T("${n} für jeden", "${n} each", { n: Math.round(Number(x.money) || 0).toLocaleString(ctx.i18n.locale()) }) : null].filter(Boolean).join(" · "), "dim")
+      ),
+      ...(x.lines && x.lines.length
+        ? [ig.panel(opt.team || L("Dein Team", "Your team"), ig.table(cols, rows(0))), rows(1).length ? ig.panel(x.opp || L("Gegner", "Opponent"), ig.table(cols, rows(1))) : null]
+        : [ig.panel(null, note(L("Diese Serie lief ohne euch beide in Rocket League, darum gibt es keine Zahlen.", "This series was not played by both of you in Rocket League, so there are no numbers.")))]),
+    ];
+  };
 
   // ------------------------------------------------------------------ what every page here needs
 
@@ -73,6 +175,14 @@ module.exports = function activate(ctx) {
       showCup(id, view);
       if (id) want.cup = id;
     };
+    // a message to a friend is written on the page for the two of you, in its chat
+    const go2 = road.go;
+    road.go = (to) => {
+      if (to && to.tab === "discord" && road.friendOf && road.friendOf(to.dm || to.recruit)) road.pageView.duo = "chat";
+      return go2(to);
+    };
+    // a series with a friend that is over: its numbers, over whatever is there
+    road.duoRecap = (x) => showRecap({ x, kicker: T("Zusammen", "Together"), team: safe(() => road.scene().club || road.scene().teamName, null) });
     for (const kind of ["player", "run", "rival", "series"]) {
       const own = road[kind];
       // from Discord (an app with its own look) and from anywhere else it stays the plugin's own window
@@ -98,8 +208,14 @@ module.exports = function activate(ctx) {
       every: 15000,
       load: () => R().loadView(),
       ...def,
-      sig: (v) => (v && v.scene ? [v.date, v.scene.lifeVersion, v.scene.cash, v.scene.board.next.map((x) => [x.id, x.title]), (v.scene.six || {}).points, !!(v.scene.six || {}).lobby] : 0),
-      action: (a, page) => dialKey(a) || (a === "back" && back(page)) || !!(def.action && def.action(a, page)),
+      // what the plugin loaded meanwhile (a friend wrote, a day went by) is what the page shows
+      sig: (v) => {
+        const now = R().view;
+        if (v && now && now.scene && now !== v && pages[key]) pages[key].v = v = now;
+        return v && v.scene ? [v.date, v.scene.lifeVersion, v.scene.cash, v.scene.board.next.map((x) => [x.id, x.title]), (v.scene.six || {}).points, !!(v.scene.six || {}).lobby, duoSig(v)] : 0;
+      },
+      action: (a, page) => dialKey(a) || (a === "back" && back(page)) || (a === "aux" && askNow(page)) || !!(def.action && def.action(a, page)),
+      hints: (v, part) => [...(asksOf().length ? [["aux", L("Vorschlag", "Suggestion"), () => askNow(pages[key])]] : []), ...((def.hints && def.hints(v, part)) || [])],
       view: (v, part, page) => {
         hook();
         if (!v || !v.scene) return { left: { nodes: ig.empty("target", L("Road to Pro lädt", "Road to Pro is loading"), "") } };
@@ -220,8 +336,18 @@ module.exports = function activate(ctx) {
 
   // ------------------------------------------------------------------ Overview
 
-  const KIND = { cup: L("Cup", "Cup"), problem: L("Das hält dich auf", "This is in your way"), offer: L("Angebot", "Offer"), team: L("Team", "Team"), club: L("Verein", "Club"), six: "6Mans" };
-  const KICON = { cup: "trophy", problem: "info", offer: "briefcase", team: "users", club: "shield", six: "target" };
+  const KIND = { cup: L("Cup", "Cup"), problem: L("Das hält dich auf", "This is in your way"), offer: L("Angebot", "Offer"), team: L("Team", "Team"), club: L("Verein", "Club"), six: "6Mans", duo: L("Zu zweit", "Together") };
+  const KICON = { cup: "trophy", problem: "info", offer: "briefcase", team: "users", club: "shield", six: "target", duo: "users" };
+  /** the friend on the overview: who is there, the record, the way to the page for the two of you */
+  const duoNext = () => {
+    const d = duoNow();
+    if (!d) return null;
+    const list = friends(true);
+    const to = { id: "duo", kind: "duo", button: L("Zu zweit", "Together"), go: { tab: "duo" } };
+    if (!list.length) return d.series ? null : { ...to, title: L("Den Weg zu zweit gehen", "Walk the road together"), text: L("Ein Freund spielt als echter Spieler in deinem Team mit.", "A friend plays as a real player of your team.") };
+    const news = d.asks.length ? chip(L("Vorschlag", "Suggestion"), "hot") : d.unread ? chip(d.unread === 1 ? L("1 Nachricht", "1 message") : T("{n} Nachrichten", "{n} messages", { n: d.unread }), "hot") : d.series ? h("b", null, `${d.wins}–${d.losses}`) : null;
+    return { ...to, art: friendFace(list[0]), title: and(list), sub: list.map((m) => D().state(m)[0]).join(" · "), side: news, text: d.series ? `${d.wins}–${d.losses} ${T("in Serien", "in series")}` : "", more: list.map((m) => who(friendFace(m, 72), m.name, D().state(m)[0])) };
+  };
   const doNext = (page, x) => (x.act ? run(page, () => R().act(x.act.action, x.act.payload, x.act.payload && x.act.payload.type === "register" ? L("Du bist angemeldet.", "You are entered.") : null)) : () => R().go(x.go));
   const energyWord = (n) => (n >= 70 ? T("frisch", "fresh") : n >= 40 ? T("geht noch", "all right") : T("müde", "tired"));
 
@@ -302,12 +428,14 @@ module.exports = function activate(ctx) {
         return { left: { title: T(`Bis ${day(now.to)}`, `Until ${day(now.to)}`), nodes: now.items.length ? ld.list : ig.empty("trophy", L("Noch nichts", "Nothing yet"), L("Am Ende des Splits bleiben hier die drei stärksten Ergebnisse.", "At the end of the split its three strongest results stay here.")) }, right: { nodes: [now.items.length ? ld.detail : null, race(b)] } };
       }
       const first = b.next[0];
+      const duo = duoNext();
       const ld = ig.listDetail({
         id: "road/next",
-        items: b.next,
+        // a friend who is there stands right under what is next; the way to a first friend at the end
+        items: duo ? (duo.more ? [first, duo, ...b.next.slice(1)] : [...b.next, duo]) : b.next,
         key: (x) => x.id,
-        row: (x) => ({ art: ctx.icon(KICON[/** @type {keyof typeof KICON} */ (x.kind)] || "trophy", 32), title: X(x.title), sub: x.when ? soon(x.when) : T("ohne Frist", "no deadline"), side: x.level === 3 ? chip(x.days === 0 ? L("Heute", "Today") : L("Wichtig", "Important"), "hot") : null }),
-        detail: (x) => [ig.panel(X(KIND[/** @type {keyof typeof KIND} */ (x.kind)] || KIND.cup), name(X(x.title)), ig.line(X(x.text)), x.when ? ig.kv([[L("Frist", "Deadline"), soon(x.when)]]) : null), x === first ? null : go("road/next/go", null, X(x.button), doNext(page, x), { soft: true })],
+        row: (x) => ({ art: x.art || ctx.icon(KICON[/** @type {keyof typeof KICON} */ (x.kind)] || "trophy", 32), title: X(x.title), sub: x.sub || (x.when ? soon(x.when) : T("ohne Frist", "no deadline")), side: x.side || (x.level === 3 ? chip(x.days === 0 ? L("Heute", "Today") : L("Wichtig", "Important"), "hot") : null) }),
+        detail: (x) => [ig.panel(X(KIND[/** @type {keyof typeof KIND} */ (x.kind)] || KIND.cup), x.more || name(X(x.title)), x.text ? ig.line(X(x.text)) : null, x.when ? ig.kv([[L("Frist", "Deadline"), soon(x.when)]]) : null), x === first ? null : go("road/next/go", null, X(x.button), doNext(page, x), { soft: true })],
         run: (x) => doNext(page, x)(),
       });
       return {
@@ -317,6 +445,160 @@ module.exports = function activate(ctx) {
       };
     },
   });
+
+  // ------------------------------------------------------------------ Together: the page for you and your friend
+
+  const score = (x) => `${(x.score || [])[0] || 0}–${(x.score || [])[1] || 0}`;
+  const streakWord = (d) => (d.streak > 1 ? T("{n} Siege in Folge", "{n} wins in a row", { n: d.streak }) : d.streak < -1 ? T("{n} Niederlagen in Folge", "{n} losses in a row", { n: -d.streak }) : T("in Serien", "in series"));
+  /** a line for a chat, typed in a small window */
+  const typeLine = (title, send) => {
+    const input = h("input", { class: "ig-in", type: "text", maxlength: "240" });
+    const take = () => {
+      const text = input.value.trim();
+      if (text) send(text);
+    };
+    const o = ctx.ui.overlay({ title, render: (el) => el.append(h("div", { class: "ig-lay-in" }, input)), buttons: [{ label: L("Senden", "Send"), kind: "primary", onClick: take }, { label: L("Abbrechen", "Cancel") }] });
+    input.addEventListener("keydown", (e) => e.key === "Enter" && (take(), o.close()));
+    setTimeout(() => input.focus(), 60);
+  };
+  const writeChat = (page, list) => typeLine(T("Nachricht an {names}", "Message to {names}", { names: and(list) }), (text) => run(page, () => D().say(text))());
+
+  own("duo", "road-to-pro.duo", {
+    place: "team",
+    title: L("Zu zweit", "Together"),
+    sub: (v) => {
+      const sc = v && v.scene;
+      const d = sc && sc.duo;
+      if (!d || !d.on || !d.mates.length) return T("Ein Freund, dein Team, derselbe Vertrag.", "A friend, your team, the same contract.");
+      const team = d.mates.filter((m) => m.inTeam);
+      if (!team.length) return T("{names} ist verbunden, aber noch nicht in deinem Team.", "{names} is linked, but not in your team yet.", { names: and(d.mates) });
+      return [sc.club || sc.teamName, team[0].since ? T("zusammen seit {d}", "together since {d}", { d: day(team[0].since) }) : "", d.series ? `${d.wins}–${d.losses} ${T("in Serien", "in series")}` : ""].filter(Boolean).join(" • ");
+    },
+    parts: (v) => {
+      const d = v && v.scene && v.scene.duo;
+      return d && d.on && d.mates.length ? [{ id: "play", title: L("Spielen", "Play"), badge: d.asks.length }, { id: "chat", title: L("Chat", "Chat"), badge: d.unread || 0 }, { id: "both", title: L("Ihr zwei", "The two of you") }, { id: "series", title: L("Serien", "Series") }] : [];
+    },
+    view(v, part, page) {
+      const sc = v.scene;
+      const d = sc.duo;
+      if (!d || !d.on || !d.mates.length)
+        return {
+          left: { nodes: [ig.empty("users", L("Geh den Weg zu zweit", "Walk the road together"), L("Dein Freund wird ein echter Spieler deines Teams: Cups, 6Mans und Ranked zusammen in Rocket League, Probetraining Seite an Seite, ein Vertrag für beide.", "Your friend becomes a real player of your team: cups, 6Mans and Ranked together in Rocket League, trials side by side, one contract for both.")), ig.panel(null, note(L("Einmal einen Code schicken, ab dann findet ihr euch von selbst.", "Send a code once, from then on you find each other by yourselves.")))] },
+          bar: { say: [], cta: { key: "road/duo/start", first: true, icon: "plus", title: L("Freund einladen", "Invite a friend"), run: inviteFriend } },
+        };
+      const team = d.mates.filter((m) => m.inTeam);
+      const list = team.length ? team : d.mates;
+      const here = list.some((m) => m.online);
+
+      if (part === "chat") {
+        // read by looking at it
+        if (d.unread) (d.unread = 0), D().read();
+        const lines = d.chat.slice(-40).map((x) => ({ me: x.pid == null, name: x.pid == null ? "" : x.from, text: x.text }));
+        return {
+          left: { nodes: ig.panel(null, talk("duo", lines)) },
+          right: { nodes: [ig.panel(null, list.map((m) => who(friendFace(m, 72), m.name, D().state(m)[0]))), lines.length ? null : ig.panel(null, note(L("Schreib deinem Freund. Er liest es im Hub, im Menü auch in Rocket League.", "Write to your friend. They read it in the hub, and in Rocket League's menu too.")))] },
+          bar: { say: here ? [t(L("Teamchat", "Team chat")), h("strong", null, and(list))] : [T("kommt an, sobald ihr beide online seid", "arrives once you are both online")], cta: { key: "road/duo/say", first: true, icon: "chat", title: L("Schreiben", "Message"), run: () => writeChat(page, list) } },
+        };
+      }
+
+      if (part === "both") {
+        const any = d.me.games || list.some((m) => m.stats.games);
+        const best = (n, all) => (n > 0 && all.every((x) => n >= x) && all.filter((x) => x === n).length === 1 ? h("b", { class: "g-up" }, num(n)) : num(n));
+        const row = (label, k) => {
+          const all = [d.me[k] || 0, ...list.map((m) => m.stats[k] || 0)];
+          return { cells: [X(label), ...all.map((n) => best(n, all))] };
+        };
+        return {
+          left: {
+            nodes: [
+              d.series || d.ranked[0] + d.ranked[1] ? ig.panel(null, ig.big([d.series ? { label: L("Serien zusammen", "Series together"), value: `${d.wins}–${d.losses}`, sub: d.streak > 1 || d.streak < -1 ? streakWord(d) : null } : null, d.ranked[0] + d.ranked[1] ? { label: L("Ranked zusammen", "Ranked together"), value: `${d.ranked[0]}–${d.ranked[1]}` } : null])) : null,
+              any
+                ? ig.panel(null, ig.table([{ label: "", left: true }, { label: sc.name, w: "150px" }, ...list.map((m) => ({ label: m.name, w: "150px" }))], [row(L("Tore", "Goals"), "goals"), row(L("Vorlagen", "Assists"), "assists"), row(L("Paraden", "Saves"), "saves"), row(L("Schüsse", "Shots"), "shots"), row(L("Bester der Serie", "Best of the series"), "best")]), d.me.cash ? ig.kv([[L("Preisgeld für jeden", "Prize money each"), R().money(d.me.cash)]]) : null)
+                : ig.panel(null, note(L("Nach der ersten Serie in Rocket League stehen hier eure Zahlen nebeneinander.", "After the first series in Rocket League your numbers stand side by side here."))),
+            ],
+          },
+          right: {
+            title: L("Eure Momente", "Your moments"),
+            nodes: d.moments.length ? ig.scroll("road/duo/mo", h("div", { class: "g-cards g-rows" }, d.moments.map((m, i) => ig.row({ i, title: D().momentText(m)[0], sub: D().momentText(m)[1], side: day(m.date) })))) : ig.panel(null, note(L("Der erste gemeinsame Sieg steht hier.", "Your first win together goes here."))),
+          },
+        };
+      }
+
+      if (part === "series") {
+        if (!d.recaps.length) return { left: { nodes: ig.empty("trophy", L("Noch keine Serie zusammen gespielt.", "No series played together yet."), "") } };
+        const ld = ig.listDetail({ id: "road/duo/s", items: d.recaps, key: (x) => String(x.id), row: (x) => ({ title: x.title, sub: [day(x.date), D().stageOf(x.stage), x.opp].filter(Boolean).join("  ·  "), side: h("b", { class: x.won ? "g-up" : "g-down" }, score(x)) }), detail: (x) => recapNodes(x, { title: true }), run: () => {} });
+        return { left: { title: L("Letzte Serien", "Recent series"), nodes: ig.scroll("road/duo/s", ld.list) }, right: { nodes: ig.scroll("road/duo/sr", ld.detail) } };
+      }
+
+      const next = D().mainAction(d, list, sc.board);
+      const ld = ig.listDetail({
+        id: "road/duo",
+        items: [...d.asks.map((a) => ({ k: "a:" + a.key, ask: a })), ...d.mates.map((m) => ({ k: "f:" + m.pid, f: m })), { k: "me", me: true }],
+        key: (x) => x.k,
+        row: (x) =>
+          x.ask
+            ? { art: ctx.icon("chat", 30), title: D().askText(x.ask), sub: L("Vorschlag", "Suggestion"), side: chip(L("Antwort", "Answer"), "hot") }
+            : x.me
+              ? { art: face({ name: sc.name, status: "Online" }, true), title: sc.name, sub: T("du", "you"), side: sc.mmr2 ? [rankImg(sc.mmr2, 2, 36), num(sc.mmr2)] : null }
+              : { art: friendFace(x.f), title: x.f.name, sub: [D().state(x.f)[0], x.f.inTeam ? "" : T("nicht im Team", "not in the team")].filter(Boolean).join("  ·  "), side: [rankImg(x.f.mmr[1], 2, 36), num(x.f.mmr[1])] },
+        detail: (x) =>
+          x.ask
+            ? [ig.panel(L("Vorschlag", "Suggestion"), name(D().askText(x.ask))), go("road/ask/yes", "check", D().yesText(x.ask), answer(page, x.ask, true)), btns(ig.btn2("road/ask/no", "close", L("Gerade nicht", "Not now"), answer(page, x.ask, false)))]
+            : x.me
+              ? [ig.panel(null, who(face({ name: sc.name, status: "Online" }, true, 84), sc.name, T("du", "you")), ratings(sc))]
+              : friendNodes(x.f, page),
+        run: (x) => toRight(x.ask ? ["road/ask/yes"] : ["road/friend/bring", "road/friend/dm"]),
+      });
+      return {
+        left: { nodes: ig.scroll("road/duo", ld.list) },
+        right: { nodes: ig.scroll("road/duo/r", ld.detail) },
+        bar: {
+          say: [t(L("Serien", "Series")), h("strong", null, `${d.wins}–${d.losses}`)],
+          more: [here ? ig.btn2("road/duo/ranked", "medal", L("Ranked zusammen", "Ranked together"), rankedTogether(page, list)) : null, ig.btn2("road/duo/coop", "plus", L("Einladen", "Invite"), inviteFriend)].filter(Boolean),
+          cta: { key: "road/duo/go", icon: "forward", title: X(next.label), sub: next.hint || null, run: run(page, next.run) },
+        },
+      };
+    },
+  });
+
+  /** a series that is over, on a page over whatever is there: host and friend see the same numbers */
+  let shownRecap = /** @type {any} */ (null);
+  const recapPage = ig.own("over.road-recap", {
+    over: true,
+    place: () => (shownRecap && shownRecap.x.won ? "won" : "lost"),
+    mid: true,
+    title: () => (shownRecap ? shownRecap.kicker : ""),
+    sub: () => (shownRecap ? shownRecap.x.title : ""),
+    load: () => ({}),
+    every: 600000,
+    sig: () => (shownRecap ? shownRecap.x.id : ""),
+    view: () => {
+      if (!shownRecap) return { left: { nodes: ig.empty("trophy", L("Noch keine Serie zusammen gespielt.", "No series played together yet."), "") } };
+      const x = shownRecap.x;
+      const [top, ...lines] = recapNodes(x, { title: true, team: shownRecap.team });
+      return { left: { nodes: [top] }, right: { nodes: ig.scroll("road/recap", lines) }, bar: { say: [t(x.champion ? L("Cup gewonnen", "Cup won") : x.won ? L("Serie gewonnen", "Series won") : L("Serie verloren", "Series lost")), h("strong", null, score(x))], cta: { key: "road/recap/on", first: true, icon: "forward", title: L("Weiter", "Continue"), run: () => leaveRecap(true) } } };
+    },
+    back: () => (leaveRecap(false), true),
+  });
+  const leaveRecap = (on) => {
+    const r = shownRecap;
+    shownRecap = null;
+    ig.leaveOver();
+    if (r && r.then) r.then(on);
+  };
+  /** nothing else has the screen: no title, no match, no window of the game */
+  const free = () => !ig.state.window && !(RLC.shell.overlays && RLC.shell.overlays.open) && !/^(title|match\/|win\/)/.test(ig.state.front || "");
+  /** a page over the screen, as soon as it may show */
+  const showSoon = (page, ready) => {
+    let n = 0;
+    const tick = () => {
+      if (free()) return ready && ready(), page.show();
+      if (++n < 300) setTimeout(tick, 400);
+    };
+    tick();
+  };
+  /** @param {{ x: any, kicker: string, team?: any, then?: (on: boolean) => void }} r */
+  const showRecap = (r) => showSoon(recapPage, () => (shownRecap = r));
 
   // ------------------------------------------------------------------ 6Mans
 
@@ -383,6 +665,7 @@ module.exports = function activate(ctx) {
           nodes: [
             ig.panel(null, ig.stats([{ icon: "trophy", label: L("Siege", "Wins"), value: String(six.wins) }, { icon: "close", label: L("Niederlagen", "Losses"), value: String(six.losses) }, { icon: "globe", label: L("Platz", "Place"), value: me && me.pos ? "#" + me.pos : "–" }, { icon: "medal", label: L("Bester Rang", "Best rank"), value: six.peakRank || six.rank }, { icon: "calendar", label: L("Heute", "Today"), value: `${daily.played} / ${daily.cap}` }])),
             risk && !lobby && daily.ok ? ig.panel(null, say(risk)) : null,
+            seats(page, lobby ? lobby.blue.map((p) => p.name) : friends(true).filter((m) => m.online).map((m) => m.name), "road/six/party"),
           ],
         },
         bar: {
@@ -402,6 +685,8 @@ module.exports = function activate(ctx) {
     ig.clear(body);
     ig.shot(s.stage === "result" ? (s.result && s.result.won ? "won" : "lost") : "versus");
     const lobby = s.lobby || { blue: [], orange: [] };
+    // a friend who is here would rather play it
+    const sim = async () => (await R().duoSim(lobby.blue.map((p) => p.name))) && s.sim();
     const card = (p) => ({ name: p.name, sub: rankOf(p.mmr, 3), art: face(member(p.name), p.isUser, 60), badge: p.clubTag ? h("em", { class: "g-tag" }, p.clubTag) : null, line: [h("b", null, `MMR: ${num(p.mmr)}`)] });
     const best = lobby.bestOf || 5;
     const two = (label, fn, key) => h("button", { class: "v-go two g-glass", "data-focus-key": "road/six/" + key, onclick: fn }, h("b", null, text2(label)));
@@ -415,7 +700,7 @@ module.exports = function activate(ctx) {
       if (pick.length) aside = h("div", { class: "rd-pick" }, h("small", null, T("Dein Mitspieler", "Your teammate")), h("div", null, pick.map((p) => two(p.name, () => s.draft(p.name), "pick/" + p.name))));
       act = [
         ...(s.canPlay ? ig.versusReady(lobby.resume ? T("Serie fortsetzen", "Resume the series") : T("Bereit", "Ready"), null, s.play, "road/six/play") : []),
-        two(L("Simulieren", "Simulate"), s.sim, "sim"),
+        two(L("Simulieren", "Simulate"), sim, "sim"),
         lobby.resume ? null : link(L("Lobby verlassen", "Leave the lobby"), s.leave, "leave"),
       ];
     } else if (s.stage === "result") {
@@ -424,7 +709,7 @@ module.exports = function activate(ctx) {
       act = ig.versusReady(T("Weiter", "Continue"), null, s.close, "road/six/on");
     } else if (s.stage === "error") {
       info = s.err || T("Rocket League hat kein Ergebnis gemeldet. Nichts wurde gewertet.", "Rocket League reported no result. Nothing counted.");
-      act = [...ig.versusReady(T("Nochmals starten", "Start again"), null, s.play, "road/six/again"), two(L("Simulieren", "Simulate"), s.sim, "sim"), link(L("Zurück zu 6Mans", "Back to 6Mans"), s.cancel, "back")];
+      act = [...ig.versusReady(T("Nochmals starten", "Start again"), null, s.play, "road/six/again"), two(L("Simulieren", "Simulate"), sim, "sim"), link(L("Zurück zu 6Mans", "Back to 6Mans"), s.cancel, "back")];
     } else {
       const live = s.stage === "live";
       info = live ? T("Das Ergebnis kommt hierher, sobald die Serie vorbei ist", "The result comes here the moment the series is over") : T("Gleich geht es los", "Nearly there");
@@ -495,11 +780,13 @@ module.exports = function activate(ctx) {
       const open = code === "open" && !e.eligibility;
       return [
         top,
+        open ? votes("cup:" + e.id) : null,
         open ? (e.auto ? ig.panel(null, note(L("Euer Team wird von selbst angemeldet.", "Your team is entered by itself."))) : go("road/cup/enter", "check", L("Anmelden", "Enter"), run(page, () => R().act("cup", { type: "register", eventId: e.id }, L(`Angemeldet: ${e.title}`, `Entered: ${e.title}`))))) : ig.panel(null, say(code === "refused" ? e.state.why : e.eligibility || e.status || "")),
         btns(e.mode > 1 && !open && !sc.club ? ig.btn2("road/cup/team", "users", L("Team ansehen", "Open the team"), () => R().go({ tab: "team" })) : null, chat),
       ];
     }
     const play = (how) => async () => {
+      if (how === "sim" && !(await R().duoSim(m.roster || []))) return;
       await R().act("cup", { type: "play", round: m.round, stageIdx: m.stageIdx, eventId: e.id, how });
       await page.load();
       // the last series closes the cup: its report opens
@@ -518,6 +805,7 @@ module.exports = function activate(ctx) {
           ? [
               m.lastDay ? bad(L("Heute ist der letzte Tag. Ohne Spiel giltst du als nicht angetreten.", "Today is the last day. Without a match you count as a no-show.")) : null,
               b.today.energy < 40 ? bad(L(`Du hast nur noch ${b.today.energy} Energie. Unter 40 spielt ihr schwächer.`, `You are down to ${b.today.energy} energy. Below 40 your team plays worse.`)) : null,
+              seats(page, m.roster || [], "road/cup/party"),
               go("road/cup/play", "play", m.resume ? L("Serie fortsetzen", "Resume the series") : L("Spielen", "Play"), play("rl"), { off: !b.live.ok, sub: b.live.ok ? "Rocket League" : b.live.why === "match" ? T("Es läuft schon ein Match", "A match is already running") : T("Rocket League ist gerade nicht erreichbar", "Rocket League cannot be reached right now") }),
               btns(ig.btn2("road/cup/sim", "forward", L("Simulieren", "Simulate"), play("sim"))),
             ]
@@ -680,7 +968,7 @@ module.exports = function activate(ctx) {
         x.me
           ? { art: face({ name: sc.name, status: "Online" }, true), title: sc.name, sub: X(sc.board.today.role), side: sc.mmr2 ? [rankImg(sc.mmr2, 2, 36), num(sc.mmr2)] : null }
           : x.m
-            ? { art: face(member(x.m.name)), title: x.m.name, sub: X(x.m.role), side: x.m.mmr2 ? [rankImg(x.m.mmr2, 2, 36), num(x.m.mmr2)] : null }
+            ? { art: face(member(x.m.name)), title: x.m.name, sub: R().friendOf(x.m.name) ? D().state(R().friendOf(x.m.name))[0] : X(x.m.role), side: x.m.mmr2 ? [rankImg(x.m.mmr2, 2, 36), num(x.m.mmr2)] : null }
             : x.free
               ? { art: ctx.icon("plus", 32), title: L("Freier Platz", "Open place"), sub: L("Spieler suchen", "Find a player") }
               : x.charter
@@ -692,7 +980,9 @@ module.exports = function activate(ctx) {
         x.me
           ? [ig.panel(null, who(face({ name: sc.name, status: "Online" }, true, 84), sc.name, T("du", "you")), ratings(sc)), ig.panel(L("Deine letzten Spiele", "Your recent games"), sessions([...((sc.six && sc.six.history) || []).map((g) => ({ date: g.date, kind: `6Mans ${dash(g.score)}`, unit: "pts", delta: g.delta })), ...sc.board.runs.map((r) => ({ date: r.date, kind: r.title, place: r.place }))].sort((p, q) => (p.date < q.date ? 1 : -1)), 7))]
           : x.m
-            ? mateNodes(x.m, page, sc)
+            ? R().friendOf(x.m.name)
+              ? friendNodes(R().friendOf(x.m.name), page)
+              : mateNodes(x.m, page, sc)
             : x.free
               ? [ig.panel(null, name(T("Freier Platz", "Open place")), note(L("Schreib aus, welche Rolle euch fehlt, oder schreib jemanden an.", "Say which role you are missing, or write to somebody."))), go("road/find", "search", L("Spieler suchen", "Find players"), () => page.go("market"))]
               : x.charter
@@ -876,18 +1166,20 @@ module.exports = function activate(ctx) {
       key: (x) => x.k,
       row: (x) => (x.o ? { art: ctx.icon("briefcase", 32), title: X(x.o.name), sub: x.o.kind ? X(x.o.kind) : "", side: x.o.until ? soon(x.o.until) : "" } : x.invite ? { art: ctx.icon("inbox", 32), title: x.invite.club, sub: L("Einladung zum Probetraining", "Invitation to a trial"), side: soon(x.invite.expires) } : { art: ctx.icon("target", 32), title: x.trial.club, sub: L("Probetraining", "Trial"), side: until(x.trial.expires) }),
       detail: (x) => {
-        if (x.invite) return [ig.panel(soon(x.invite.expires), name(T(`Einladung von ${x.invite.club}`, `Invitation from ${x.invite.club}`)), note(L("Vier Tests, zwei Siege reichen. Eine Absage kostet dich 30 Tage bei diesem Verein.", "Four tests, two wins are enough. Declining costs you 30 days with this club.")), x.invite.evalOvr ? ig.kv([[L("Ihre Einschätzung", "Their estimate"), String(x.invite.evalOvr)]]) : null), go("road/invite/yes", "check", L("Annehmen", "Accept"), act("accept")), btns(ig.btn2("road/invite/no", "close", L("Ablehnen", "Decline"), act("decline")))];
+        if (x.invite) return [ig.panel(soon(x.invite.expires), name(T(`Einladung von ${x.invite.club}`, `Invitation from ${x.invite.club}`)), note(L("Vier Tests, zwei Siege reichen. Eine Absage kostet dich 30 Tage bei diesem Verein.", "Four tests, two wins are enough. Declining costs you 30 days with this club.")), x.invite.evalOvr ? ig.kv([[L("Ihre Einschätzung", "Their estimate"), String(x.invite.evalOvr)]]) : null, x.invite.along && x.invite.along.length ? note(L("Eingeladen seid ihr zusammen: Einen Vertrag bekommt ihr beide oder keiner.", "You are invited together: a contract is for both of you or for nobody.")) : null), votes("deal:invite:" + x.invite.id), go("road/invite/yes", "check", L("Annehmen", "Accept"), act("accept")), btns(ig.btn2("road/invite/no", "close", L("Ablehnen", "Decline"), act("decline")))];
         if (x.trial) {
           const tr = x.trial;
           const step = tr.step || 0;
           return [
             ig.panel(until(tr.expires), name(T(`Probetraining bei ${tr.club}`, `Trial with ${tr.club}`)), ig.kv([...TRIAL.map((s, i) => [X(s), i < step ? T("gespielt", "played") : i === step ? T("als Nächstes", "next") : "–", i === step ? "good" : ""]), [L("Siege", "Wins"), T(`${tr.wins || 0} von 2 nötigen`, `${tr.wins || 0} of 2 needed`)]])),
+            votes("deal:trial:" + tr.id),
+            seats(page, friends(true).filter((m) => m.online).map((m) => m.name), "road/trial/party"),
             go("road/trial/rl", "play", L("Spielen", "Play"), act("play", { how: "rl" }), { off: !tr.canPlay, sub: "Rocket League" }),
             btns(ig.btn2("road/trial/step", "forward", L("Test simulieren", "Simulate this test"), act("play", { how: "sim", step: true })), ig.btn2("road/trial/all", "forward", L("Alle simulieren", "Simulate them all"), act("play", { how: "sim" })), ig.btn2("road/trial/no", "close", L("Abbrechen", "Walk away"), async () => (await ig.more.ask(T("Probetraining abbrechen?", "Walk away from the trial?"), T(`${tr.club} meldet sich danach 30 Tage nicht.`, `${tr.club} will stay away for 30 days.`), T("Abbrechen", "Walk away"), true)) && act("decline")())),
           ];
         }
         const o = x.o;
-        return [ig.panel(o.until ? soon(o.until) : null, name(X(o.name)), ig.kv(ROWS.map(([k, label]) => (o[/** @type {string} */ (k)] ? [label, X(o[/** @type {string} */ (k)])] : null)))), offers(page, o.actions.map((a) => ({ ...a, askTitle: L(`${X(o.name)}: unterschreiben?`, `${X(o.name)}: sign?`), askText: o.duty })), "road/offer")];
+        return [ig.panel(o.until ? soon(o.until) : null, name(X(o.name)), ig.kv(ROWS.map(([k, label]) => (o[/** @type {string} */ (k)] ? [label, X(o[/** @type {string} */ (k)])] : null)))), o.id === "club" && v.offer ? votes("deal:offer:" + v.offer.id) : null, offers(page, o.actions.map((a) => ({ ...a, askTitle: L(`${X(o.name)}: unterschreiben?`, `${X(o.name)}: sign?`), askText: o.duty })), "road/offer")];
       },
       run: () => toRight([]),
     });
@@ -955,6 +1247,237 @@ module.exports = function activate(ctx) {
     parts: (v) => [{ id: "standing", title: L("Ansehen", "Standing") }, { id: "offers", title: L("Angebote", "Offers"), badge: v && v.scene ? (v.invite ? 1 : 0) + (v.trial ? 1 : 0) + (v.offer ? 1 : 0) + (v.scene.orgPickupOffers || []).length : 0 }, { id: "money", title: L("Geld", "Money") }, { id: "story", title: L("Geschichte", "Story") }],
     view: (v, part, page) => (part === "offers" ? offersPart(v, page) : part === "money" ? moneyPart(v, page) : part === "story" ? storyPart(v, page) : standingPart(v, page)),
   });
+
+  // ------------------------------------------------------------------ the road of a friend's career, as the friend sees it (co-op)
+  // The host's hub sends the road (coop/road.js); the friend suggests, votes and writes, the host's own press decides.
+  // RLC.coop (coop/ui.js) has the view and the messages; this page stands in for the hub's dialog (coop/road-ui.js).
+
+  const C = () => RLC.coop;
+  /** the friends whose road we walk */
+  const hosts = () => safe(() => C().v.mates.filter((m) => m.road), []);
+  let pair = "";
+  const host = () => hosts().find((m) => m.id === pair) || hosts().find((m) => m.theirParty) || hosts()[0] || null;
+  const fnum = (n) => Math.round(Number(n) || 0).toLocaleString(ctx.i18n.locale());
+  const fday = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString(ctx.i18n.locale(), { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+  const fin = (from, to) => {
+    const n = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 864e5) : null;
+    return n == null ? "" : n <= 0 ? T("heute", "today") : n === 1 ? T("morgen", "tomorrow") : T("in {n} Tagen", "in {n} days", { n });
+  };
+  const fstage = (x) => safe(() => D().stageOf(x), x || "");
+  const DEAL = { invite: L("{club} lädt euch zum Probetraining ein", "{club} invite you two to a trial"), trial: L("Probetraining bei {club}: {w} von 2 Siegen", "Trial with {club}: {w} of 2 wins"), offer: L("{club} bietet euch beiden einen Vertrag", "{club} offer you both a contract") };
+  const FMOMENT = {
+    start: () => T("Ihr geht den Weg zusammen", "You walk the road together"), win: () => T("Erster gemeinsamer Sieg", "First win together"), wins: (m) => T("{n} Siege zusammen", "{n} wins together", { n: m.n }), streak: (m) => T("{n} Serien in Folge gewonnen", "{n} series won in a row", { n: m.n }),
+    reverse: () => T("0:2 gedreht", "Came back from 0–2"), org: () => T("Erste Organisation geschlagen", "Beat the first organisation"), cup: () => T("Cup gewonnen", "Won a cup"), money: (m) => T("Erstes Preisgeld: ${n}", "First prize money: ${n}", { n: fnum(m.n) }), sign: () => T("Zusammen unterschrieben", "Signed together"), pro: () => T("Ihr seid Profis", "You are pros"),
+  };
+  /** what was voted here a moment ago, until the host's road says the same */
+  const voted = new Map();
+  const voteOf = (key, v) => (voted.has(key) && voted.get(key) !== v ? voted.get(key) : (voted.delete(key), v));
+  const voteChip = (n) => (n > 0 ? chip(L("Dafür", "For it"), "good") : n < 0 ? chip(L("Dagegen", "Against it"), "bad") : null);
+  /** says something to the host; when it did not get there, says so */
+  const reach = async (x, fn) => {
+    const r = await fn().catch(() => null);
+    if (!r || !r.ok) ctx.ui.toast(T("{name} ist gerade nicht erreichbar.", "{name} cannot be reached right now.", { name: x.name || "?" }), "error");
+    await friendRoad.load();
+    return r;
+  };
+  const suggest = (x, what, extra) => async () => {
+    const r = await reach(x, () => C().roadAsk(x.id, what, extra));
+    if (r && r.ok) ctx.ui.toast(T("Vorgeschlagen. {name} entscheidet.", "Suggested. {name} decides.", { name: x.name || "?" }), "ok");
+    return r;
+  };
+  const vote = (x, key, yes) => async () => {
+    voted.set(key, yes ? 1 : -1);
+    friendRoad.draw();
+    return reach(x, () => C().roadVote(x.id, key, yes));
+  };
+
+  const friendRoad = ig.own("over.road", {
+    over: true,
+    place: () => (ig.career() ? "career" : "menu"),
+    mid: true,
+    title: L("Road to Pro", "Road to Pro"),
+    sub: () => {
+      const x = host();
+      if (!x) return "";
+      const r = x.road;
+      const now = !x.online ? T("{name} ist offline. Stand vom {d}.", "{name} is offline. As of {d}.", { name: x.name, d: fday(r.date) }) : x.careerOpen ? T("{name} ist online. Heute ist der {d}, Saison {s}.", "{name} is online. Today is {d}, season {s}.", { name: x.name, d: fday(r.date), s: r.season }) : T("{name} ist online, die Karriere ist gerade zu.", "{name} is online, the career is closed right now.", { name: x.name });
+      return [r.team.name, now].filter(Boolean).join(" • ");
+    },
+    load: () => C().view(),
+    every: 2500,
+    sig: () => {
+      const x = host();
+      return x ? [x.id, { ...x.road, at: 0 }, x.roadChat, x.roadAsked && x.roadAsked.at, x.online, x.careerOpen, x.theirParty, [...voted], safe(() => C().v.invites.map((i) => [i.id, i.kind]), 0)] : 0;
+    },
+    parts: () => (host() ? [{ id: "play", title: L("Spielen", "Play") }, { id: "chat", title: L("Chat", "Chat") }, { id: "both", title: L("Ihr zwei", "The two of you") }] : []),
+    view: (_v, part, page) => {
+      const x = host();
+      if (!x) return { left: { nodes: ig.empty("target", L("Road to Pro", "Road to Pro"), L("Noch keine Karriere: sie erscheint, sobald dein Freund sie öffnet.", "No career yet: it shows up once your friend opens it.")) } };
+      pair = x.id;
+      const r = x.road;
+      const there = x.online && x.careerOpen;
+      const on = there && x.theirParty;
+      const asked = !!x.roadAsked;
+      const inv = safe(() => C().v.invites.find((i) => i.id === x.id && i.kind === "career"), null);
+      const answerInvite = (yes) => async () => (await C().answer(x.id, yes).catch(() => null), page.load());
+      /** why nothing can be suggested right now ("" = it can) */
+      const why = asked ? T("Vorgeschlagen, {name} entscheidet", "Suggested, {name} decides", { name: x.name }) : !x.online ? T("{name} ist offline. Stand vom {d}.", "{name} is offline. As of {d}.", { name: x.name, d: fday(r.date) }) : !x.careerOpen ? T("{name} ist online, die Karriere ist gerade zu.", "{name} is online, the career is closed right now.", { name: x.name }) : !x.theirParty ? T("Du bist nicht in der Party von {name}. Von dort kommt die Einladung.", "You are not in {name}'s party. The invite comes from there.", { name: x.name }) : "";
+
+      if (part === "chat") {
+        const lines = (x.roadChat || []).map((m) => ({ me: !!m.me, name: m.me ? "" : m.from, text: m.text }));
+        return {
+          left: { nodes: ig.panel(null, talk("coop/" + x.id, lines)) },
+          right: lines.length ? null : { nodes: ig.panel(null, ig.line(T("Schreib {name}. Die Nachricht erscheint in der Karriere und im Menü von Rocket League.", "Write to {name}. The message shows in the career and in Rocket League's menu.", { name: x.name }), "dim")) },
+          bar: {
+            say: [t(L("Teamchat", "Team chat")), h("strong", null, r.team.name || x.name)],
+            cta: { key: "coop/road/say", first: true, icon: "chat", title: L("Schreiben", "Message"), off: !there, run: () => typeLine(T("Nachricht an {names}", "Message to {names}", { names: x.name }), (text) => reach(x, () => C().roadChat(x.id, text))) },
+          },
+        };
+      }
+
+      if (part === "both") {
+        const d = r.duo;
+        const me = (r.team.people.find((p) => p.you) || {}).name || T("du", "you");
+        const any = d.you.games || d.host.games;
+        const best = (a, b) => (a > b ? h("b", { class: "g-up" }, fnum(a)) : fnum(a));
+        const row = (label, k) => ({ cells: [label, best(d.you[k], d.host[k]), best(d.host[k], d.you[k])] });
+        return {
+          left: {
+            nodes: [
+              ig.panel(null, ig.big([{ label: L("Serien zusammen", "Series together"), value: `${d.wins}–${d.losses}`, sub: d.streak > 1 ? T("{n} Siege in Folge", "{n} wins in a row", { n: d.streak }) : null }, d.rw + d.rl ? { label: L("Ranked zusammen", "Ranked together"), value: `${d.rw}–${d.rl}` } : null])),
+              any
+                ? ig.panel(null, ig.table([{ label: "", left: true }, { label: me, w: "150px" }, { label: r.host, w: "150px" }], [row(T("Tore", "Goals"), "goals"), row(T("Vorlagen", "Assists"), "assists"), row(T("Paraden", "Saves"), "saves"), row(T("Schüsse", "Shots"), "shots"), row(T("Bester der Serie", "Best of the series"), "best"), d.you.cash ? row(T("Preisgeld in $", "Prize money in $"), "cash") : null].filter(Boolean)))
+                : ig.panel(null, ig.line(L("Nach der ersten Serie in Rocket League stehen hier eure Zahlen.", "After the first series in Rocket League your numbers stand here."), "dim")),
+            ],
+          },
+          right: {
+            nodes: ig.scroll(
+              "coop/road/mo",
+              ig.panel(
+                L("Eure Momente", "Your moments"),
+                r.moments.length
+                ? h("div", { class: "g-cards g-rows" }, r.moments.slice(0, 6).map((m, i) => ig.row({ i, cls: "cr-slim", title: (FMOMENT[m.kind] || (() => ""))(m), sub: m.x && m.kind !== "start" ? (m.kind === "win" || m.kind === "reverse" ? T("gegen {o}", "against {o}", { o: m.x }) : m.x) : null, side: fday(m.date) })))
+                : ig.line(L("Der erste gemeinsame Sieg steht hier.", "Your first win together goes here."), "dim")
+              ),
+              r.recaps.length ? ig.panel(L("Letzte Serien", "Recent series"), h("div", { class: "g-cards g-rows" }, r.recaps.map((s, i) => ig.row({ i, cls: "cr-slim", title: s.title, sub: [fstage(s.stage), s.opp].filter(Boolean).join(" · "), side: h("b", { class: s.won ? "g-up" : "g-down" }, score(s)) })))) : null
+            ),
+          },
+        };
+      }
+
+      const n = r.next;
+      const running = !!n && (n.score[0] || n.score[1]);
+      const canPlay = !!n && !n.live && n.due && n.with;
+      const open = r.cups.filter((c) => !c.entered).slice(0, 4);
+      const entered = r.cups.filter((c) => c.entered);
+      const deal = r.deal;
+      const dealKey = deal ? `deal:${deal.kind}:${deal.id}` : "";
+      const cupLine = (c) => `${fday(c.start)} · ${c.mode}v${c.mode}${c.prize ? ` · $${fnum(c.prize)}` : ""}`;
+      const ASKS = { six: { title: "6Mans", sub: r.six.left ? T("noch {n} heute", "{n} left today", { n: r.six.left }) : T("heute Schluss", "done for today"), icon: "target", off: !r.six.left }, ranked: { title: L("Ranked 2v2", "Ranked 2v2"), sub: "", icon: "medal", extra: { mode: 2 } }, day: { title: L("Nächster Tag", "Next day"), sub: "", icon: "calendar" } };
+      const ld = ig.listDetail({
+        id: "coop/road",
+        items: [
+          ...(inv ? [{ k: "inv", inv }] : []),
+          { k: "next", next: n || {} },
+          { k: "h1", head: L("Vorschlagen", "Suggest") },
+          ...Object.keys(ASKS).map((id) => ({ k: "ask:" + id, ask: id })),
+          ...(deal ? [{ k: "h2", head: L("Vereine", "Clubs") }, { k: "deal", deal }] : []),
+          ...(open.length ? [{ k: "h3", head: L("Offen für euch", "Open to you") }, ...open.map((c) => ({ k: "c:" + c.id, cup: c }))] : []),
+          ...(entered.length ? [{ k: "h4", head: L("Danach", "After that") }, ...entered.map((c) => ({ k: "e:" + c.id, done: c }))] : []),
+        ],
+        key: (i) => i.k,
+        head: (i) => i.head,
+        row: (i) =>
+          i.inv
+            ? { art: ctx.icon("users", 30), title: T("{host} will mit dir die Karriere spielen", "{host} wants to play the career with you", { host: x.name }), sub: inv.career || "", side: chip(L("Antwort", "Answer"), "hot") }
+            : i.next
+            ? n
+              ? { art: ctx.icon("trophy", 32), title: n.title, sub: n.due ? (n.last ? T("nur noch heute", "today only") : T("Spieltag", "Match day")) : `${fday(n.start)}, ${fin(r.date, n.start)}`, side: n.due ? chip(L("Heute", "Today"), "hot") : null }
+              : { art: ctx.icon("trophy", 32), title: L("Gerade ist nichts angemeldet", "Nothing is entered right now"), sub: r.cups.length ? L("Sag, worauf du Lust hast.", "Say what you are up for.") : L("Neue Cups kommen mit den nächsten Tagen. 6Mans geht immer.", "New cups come with the next days. 6Mans is always on.") }
+            : i.ask
+              ? { art: ctx.icon(ASKS[i.ask].icon, 30), title: ASKS[i.ask].title, sub: ASKS[i.ask].sub, side: ctx.icon("chevron", 22) }
+              : i.deal
+                ? { art: ctx.icon("briefcase", 30), title: t(DEAL[deal.kind], { club: deal.club, w: deal.wins }), sub: deal.until ? T("bis {d}", "until {d}", { d: fday(deal.until) }) : "", side: voteChip(voteOf(dealKey, deal.vote)) }
+                : i.cup
+                  ? { art: ctx.icon("trophy", 30), title: i.cup.title, sub: cupLine(i.cup), side: voteChip(voteOf("cup:" + i.cup.id, i.cup.vote)) }
+                  : { art: ctx.icon("check", 30), title: i.done.title, sub: cupLine(i.done), side: T("angemeldet", "entered") },
+        detail: (i) => {
+          if (i.inv) return [ig.panel(L("Einladung · Karriere", "Invite · Career"), name(T("{host} will mit dir die Karriere spielen", "{host} wants to play the career with you", { host: x.name })), inv.career ? ig.line(inv.career, "dim") : null), go("coop/invite/yes", "check", L("Beitreten", "Join"), answerInvite(true)), btns(ig.btn2("coop/invite/no", "close", L("Ablehnen", "Decline"), answerInvite(false)))];
+          if (i.next)
+            return n
+              ? [
+                  ig.panel(
+                    n.due ? (n.last ? L("nur noch heute", "today only") : L("Spieltag", "Match day")) : `${fday(n.start)}, ${fin(r.date, n.start)}`,
+                    name(n.title),
+                    ig.line([X(TIER[/** @type {keyof typeof TIER} */ (n.tier)] || n.tier), `${n.mode}v${n.mode}`, `Best of ${n.bestOf}`, n.stage ? fstage(n.stage) : ""].filter(Boolean).join(" · "), "dim"),
+                    ig.big([{ label: r.team.name || x.name, value: running ? String(n.score[0]) : "–" }, { label: n.opp || T("noch offen", "to be decided"), value: running ? String(n.score[1]) : "–" }]),
+                    n.live ? h("p", { class: "g-line g-up" }, T("Die Serie läuft in Rocket League.", "The series is running in Rocket League.")) : !n.with ? ig.line(n.mode === 1 ? T("Ein Einzelturnier: {name} spielt allein.", "A solo event: {name} plays alone.", { name: x.name }) : T("Für diesen Cup stehst du nicht in der Aufstellung.", "You are not in the line-up of this cup.")) : null
+                  ),
+                  canPlay && why ? ig.panel(null, ig.line(why, "dim")) : null,
+                ]
+              : ig.panel(null, name(T("Gerade ist nichts angemeldet", "Nothing is entered right now")), ig.line(r.cups.length ? L("Sag, worauf du Lust hast.", "Say what you are up for.") : L("Neue Cups kommen mit den nächsten Tagen. 6Mans geht immer.", "New cups come with the next days. 6Mans is always on."), "dim"));
+          if (i.ask) {
+            const a = ASKS[i.ask];
+            return [ig.panel(null, name(a.title), a.sub ? ig.line(a.sub) : null, why ? ig.line(why, "dim") : null), go("coop/road/ask", null, L("Vorschlagen", "Suggest"), suggest(x, i.ask, a.extra), { off: !!why || !!a.off })];
+          }
+          if (i.deal)
+            return [
+              ig.panel(deal.until ? T("bis {d}", "until {d}", { d: fday(deal.until) }) : null, name(t(DEAL[deal.kind], { club: deal.club, w: deal.wins }))),
+              go("coop/road/vote/yes", "check", L("Dafür", "For it"), vote(x, dealKey, true), { off: !there, soft: voteOf(dealKey, deal.vote) <= 0 }),
+              btns(ig.btn2("coop/road/vote/no", "close", L("Dagegen", "Against it"), there ? vote(x, dealKey, false) : () => {})),
+            ];
+          const c = i.cup || i.done;
+          return [
+            ig.panel(null, name(c.title), ig.kv([[L("Beginn", "Start"), `${fday(c.start)}, ${fin(r.date, c.start)}`], [L("Preisgeld", "Prize money"), c.prize ? "$" + fnum(c.prize) : T("keins", "none")]]), i.cup && !on && why ? ig.line(why, "dim") : null),
+            i.cup ? go("coop/road/cup", "check", L("Will ich spielen", "I want this one"), async () => (await vote(x, "cup:" + c.id, true)(), suggest(x, "enter", { id: c.id })()), { off: !on, soft: voteOf("cup:" + c.id, c.vote) <= 0 }) : null,
+            i.cup ? btns(ig.btn2("coop/road/nocup", "close", L("Lieber nicht", "Rather not"), there ? vote(x, "cup:" + c.id, false) : () => {})) : null,
+          ];
+        },
+        run: (i) => (i.inv ? toRight(["coop/invite/yes"]) : i.ask && !why && !ASKS[i.ask].off ? suggest(x, i.ask, ASKS[i.ask].extra)() : toRight(i.ask ? ["coop/road/ask"] : i.deal ? ["coop/road/vote/yes", "coop/road/vote/no"] : ["coop/road/cup", "coop/road/nocup"])),
+      });
+      return {
+        left: { nodes: ig.scroll("coop/road", ld.list) },
+        right: { nodes: ig.scroll("coop/road/r", ld.detail) },
+        bar: canPlay ? { say: [n.title, why ? null : h("strong", null, n.opp ? T("gegen {o}", "against {o}", { o: n.opp }) : fstage(n.stage))], cta: { key: "coop/road/go", icon: "play", title: asked ? L("Vorgeschlagen", "Suggested") : running ? L("Serie fortsetzen", "Resume the series") : L("Lass uns spielen", "Let's play"), sub: why || null, off: !!why, run: suggest(x, "cup", { id: n.id }) } } : null,
+      };
+    },
+  });
+
+  /** the road of a friend's career, from where friends are in this menu; part: "play" | "chat" | "both" */
+  const openRoad = (id, part) => {
+    if (id) pair = id;
+    const x = host();
+    if (!x) return false;
+    pair = x.id;
+    if (part) friendRoad.part = part;
+    C().roadOpen(pair).catch(() => {});
+    showSoon(friendRoad);
+    return true;
+  };
+  /** for the list of friends (ui/p-together.js): a card for every road we walk */
+  ig.friendRoads = () =>
+    hosts().map((x) => ({
+      key: "fr/road/" + x.id,
+      art: ctx.icon("target", 78),
+      title: T("Road to Pro mit {name}", "Road to Pro with {name}", { name: x.name || "?" }),
+      lines: [[x.road.team.name, x.road.next ? `${x.road.next.title}: ${x.road.next.due ? T("heute", "today") : fday(x.road.next.start)}` : null, x.road.duo.series ? T("{w}–{l} zusammen", "{w}–{l} together", { w: x.road.duo.wins, l: x.road.duo.losses }) : null].filter(Boolean).join(" · ")],
+      side: [ig.tag(L("Öffnen", "Open"))],
+      run: () => openRoad(x.id),
+    }));
+  // the hub's own dialog and its recap hand over to these pages (coop/road-ui.js)
+  RLC.ingame = Object.assign(RLC.ingame || {}, {
+    coopRoad: (id, o) => openRoad(id, o && o.chat ? "chat" : o && o.view === "both" ? "both" : o && o.view ? "play" : ""),
+    coopRecap: (x, name2, id) => {
+      if (id) pair = id;
+      showRecap({ x, kicker: T("Mit {name}", "With {name}", { name: name2 || "?" }), team: (host() && host().road.team.name) || null, then: (on) => (C().roadOpen(pair, true).catch(() => {}), on && openRoad(pair)) });
+    },
+    coopChatOpen: (id) => ig.state.front === "tab/over.road" && friendRoad.part === "chat" && pair === id,
+    /** for the list of friends in the side panel (social/ui.js): the roads we walk, each with its way in */
+    roads: () => hosts().map((x) => ({ id: x.id, name: x.name || "?", sub: [x.road.team.name, x.road.next ? x.road.next.title : ""].filter(Boolean).join(" · "), open: () => openRoad(x.id) })),
+  });
+
+  // the plugin's own ways lead here from its first moment on (a recap can come before any page was opened)
+  const hookSoon = setInterval(() => R() && (clearInterval(hookSoon), hook()), 500);
 
   /** the cup of the day, for the Play menu (home.js): { title, sub, run } or null */
   ig.roadToday = () => {

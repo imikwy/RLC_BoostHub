@@ -481,14 +481,53 @@ module.exports = function activate(ctx) {
   const FIRST = /pre-(player|manager|name|nation|pronoun|age|rating|diff|savename)|pap/;
   /** "base", "ranks" (Road to Pro: the start in ranked), "more" */
   let part = "base";
-  const PARTS = { base: L("Grunddaten", "Basics"), ranks: L("Start in Ranked", "Start in ranked"), more: L("Match, Bots und Geld", "Match, bots and money") };
-  const parts = () => (onRoad() ? ["base", "ranks", "more"] : ["base", "more"]);
+  const PARTS = { base: L("Grunddaten", "Basics"), ranks: L("Start in Ranked", "Start in ranked"), friends: L("Mit Freunden", "With friends"), more: L("Match, Bots und Geld", "Match, bots and money") };
+  /** co-op's block of the game's start step (plugin "coop"): the friends to tick, and a code for somebody new */
+  const coopOn = () => !!$("#app .rlc-coop-start");
+  const parts = () => ["base", onRoad() ? "ranks" : "", coopOn() ? "friends" : "", "more"].filter(Boolean);
+  /** the friends of the start step: the boxes are the game's own, a press ticks the real one */
+  const friendBoxes = () => $$("#app [data-rlc-coop-pick]").map((x) => ({ id: x.dataset.rlcCoopPick, on: !!x.checked, name: [...x.parentElement.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim(), online: !!x.parentElement.querySelector("small.on") }));
+  const codeMade = () => ($("#app [data-rlc-coop-copy]") ? $("#app [data-rlc-coop-copy]").getAttribute("data-rlc-coop-copy") : "");
+  const tick = (/** @type {string} */ id) => {
+    const box = /** @type {any} */ ($$("#app [data-rlc-coop-pick]").find((x) => x.dataset.rlcCoopPick === id));
+    if (!box) return;
+    box.checked = !box.checked;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+    ig.sync();
+  };
+  /** the code for somebody new: made when there is none, else copied */
+  const copyCode = async () => {
+    const code = codeMade();
+    if (!code) return again("#app [data-rlc-coop-code]", 0);
+    // the page inside Rocket League never has the focus a browser asks for: the main side writes it
+    const r = RLC.together ? await RLC.together.clip(code).catch(() => null) : null;
+    if (r && r.ok) ctx.ui.toast(L("Code kopiert", "Code copied"), "ok");
+    else again("#app [data-rlc-coop-copy]", 0);
+  };
+  function friendsPart() {
+    const list = friendBoxes();
+    const code = codeMade();
+    const say = (/** @type {string} */ sel) => ($(sel) || { textContent: "" }).textContent.trim();
+    const left = h(
+      "div",
+      { class: "ig-form-col g-panel g-glass" },
+      h("div", { class: "ig-field wide" }, h("span", null, t(onRoad() ? L("Wer geht den Weg mit dir?", "Who walks the road with you?") : L("Wer spielt mit dir?", "Who plays with you?"))), list.length ? h("div", { class: "g-cards g-rows" }, list.map((x, i) => ig.row({ key: "ig/form/friend/" + x.id, i, first: !i, on: x.on, art: ctx.icon("user", 32), title: x.name, sub: x.online ? L("online", "online") : L("offline", "offline"), side: h("i", { class: ["s-switch", x.on && "on"] }), run: () => tick(x.id) }))) : h("small", null, t(L("Noch niemand verbunden.", "Nobody linked yet.")))),
+      h(
+        "div",
+        { class: "ig-coop" },
+        code ? h("div", null, h("small", null, t(L("Code für einen neuen Mitspieler", "Code for a new teammate"))), h("b", null, code), h("small", null, t(L("Einzugeben im Hauptmenü unter „Mit Freunden“", "To be entered in the main menu under \"With friends\"")))) : null,
+        h("button", { class: "g-btn2", "data-focus-key": "ig/form/code", "data-focus-default": list.length ? null : "1", onclick: () => copyCode() }, t(code ? L("Code kopieren", "Copy the code") : L("Code für einen neuen Mitspieler", "Code for a new teammate")))
+      )
+    );
+    const right = h("div", { class: "ig-form-col g-panel g-glass" }, h("div", { class: "ig-coop" }, h("div", null, h("b", null, say("#app .rlc-coop-head b")), h("small", null, say("#app .rlc-coop-head span")))));
+    return h("div", { class: "ig-form-cols" }, left, right);
+  }
   const nextPart = (/** @type {number} */ n) => ((all) => all[(all.indexOf(part) + n + all.length) % all.length])(parts());
   ig.screens.set("start", {
     shot: "settings",
     mid: 0.12,
     cls: "g-two form",
-    sig: () => $$("#app .pre-form input, #app .pre-form select, #app .pap-card").map((x) => x.id + (x.dataset.rlcSetup || "") + (x.dataset.papPick || "") + (x.classList.contains("on") ? 1 : 0) + (x.disabled ? "d" : "") + (x.options ? x.options.length : "")).join("|") + $$("#app .pre-note, #app .rlc-setup-hint").map((x) => x.textContent).join("") + part,
+    sig: () => $$("#app .pre-form input, #app .pre-form select, #app .pap-card").map((x) => x.id + (x.dataset.rlcSetup || "") + (x.dataset.papPick || "") + (x.classList.contains("on") ? 1 : 0) + (x.disabled ? "d" : "") + (x.options ? x.options.length : "")).join("|") + $$("#app .pre-note, #app .rlc-setup-hint").map((x) => x.textContent).join("") + part + friendBoxes().map((x) => x.id + Number(x.on) + Number(x.online) + x.name).join() + codeMade() + Number(coopOn()),
     draw(el) {
       const club = (regions()[Number(g("preRegion")) || 0] || { clubs: [] }).clubs[Number(g("preClub")) || 0] || {};
       const titleEl = $("#app .pre-title");
@@ -518,8 +557,12 @@ module.exports = function activate(ctx) {
       }
       const hintText = $("#app .rlc-setup-hint");
       if (hintText) side.append(h("p", { class: "ig-note" }, ctx.icon("info", 20), hintText.textContent));
-      const coop = $("#app [data-rlc-coop-code]");
-      if (coop) side.append(h("div", { class: "ig-coop" }, h("div", null, h("b", null, t(L("Mit Freunden", "With friends"))), h("small", null, ($("#app .rlc-coop-head span") || { textContent: "" }).textContent)), h("button", { class: "g-btn2", "data-focus-key": "ig/form/coop", onclick: () => again("#app [data-rlc-coop-code]", 0) }, coop.textContent.trim())));
+      // friends from the first day: who is picked, and the way to the part where they are picked
+      if (coopOn()) {
+        const all = friendBoxes();
+        const with2 = all.filter((x) => x.on).map((x) => x.name);
+        side.append(h("div", { class: "ig-coop" }, h("div", null, h("b", null, t(L("Mit Freunden", "With friends"))), h("small", null, with2.length ? t(L("Dabei: {n}", "With you: {n}"), { n: with2.join(", ") }) : ($("#app .rlc-coop-head span") || { textContent: "" }).textContent)), h("button", { class: "g-btn2", "data-focus-key": "ig/form/coop", onclick: () => flip("friends") }, t(all.length ? L("Freunde wählen", "Choose friends") : L("Freund einladen", "Invite a friend")))));
+      }
       if (!parts().includes(part)) part = "base";
       const tab = (/** @type {string} */ id) => h("button", { class: part === id ? "on" : "", tabindex: "-1", onclick: () => flip(id) }, t(PARTS[id]));
       const bar = h("div", { class: "ig-bar" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, parts().map(tab)), ...ig.keys("pages").slice(1));
@@ -527,7 +570,7 @@ module.exports = function activate(ctx) {
       el.append(
         ig.head(name, L("Letzter Schritt", "Last step"), () => leave(), L("Zurück", "Back")),
         bar,
-        h("div", { class: "ig-form" }, part === "more" ? rest : part === "ranks" ? h("div", { class: "ig-form-cols ranks" }, ranks) : h("div", { class: "ig-form-cols" }, main, side)),
+        h("div", { class: "ig-form" }, part === "more" ? rest : part === "ranks" ? h("div", { class: "ig-form-cols ranks" }, ranks) : part === "friends" ? friendsPart() : h("div", { class: "ig-form-cols" }, main, side)),
         ig.bar(
           [onRoad() ? [h("strong", null, "Road to Pro")] : [t(L("Verein: ", "Club: ")), h("strong", null, club.name || name)], [t(L("Region: ", "Region: ")), h("strong", null, (regions()[Number(g("preRegion")) || 0] || {}).name || "")]],
           { key: "ig/form/go", icon: "play", title: go ? go.textContent.trim() : L("Karriere starten", "Start the career"), run: () => begin(onRoad() ? { club: "Road to Pro" } : { club: name, logo: club.logo }) }

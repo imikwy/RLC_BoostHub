@@ -5,7 +5,7 @@
     "de": "Road to Pro",
     "en": "Road to Pro"
   },
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": {
     "de": "Der Weg vom Spieler ohne Verein bis in die RLCS: Ranked, 6Mans, ein eigenes Team, Cups und der erste Vertrag.",
     "en": "The way from a player without a club to the RLCS: Ranked, 6Mans, a team of your own, cups and the first contract."
@@ -36,6 +36,10 @@
       "en": "The real RLCS: six Opens, two Majors, the Last Chance Qualifier and Worlds, with points tables"
     },
     {
+      "de": "Zu zweit: ein Freund spielt als echter Spieler in deinem Team mit, vom ersten Tag bis zum gemeinsamen Vertrag",
+      "en": "Together: a friend plays as a real player of your team, from the first day to the contract for both"
+    },
+    {
       "de": "Scouts, Probetrainings, Angebote im Vergleich und der Weg zurück auf den freien Markt",
       "en": "Scouts, trials, offers side by side and the way back to the open market"
     }
@@ -56,6 +60,7 @@
     "discord-ui.js",
     "sixmans-ui.js",
     "pages.js",
+    "duo-ui.js",
     "ui.js"
   ],
   "careers": [

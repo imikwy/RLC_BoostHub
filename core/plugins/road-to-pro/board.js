@@ -335,7 +335,8 @@ function team(r, state, events) {
       mmr1: st.mmr1 || null, mmr2: st.mmr2 || null, mmr3: st.mmr3 || null, peak: st.peakMmr || null, six: st.sixRank || null,
       sessions: (st.sessions || []).slice(0, 8).map(session),
       releases: parent ? upcoming.map((e) => ({ id: e.id, title: e.title, start: e.start, given: Boolean(r.permits?.[e.id]?.includes(p.id)), ...(r.permits?.[e.id]?.includes(p.id) ? {} : { ask: plan(r, "permit", e.id + "|" + p.id) }) })) : [],
-      actions: r.club ? [] : [
+      // a friend from co-op plans their own evenings (duo-ui.js has what you can do with them)
+      actions: r.club || r.humans?.includes(p.name) ? [] : [
         { ...plan(r, "book", p.name), label: T("Für morgen verabreden", "Book for tomorrow"), off: Boolean(l.booking || l.arrangement) },
         { ...plan(r, "mentor", p.name), label: l.protege === p.id ? T(`Zusammen trainieren (${l.mentored || 0}/3)`, `Train together (${l.mentored || 0}/3)`) : T("Zusammen trainieren", "Train together"), off: l.slots.length >= 3 },
         ...(l.protege === p.id && l.mentored >= 3 && !l.referral ? [{ ...plan(r, "recommend", p.name), label: T("Den Scouts empfehlen", "Recommend to scouts") }] : []),
@@ -463,11 +464,13 @@ function offers(r, state, d) {
   const out = [];
   if (d.offer) {
     const o = d.offer;
+    // friends from co-op sign with the user (duo.js)
+    const along = (r.humans || []).filter((n) => r.stack.includes(n));
     out.push({
-      id: "club", name: o.club, kind: o.buyout ? T("Vertrag für das ganze Team", "Contract for the whole team") : T("Dein eigener Vertrag", "Your own contract"), until: o.expires,
+      id: "club", name: o.club, kind: o.buyout ? T("Vertrag für das ganze Team", "Contract for the whole team") : along.length ? T("Ein Vertrag für jeden von euch", "A contract for each of you") : T("Dein eigener Vertrag", "Your own contract"), until: o.expires,
       role: say(o.role === "starter" ? "Starter" : "Reserve"), term: T(o.seasons === 1 ? "1 Saison" : `${o.seasons} Saisons`, o.seasons === 1 ? "1 season" : `${o.seasons} seasons`),
       sure: T(`$${o.wage} pro Woche`, `$${o.wage} a week`), bonus: null, orgless: ORGLESS_NO,
-      who: o.buyout ? (o.roster || []).map((id) => state.players.find((p) => p.id === id)?.name).filter(Boolean).join(", ") : T("Nur du", "Only you"),
+      who: o.buyout ? (o.roster || []).map((id) => state.players.find((p) => p.id === id)?.name).filter(Boolean).join(", ") : along.length ? [r.name, ...along].join(", ") : T("Nur du", "Only you"),
       duty: T("Alle laufenden Anmeldungen werden abgemeldet.", "All open entries are withdrawn."),
       actions: [{ action: "sign", label: T("Unterschreiben", "Sign"), main: true, ask: true }, ...(o.buyout ? [{ action: "personal", label: T("Nur für dich anfragen", "Ask for yourself only") }] : []), { action: "refuse", label: T("Ablehnen", "Decline") }],
     });
