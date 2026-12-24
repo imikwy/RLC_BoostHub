@@ -1074,3 +1074,16 @@ test("coop: its window styles never use the car presets' cp- names (plugin style
     assert.doesNotMatch(src, /(^|[^\w-])\.?cp-[a-z]/m, `${f}: a cp- class`);
   }
 });
+
+test("link: stopped while its port is still opening, it leaves no socket behind", async () => {
+  const open = () => process._getActiveHandles().filter((h) => h && h.constructor && h.constructor.name === "Socket" && h.type === "udp6").length;
+  const before = open();
+  const link = new Link({ port: 0 });
+  const started = link.start();
+  link.stop(); // the hub closes (or co-op is switched off) before the port is there
+  await started;
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(link.sock, null);
+  // nothing of it may keep the process alive
+  assert.equal(open(), before);
+});
