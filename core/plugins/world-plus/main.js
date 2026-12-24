@@ -28,6 +28,7 @@ const { qualifierField, qualifierNeed, rememberedField, FIELD } = require("./lib
 const { ArtBank, PLACEHOLDER } = require("./lib/art");
 const { fold, hash32, artKey } = require("./lib/util");
 const CREST = require("./lib/crest");
+const PORTRAIT = require("./lib/portrait");
 const mine = require("./lib/mine");
 
 module.exports = function activate(ctx) {
@@ -154,8 +155,15 @@ module.exports = function activate(ctx) {
   /** the key of a club's crest picture: the same for the same name (and crest version) */
   const crestKey = (name) => artKey("world-plus", "crest", CREST.VERSION, fold(name));
   /** a club without a logo of its own: its crest (registered to be drawn), its colours and tag */
-  function crestFor(name, used) {
+  function crestFor(name, used, look) {
     const spec = CREST.crestSpec(name, used);
+    if (look && look.colors) {
+      // the club's real colours (and tag) from the pack: the same picture the editor makes for this look
+      const t = { name, abbrev: look.abbrev || spec.tag, colors: look.colors };
+      const own = lookSpec(t);
+      return { key: art.registerCrest(lookKey(t), own), colors: own.colors, tag: own.tag };
+    }
+    if (look && look.abbrev) spec.tag = String(look.abbrev).slice(0, 5);
     const key = art.registerCrest(crestKey(name), spec);
     return { key, colors: spec.colors, tag: spec.tag };
   }
@@ -168,10 +176,14 @@ module.exports = function activate(ctx) {
     spec.text = CREST.light(spec.colors[0]) ? "#111318" : "#ffffff";
     return spec;
   }
+  /** a player without a photo: his drawn portrait (the same for the same name) */
+  const portraitKey = (name) => artKey("world-plus", "portrait", PORTRAIT.VERSION, String(name || "").trim().toLowerCase());
+  const portraitFor = (name) => art.registerCrest(portraitKey(name), PORTRAIT.portraitSpec(name));
   /** does this club wear one of our crests (not a real logo) */
   const wearsCrest = (t) => !!t && (t.logo === "custom:" + crestKey(t.name) || t.logo === "custom:" + lookKey(t));
-  /** the crests a career's clubs wear (after a restart the bank knows them again; their pictures are drawn when missing) */
+  /** the crests a career's clubs wear and its players' drawn portraits (after a restart the bank knows them again; their pictures are drawn when missing) */
   function crestsOf(state) {
+    for (const p of (state && state.players) || []) if (p && p.name && p.customPhoto && String(p.customPhoto).replace(/^custom:/, "") === portraitKey(p.name)) portraitFor(p.name);
     for (const t of (state && state.teams) || []) {
       if (t && typeof t.logo === "string" && t.logo === "custom:" + lookKey(t)) {
         art.registerCrest(lookKey(t), lookSpec(t));
@@ -233,6 +245,7 @@ module.exports = function activate(ctx) {
       S("removeCreators", true),
       S("dropped", "free"),
       photosOn(),
+      S("portraits", true),
       S("respectWorlds", true),
       S("staffNames", true),
       onDate,
@@ -287,7 +300,8 @@ module.exports = function activate(ctx) {
       coaches: S("staffNames", true),
       onDate,
       art: (entry, rel) => art.register(entry, rel),
-      crest: (name, used) => crestFor(name, used),
+      crest: (name, used, look) => crestFor(name, used, look),
+      portrait: S("portraits", true) !== false ? portraitFor : null,
       placeholderLogo: PLACEHOLDER.logo,
       silhouette: PLACEHOLDER.silhouette,
       hubFreeAgents: hubFreeAgents(real),

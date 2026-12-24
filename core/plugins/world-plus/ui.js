@@ -408,6 +408,9 @@ module.exports = function activate(ctx) {
   // ---- crests for clubs without a logo (lib/crest.js): the main part asks, the window draws (it has a canvas and the
   // hub's Montserrat), and each picture goes back as a PNG; then the game draws its screens again so they show
   const CREST = ctx.worldPlusCrest || (typeof require === "function" ? require("./lib/crest") : null);
+  // portraits of players without a photo (lib/portrait.js), drawn the same way; smaller, as there are many
+  const PORTRAIT = ctx.worldPlusPortrait || (typeof require === "function" ? require("./lib/portrait") : null);
+  const PORTRAIT_SIDE = 160;
   const CREST_FONT = "WorldPlus Montserrat";
   let fontReady = null;
   function crestFont() {
@@ -433,11 +436,20 @@ module.exports = function activate(ctx) {
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 256;
       const c2 = canvas.getContext("2d");
+      const small = document.createElement("canvas");
+      small.width = small.height = PORTRAIT_SIDE;
+      const small2 = small.getContext("2d");
       while (crestQueue.length) {
         const batch = crestQueue.splice(0, 20);
         const list = [];
         for (const it of batch) {
           try {
+            if (it.spec.kind === "portrait") {
+              if (!PORTRAIT) continue;
+              PORTRAIT.drawPortrait(small2, it.spec, PORTRAIT_SIDE, family);
+              list.push({ key: it.key, url: small.toDataURL("image/png") });
+              continue;
+            }
             CREST.drawCrest(c2, it.spec, 256, family);
             list.push({ key: it.key, url: canvas.toDataURL("image/png") });
           } catch (e) {
@@ -460,7 +472,12 @@ module.exports = function activate(ctx) {
   let renderTimer = null;
   ctx.on("crestsWritten", () => {
     if (renderTimer) return;
-    renderTimer = setTimeout(() => {
+    renderTimer = setTimeout(function show() {
+      // many pictures on the way (a whole scene's portraits): the screens are drawn again once, when all are there
+      if (crestQueue.length) {
+        renderTimer = setTimeout(show, 400);
+        return;
+      }
       renderTimer = null;
       try {
         ctx.game.render();

@@ -26,6 +26,8 @@
  *             result read once (main:readMatchResult, as sim-rest does) and applied with tryApplyResultFile: stats,
  *             series, standings, the next game, all the game's own. Every friend gets their line, the series and their
  *             new path (career:you).
+ *   road      a Road to Pro series (a cup, 6Mans, a trial: road-to-pro's own fixtures) goes the same way. Its line-ups
+ *             stand in the fixture (the friend is in them when road-to-pro put them there), nobody is swapped in
  *   failure   the start given up or the match gone without a result: the game's own "interrupted" path
  *             (pauseUnfinishedMatch: nothing recorded, play the match again)
  *
@@ -115,6 +117,15 @@ function resultFile(o) {
   };
 }
 
+/** a series of Road to Pro (road-to-pro/main.js launchCustomFixture): its line-ups are in the fixture, the user is home */
+const isRoad = (fx) => !!(fx && (fx.rlcRoadCup || fx.rlcSixMans || fx.rlcTrial));
+/** what a Road to Pro series is called and who stands on the other side */
+function roadNames(fx) {
+  if (fx.rlcRoadCup) return { event: [fx.rlcRoadCup.eventTitle, fx.rlcRoadCup.stage].filter(Boolean).join(" · "), opp: fx.rlcRoadCup.oppTeam || "" };
+  if (fx.rlcSixMans) return { event: `RL6Mans · Rank ${fx.rlcSixMans.rank || "C"}`, opp: "" };
+  return { event: `Trial · ${(fx.rlcTrial && fx.rlcTrial.club) || ""}`, opp: "" };
+}
+
 /** "RLCS Open 2 · Karmine Corp · game 2" */
 function labelOf(eventName, oppName, gameNo, bestOf, de) {
   const parts = [eventName, oppName ? (de ? `gegen ${oppName}` : `against ${oppName}`) : ""].filter(Boolean);
@@ -192,6 +203,7 @@ function makeCareerPlay(api) {
   }
   /** the club the user's club plays in this fixture */
   function oppOf(s, fx) {
+    if (isRoad(fx)) return fx.awayId;
     const e = engine();
     const side = e && typeof e.userSideId === "function" ? safe("userSideId", () => e.userSideId(s, fx), null) : null;
     return side == null ? null : fx.homeId === side ? fx.awayId : fx.homeId;
@@ -199,7 +211,9 @@ function makeCareerPlay(api) {
   /** is this a career match of the user's club the friends can play: not watched, not ranked or a scrim (ranked plays
    *  those its own way, its party is its own), not Kick Off, the user's side known */
   function ours(s, fx) {
-    if (!isCareer(s) || !fx || fx.spectating || fx.rlcRanked || fx.kickoff) return false;
+    if (!isCareer(s) || !fx || fx.spectating || fx.rlcRanked) return false;
+    if (isRoad(fx)) return !!fx.lineups;
+    if (fx.kickoff) return false;
     const e = engine();
     const side = e && typeof e.userSideId === "function" ? safe("userSideId", () => e.userSideId(s, fx), null) : null;
     return side != null;
@@ -212,15 +226,18 @@ function makeCareerPlay(api) {
     return !p ? 0 : e && typeof e.effRating === "function" ? e.effRating(p) : Number(p.rating) || 0;
   };
 
+  /** a match with drafted rosters (the Captains Draft, All-Stars ...): its line-ups are the draft's, nobody else's */
+  const drafted = (fx) => !!(fx && fx.rlcEvent && fx.rlcEvent.mixed);
+
   // ---- the line-up: the friends play
   if (ctx.hooks.has("league:sideLineup")) {
     ctx.hooks.around("league:sideLineup", (next, s, fx, ...rest) => {
       const list = next(s, fx, ...rest);
-      if (!on() || !Array.isArray(list) || !list.length) return list;
+      if (!on() || !Array.isArray(list) || !list.length || drafted(fx)) return list;
       return safe(
         "co-op line-up",
         () => {
-          if (!ours(s, fx)) return list;
+          if (!ours(s, fx) || isRoad(fx)) return list;
           const friends = clubFriends(s).map((f) => f.pid);
           if (!friends.length) return list;
           const u = userOf(s);
@@ -236,11 +253,11 @@ function makeCareerPlay(api) {
   if (ctx.hooks.has("league:lineupFor")) {
     ctx.hooks.around("league:lineupFor", (next, s, team, fx, ...rest) => {
       const list = next(s, team, fx, ...rest);
-      if (!on() || !Array.isArray(list) || !list.length || !team || !fx) return list;
+      if (!on() || !Array.isArray(list) || !list.length || !team || !fx || drafted(fx)) return list;
       return safe(
         "co-op opposing line-up",
         () => {
-          if (!ours(s, fx) || Number(team.id) !== Number(oppOf(s, fx))) return list;
+          if (!ours(s, fx) || isRoad(fx) || Number(team.id) !== Number(oppOf(s, fx))) return list;
           const friends = clubFriends(s, team.id).map((f) => f.pid);
           if (!friends.length) return list;
           const squad = s.players.filter((p) => p && Number(p.teamId) === Number(team.id)).map((p) => p.id);
@@ -260,6 +277,10 @@ function makeCareerPlay(api) {
   function friendsFor(s, fx) {
     const e = engine();
     if (!e) return [];
+    if (isRoad(fx)) {
+      const lineup = ((fx.lineups || {})[fx.homeId] || []).map(Number);
+      return clubFriends(s).filter((f) => lineup.includes(Number(f.pid))).map((f) => ({ ...f, team: 0 }));
+    }
     const lineup = typeof e.sideLineup === "function" ? safe("sideLineup", () => e.sideLineup(s, fx), []) || [] : [];
     const mine = clubFriends(s).filter((f) => lineup.includes(f.pid)).map((f) => ({ ...f, team: 0 }));
     const opp = oppOf(s, fx);
@@ -421,22 +442,31 @@ function makeCareerPlay(api) {
    */
   async function playTogether(fx) {
     if (current) {
-      log.warn("co-op career: a game together runs already");
-      return;
+      const old = current;
+      if (live(old.fx) && String(old.fx.id) === String(fx.id)) {
+        log.warn("co-op career: a game together runs already");
+        return;
+      }
+      // the last one was called off a moment ago and is still on its way out: its end first, then this one
+      if (old.id) api.cancelMatch(old.id);
+      for (const end = Date.now() + 5000 + 2 * watchMs; current === old && Date.now() < end; ) await new Promise((r) => setTimeout(r, 50));
+      if (!live(fx)) return ended(fx, "cancelled");
+      if (current) return interrupted(L("Das letzte Co-op-Spiel wird noch beendet. Versuch es gleich nochmals.", "The last co-op game is still being closed. Try again in a moment."), fx);
     }
     const s = state();
     const e = engine();
     const gameNo = (fx.games || []).length + 1;
     const bestOf = Number(fx.bestOf) || 1;
-    const sideId = e.userSideId(s, fx);
+    const sideId = isRoad(fx) ? fx.homeId : e.userSideId(s, fx);
     const oppTeam = e.teamById(s, fx.homeId === sideId ? fx.awayId : fx.homeId);
-    const label = labelOf(safe("event name", () => api.eventName(s, fx), ""), oppTeam && oppTeam.name, gameNo, bestOf, de());
+    const road = isRoad(fx) ? roadNames(fx) : null;
+    const label = road ? labelOf(road.event, road.opp, gameNo, bestOf, de()) : labelOf(safe("event name", () => api.eventName(s, fx), ""), oppTeam && oppTeam.name, gameNo, bestOf, de());
     const run = { fx, gameNo, id: "", friends: [], cancelled: false, ended: null };
     current = run;
     try {
       status("launching", L("Co-op: deine Freunde öffnen Rocket League …", "Co-op: your friends are opening Rocket League …"), "bots");
       const ready = await prepare(fx, label);
-      if (!ready || !live(fx)) return;
+      if (!ready || !live(fx)) return ended(fx, "cancelled");
       run.friends = ready;
       const cars = carsFor(state(), fx, new Set(ready.map((f) => f.pid)));
       run.id = `c${fx.id}g${gameNo}${Math.floor(Math.random() * 1e4)}`.slice(0, 24);
@@ -463,7 +493,7 @@ function makeCareerPlay(api) {
       const done = waitFor(run);
       clearTimeout(lobbyTimer);
       api.setPhase("starting");
-      const size = (safe("sideLineup", () => engine().sideLineup(state(), fx), []) || []).length;
+      const size = road ? Number(fx.teamSize) || ((fx.lineups || {})[fx.homeId] || []).length : (safe("sideLineup", () => engine().sideLineup(state(), fx), []) || []).length;
       const r = await api.startMatch({
         id: run.id,
         mode: Math.max(2, Math.min(3, size || ready.length + 1)),
@@ -477,7 +507,7 @@ function makeCareerPlay(api) {
       });
       if (!r || !r.ok) {
         run.cancelled = true;
-        if (!live(fx)) return; // the user called it off
+        if (!live(fx)) return ended(fx, "cancelled"); // the user called it off
         const why = (r && r.why) || "error";
         log.warn(`co-op career: the start of ${label} was given up: ${why}`);
         interrupted(L("Der Co-op-Start ging nicht ({why}).", "The co-op start did not work ({why}).", { why }));
@@ -488,7 +518,8 @@ function makeCareerPlay(api) {
       run.ended = done.then((end) => {
         if (current === run) current = null; // the result may start the series' next game at once
         if (end.kind === "result") safe("count", () => count(run, end.ev, label, bestOf));
-        else if (end.kind !== "cancelled" && live(fx)) interrupted(L("Das Co-op-Spiel endete ohne Ergebnis ({why}).", "The co-op game ended without a result ({why}).", { why: end.why || "?" }));
+        else if (end.kind === "cancelled") ended(fx, "cancelled");
+        else if (live(fx)) interrupted(L("Das Co-op-Spiel endete ohne Ergebnis ({why}).", "The co-op game ended without a result ({why}).", { why: end.why || "?" }));
       });
       run.ended.catch((err) => log.error("co-op career game failed:", err));
       return;
@@ -509,18 +540,38 @@ function makeCareerPlay(api) {
     const diff = Object.assign({}, e.difficultyOf(s), { botSystem: e.botSystemOf(s).id });
     // for the bots plugin: people play beside the AI here (its team-mates' strength in co-op)
     diff.rlcCoop = true;
-    const sideId = e.userSideId(s, fx);
+    const sideId = isRoad(fx) ? fx.homeId : e.userSideId(s, fx);
     const home = fx.homeId === sideId;
     const myTeam = e.teamById(s, sideId);
     const oppTeam = e.teamById(s, home ? fx.awayId : fx.homeId);
     const shift = fx.botShift || {};
     const talk = (p) => (typeof e.talkBoostFor === "function" ? safe("talk boost", () => e.talkBoostFor(fx, p.id), 0) : 0);
     const cars = [];
+    if (isRoad(fx)) {
+      // people of the ladder are no players of the save: road-to-pro lends them a body (its league:playerById hook)
+      const byId = (id) => safe("player", () => e.playerById(s, id), null) || safe("road player", () => ctx.game.get("league", "playerById")(s, id), null);
+      const side = (id, team, club, isHome) =>
+        ((fx.lineups || {})[id] || []).filter((x) => x !== s.userPlayerId && !humans.has(x)).forEach((x, k) => {
+          const p = byId(x);
+          if (!p) throw new Error(`player ${x} of the Road to Pro series is missing`);
+          cars.push(carFor(p, team, Number(team ? shift.opp : shift.mine) || 0, club, isHome, diff, k, talk(p)));
+        });
+      side(fx.homeId, 0, myTeam, true);
+      side(fx.awayId, 1, oppTeam, false);
+      return named(cars);
+    }
     const mates = e.sideLineup(s, fx).filter((id) => id !== s.userPlayerId && !humans.has(id)).map((id) => e.playerById(s, id)).filter(Boolean);
     mates.forEach((p, k) => cars.push(carFor(p, 0, Number(shift.mine) || 0, myTeam, home, diff, k, talk(p))));
     const opps = e.lineupFor(s, oppTeam, fx).filter((id) => !humans.has(id)).map((id) => e.playerById(s, id)).filter(Boolean);
     opps.forEach((p, k) => cars.push(carFor(p, 1, Number(shift.opp) || 0, oppTeam, !home, diff, k, talk(p))));
-    return cars.filter(Boolean).map((c) => ({ ...c, name: String(c.name || "Bot").slice(0, 32) }));
+    return named(cars);
+  }
+  const named = (cars) => cars.filter(Boolean).map((c) => ({ ...c, name: String(c.name || "Bot").slice(0, 32) }));
+
+  /** a Road to Pro series that did not come to its end: road-to-pro takes its fixture back at once (the score by games
+   *  stays with the cup), so the next try is not blocked by it */
+  function ended(fx, why) {
+    if (isRoad(fx)) safe("road ended", () => ctx.events.emit("coop:road-ended", { fixtureId: fx.id, why }));
   }
 
   /** the co-op run's end: its result, or its failure */
@@ -548,13 +599,15 @@ function makeCareerPlay(api) {
   }
 
   /** the game's own "the game was interrupted" (nothing recorded; play the match again to go on) */
-  function interrupted(msg) {
+  function interrupted(msg, of) {
+    const fx = of ? of : current ? current.fx : series ? { id: series.fixtureId, ...(safe("fixture", () => engine().fixtureById(state(), series.fixtureId), null) || {}) } : null;
     series = null;
     clearTimeout(lobbyTimer);
     api.setPhase("idle");
     const pause = main("pauseUnfinishedMatch");
     if (typeof pause === "function") safe("pause", () => pause(msg));
     else status("error", msg);
+    if (fx) ended(fx, "interrupted");
   }
 
   /** the result into the game's own path, then each friend's part */
@@ -584,13 +637,29 @@ function makeCareerPlay(api) {
     log.info(`co-op career: ${label}: ${file.teamGoals}-${file.oppGoals}${file.overtime ? " OT" : ""} counted (${friends.map((f) => f.name).join(", ")} with the host)`);
     // how the series stands now (the fixture as the game left it)
     const now = safe("fixture", () => engine().fixtureById(state(), fx.id), null) || fx;
-    const sideId = safe("side", () => engine().userSideId(state(), now), null);
+    const sideId = isRoad(now) ? now.homeId : safe("side", () => engine().userSideId(state(), now), null);
     const us = sideId === now.homeId ? Number(now.homeWins) || 0 : Number(now.awayWins) || 0;
     const them = sideId === now.homeId ? Number(now.awayWins) || 0 : Number(now.homeWins) || 0;
     const over = !!now.played;
     if (over) series = null;
     else leaveLobbyLater(fx);
     const lines = file.players.map((p) => ({ name: p.name, team: p.team, goals: p.goals, assists: p.assists, saves: p.saves, shots: p.shots, score: p.score }));
+    // Road to Pro keeps what the two did together (duo.js): every game with its lines, the friends by their player
+    if (isRoad(fx)) {
+      const byName = new Map(friends.map((f) => [f.name, f.pid]));
+      safe("road game", () =>
+        ctx.events.emit("coop:road-game", {
+          fixtureId: fx.id,
+          // the series, whichever fixture it is played in (one that was cut off goes on in a new one)
+          key: fx.rlcRoadCup ? `${fx.rlcRoadCup.eventId}|${fx.rlcRoadCup.stage || ""}` : fx.rlcSixMans ? String(fx.rlcSixMans.id) : String(fx.id),
+          game: run.gameNo,
+          over,
+          ot: file.overtime,
+          score: [file.teamGoals, file.oppGoals],
+          lines: lines.map((l, i) => ({ ...l, me: i === 0, pid: i > 0 && i <= friends.length ? byName.get(l.name) ?? null : null })),
+        })
+      );
+    }
     for (const f of friends) {
       // from the friend's side: a friend against the host sees their own club's score first
       const against = f.team === 1;
@@ -612,4 +681,4 @@ function makeCareerPlay(api) {
   return { running: () => (current ? { id: current.id, fixture: current.fx.id } : null), _test: { get handOver() { return handOver; } } };
 }
 
-module.exports = { makeCareerPlay, lineupWith, resultFile, secondsOf, labelOf, PREPARE_MS };
+module.exports = { isRoad, roadNames, makeCareerPlay, lineupWith, resultFile, secondsOf, labelOf, PREPARE_MS };

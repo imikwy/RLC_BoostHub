@@ -44,6 +44,7 @@
  *   both ways        you:face       { img }                               this hub's picture (64 px) for the header
  *   both ways        live:state     { on, title, viewers }                our stream on Twitch (creator-hub) or its end
  *   both ways        live:chat      { text }                              a line for the other side's stream chat
+ *   both ways        road:*         see road.js                           Road to Pro together
  *
  * The peer is paired and authenticated, yet every body is read through clean(): fixed fields, bounded strings and
  * numbers, nothing else. A message that does not fit is dropped.
@@ -56,6 +57,7 @@ const MATCH_MODES = [1, 2, 3];
 const KINDS = ["ranked", "career"];
 const career = require("./career");
 const life = require("./career-life");
+const road = require("./road");
 /** the phases of the host's party, as the friend sees them */
 const PHASES = ["idle", "searching", "found", "starting", "playing", "result"];
 /** the friend's game, as the host sees it */
@@ -417,7 +419,7 @@ function clean(type, body) {
       return img ? { img } : null;
     }
     default:
-      return null;
+      return String(type).startsWith("road:") ? road.clean(type, body) : null;
   }
 }
 

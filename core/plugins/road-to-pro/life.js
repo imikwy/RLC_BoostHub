@@ -53,6 +53,7 @@ function fillMarket(r, members, date, door = doorOf(members)) {
       !m.stackName &&
       m.name !== r.name &&
       !r.stack.includes(m.name) &&
+      !r.humans?.includes(m.name) &&
       Math.abs(m.mmr - r.mmr) < 280,
   );
   // the ones around your own rating first: the window below moves through these, not through the whole region
@@ -259,7 +260,7 @@ function day(r, state, members, events) {
     const success = l.referral.wins >= 2;
     r.standing.buzz = clamp((r.standing.buzz || 0) + (success ? 8 : -2));
     note(r, l.referral.name + (success ? " earned a scout follow-up" : " needs more verified results"));
-    if (success && !r.poach && r.stack.includes(l.referral.name) && r.poachingEnabled)
+    if (success && !r.poach && !r.humans?.includes(l.referral.name) && r.stack.includes(l.referral.name) && r.poachingEnabled)
       r.poach = { mate: l.referral.name, suitor: "Academy Select", date, expires: addDays(date, 7) };
     l.referral = null;
   }

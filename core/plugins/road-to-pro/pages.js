@@ -116,6 +116,7 @@ module.exports = function pages(ctx) {
         "div",
         { class: "rp-page" },
         h("div", { class: "rp-stage" }, raceCard(b), heroNext(b), todayCard(b)),
+        road.duoBar(),
         h(
           "div",
           { class: "rp-two wide-left" },
@@ -233,6 +234,7 @@ module.exports = function pages(ctx) {
       else if (m.due && m.ready) {
         // the last series closes the cup: then its report opens, with the way through it and what it brought
         const go = async (how) => {
+          if (how === "sim" && !(await road.duoSim(m.roster))) return;
           await act("cup", { type: "play", round: m.round, stageIdx: m.stageIdx, eventId: e.id, how });
           if (!road.board()?.mine.some((x) => x.id === e.id) && road.board()?.runs.some((x) => x.id === e.id)) road.run(e.id);
         };
@@ -240,6 +242,7 @@ module.exports = function pages(ctx) {
           m.lastDay ? say(L("Heute ist der letzte Tag. Ohne Spiel giltst du als nicht angetreten.", "Today is the last day. Without a match you count as a no-show."), "bad") : null,
           m.clash ? note(L(`Läuft an denselben Tagen wie ${m.clash}. Du kannst beide spielen, jede Serie kostet Energie.`, `Runs on the same days as ${m.clash}. You can play both, every series costs energy.`)) : null,
           b.today.energy < 40 ? say(L(`Du hast nur noch ${b.today.energy} Energie. Unter 40 spielt ihr schwächer.`, `You are down to ${b.today.energy} energy. Below 40 your team plays worse.`), "bad") : null,
+          road.duoLine(m.roster, "rp/cup/party"),
           h("div", { class: "rp-acts big" }, h("button", { class: "rp-go", "data-focus-key": "rp/cup/play", "data-focus-default": "", disabled: !b.live.ok, onclick: () => go("rl") }, m.resume ? T("Serie fortsetzen", "Resume the series") : T("In Rocket League spielen", "Play in Rocket League")), kit.button(L("Simulieren", "Simulate"), { key: "rp/cup/sim", onClick: () => go("sim") })),
           b.live.ok ? null : note(b.live.why === "match" ? L("Es läuft schon ein Match.", "A match is already running.") : L("Rocket League ist gerade nicht erreichbar. Simulieren geht.", "Rocket League cannot be reached right now. Simulating works."))
         );
@@ -299,6 +302,7 @@ module.exports = function pages(ctx) {
       })));
     } else {
       const code = e.state?.code, open = code === "open" && !e.eligibility;
+      if (open) parts.push(road.duoVote("cup:" + e.id));
       parts.push(
         open ? say(e.auto ? L("Euer Team wird von selbst angemeldet.", "Your team is entered by itself.") : L(`Die Anmeldung ist offen, Beginn ${when(e.start)}.`, `Entries are open, start ${when(e.start)}.`)) : say(code === "refused" ? e.state.why : e.eligibility || e.status, code === "refused" ? "bad" : ""),
         h("div", { class: "rp-acts" }, open && !e.auto ? h("button", { class: "rp-go", "data-focus-key": "rp/cup/enter", "data-focus-default": "", onclick: () => act("cup", { type: "register", eventId: e.id }, L(`Angemeldet: ${e.title}`, `Entered: ${e.title}`)) }, T("Anmelden", "Enter")) : null, e.mode > 1 && !open && !sc.club ? kit.button(L("Team ansehen", "Open the team"), { key: "rp/cup/team", onClick: () => road.go({ tab: "team" }) }) : null)
@@ -415,12 +419,13 @@ module.exports = function pages(ctx) {
     const me = !m;
     const name = me ? sc.name : m.name;
     const mmr = me ? sc.mmr2 || sc.mmr : m.mmr2 || road.memberOf(m.name)?.mmr2;
+    const friend = me ? null : road.duoMate(m);
     return h(
       "button",
       { class: ["rp-mate", picked === name && "on"], "data-focus-key": "rp/mate/" + name, "aria-pressed": String(picked === name), onclick: () => ((picked = name), refresh()) },
       avatarEl(me ? { name, status: "Online" } : road.memberOf(name) || { name }, 64, me),
-      h("div", null, h("b", null, name), h("span", null, me ? X(sc.board.today.role) : `${X(m.role)}${m.captain ? T(", Kapitän", ", captain") : ""}`), mmr ? h("small", { class: "num" }, `2v2 ${rankLabelOfMmr(mmr)} · ${fmtNum(mmr)}`) : null),
-      me ? null : h("div", { class: "rp-mate-s" }, h("small", null, T(`Vertrauen ${m.trust}`, `Trust ${m.trust}`)), bar(m.trust / 100))
+      h("div", null, h("b", null, name), h("span", null, friend ? [friend.dot, friend.state] : me ? X(sc.board.today.role) : `${X(m.role)}${m.captain ? T(", Kapitän", ", captain") : ""}`), mmr ? h("small", { class: "num" }, `2v2 ${rankLabelOfMmr(mmr)} · ${fmtNum(mmr)}`) : null),
+      me || friend ? null : h("div", { class: "rp-mate-s" }, h("small", null, T(`Vertrauen ${m.trust}`, `Trust ${m.trust}`)), bar(m.trust / 100))
     );
   }
 
@@ -433,6 +438,7 @@ module.exports = function pages(ctx) {
         h("div", { class: "rp-list" }, h("h4", null, T("Deine letzten Spiele", "Your recent games")), road.sessionRows(own, 6))
       );
     }
+    if (road.friendOf(m.name)) return road.duoDetail(m);
     const f = { ...road.memberOf(m.name), mmr1: m.mmr1, mmr2: m.mmr2, mmr3: m.mmr3 };
     return card(
       m.name, [X(TREND[m.trend] || TREND.steady), m.commitment ? X(COMMIT[m.commitment]) : null].filter(Boolean).join(" · "),
@@ -614,7 +620,7 @@ module.exports = function pages(ctx) {
   }
 
   function trialCard(v) {
-    if (v.invite) return card(T(`Einladung von ${v.invite.club}`, `Invitation from ${v.invite.club}`), T(`bis ${fmtDay(v.invite.expires)}, ${inDays(road.daysTo(v.invite.expires))}`, `until ${fmtDay(v.invite.expires)}, ${inDays(road.daysTo(v.invite.expires))}`), note(L("Vier Tests, zwei Siege reichen. Eine Absage kostet dich 30 Tage bei diesem Verein.", "Four tests, two wins are enough. Declining costs you 30 days with this club.")), v.invite.evalOvr ? kv(L("Ihre Einschätzung", "Their estimate"), String(v.invite.evalOvr)) : null, h("div", { class: "rp-acts" }, kit.button(L("Annehmen", "Accept"), { kind: "gold", key: "rp/invite/yes", onClick: () => act("accept") }), kit.button(L("Ablehnen", "Decline"), { small: true, key: "rp/invite/no", onClick: () => act("decline") })));
+    if (v.invite) return card(T(`Einladung von ${v.invite.club}`, `Invitation from ${v.invite.club}`), T(`bis ${fmtDay(v.invite.expires)}, ${inDays(road.daysTo(v.invite.expires))}`, `until ${fmtDay(v.invite.expires)}, ${inDays(road.daysTo(v.invite.expires))}`), note(L("Vier Tests, zwei Siege reichen. Eine Absage kostet dich 30 Tage bei diesem Verein.", "Four tests, two wins are enough. Declining costs you 30 days with this club.")), v.invite.evalOvr ? kv(L("Ihre Einschätzung", "Their estimate"), String(v.invite.evalOvr)) : null, v.invite.along?.length ? note(L(`Eingeladen seid ihr zusammen: Einen Vertrag bekommt ihr beide oder keiner.`, `You are invited together: a contract is for both of you or for nobody.`)) : null, road.duoVote("deal:invite:" + v.invite.id), h("div", { class: "rp-acts" }, kit.button(L("Annehmen", "Accept"), { kind: "gold", key: "rp/invite/yes", onClick: () => act("accept") }), kit.button(L("Ablehnen", "Decline"), { small: true, key: "rp/invite/no", onClick: () => act("decline") })));
     if (!v.trial) return null;
     const x = v.trial, step = x.step || 0;
     const STEPS = [L("Mit der ersten Mannschaft", "With the first team"), L("Mit der Rotation", "With the rotation"), L("Unter Druck", "Under pressure"), L("Mit der geplanten Aufstellung", "With the projected line-up")];
@@ -622,6 +628,8 @@ module.exports = function pages(ctx) {
       T(`Probetraining bei ${x.club}`, `Trial with ${x.club}`), T(`bis ${fmtDay(x.expires)}`, `until ${fmtDay(x.expires)}`),
       STEPS.map((s, i) => kv(s, i < step ? T("gespielt", "played") : i === step ? T("als Nächstes", "next") : "–", i === step ? "gold" : "")),
       kv(L("Siege", "Wins"), T(`${x.wins || 0} von 2 nötigen`, `${x.wins || 0} of 2 needed`)),
+      road.duoLine((road.scene().duo?.mates || []).filter((m) => m.inTeam && m.online).map((m) => m.name), "rp/trial/party"),
+      road.duoVote("deal:trial:" + x.id),
       h("div", { class: "rp-acts" }, kit.button(L("In Rocket League spielen", "Play in Rocket League"), { kind: "gold", disabled: !x.canPlay, key: "rp/trial/rl", onClick: () => act("play", { how: "rl" }) }), kit.button(L("Test simulieren", "Simulate this test"), { small: true, key: "rp/trial/step", onClick: () => act("play", { how: "sim", step: true }) }), kit.button(L("Alle simulieren", "Simulate them all"), { small: true, key: "rp/trial/all", onClick: () => act("play", { how: "sim" }) }), kit.button(L("Abbrechen", "Walk away"), { kind: "danger", small: true, key: "rp/trial/no", onClick: async () => { if (await kit.confirm({ title: T("Probetraining abbrechen?", "Walk away from the trial?"), text: T(`${x.club} meldet sich danach 30 Tage nicht.`, `${x.club} will stay away for 30 days.`), yes: T("Abbrechen", "Walk away"), danger: true })) act("decline"); } }))
     );
   }
@@ -639,6 +647,7 @@ module.exports = function pages(ctx) {
             "section",
             { class: "rp-card" },
             h("div", { class: "rp-card-h" }, h("h3", null, T("Deine Angebote im Vergleich", "Your offers side by side"))),
+            v.offer ? road.duoVote("deal:offer:" + v.offer.id) : null,
             h(
               "div",
               { class: "rp-offers" },

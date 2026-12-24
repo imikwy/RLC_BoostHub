@@ -146,7 +146,8 @@ release; the SDK's terms are those of the BakkesMod project (https://github.com/
 
 - **World packs** built from Liquipedia data are CC-BY-SA 3.0 and credited inside each pack.
 - Community pictures in world packs carry their own free licence (CC0, CC-BY, CC-BY-SA or public domain), with
-  author and source in the pack.
+  author and source in the pack. The pictures of the built-in Liquipedia pack: `core/plugins/world-plus/packs/rl-liquipedia/CREDITS.md`.
+  Club names and logos are trademarks of their owners; BoostHub is not affiliated with them.
 - **Player photos** (`core/plugins/player-photos/photos/`): only pictures with a free licence (CC0, CC-BY, CC-BY-SA
   or public domain) from Liquipedia, made smaller. Author, licence and source of each one are in
   `core/plugins/player-photos/CREDITS.md` and `photos.json`, which ship with them. Built with

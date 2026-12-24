@@ -77,6 +77,9 @@ module.exports = function activate(ctx) {
     swiss: L("Swiss + Playoffs", "Swiss + playoffs"),
     open: L("Open (Quali, Swiss, Playoffs)", "Open (qualifier, Swiss, playoffs)"),
     league: L("Jeder gegen jeden", "Round robin"),
+    ladder: L("Gauntlet", "Gauntlet"),
+    lives: L("Leben", "Lives"),
+    clash: L("Region gegen Region", "Region against region"),
     qualifier: L("Open-Qualifikation", "Open qualifier"),
   };
   const FORMAT_HINT = {
@@ -86,6 +89,9 @@ module.exports = function activate(ctx) {
     swiss: L("Gleiche Bilanz trifft sich; mit 3 Siegen weiter, mit 3 Niederlagen raus.", "Same records meet; 3 wins and you are through, 3 losses and you are out."),
     open: L("Grosses Feld: K.-o.-Qualifikation, dann Swiss, dann Playoffs.", "A big field: knockout qualifier, then Swiss, then playoffs."),
     league: L("Eine Tabelle, jeder spielt gegen jeden (bis 10 Teams).", "One table, everyone plays everyone (up to 10 teams)."),
+    ladder: L("Die zwei schwächsten Setzplätze beginnen, der Sieger bleibt und trifft auf den nächstbesseren. Setzplatz 1 wartet im Final.", "The two lowest seeds begin, the winner stays on and meets the next better one. Seed 1 waits in the final."),
+    lives: L("Kein Bracket: jede Niederlage kostet ein Leben, jede Runde wird neu ausgelost. Wer zuletzt steht, gewinnt.", "No bracket: every loss costs a life, every round is drawn again. The last one standing wins."),
+    clash: L("Zwei Regionen, jeder Club spielt gegen jeden der anderen Seite. Jede gewonnene Serie ist ein Punkt.", "Two regions, every club plays every club of the other side. Every series won is a point."),
     qualifier: L("K.-o., bis nur noch die Plätze im Open übrig sind.", "Knockout until only the Open's places are left."),
   };
   const STAGE_TYPE = {
@@ -94,12 +100,18 @@ module.exports = function activate(ctx) {
     rr: L("Gruppen: Jeder gegen jeden", "Groups: round robin"),
     gsl: L("Gruppen: GSL", "Groups: GSL"),
     swiss: L("Swiss", "Swiss"),
+    ladder: L("Gauntlet", "Gauntlet"),
+    lives: L("Leben, jede Runde neu ausgelost", "Lives, a new draw every round"),
+    clash: L("Region gegen Region", "Region against region"),
   };
-  const STAGE_KEY = { q: L("Qualifikation", "Qualifier"), g: L("Gruppenphase", "Group stage"), s: L("Swiss-Phase", "Swiss stage"), p: L("Playoffs", "Playoffs") };
+  const STAGE_KEY = { l: L("Gauntlet", "Gauntlet"), v: L("Bis zum Letzten", "To the last one"), c: L("Das Duell", "The clash"), q: L("Qualifikation", "Qualifier"), g: L("Gruppenphase", "Group stage"), s: L("Swiss-Phase", "Swiss stage"), p: L("Playoffs", "Playoffs") };
   const SLOT_STAGE = {
     qualifier: L("Quali", "Qualifier"),
     group: L("Gruppe", "Group"),
     swiss: L("Swiss", "Swiss"),
+    ladder: L("Gauntlet", "Gauntlet"),
+    lives: L("Runde", "Round"),
+    clash: L("Punkt", "Point"),
     upper: L("Upper", "Upper"),
     lower: L("Lower", "Lower"),
     r64: L("1/32-Final", "Round of 64"),
@@ -185,6 +197,9 @@ module.exports = function activate(ctx) {
     swiss: L("Gleiche Bilanz trifft sich", "Same records meet"),
     open: L("Quali, Swiss, Playoffs (ab 32 Teams)", "Qualifier, Swiss, playoffs (32+ teams)"),
     league: L("Eine Tabelle (bis 10 Teams)", "One table (up to 10 teams)"),
+    ladder: L("Der Sieger bleibt stehen (bis 10 Teams)", "The winner stays on (up to 10 teams)"),
+    lives: L("Zwei oder drei Leben, kein Bracket (bis 16)", "Two or three lives, no bracket (up to 16)"),
+    clash: L("Zwei Regionen, Punkte", "Two regions, points"),
     qualifier: L("K.-o. bis zu den Open-Plätzen", "Knockout to the Open's places"),
   };
   const TEAM_HINT = { 3: L("Standard", "Standard"), 2: L("Duos", "Duos"), 1: L("Solo", "Solo") };
@@ -237,11 +252,14 @@ module.exports = function activate(ctx) {
     return src ? h("span", { class: "tour-crest" }, h("img", { src, alt: "" })) : h("span", { class: "tour-crest blank" }, label);
   }
 
-  function open(id) {
+  /** open a tournament's page; tab: a view of it; from: the page Back leads to (the season calendar) */
+  let cameFrom = null;
+  function open(id, tab, from) {
+    cameFrom = from || null;
     mode = "detail";
     openId = id;
     detail = null;
-    sub = "overview";
+    sub = tab || "auto";
     loadDetail();
     ui.select(PAGE);
     ui.refresh();
@@ -266,6 +284,9 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ small controls
 
   const btn = (label, onclick, opts = {}) => h("button", { class: ["rlc-btn", opts.kind, opts.small && "small", opts.big && "big", opts.active && "active"], "data-focus-key": opts.key, disabled: !!opts.disabled, onclick }, label);
+  /** a team of an archived tournament: a drafted team's own name, else the club */
+  const archName = (a, id) => (a.names && a.names[id]) || teamName(id);
+  const archWinner = (a) => (a.camps && a.result && a.camps[a.result.camp] ? a.camps[a.result.camp].label : archName(a, a.result.champion));
   /** the page's one secondary button, top right in the head (History-style pill, gold border) */
   const headBtn = (label, onclick, key, ic) => btn([ic ? icon(ic, 18) : null, label], onclick, { kind: "secondary", big: true, key });
   /** sub-views and filters: the core's segmented switch (.rlc-pills); keys `${key}/${id}` */
@@ -362,7 +383,7 @@ module.exports = function activate(ctx) {
 
   /** what a season-circuit event is, in a few words: "RLCS", "International LAN · London", "Cup in your region" */
   function circuitKicker(ci) {
-    const base = { rlcs: L("RLCS", "RLCS"), intl: L("Internationale LAN", "International LAN"), region: L("Event in deiner Region", "Event in your region") }[ci.tier] || L("Saison-Circuit", "Season circuit");
+    const base = { rlcs: L("RLCS", "RLCS"), intl: L("Internationale LAN", "International LAN"), special: L("Special Event", "Special event"), region: L("Event in deiner Region", "Event in your region") }[ci.tier] || L("Saison-Circuit", "Season circuit");
     return t(base) + (ci.city ? ` · ${ci.city}` : "");
   }
 
@@ -390,7 +411,7 @@ module.exports = function activate(ctx) {
           chip(c.lan ? "LAN" : t(L("Online", "Online"))),
           chip(money(c.prize), "gold"),
           c.offers ? chip(t(L("{n} Sponsor-Angebot(e)", "{n} sponsor offer(s)"), { n: c.offers }), "warn") : null,
-          c.userInvite === "pending" ? chip(t(L("Einladung offen", "Invitation open")), "warn") : null,
+          c.userInvite === "pending" ? chip(t(L("Einladung offen", "Invitation open")), "warn") : c.turn ? chip(t(L("Draft offen", "Draft open")), "warn") : null,
           c.flop ? chip(t(L("Flop", "Flop")), "bad") : null
         ),
         h("div", { class: "tour-dim" }, when, own ? ` · ${own}` : "")
@@ -440,7 +461,7 @@ module.exports = function activate(ctx) {
                     { class: "tour-li" },
                     h("span", { class: "tour-li-name" }, a.name),
                     h("span", { class: "tour-dim" }, `${shortDate(a.startDate)} · ${a.size} ${t(L("Teams", "teams"))} · ${money(a.prize)}`),
-                    h("span", { class: "tour-dim" }, a.status === "cancelled" ? t(L("abgesagt", "cancelled")) : a.result ? t(L("Sieger: {c}", "Winner: {c}"), { c: teamName(a.result.champion) }) : ""),
+                    h("span", { class: "tour-dim" }, a.status === "cancelled" ? t(L("abgesagt", "cancelled")) : a.result ? t(L("Sieger: {c}", "Winner: {c}"), { c: archWinner(a) }) : ""),
                     a.money && a.money.net != null ? h("span", { class: ["tour-net", a.money.net >= 0 ? "pos" : "neg"] }, signed(a.money.net)) : h("span"),
                     btn(t(L("Ansehen", "View")), () => open(a.id), { small: true, key: `tour/arch/${a.id}` })
                   )
@@ -893,7 +914,7 @@ module.exports = function activate(ctx) {
   function stepFormat() {
     const c = W.cfg;
     const f = c.format;
-    const types = ["se", "de", "groups", "swiss", "open", "league"].map((k) => ({ value: k, label: FORMAT[k], hint: FORMAT_SHORT[k], disabled: (k === "swiss" && c.size < 8) || (k === "open" && c.size < 32) || (k === "league" && c.size > 10) }));
+    const types = ["se", "de", "groups", "swiss", "open", "league", "ladder", "lives"].map((k) => ({ value: k, label: FORMAT[k], hint: FORMAT_SHORT[k], disabled: (k === "ladder" && c.size > 10) || (k === "lives" && c.size > 16) || (k === "swiss" && c.size < 8) || (k === "open" && c.size < 32) || (k === "league" && c.size > 10) }));
     const out = [section(t(L("Format", "Format")), tiles("tour/fmt", types, f.type, (v) => set((x) => (x.format.type = v)), { min: 200 }), h("div", { class: "tour-note" }, t(FORMAT_HINT[f.type])))];
     const opts = [];
     if (f.type === "groups") {
@@ -926,6 +947,7 @@ module.exports = function activate(ctx) {
         )
       );
     }
+    if (f.type === "lives") opts.push(section(t(L("Leben", "Lives")), seg("tour/lives", [2, 3].map((n) => ({ value: n, label: t(L("{n} Leben", "{n} lives"), { n }) })), f.lives || 2, (v) => set((x) => (x.format.lives = v)))));
     if (f.type === "groups" || f.type === "swiss" || f.type === "open") {
       opts.push(
         section(
@@ -935,12 +957,13 @@ module.exports = function activate(ctx) {
             [
               { value: "se", label: L("K.-o.", "Knockout"), hint: L("Wer verliert, ist raus", "Lose and you are out") },
               { value: "de", label: L("Upper + Lower Bracket", "Upper + lower bracket"), hint: L("Zweite Chance im Lower Bracket", "A second chance in the lower bracket") },
+              { value: "ladder", label: L("Gauntlet", "Gauntlet"), hint: L("Der Sieger bleibt (bis 8 Teams)", "The winner stays on (up to 8 teams)") },
             ],
             f.playoff,
             (v) => set((x) => (x.format.playoff = v)),
             { min: 150, cls: "compact" }
           ),
-          f.playoff === "se" ? toggle("tour/third", t(L("Spiel um Platz 3", "Third place match")), f.third, (v) => set((x) => (x.format.third = v))) : toggle("tour/reset", t(L("Bracket-Reset im Grand Final", "Bracket reset in the grand final")), f.reset, (v) => set((x) => (x.format.reset = v)), t(L("Gewinnt das Team aus dem Lower Bracket, gibt es ein zweites Final.", "If the lower bracket team wins, a second final is played.")))
+          f.playoff === "se" ? toggle("tour/third", t(L("Spiel um Platz 3", "Third place match")), f.third, (v) => set((x) => (x.format.third = v))) : f.playoff === "ladder" ? null : toggle("tour/reset", t(L("Bracket-Reset im Grand Final", "Bracket reset in the grand final")), f.reset, (v) => set((x) => (x.format.reset = v)), t(L("Gewinnt das Team aus dem Lower Bracket, gibt es ein zweites Final.", "If the lower bracket team wins, a second final is played.")))
         )
       );
     }
@@ -1725,6 +1748,59 @@ module.exports = function activate(ctx) {
           )
         )
       );
+    } else if (st.type === "ladder") {
+      // a staircase: every series one step higher, the final at the top right
+      const n = slots.length;
+      body = h(
+        "div",
+        { class: "tour-stairs", style: { "--tour-cols": String(n) } },
+        slots.map((s, i) => {
+          const el = slotCard(s, d);
+          el.style.gridColumn = String(i + 1);
+          el.style.gridRow = `${n - i} / span 3`;
+          return el;
+        })
+      );
+    } else if (st.type === "lives") {
+      const rows = st.groups[0] ? st.groups[0].table : [];
+      // more than eight: the table in two halves next to each other
+      const half = rows.length > 8 ? Math.ceil(rows.length / 2) : rows.length;
+      const part = (from) =>
+        h(
+          "div",
+          { class: "tour-table" },
+          rows.slice(from, from + half).map((r, k) => {
+            const i = from + k;
+            return (
+            h(
+              "div",
+              { class: ["tour-tr", mine(r.teamId) && "me", !r.left && "out"] },
+              h("span", { class: "num" }, String(i + 1)),
+              h("span", { class: "club" }, crest(r.teamId), h("span", { class: "tour-nm" }, teamName(r.teamId))),
+              h("span", { class: "v num" }, `${r.w}-${r.l}`),
+              h("span", { class: "v num" }, `${r.gw}-${r.gl}`),
+              h("span", { class: "v tour-lives", title: t(L("{n} Leben", "{n} lives"), { n: r.left }) }, "♥".repeat(r.left), h("i", null, "♥".repeat(Math.max(0, (st.lives || 2) - r.left))))
+            )
+            );
+          })
+        );
+      body = h(
+        "div",
+        { class: "tour-swiss" },
+        h("div", { class: "tour-groups" }, part(0), half < rows.length ? part(half) : null),
+        columns(slots, (s) => s.round || 0, (k) => t(L("Runde {r}", "Round {r}"), { r: k + 1 }), d)
+      );
+    } else if (st.type === "clash") {
+      const pts = st.clash || [0, 0];
+      const camp = (i) => (d.camps && d.camps[i] ? d.camps[i].label : "");
+      const rows = st.groups[0] ? st.groups[0].table : [];
+      body = h(
+        "div",
+        { class: "tour-swiss" },
+        h("div", { class: "tour-camps" }, h("b", { class: pts[0] > pts[1] && "win" }, camp(0)), h("span", { class: "tour-camp-pts" }, String(pts[0]), h("i", null, ":"), String(pts[1])), h("b", { class: pts[1] > pts[0] && "win" }, camp(1))),
+        h("div", { class: "tour-groups" }, [0, 1].map((i) => h("div", { class: "tour-group" }, table(rows.filter((r) => r.camp === i))))),
+        columns(slots.filter((s) => !(s.stage === "final" && (s.skipped || s.a == null))), (s) => s.round || 0, (k) => (k === rows.length / 2 ? t(L("Entscheidung", "Decider")) : t(L("Runde {r}", "Round {r}"), { r: k + 1 })), d)
+      );
     } else if (st.type === "swiss") {
       body = h("div", { class: "tour-swiss" }, st.groups[0] ? table(st.groups[0].table) : null, columns(slots, (s) => s.round || 0, (k) => t(L("Runde {r}", "Round {r}"), { r: k + 1 }), d));
     } else if (st.type === "de") {
@@ -1808,6 +1884,23 @@ module.exports = function activate(ctx) {
         tree(p.rounds, p.names),
         p.third ? h("div", { class: "tour-finals" }, h("div", { class: "tour-sub-t" }, t(SLOT_STAGE.third)), h("div", { class: "tour-dim" }, t(L("Die beiden Verlierer der Halbfinals", "The two semi-final losers")))) : null
       );
+    } else if (p.kind === "ladder") {
+      const n = p.matches.length;
+      body = h(
+        "div",
+        { class: "tour-stairs", style: { "--tour-cols": String(n) } },
+        p.matches.map((m, i) => {
+          const b = m.b.win != null ? h("div", { class: "tour-side-t tbd" }, h("span", { class: "tour-crest blank" }), h("span", { class: "tour-nm" }, t(L("Sieger davor", "Winner before"))), h("b", { class: "tour-score num" }, "–")) : side(m.b);
+          const el = h("div", { class: "tour-match pv" }, side(m.a), b);
+          el.style.gridColumn = String(i + 1);
+          el.style.gridRow = `${n - i} / span 3`;
+          return el;
+        })
+      );
+    } else if (p.kind === "lives") {
+      body = h("div", { class: "tour-dim" }, t(L("{n} Teams, {l} Leben. Etwa {r} Runden, bis nur noch eines steht.", "{n} teams, {l} lives. About {r} rounds until only one is left."), { n: p.n, l: p.lives, r: p.rounds }));
+    } else if (p.kind === "clash") {
+      body = h("div", { class: "tour-dim" }, t(L("{k} gegen {k} Clubs, {p} Serien, {p} Punkte. Bei Gleichstand spielen die Besten beider Seiten die Entscheidung.", "{k} against {k} clubs, {p} series, {p} points. If it is level, the best of both sides play the decider."), { k: p.k, p: p.points }));
     } else if (p.kind === "de") {
       body = h(
         "div",
@@ -1863,7 +1956,7 @@ module.exports = function activate(ctx) {
         { class: "tour-facts" },
         fact(t(L("Termin", "Dates")), `${shortDate(d.startDate)} – ${shortDate(d.endDate)}`),
         fact(t(L("Feld", "Field")), `${c.size} × ${cfg.teamSize}v${cfg.teamSize}`),
-        fact(t(L("Format", "Format")), t(FORMAT[cfg.format.type] || FORMAT.se)),
+        fact(t(L("Format", "Format")), cfg.format.type === "groups" && cfg.format.playoff === "ladder" ? t(L("Gruppen + Gauntlet", "Groups + gauntlet")) : t(FORMAT[cfg.format.type] || FORMAT.se)),
         fact(t(L("Austragung", "Where")), cfg.lan ? `LAN · ${t(VENUE[cfg.venue][0])}` : t(L("Online", "Online"))),
         fact(t(L("Preisgeld", "Prize pool")), money(cfg.prize)),
         fact(t(L("Gastgeber", "Host")), d.funder ? d.funder.name : d.host.name),
@@ -1871,12 +1964,22 @@ module.exports = function activate(ctx) {
       )
     );
     if (d.internal) out.push(h("div", { class: "tour-note" }, cfg.nations ? t(L("Die Spiele der Nationalteams werden simuliert.", "The national teams' matches are simulated.")) : t(L("{n}v{n} wird simuliert: Resultate kommen per Mail.", "{n}v{n} is simulated: results come by mail."), { n: cfg.teamSize })));
-    if (d.result && d.result.champion != null) {
+    const won = d.camps && d.result && d.result.camp != null ? d.result.camp : null;
+    if (won != null && d.camps[won]) {
+      // a clash of two regions: a side won on points, there was no final between two clubs
+      out.push(
+        section(
+          t(L("Sieger", "Champion")),
+          h("div", { class: "tour-champ" }, h("b", null, d.camps[won].label), h("span", { class: "tour-dim" }, `${d.result.score} · ${d.camps[1 - won].label}`)),
+          d.result.own ? h("div", { class: "tour-dim" }, t(L("Dein Team: {p}, {m}", "Your team: {p}, {m}"), { p: place(d.result.own.place > 1 ? 2 : 1), m: money(d.result.own.prize) })) : null
+        )
+      );
+    } else if (d.result && d.result.champion != null) {
       out.push(
         section(
           t(L("Sieger", "Champion")),
           h("div", { class: "tour-champ" }, crest(d.result.champion), h("b", null, teamName(d.result.champion)), h("span", { class: "tour-dim" }, d.result.score ? t(L("{s} im Final gegen {r}", "{s} in the final against {r}"), { s: d.result.score, r: teamName(d.result.runnerUp) }) : "")),
-          d.result.own ? h("div", { class: "tour-dim" }, t(L("Dein Team: {p}, {m}", "Your team: {p}, {m}"), { p: place(d.result.own.place), m: money(d.result.own.prize) })) : null,
+          d.result.own ? h("div", { class: "tour-dim" }, t(L("Dein Team: {p}, {m}", "Your team: {p}, {m}"), { p: place(d.result.own.place), m: money(d.mixed ? Math.floor(d.result.own.prize / Math.max(1, d.mixed.size)) : d.result.own.prize) })) : null,
           d.result.flop ? h("div", { class: "tour-clash bad" }, t(L("Das Turnier gilt als Flop: das kostet Ansehen.", "The tournament counts as a flop: that costs reputation."))) : null
         )
       );
@@ -1888,7 +1991,7 @@ module.exports = function activate(ctx) {
       out.push(
         section(
           t(L("Einladung an dein Team", "Invitation to your team")),
-          h("div", { class: "tour-dim" }, t(L("{h} lädt dein Team ein. Preisgeld {p}, ab {d}, online.", "{h} invites your team. Prize pool {p}, from {d}, online."), { h: d.host.name, p: money(cfg.prize), d: shortDate(d.startDate) })),
+          h("div", { class: "tour-dim" }, t(cfg.lan ? L("{h} lädt dich ein. Preisgeld {p}, ab {d}, LAN.", "{h} invites you. Prize pool {p}, from {d}, LAN.") : L("{h} lädt dich ein. Preisgeld {p}, ab {d}, online.", "{h} invites you. Prize pool {p}, from {d}, online."), { h: d.host.name, p: money(cfg.prize), d: shortDate(d.startDate) })),
           h("div", { class: "tour-row" }, btn(t(L("Zusagen", "Accept")), () => answerInvite(true), { kind: "gold", key: "tour/inv/yes" }), btn(t(L("Absagen", "Decline")), () => answerInvite(false), { key: "tour/inv/no" }))
         )
       );
@@ -1923,8 +2026,10 @@ module.exports = function activate(ctx) {
   }
 
   function answerInvite(yes) {
-    ctx.invoke("invite", { id: openId, yes }).then(() => {
+    ctx.invoke("invite", { id: openId, yes }).then((r) => {
       ui.toast(yes ? t(L("Zugesagt", "Accepted")) : t(L("Abgesagt", "Declined")));
+      // a captain's yes starts the draft
+      if (r && r.draft) sub = "teams";
       loadDetail();
     });
   }
@@ -2030,7 +2135,7 @@ module.exports = function activate(ctx) {
       "div",
       { class: "tour-page" },
       pageHead(api, { kicker: t(L("Archiv", "Archive")), title: s.name, sub: `${shortDate(s.startDate)} – ${shortDate(s.endDate)} · ${s.size} ${t(L("Teams", "teams"))} · ${money(s.prize)}`, action: backBtn() }),
-      s.result ? section(t(L("Platzierungen", "Placings")), h("div", { class: "tour-list" }, s.result.placings.map((p) => h("div", { class: ["tour-li", mine(p.teamId) && "me"] }, h("span", { class: "num" }, place(p.place)), h("span", { class: "tour-li-name" }, teamName(p.teamId)), h("b", { class: "tour-money" }, p.prize ? money(p.prize) : "–"))))) : null,
+      s.result ? section(t(L("Platzierungen", "Placings")), h("div", { class: "tour-list" }, s.result.placings.map((p) => h("div", { class: ["tour-li", mine(p.teamId) && "me"] }, h("span", { class: "num" }, place(p.place)), h("span", { class: "tour-li-name" }, archName(s, p.teamId)), h("b", { class: "tour-money" }, p.prize ? money(p.prize) : "–"))))) : null,
       s.money ? section(t(L("Abrechnung", "Money sheet")), h("div", { class: "tour-list" }, s.money.lines.map((l) => h("div", { class: "tour-li" }, h("span", { class: "tour-dim" }, shortDate(l.date)), h("span", { class: "tour-li-name" }, t((LINE[l.key] || [L(l.key, l.key)])[0])), h("b", { class: ["num", l.amount >= 0 ? "pos" : "neg"] }, signed(l.amount)))))) : null
     );
   }
@@ -2039,6 +2144,12 @@ module.exports = function activate(ctx) {
     openId = null;
     detail = null;
     ui.refresh();
+    // opened from the season calendar: back to it
+    if (cameFrom) {
+      const page = cameFrom;
+      cameFrom = null;
+      ui.select(page);
+    }
   }
 
   function renderDetail(el, api) {
@@ -2050,17 +2161,24 @@ module.exports = function activate(ctx) {
     if (d.archived) return el.append(archived(d, api));
     const c = d.card;
     const st = STATUS[c.status] || [L(c.status, c.status), ""];
+    const drafting = !!(d.mixed && d.mixed.draft && !d.mixed.draft.done);
     const tabs = [
       ["overview", L("Übersicht", "Overview")],
+      d.mixed && seasonUi ? ["teams", drafting ? L("Draft", "Draft") : L("Teams", "Teams")] : null,
       ["bracket", L("Tableau", "Bracket")],
-      ["field", L("Teilnehmer", "Field")],
+      d.mixed && seasonUi ? null : ["field", L("Teilnehmer", "Field")],
       !c.ai && !c.organized ? ["sponsors", L("Sponsoren", "Sponsors")] : null,
       !c.ai && !c.organized ? ["money", L("Finanzen", "Money")] : null,
       ["prizes", L("Preisgeld", "Prize money")],
     ].filter(Boolean);
+    if (sub === "auto" && d.mixed && d.mixed.draft && d.mixed.draft.turn && c.userInvite === "accepted") sub = "teams";
     if (!tabs.find((x) => x[0] === sub)) sub = "overview";
     const body =
-      sub === "bracket"
+      sub === "teams"
+        ? seasonUi.teams(d, (next) => {
+            if (next) detail = next;
+          })
+        : sub === "bracket"
         ? d.stages.map((s) => stageView(s, d))
         : sub === "field"
           ? fieldTab(d)
@@ -2079,7 +2197,7 @@ module.exports = function activate(ctx) {
         "div",
         { class: "tour-page" },
         pageHead(api, {
-          kicker: c.ai ? t(L("Turnier von {h}", "Tournament by {h}"), { h: c.host }) : c.organized ? t(L("Veranstaltet von {h}", "Run by {h}"), { h: c.funder }) : t(L("Dein Turnier", "Your tournament")),
+          kicker: c.circuit ? circuitKicker(c.circuit) : c.ai ? t(L("Turnier von {h}", "Tournament by {h}"), { h: c.host }) : c.organized ? t(L("Veranstaltet von {h}", "Run by {h}"), { h: c.funder }) : t(L("Dein Turnier", "Your tournament")),
           title: c.name,
           sub: facts.filter(Boolean).join(" · "),
           center: pills("tour/tab", tabs, sub, (k) => ((sub = k), ui.refresh())),
@@ -2090,6 +2208,22 @@ module.exports = function activate(ctx) {
     );
   }
 
+  // ------------------------------------------------------------------ the season calendar page (season-ui.js)
+
+  const SEASON = ctx.tourSeasonUi || (typeof require === "function" ? require("./season-ui") : null);
+  const SEASON_PAGE = "tournaments.season";
+  const seasonUi = SEASON
+    ? SEASON.createSeason({
+        ctx, h, t, L, icon, btn, money, place, shortDate, headBtn, pageHead, emptyState,
+        open: (id, tab) => open(id, tab, SEASON_PAGE),
+        refresh: () => ui.refresh(),
+        signature: () => signature(),
+        host: () => {
+          ui.select(PAGE);
+          startWizard();
+        },
+      })
+    : null;
   // ------------------------------------------------------------------ pages, home card, notes
 
   ui.addStyle(CSS);
@@ -2122,6 +2256,23 @@ module.exports = function activate(ctx) {
       return renderList(el, api);
     },
   });
+  if (seasonUi) {
+    ui.addStyle(SEASON.CSS);
+    ui.addTab({
+      id: SEASON_PAGE,
+      section: "competitions",
+      title: L("Saisonkalender", "Season calendar"),
+      pageTitle: L("Saisonkalender", "Season calendar"),
+      subtitle: L("Die ganze Saison auf einen Blick.", "The whole season at a glance."),
+      order: 44,
+      badge: () => {
+        const v = view();
+        return (v && v.circuit && v.circuit.waiting) || 0;
+      },
+      visible: () => !!view(),
+      render: (el, api) => seasonUi.render(el, api),
+    });
+  }
 
   const liveCard = () => {
     const v = view();
@@ -2165,6 +2316,8 @@ module.exports = function activate(ctx) {
         text: n.name,
         action: { label: t(L("Ansehen", "View")), run: () => (n.tournament ? open(n.tournament) : ((mode = "list"), ui.select(PAGE), ui.refresh())) },
       });
+    } else if (n.kind === "waiting") {
+      ui.notify({ kicker: t(L("Saisonkalender", "Season calendar")), title: t(n.draft ? L("Dein Draft wartet: {n}", "Your draft is waiting: {n}") : L("Antwort fehlt: {n}", "Answer needed: {n}"), { n: n.name }), text: t(L("Es geht bald los.", "It starts soon.")), action: { label: t(L("Ansehen", "View")), run: () => open(n.tournament, n.draft ? "teams" : undefined) } });
     } else if (n.kind === "invite") ui.notify({ kicker: t(L("Turniere", "Tournaments")), title: t(L("Einladung: {n}", "Invitation: {n}"), { n: n.name }), text: n.host, action: { label: t(L("Ansehen", "View")), run: () => open(n.tournament) } });
   });
 
@@ -2172,7 +2325,7 @@ module.exports = function activate(ctx) {
   let sig = "";
   const signature = () => {
     const v = view();
-    return v ? `${today()}|${v.list.map((c) => `${c.id}${c.status}${c.accepted}${c.offers}${c.day}`).join(",")}|${(v.asks || []).map((a) => `${a.id}${a.status}`).join(",")}` : "";
+    return v ? `${today()}|${v.list.map((c) => `${c.id}${c.status}${c.accepted}${c.offers}${c.day}${c.userInvite || ""}${c.turn ? "t" : ""}`).join(",")}|${(v.asks || []).map((a) => `${a.id}${a.status}`).join(",")}` : "";
   };
   if (ctx.hooks && safe(() => ctx.game.has("render"), false)) {
     safe(() =>
@@ -2180,6 +2333,7 @@ module.exports = function activate(ctx) {
         const now = signature();
         if (now === sig) return;
         sig = now;
+        if (ui.page === SEASON_PAGE) requestAnimationFrame(() => ui.refresh());
         if (ui.page === PAGE) {
           if (mode === "detail") loadDetail();
           else requestAnimationFrame(() => ui.refresh());
@@ -2198,7 +2352,9 @@ module.exports = function activate(ctx) {
       if (res || !m || m.owner !== "tournaments") return res;
       const where = m.group ? t(L("Gruppe {g}", "Group {g}"), { g: m.group }) : SLOT_STAGE[m.stage] ? t(SLOT_STAGE[m.stage]) : "";
       const size = m.teamSize && m.teamSize < 3 ? ` · ${m.teamSize}v${m.teamSize}` : "";
-      return { name: (where ? `${m.name} · ${where}` : m.name) + size, kind: "rlc-event" };
+      // drafted rosters: the clubs only carry the teams, so the line says who really plays
+      const sides = m.sides && m.sides[f.homeId] && m.sides[f.awayId] ? ` · ${m.sides[f.homeId]} – ${m.sides[f.awayId]}` : "";
+      return { name: (where ? `${m.name} · ${where}` : m.name) + size + sides, kind: "rlc-event" };
     })
   );
 
@@ -2237,8 +2393,8 @@ module.exports = function activate(ctx) {
   // one select next to the game's own (series length, difficulty, bots); main.js gives the new career the mode
   let circuitPick = "realistic";
   const CIRCUIT_NOTE = {
-    realistic: L("2026 und 2027 wie im echten Rocket League (Kick-Off, ab 2027 die Club Championship), dazu Cups und LANs anderer Veranstalter und freie Wochen für eigene Turniere.", "2026 and 2027 like real Rocket League (Kick-Off, the Club Championship from 2027), plus other organizers' cups and LANs and free weeks for your own tournaments."),
-    advanced: L("Wie Realistisch, aber dichter: mehr Cups und Invitationals, höhere Preisgelder, eine freie Woche weniger.", "Like Realistic, but denser: more cups and invitationals, bigger prize pools, one free week less."),
+    realistic: L("2026 und 2027 wie im echten Rocket League (Kick-Off, ab 2027 die Club Championship), dazu Cups, LANs, Special Events mit gemischten Teams und freie Wochen für eigene Turniere.", "2026 and 2027 like real Rocket League (Kick-Off, the Club Championship from 2027), plus cups, LANs, special events with mixed teams and free weeks for your own tournaments."),
+    advanced: L("Wie Realistisch, aber dichter: mehr Cups, Special Events und Midweek-Abende, höhere Preisgelder, eine freie Woche weniger.", "Like Realistic, but denser: more cups, special events and midweek nights, bigger prize pools, one free week less."),
   };
   function circuitField() {
     const opt = (v, label) => `<option value="${v}"${circuitPick === v ? " selected" : ""}>${esc(t(label))}</option>`;
@@ -2319,6 +2475,9 @@ const SHORT = {
   gsl: LM("GSL-Gruppen", "GSL groups"),
   swiss: LM("Swiss", "Swiss"),
   qualifier: LM("Quali", "Qualifier"),
+  ladder: LM("Gauntlet", "Gauntlet"),
+  lives: LM("Leben", "Lives"),
+  clash: LM("Duell", "Clash"),
 };
 
 /**
@@ -2327,7 +2486,8 @@ const SHORT = {
  */
 function formatStages(cfg) {
   const f = (cfg && cfg.format) || {};
-  const playoff = f.playoff === "de" ? SHORT.deShort : SHORT.ko;
+  const playoff = f.playoff === "de" ? SHORT.deShort : f.playoff === "ladder" ? SHORT.ladder : SHORT.ko;
+  if (["ladder", "lives", "clash"].includes(f.type)) return [SHORT[f.type]];
   if (f.type === "de") return [SHORT.de];
   if (f.type === "league") return [SHORT.league];
   if (f.type === "groups") return [f.groupKind === "gsl" ? SHORT.gsl : SHORT.groups, playoff];

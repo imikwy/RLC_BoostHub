@@ -2,7 +2,7 @@
 
 /**
  * What all Road to Pro pages share (window code): texts and dates, pictures, the page data, actions, small parts.
- * Order of the files: words.js, ranks.js, base.js, person.js, discord-ui.js, sixmans-ui.js, pages.js, ui.js. Each one
+ * Order of the files: words.js, ranks.js, base.js, person.js, discord-ui.js, sixmans-ui.js, pages.js, duo-ui.js, ui.js. Each one
  * hangs what it offers on ctx.road.
  */
 
@@ -16,7 +16,7 @@ module.exports = function base(ctx) {
   const Handles = ctx.roadHandles;
   const Emblems = ctx.roadEmblems;
 
-  const TAB = { home: "road-to-pro.page", discord: "road-to-pro.discord", sixmans: "road-to-pro.sixmans", team: "road-to-pro.stack", cups: "road-to-pro.cups", career: "road-to-pro.career" };
+  const TAB = { home: "road-to-pro.page", duo: "road-to-pro.duo", discord: "road-to-pro.discord", sixmans: "road-to-pro.sixmans", team: "road-to-pro.stack", cups: "road-to-pro.cups", career: "road-to-pro.career" };
 
   // ------------------------------------------------------------------ icons
 
@@ -131,7 +131,7 @@ module.exports = function base(ctx) {
 
   function wantsDefaultDiscordAvatar(member) {
     // his picture stays the same when somebody of the community becomes a player of the save
-    if (!member || member.pro || member.portraitFile || (member.playerId != null && !member.community)) return false;
+    if (!member || member.pro || member.portraitFile || viewCache?.scene?.duo?.mates?.some((m) => m.name === member.name) || (member.playerId != null && !member.community)) return false;
     return hashStr("defav:" + member.name) % 100 < 17;
   }
 
@@ -150,10 +150,12 @@ module.exports = function base(ctx) {
   function avatarEl(member, size = 34, isUser = false) {
     const official = isUser ? null : Handles.officialOf(member?.name);
     if (official) return officialAvatar(official, size, member.logo);
-    const photo = isUser ? resolveUserPhoto() : resolvePhoto(member);
+    // a friend from co-op: the picture their own hub sent
+    const friend = isUser ? null : (viewCache?.scene?.duo?.mates || []).find((m) => m.name === member?.name);
+    const photo = isUser ? resolveUserPhoto() : friend?.face ? { src: friend.face, pos: "50% 50%" } : resolvePhoto(member);
     const useDefault = !isUser && !photo && wantsDefaultDiscordAvatar(member);
     const botSrc = !photo && !useDefault ? botAvatarUrl(member?.name || "RL") : null;
-    const status = member?.status === "Idle" ? "idle" : member?.pro && hashStr(member.name) % 3 === 0 ? "dnd" : "online";
+    const status = friend ? (friend.online ? "online" : "off") : member?.status === "Idle" ? "idle" : member?.pro && hashStr(member.name) % 3 === 0 ? "dnd" : "online";
     const wrap = h("div", { class: "rtp-av", style: { width: `${size}px`, height: `${size}px` } });
 
     if (useDefault) {
@@ -351,7 +353,9 @@ module.exports = function base(ctx) {
   /** opens what an item points at: { tab, event?, view?, server?, dm? } */
   function go(to) {
     if (!to) return;
-    if (to.tab === "discord" && to.recruit) road.recruit(to.recruit);
+    // a friend from co-op reads your messages on the page for the two of you
+    if (to.tab === "discord" && road.friendOf?.(to.dm || to.recruit)) ctx.ui.select(TAB.duo);
+    else if (to.tab === "discord" && to.recruit) road.recruit(to.recruit);
     else if (to.tab === "discord") road.openDiscord({ server: to.server, channel: to.channel, dm: to.dm });
     else {
       if (to.tab === "cups") road.showCup(to.event || null, to.view || null);

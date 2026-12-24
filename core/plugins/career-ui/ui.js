@@ -1887,6 +1887,7 @@ module.exports = function activate(ctx) {
       "rlcs-top": L("RLCS LAN", "RLCS LAN"),
       rlcs: L("RLCS online", "RLCS online"),
       intl: L("International", "International"),
+      special: L("Special Events", "Special events"),
       region: L("Cups deiner Region", "Your region's cups"),
       own: L("Dein Turnier", "Your tournament"),
       free: L("Freie Woche", "Free week"),
