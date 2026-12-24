@@ -1,12 +1,22 @@
-:root { --gold: #e5b453; --gold2: #f2cf83; --text: #f5f5f7; --muted: #8e929c;
-  --font: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+/* The README pictures, in the look of the menu inside Rocket League (core/plugins/ingame/css/look.css):
+   the lit arena behind (arena.jpg, a capture of the game without the menu), slate glass cards, Bahnschrift, coral for the one main thing. */
+:root { --glass: linear-gradient(180deg, rgba(40, 54, 73, .78), rgba(23, 33, 48, .84)); --glass-2: rgba(120, 150, 182, .13);
+  --edge: rgba(146, 178, 208, .34); --edge-2: rgba(146, 178, 208, .2);
+  --text: #f1f5fa; --dim: #b4c1d0; --faint: #8898aa; --coral: #ff8266; --cyan: #74dcec; --green: #5fd38d; --amber: #f0b653;
+  --cta: linear-gradient(180deg, #ff9b6d, #ff6f5c 62%, #f9605a); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: #050608; }
-body { width: 1600px; font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
-  background: radial-gradient(70% 60% at 50% 0%, rgba(229,180,83,.10), transparent 70%), radial-gradient(120% 90% at 50% 50%, #0d0f14, #040507); }
-.head { text-align: center; padding: 56px 0 8px; }
-.kicker { font-size: 15px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: var(--gold); }
-.title { font-size: 58px; font-weight: 700; letter-spacing: -.04em; margin-top: 8px; }
-.title b { background: linear-gradient(100deg, #b7862a, #e5b453 40%, #fff1cc 55%, #e5b453 75%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.sub { font-size: 20px; color: var(--muted); margin-top: 10px; }
-.foot { text-align: center; font-size: 14px; color: #4f535b; padding: 26px 0 30px; }
+html, body { background: #070b16; }
+body { width: 1600px; position: relative; overflow: hidden; color: var(--text); -webkit-font-smoothing: antialiased;
+  font: 400 18px/1.35 Bahnschrift, "Segoe UI Variable Text", "Segoe UI", sans-serif; font-stretch: 88%;
+  background: #070b16 url(arena.jpg) center / cover no-repeat; }
+body::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 22, .74), rgba(7, 11, 22, .4) 18%, rgba(7, 11, 22, .28) 50%, rgba(7, 11, 22, .4) 82%, rgba(7, 11, 22, .74)), linear-gradient(0deg, rgba(7, 11, 22, .6), rgba(7, 11, 22, .2) 22%, rgba(7, 11, 22, .2) 78%, rgba(7, 11, 22, .5)); }
+body > * { position: relative; }
+.head { padding: 54px 73px 0; }
+.kicker { font-size: 21px; font-weight: 550; letter-spacing: .3em; text-transform: uppercase; color: var(--amber); }
+.title { margin-top: 10px; font-size: 61px; line-height: 1; font-weight: 400; font-stretch: 86%; text-transform: uppercase; letter-spacing: .01em; text-shadow: 0 2px 18px rgba(0, 0, 0, .4); }
+.title b { font-weight: 400; color: var(--coral); }
+.sub { margin-top: 12px; font-size: 21px; text-transform: uppercase; letter-spacing: .015em; color: var(--dim); }
+.glass { background: var(--glass); border: 1.5px solid var(--edge); border-radius: 9px; box-shadow: 0 8px 26px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .07); }
+.glass.on { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral), 0 0 30px rgba(255, 112, 84, .42), inset 0 0 40px rgba(255, 112, 84, .1); }
+.cta { display: inline-flex; align-items: center; gap: 14px; padding: 12px 26px; border-radius: 9px; background: var(--cta); border: 1.5px solid #ffd9cc; font-size: 30px; font-weight: 600; text-transform: uppercase; color: #1d0f0c; box-shadow: 0 0 34px rgba(255, 112, 84, .45); }
+.foot { padding: 22px 73px 28px; font-size: 16px; text-transform: uppercase; letter-spacing: .02em; color: var(--faint); }

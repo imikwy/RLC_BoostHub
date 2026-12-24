@@ -1,27 +1,24 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><style>
-.steps { display: flex; gap: 34px; justify-content: center; padding: 40px 70px 10px; }
-.step { width: 460px; height: 330px; border-radius: 28px; padding: 34px 36px; position: relative; overflow: hidden;
-  background: linear-gradient(180deg, #171a21, #0e1015); border: 1px solid rgba(255,255,255,.08);
-  box-shadow: 0 40px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07); }
-.step::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(120deg, rgba(255,255,255,.06), transparent 35%); pointer-events: none; }
-.n { position: absolute; right: 30px; top: 14px; font-size: 120px; font-weight: 800; letter-spacing: -.06em; color: rgba(229,180,83,.10); }
-.icon { width: 92px; height: 92px; border-radius: 24px; border: 2px solid rgba(229,180,83,.55); background: rgba(229,180,83,.07);
-  display: grid; place-items: center; box-shadow: 0 0 40px rgba(229,180,83,.18); }
-.icon svg { width: 48px; height: 48px; }
-h3 { font-size: 31px; font-weight: 700; letter-spacing: -.03em; margin-top: 30px; }
-p { font-size: 19px; color: var(--muted); margin-top: 10px; line-height: 1.4; }
-code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 17px; color: var(--gold2); background: rgba(229,180,83,.08);
-  border: 1px solid rgba(229,180,83,.25); padding: 2px 8px; border-radius: 8px; }
+body { height: 650px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; padding: 40px 73px 0; }
+.step { position: relative; height: 300px; padding: 30px 32px; overflow: hidden; }
+.n { position: absolute; right: 26px; top: 6px; font-size: 130px; line-height: 1; font-weight: 600; font-stretch: 78%; color: rgba(180, 193, 208, .14); }
+.step.on .n { color: rgba(255, 130, 102, .3); }
+.step svg { width: 62px; height: 62px; fill: none; stroke: #9fb0c3; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.step.on svg { stroke: #ffd9cc; }
+.step b.h { display: block; margin-top: 26px; font-size: 34px; line-height: 1.1; font-weight: 600; text-transform: uppercase; }
+.step p { margin-top: 10px; font-size: 21px; line-height: 1.4; color: #d3dce7; } .step p b { font-weight: 600; color: var(--text); }
+code { font: inherit; padding: 1px 9px; border-radius: 6px; background: var(--glass-2); border: 1.5px solid var(--edge-2); color: var(--cyan); white-space: nowrap; }
 </style></head><body>
 <div class="head"><div class="kicker">Install in one minute</div><div class="title">Three steps. <b>No questions.</b></div>
-<div class="sub">Needs RL Career Hub. BakkesMod is optional (scoreboard and car editor in the game).</div></div>
+<div class="sub">Needs RL Career Hub · With BakkesMod the menu opens right inside Rocket League</div></div>
 <div class="steps">
- <div class="step"><div class="n">1</div><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#e5b453" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg></div>
-  <h3>Download</h3><p>Get <code>RLC-BoostHub-….zip</code> from the newest release on GitHub.</p></div>
- <div class="step"><div class="n">2</div><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#e5b453" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/></svg></div>
-  <h3>Unpack</h3><p>Right-click the ZIP → <b>Extract All</b>. Close RL Career Hub and Rocket League.</p></div>
- <div class="step"><div class="n">3</div><div class="icon"><svg viewBox="0 0 24 24" fill="#e5b453"><path d="M12 4 5 12h4.5v8h5v-8H19z"/></svg></div>
-  <h3>Double-click</h3><p><code>Install.bat</code> does the rest and starts <b>RLC BoostHub</b>. Your saves come along.</p></div>
+ <div class="step glass"><div class="n">1</div><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+  <b class="h">Download</b><p>Get <code>RLC-BoostHub-….zip</code> from the newest release on GitHub.</p></div>
+ <div class="step glass"><div class="n">2</div><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5"/><path d="m9.500 14.500 2.500 2.500 2.500-2.500"/></svg>
+  <b class="h">Unpack</b><p>Right-click the ZIP → <b>Extract All</b>. Close RL Career Hub and Rocket League.</p></div>
+ <div class="step glass on"><div class="n">3</div><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg>
+  <b class="h">Double-click</b><p><code>Install.bat</code> does the rest and starts <b>RLC BoostHub</b>. Your saves come along.</p></div>
 </div>
-<div class="foot">Unofficial add-on for RL Career Hub by STA &amp; Elekid. Not affiliated with Psyonix or Epic Games.</div>
+<div class="foot">Unofficial add-on for RL Career Hub by STA &amp; Elekid · Not affiliated with Psyonix or Epic Games</div>
 </body></html>

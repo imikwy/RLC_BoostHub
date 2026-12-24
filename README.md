@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <b>More career for <a href="https://github.com/Elekid123/RLCareerHub-releases">RL Career Hub</a>:</b> a new menu, controller support,
-  ranked, a broadcast scoreboard and a growing set of features that all share one career.
+  <b>More career for <a href="https://github.com/Elekid123/RLCareerHub-releases">RL Career Hub</a>:</b> your career opens inside Rocket League,
+  alone or with friends, with ranked, a broadcast scoreboard and a growing set of features that all share one career.
 </p>
 
 <p align="center">
@@ -127,29 +127,46 @@ in `%TEMP%\rlc-boosthub-uninstall.log`.
 
 ## Screenshots
 
-<p align="center"><img src="docs/images/menu-home.jpg" alt="Home: next match, season overview, group stage" width="100%"><br>
-<sub><b>Home.</b> Your next match, season, table and everything else one click away. Mouse, keyboard or controller.</sub></p>
+<p align="center"><img src="docs/images/ingame-main.jpg" alt="BoostHub's main menu inside Rocket League: the car on its platform in the arena" width="100%"><br>
+<sub><b>The menu inside Rocket League.</b> Your car in the arena, your whole career around it. Controller, keyboard or mouse.</sub></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/menu-ranked.jpg" alt="Ranked: 1v1, 2v2 and 3v3 queues"><br><sub><b>Ranked.</b> 1v1, 2v2 and 3v3 in Rocket League, with MMR, ranks and a daily limit.</sub></td>
-    <td width="50%"><img src="docs/images/menu-leaderboard.jpg" alt="Ranked leaderboards"><br><sub><b>Leaderboards.</b> A living ladder per mode and region.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-home.jpg" alt="Career home inside Rocket League"><br><sub><b>Career home.</b> Play, clubhouse, team, garage, competitions, money, socials and stats, one press away.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-play.jpg" alt="Play: next match, ranked, training, with friends"><br><sub><b>Play.</b> Your next match, ranked, training or a career with friends.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/menu-condition.jpg" alt="Condition: body, head and load"><br><sub><b>Condition.</b> Body, head and load, why your rating is what it is, and ways to recover.</sub></td>
-    <td width="50%"><img src="docs/images/menu-wealth.jpg" alt="Wealth overview"><br><sub><b>Wealth.</b> Salary, home, investments, betting and luxury.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-clubhouse.jpg" alt="Clubhouse: team training, next match, goal, training camp"><br><sub><b>Clubhouse.</b> Team training, a goal you set together and training camps, alone or with friends in one career.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-ranked.jpg" alt="Ranked: 1v1, 2v2 and 3v3 playlists"><br><sub><b>Ranked.</b> 1v1, 2v2 and 3v3 with placements, MMR, rewards and a party queue.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/menu-car-presets.jpg" alt="Car presets editor"><br><sub><b>Car presets.</b> Up to 8 looks of your own, also editable inside Rocket League.</sub></td>
-    <td width="50%"><img src="docs/images/menu-records.jpg" alt="Records"><br><sub><b>Records.</b> Best games, seasons and careers, with leaderboards.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-season.jpg" alt="Season: every event of the year"><br><sub><b>Season.</b> Every event of the year in one list: Opens, Majors, cups, Midweek Series and drafted teams.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-garage.jpg" alt="Garage: a decal picked from the list is on the car"><br><sub><b>Garage.</b> Pick a decal and it is on your car at once. Every item has its picture.</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/ingame-garage-car.jpg" alt="Garage: the parts of a car preset"><br><sub><b>Car presets.</b> Body, decal, wheels, paints and colours. Your preset drives in your career matches.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-condition.jpg" alt="Condition: body, head and load"><br><sub><b>Condition.</b> Body, head and load, and what they do to your rating.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ingame-career.jpg" alt="Career: contract, transfer, manager, agent, sponsors"><br><sub><b>Career.</b> Contract, transfers, your manager's trust, your agent and sponsors.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-life.jpg" alt="Home: a flat, a house or a villa"><br><sub><b>A life off the pitch.</b> Rent or buy a home, invest your money, treat yourself.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ingame-training.jpg" alt="Training: mechanics, shooting, defense, teamplay"><br><sub><b>Training.</b> Mechanics, shooting, defense and teamplay as drills in Rocket League.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-records.jpg" alt="Records: single game, matches, season, career"><br><sub><b>Records.</b> Best games, seasons and careers, with a top 10.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ingame-new-career.jpg" alt="New career: manager, player or Road to Pro"><br><sub><b>Three ways to start.</b> Run a club, play for one, or take the Road to Pro from the bottom.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-kickoff.jpg" alt="Kick Off: any club against any other"><br><sub><b>Kick Off.</b> Any club against any other, in 1v1, 2v2 or 3v3.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ingame-settings.jpg" alt="Settings with sections and search"><br><sub><b>Settings.</b> One page for everything, with search.</sub></td>
     <td width="50%"><img src="docs/images/scoreboard.jpg" alt="The three scoreboard designs"><br><sub><b>Scoreboard.</b> Esports Pro, Minimal Broadcast or Cyber Tournament on top of the match.</sub></td>
-    <td width="50%"><img src="docs/images/menu-settings.jpg" alt="Settings with search and updates"><br><sub><b>Settings.</b> One page for everything, with search and automatic updates.</sub></td>
   </tr>
 </table>
 
-<sub>Screenshots from a real career. Clubs, logos and the career pictures come from RL Career Hub and its world data.</sub>
+<sub>Taken inside Rocket League, from a real career. Clubs, logos and the career pictures come from RL Career Hub and its
+world data. Without BakkesMod BoostHub opens in a window of its own, in dark graphite and gold.</sub>
 
 ## What it adds
 
@@ -158,18 +175,20 @@ what one system changes, the others see. The full list is in [FEATURES.md](FEATU
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/ranked.jpg" alt="Ranked"><br><b>Ranked</b><br><sub>1v1, 2v2, 3v3 in Rocket League against bots, with MMR, ranks and a living ladder.</sub></td>
-    <td width="33%"><img src="docs/images/life.jpg" alt="Player life"><br><b>Player life</b><br><sub>Body, mind and load, money, a home, burnout and recovery.</sub></td>
-    <td width="33%"><img src="docs/images/social.jpg" alt="Y social feed"><br><b>The scene talks back</b><br><sub>The Y feed reacts to your results, transfers and rivalries.</sub></td>
+    <td width="33%"><img src="docs/images/add-together.jpg" alt="A career with friends"><br><b>Play it together</b><br><sub>One career for you and your friends, ranked with a friend and the Road to Pro for two.</sub></td>
+    <td width="33%"><img src="docs/images/add-ranked.jpg" alt="Ranked leaderboard"><br><b>Ranked</b><br><sub>1v1, 2v2, 3v3 in Rocket League against bots, with MMR, ranks and a living ladder.</sub></td>
+    <td width="33%"><img src="docs/images/add-life.jpg" alt="Player life"><br><b>Player life</b><br><sub>Body, mind and load, money, a home, burnout and recovery.</sub></td>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/images/glory.jpg" alt="Awards and titles"><br><b>Win it all</b><br><sub>Awards, titles, records, rivals, tournaments and the Esports World Cup.</sub></td>
-    <td width="33%"><img src="docs/images/world.jpg" alt="World packs"><br><b>Every team, every region</b><br><sub>World packs with real orgs and players from community data.</sub></td>
-    <td width="33%"><img src="docs/images/menu-car-presets.jpg" alt="In the match"><br><b>In the match</b><br><sub>Broadcast scoreboard, steadier bots, car presets and an editor in Rocket League.</sub></td>
+    <td width="33%"><img src="docs/images/add-social.jpg" alt="Y social feed"><br><b>The scene talks back</b><br><sub>The Y feed reacts to your results, transfers and rivalries.</sub></td>
+    <td width="33%"><img src="docs/images/add-glory.jpg" alt="Awards and titles"><br><b>Win it all</b><br><sub>Awards, titles, records, rivals, tournaments and the Esports World Cup.</sub></td>
+    <td width="33%"><img src="docs/images/add-world.jpg" alt="World packs"><br><b>Every team, every region</b><br><sub>World packs with real orgs and players from community data.</sub></td>
   </tr>
 </table>
 
-- **A new career menu** in dark graphite and gold, with mouse, keyboard and full controller support.
+- **A menu inside Rocket League** (needs BakkesMod), with mouse, keyboard and full controller support. The hub's own
+  window in dark graphite and gold stays a choice in the settings.
+- **In the match**: a broadcast scoreboard, steadier bots, car presets and a garage that works like Rocket League's.
 - **Career settings** at any time: difficulty, series length, bot system and match length (1 to 20 minutes).
 - **Career depth**: records and history, awards, titles, rivals, tournaments, staff, youth academy, club business.
 - **Your own plugins and language packs** on the same API the built-in ones use.
