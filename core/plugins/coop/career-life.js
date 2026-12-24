@@ -91,9 +91,10 @@ function room(day, date, cap) {
  * `max` places (0: no limit): when it is full, its weakest other player leaves, never the host or a friend.
  * @param {any} state @param {number} before the host's old club @param {any} to the new one
  * @param {number[]} friends @param {number} max
+ * @param {number[]} [only] of the friends, the ones who move (all by default); the others only never make room
  * @returns {{ pid: number, out: number | null }[]} one step per friend, in order
  */
-function comeAlong(state, before, to, friends, max) {
+function comeAlong(state, before, to, friends, max, only) {
   const players = (state && state.players) || [];
   const of = (id) => players.find((p) => p && Number(p.id) === Number(id)) || null;
   const people = new Set([state.userPlayerId, ...friends].map(Number));
@@ -103,7 +104,7 @@ function comeAlong(state, before, to, friends, max) {
     .filter((p) => p && !people.has(Number(p.id)))
     .sort((a, b) => (Number(a.rating) || 0) - (Number(b.rating) || 0));
   const steps = [];
-  for (const pid of friends) {
+  for (const pid of only || friends) {
     const p = of(pid);
     if (!p || p.retired || p.teamId !== before) continue;
     const out = max && size >= max ? spare.shift() || null : null;

@@ -19,7 +19,9 @@
  *             them (botCarFor: the club's other players and the opponents, each at their strength, in their car) and
  *             the co-op start runs (the career game's arena, its length)
  *   series    main:startNextSeriesGame (around): the next game of a series goes the same way (the game's own would
- *             start it in an RLBot session of its own, without the friends)
+ *             start it in an RLBot session of its own, without the friends). A friend gone between two games: the next
+ *             one is started afresh as the game's own match (alone()), and a finished lobby never stays open long
+ *             enough for Rocket League to load a match of its own in it (leaveLobbyLater)
  *   result    our plugin's scoreboard (coop:result) becomes a result file in the game's format, handed to the game's
  *             result read once (main:readMatchResult, as sim-rest does) and applied with tryApplyResultFile: stats,
  *             series, standings, the next game, all the game's own. Every friend gets their line, the series and their
@@ -33,6 +35,9 @@
 /** how long the host waits for the friends' Rocket League before the match goes on without the missing ones */
 const PREPARE_MS = 3 * 60 * 1000;
 const POLL_MS = 1000;
+/** between two games of a series: the finished lobby is left after this. Rocket League's own next match came 68 to 71 s
+ *  after the end in our tests, on whatever arena it likes: it would pass for the series' next game */
+const LOBBY_MS = 45 * 1000;
 
 /**
  * The club's line-up with the party's friends in it: the user first (when in it), then the friends, then the others, the
@@ -121,7 +126,8 @@ function labelOf(eventName, oppName, gameNo, bestOf, de) {
  *   playerOf: (s: any, id: any) => any, partyFriends: () => { id: string, entry: any, pid: number|null, name: string, online: boolean, game: string }[],
  *   tell: (id: string, type: string, body: any) => void, startMatch: (m: any) => Promise<any>, cancelMatch: (id: string) => boolean,
  *   sendYou: (entry: any, force?: boolean) => void, eventName: (s: any, fx: any) => string, setPhase: (ph: string) => void,
- *   prepareMs?: number, pollMs?: number, watchMs?: number }} api
+ *   gameStatus?: () => any, elsewhere?: (names: string[]) => void,
+ *   prepareMs?: number, pollMs?: number, watchMs?: number, lobbyMs?: number }} api
  */
 function makeCareerPlay(api) {
   const { ctx, log, safe, state, isCareer, userOf, playerOf } = api;
@@ -129,6 +135,7 @@ function makeCareerPlay(api) {
   const prepareMs = api.prepareMs || PREPARE_MS;
   const pollMs = api.pollMs || POLL_MS;
   const watchMs = api.watchMs || 2000;
+  const lobbyMs = api.lobbyMs || LOBBY_MS;
   const main = (n) => safe("game " + n, () => ctx.game.get("main", n), null);
   const engine = () => main("engine");
   const on = () => safe("setting", () => ctx.settings.get("careerTogether") !== false, true);
@@ -156,6 +163,10 @@ function makeCareerPlay(api) {
   let handOver = null;
   /** a fixture whose start goes to the game's own once (nobody of the party was ready) */
   let ownStart = null;
+  /** the finished lobby of a series that goes on (leaveLobbyLater) */
+  let lobbyTimer = null;
+  /** the last fixture the host was told about friends at other clubs */
+  let toldElsewhere = null;
 
   /** the party's friends whose players are at a club: the user's (default) or another one. A friend whose hub is too
    *  old for career matches together (no "career-match" in what it publishes) is left out: their player plays as the
@@ -256,6 +267,71 @@ function makeCareerPlay(api) {
     return [...mine, ...against];
   }
 
+  /** the party's friends whose players are at a third club: this match goes without them. The host hears it once a
+   *  match (it went on without a word, and nobody knew why: ale's report) */
+  function tellElsewhere(s, fx) {
+    if (typeof api.elsewhere !== "function" || toldElsewhere === String(fx.id)) return;
+    const u = userOf(s);
+    const clubs = [u && u.teamId, oppOf(s, fx)].filter((x) => x != null).map(Number);
+    const names = api
+      .partyFriends()
+      .filter((f) => f.canCareer !== false && f.online)
+      .filter((f) => {
+        const p = f.pid != null ? playerOf(s, f.pid) : null;
+        return p && !p.retired && !clubs.includes(Number(p.teamId));
+      })
+      .map((f) => f.name);
+    if (!names.length) return;
+    toldElsewhere = String(fx.id);
+    log.info(`co-op career: ${names.join(", ")} not at the host's club or the opponent's: this match goes without them`);
+    api.elsewhere(names);
+  }
+
+  /**
+   * A game of the career without the friends after all: the game's own match, started afresh. Never the game's own
+   * "next game of the series" after a game together: that one goes on in the RLBot match the series began with, and
+   * there is none. It took up the spec of an older match, or started nothing and counted whatever Rocket League's
+   * lobby loaded next (ale: game 5 on a Rocket Labs arena).
+   */
+  function alone(fx, msg) {
+    current = null;
+    series = null;
+    clearTimeout(lobbyTimer);
+    ownStart = fx.id;
+    const play = main("playMatchRlbot");
+    if (typeof play !== "function") {
+      ownStart = null;
+      return interrupted(msg);
+    }
+    status("launching", msg, "bots");
+    // what the game writes for each next game of a series (its scoreboard, names, kickoffs): the start alone does not
+    if ((fx.games || []).length)
+      for (const n of ["exportScoreBug", "exportTimeout", "exportTitles", "exportLocker", "exportKickoffCalls"]) {
+        const f = main(n);
+        if (typeof f === "function") safe(n, () => f(fx));
+      }
+    return play(fx.id, fx);
+  }
+
+  /** the series goes on: our game does not wait for the next start in the finished lobby (see LOBBY_MS). Usually it is
+   *  in free play or the next lobby long before; this is for "stay on the end screen" and a long wait for a friend */
+  function leaveLobbyLater(fx) {
+    clearTimeout(lobbyTimer);
+    lobbyTimer = setTimeout(
+      () =>
+        safe("finished lobby", () => {
+          const st = typeof api.gameStatus === "function" ? api.gameStatus() : null;
+          if (!live(fx) || !st || !st.alive || st.where !== "offline-match" || st.over !== true) return;
+          const rcon = main("rconSend");
+          if (typeof rcon !== "function") return;
+          log.info("co-op career: the next game takes a while: out of the finished lobby, into the menu");
+          Promise.resolve(rcon(["rcon_refresh_allowed", 'unreal_command "disconnect"'], 3000)).catch((e) => log.warn("co-op career: the finished lobby could not be left: " + (e && e.message)));
+        }),
+      lobbyMs
+    );
+    lobbyTimer.unref && lobbyTimer.unref();
+  }
+
   // ---- the start: instead of the game's own RLBot match when friends play
   if (ctx.hooks.has("main:playMatchRlbot")) {
     ctx.hooks.around("main:playMatchRlbot", (next, fixtureId, fx, ...rest) => {
@@ -266,6 +342,7 @@ function makeCareerPlay(api) {
       if (!on()) return next(fixtureId, fx, ...rest);
       const s = state();
       const fixture = fx || safe("fixture", () => engine().fixtureById(s, fixtureId), null);
+      if (ours(s, fixture)) safe("friends elsewhere", () => tellElsewhere(s, fixture));
       if (!ours(s, fixture) || !friendsFor(s, fixture).length) {
         series = null;
         return next(fixtureId, fx, ...rest);
@@ -278,12 +355,13 @@ function makeCareerPlay(api) {
 
   if (ctx.hooks.has("main:startNextSeriesGame")) {
     ctx.hooks.around("main:startNextSeriesGame", (next, fx, ...rest) => {
-      if (!series || !fx || fx.id !== series.fixtureId || !on()) return next(fx, ...rest);
+      if (!series || !fx || fx.id !== series.fixtureId) return next(fx, ...rest);
+      if (!live(fx)) return undefined; // called off meanwhile: nothing to start any more
       const s = state();
-      if (!friendsFor(s, fx).length) {
-        // the friends are gone (left the party, offline): the rest of the series is the game's own again
-        series = null;
-        return next(fx, ...rest);
+      if (!on() || !friendsFor(s, fx).length) {
+        // the friends are gone (left the party, their hub restarted): the rest of the series is the game's own again
+        log.warn(`co-op career: no friend left for game ${(fx.games || []).length + 1} of the series: it goes on as the game's own match`);
+        return alone(fx, L("Co-op: deine Freunde sind nicht mehr da, das nächste Spiel startet normal.", "Co-op: your friends are gone, the next game starts as usual."));
       }
       return playTogether(fx);
     }, { priority: 1000 });
@@ -355,12 +433,7 @@ function makeCareerPlay(api) {
       log.info(`co-op career: ${label}: with ${ready.map((f) => f.name).join(", ") || "nobody (they were not ready)"}, ${cars.length} bot(s)${arena && arena.upk ? `, ${arena.upk}` : ""}`);
       if (!ready.length) {
         // nobody made it: the game's own start after all (a match without friends is the game's)
-        current = null;
-        series = null;
-        ownStart = fx.id;
-        const play = main("playMatchRlbot");
-        status("launching", L("Co-op: niemand bereit, das Spiel startet normal.", "Co-op: nobody ready, the game starts it as usual."), "bots");
-        return play ? play(fx.id, fx) : undefined;
+        return alone(fx, L("Co-op: niemand bereit, das Spiel startet normal.", "Co-op: nobody ready, the game starts it as usual."));
       }
       // the scoreboard of this game (its number in the series, the series score): the game's own start sends it
       // through exportLocker, which a game together never passes; without it every game read "game 1" (a report)
@@ -369,6 +442,7 @@ function makeCareerPlay(api) {
         if (bm && typeof bm.sendBoard === "function") bm.sendBoard(fx.id);
       });
       const done = waitFor(run);
+      clearTimeout(lobbyTimer);
       api.setPhase("starting");
       const size = (safe("sideLineup", () => engine().sideLineup(state(), fx), []) || []).length;
       const r = await api.startMatch({
@@ -457,6 +531,7 @@ function makeCareerPlay(api) {
   /** the game's own "the game was interrupted" (nothing recorded; play the match again to go on) */
   function interrupted(msg) {
     series = null;
+    clearTimeout(lobbyTimer);
     api.setPhase("idle");
     const pause = main("pauseUnfinishedMatch");
     if (typeof pause === "function") safe("pause", () => pause(msg));
@@ -495,6 +570,7 @@ function makeCareerPlay(api) {
     const them = sideId === now.homeId ? Number(now.awayWins) || 0 : Number(now.homeWins) || 0;
     const over = !!now.played;
     if (over) series = null;
+    else leaveLobbyLater(fx);
     const lines = file.players.map((p) => ({ name: p.name, team: p.team, goals: p.goals, assists: p.assists, saves: p.saves, shots: p.shots, score: p.score }));
     for (const f of friends) {
       // from the friend's side: a friend against the host sees their own club's score first

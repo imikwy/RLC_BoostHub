@@ -49,8 +49,10 @@ players of that club, the match is played in Rocket League together and counts t
    the opponents at their strength, in their cars) and the co-op start runs (`match.js`: the career game's arena, its
    length). Nobody ready at all: the game's own start, once.
 3. **The series** (`main:startNextSeriesGame`, around): the next game of a series goes the same way. The game's own
-   would load it in an RLBot session of its own, without the friends. A friend gone between games: the rest of the
-   series is the game's own again.
+   would load it in an RLBot session of its own, without the friends. A friend gone between games: the next game is
+   started afresh as the game's own match (`alone`), never through its "next game", which needs the RLBot match the
+   series began with. A finished lobby is left after 45 s while the series waits: Rocket League loads a match of its
+   own in it after about 70 s.
 4. **The result**: our plugin's scoreboard (`coop:result`) becomes a result file in the game's format (the host, each
    friend and each bot under the name the career knows them by, the host's side blue), handed to the game's result
    read once (`main:readMatchResult`, as sim-rest does) and applied with `tryApplyResultFile`: stats, series, standings
