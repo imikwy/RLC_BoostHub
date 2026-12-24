@@ -313,6 +313,15 @@ function skipData(rel) {
   return SKIP_DATA.includes(first) || /\.log$/i.test(rel);
 }
 
+/** the note in the bots' folder: they are still to be copied */
+const BOTS_TODO = ".boosthub-copy.json";
+/** the community bots' folder in a data folder: gigabytes in thousands of files, copied on their own @param {string} rel */
+const isBots = (rel) => String(rel || "").split(/[\\/]/)[0].toLowerCase() === "rlbot";
+/** inside the bots' folder: what an install the game broke off left behind, logs, our own note @param {string} rel */
+const skipBots = (rel) => /^player-bots-install-/i.test(String(rel || "").split(/[\\/]/)[0]) || /\.log$/i.test(rel) || rel === BOTS_TODO;
+/** the files that tell the game its bots are installed @param {string} rel */
+const isReady = (rel) => /^[\w-]*ready\.json$/i.test(String(rel || ""));
+
 /** Is `child` inside `parent` (not the same folder)? Windows paths, case ignored. @param {string} child @param {string} parent */
 function isInside(child, parent) {
   if (!child || !parent) return false;
@@ -372,6 +381,10 @@ function uninstallLauncher(app) {
 module.exports = {
   SKIP_DATA,
   skipData,
+  BOTS_TODO,
+  isBots,
+  skipBots,
+  isReady,
   isInside,
   uninstallRefusal,
   backupFolderName,

@@ -119,7 +119,7 @@ module.exports = function activate(ctx) {
     "hub.setup": L("Rocket League, Bots und Ordner", "Rocket League, bots and folders"),
     "bot-tuning.presets": L("Wie deine Gegner spielen", "How your opponents play"),
     "core.plugins": L("Erweiterungen an und aus", "Extensions on and off"),
-    "editor.main": L("Spieler, Vereine und Welt ändern", "Change players, clubs and the world"),
+    "editor.main": L("Jeden Spieler, Club und ganze Regionen ändern", "Change every player, club and whole regions"),
     "core.system": L("Versionen und Protokoll", "Versions and log"),
   };
   /** pages whose name only makes sense under their section */
@@ -605,6 +605,8 @@ module.exports = function activate(ctx) {
   function handle(action, source) {
     const keyboard = source === "keyboard" || source === "mouse";
     const over2 = shell.overlays && shell.overlays.open;
+    // a window with tabs of its own (the editor's list of clubs) turns them
+    if (over2 && !shell.pickerOpen && ig.layKeys && ig.layKeys(action)) return true;
     if (over2 || shell.pickerOpen) return false;
     let a = action;
     if (a === "quick") a = "menuL";

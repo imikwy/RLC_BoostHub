@@ -58,7 +58,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Update logs and credits in the main menu.** Every version, what is in the works and planned, all features with their marks, and the credits: the crew, the testers, the thanks and the parts BoostHub uses.
 - ✅ **L1/R1 and L2/R2.** Sections and tabs, in game windows too (tournaments, events, tables).
 - ✅ **Quick navigation.** Holding L2 shows every page of the career in one list (on the left).
-- ✅ **Editor.** Settings → Editor: every player's rating, potential, age, form, morale and followers, your chemistry with each team-mate, the teams' budget and followers, your money; saved at once, inside the game's own limits.
+- ✅ **Editor.** Game menu → Editor (or Settings → Career): every player's name, country, rating, potential, age, form, morale, injury, contract, wage, role, followers and stats; new players, players removed and brought back; whole regions stronger or weaker in one go; your chemistry with each team-mate, the teams' budgets and coaches, the coach's trust, your money; saved at once, inside the game's own limits.
 - ✅ **Clubs in the running career** (Settings → Editor). Change a club's name, tag, colours and logo (a picture of yours or a drawn crest) and go back to the original; move or swap players between clubs, yourself included; make a new club with known and new players; delete a club and bring it back. No new career needed.
   - search players by name over every team and the free agents (case and accents don't matter), or pick a team and its players;
   - sliders move with left/right on a controller, big numbers have steps and a field for the exact value.

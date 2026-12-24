@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const E = require("./logic");
 const C = require("./clubs");
 const PICS = require("./pictures");
+const P = require("./people");
 
 /**
  * Editor (main process): the window asks for teams and players and changes one value at a time; every change is
@@ -47,6 +48,14 @@ module.exports = function activate(ctx) {
     form: Number(p.form) || 0,
     morale: Math.round(Number(p.morale) || 0),
     followers: Math.round(Number(p.followers) || 0),
+    nation: p.nation || null,
+    wage: Math.round(Number(p.wage) || 0),
+    contractSeasons: Number(p.contractSeasons) || 0,
+    role: p.squadRole === "sub" ? "sub" : "starter",
+    out: P.outFor(ctx.game.state(), p),
+    xp: p.isUser && typeof p.strengthProgress === "number" ? Math.round(p.strengthProgress * 1000) : null,
+    season: E.statsOf(p.season),
+    career: E.statsOf(p.career),
     // his ranked MMR per mode, when ranked runs in this career (never the user's: that one is the "ranked" action)
     ranked: p.isUser ? null : mmrsOf(p.id),
   });
@@ -79,6 +88,8 @@ module.exports = function activate(ctx) {
       colors: Array.isArray(t.colors) ? t.colors.slice(0, 2) : [],
       budget: Math.round(Number(t.budget) || 0),
       followers: Math.round(Number(t.followers) || 0),
+      wageBudget: Math.round(Number(t.wageBudget) || 0),
+      coach: (t.manager && t.manager.name) || null,
       players: (t.playerIds || []).length,
       changed: !!(data.originals && data.originals[t.id]),
       closing: wait ? { event: wait.waits || "" } : null,
@@ -100,7 +111,12 @@ module.exports = function activate(ctx) {
       mates: matesOut(state),
       // "World plus" runs: its "My world" (your own orgs and staff) opens from here
       worldPlus: !!ctx.services.get("world-plus"),
-      regions: (state.regions || []).filter((r) => r && r.id).map((r) => ({ id: r.id, name: r.name || r.id })),
+      regions: P.regionList(state, store.get(state)),
+      nations: P.nations(state),
+      removed: P.removed(state),
+      // the coach's trust in a player, the board's warnings of a manager
+      trust: !isManager(state) && typeof state.trust === "number" ? Math.round(state.trust) : null,
+      strikes: isManager(state) && typeof state.strikes === "number" ? state.strikes : null,
       closed: state.teams.filter((t) => C.isClub(t) && t.rlcClosed).map((t) => ({ id: t.id, name: t.name, on: t.rlcClosed.on || null, region: t.rlcClosed.region || null })),
       maxSquad: gameParts().max,
     };
@@ -165,6 +181,7 @@ module.exports = function activate(ctx) {
   ctx.events.on("game:day-advanced", ({ state }) => {
     if (!state || !ctx.game.runsFor(state) || !store.has(state)) return;
     const data = store.get(state);
+    P.newcomers(state, data);
     if (!data.closing || !data.closing.length) return;
     for (const t of C.closeDue(state, data, gameParts())) {
       ctx.log.info(`editor: ${t.name} closed`);
@@ -227,6 +244,27 @@ module.exports = function activate(ctx) {
     const own = wp.saveOwnOrg({ name: r.team.name, tag: r.team.abbrev, region: r.team.region, colors: r.team.colors, coach: q.coach, roster: q.roster });
     if (!own || !own.ok) ctx.log.info(`editor: not in "My world": ${own && own.error}`);
     return { ...r, also: !!(own && own.ok) };
+  });
+  clubAction("club.coach", (state, data, q) => {
+    const t = state.teams.find((x) => C.isOpen(x) && x.id === Number(q.id));
+    const name = String(q.name || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    if (!t || !t.manager || (isManager(state) && t.id === state.userTeamId)) return { ok: false, error: "team", message: { de: "Dieser Club hat keinen Coach.", en: "This club has no coach." } };
+    if (!name) return { ok: false, error: "name", message: { de: "Der Coach braucht einen Namen.", en: "The coach needs a name." } };
+    t.manager.name = name;
+    return { ok: true, team: t };
+  });
+  // a player: name, nation, role, injury; new players, and players taken out of the career
+  clubAction("player.change", (state, data, q, g) => P.change(state, q, g));
+  clubAction("player.create", (state, data, q, g) => P.create(state, q, g));
+  clubAction("player.remove", (state, data, q, g) => P.remove(state, q.id, g));
+  clubAction("player.back", (state, data, q) => P.back(state, q.id));
+  /** a whole region stronger or weaker */
+  ctx.actions.register("region.set", (q) => {
+    const state = current();
+    const r = P.shiftRegion(state, store.get(state), String((q && q.region) || ""), Number(q && q.value));
+    if (!r.ok) return r;
+    ctx.log.info(`editor: region ${r.region} ${r.shift > 0 ? "+" : ""}${r.shift} (${r.count} players)`);
+    return saved({ ...r, regions: P.regionList(state, store.get(state)) });
   });
   clubAction("club.close", (state, data, q, g) => C.closeClub(state, data, q.id, g));
   clubAction("club.keep", (state, data, q) => C.keepClub(state, data, q.id));
@@ -309,6 +347,10 @@ module.exports = function activate(ctx) {
     };
     return { ok: true, players: E.search(state.players, String((q && q.q) || ""), 40).map((p) => Object.assign(playerOut(p), { team: p.teamId === -1 ? null : teamName(p.teamId) })) };
   });
+  ctx.actions.register("player", (q) => {
+    const p = current().players.find((x) => x && !x.retired && x.id === Number(q && q.id));
+    return p ? { ok: true, player: playerOut(p) } : { ok: false, error: "player" };
+  });
   ctx.actions.register("set", (q) => {
     const state = current();
     const kind = q && q.kind;
@@ -326,8 +368,9 @@ module.exports = function activate(ctx) {
     if (v == null) return { ok: false, error: "field" };
     if (kind === "player") {
       const p = state.players.find((x) => x && x.id === Number(q.id));
-      if (!p) return { ok: false, error: "player" };
+      if (!p || (field === "xp" && !p.isUser)) return { ok: false, error: "player" };
       E.applyPlayer(p, field, v);
+      if (field === "rating" || field === "potential") P.byHand(store.get(state), p);
       ctx.log.info(`editor: ${p.name} ${field} = ${v}`);
       return saved({ ok: true, player: playerOut(p) });
     }
@@ -352,6 +395,12 @@ module.exports = function activate(ctx) {
       const chem = E.chemistry(ctx.career.score(uid, mate.id), ctx.career.score(mate.id, uid));
       ctx.log.info(`editor: chemistry with ${mate.name} = ${chem}`);
       return saved({ ok: true, mate: matesOut(state).find((x) => x.id === mate.id) || null });
+    }
+    if (kind === "career") {
+      if (typeof state[field] !== "number") return { ok: false, error: "field" };
+      state[field] = v;
+      ctx.log.info(`editor: ${field} = ${v}`);
+      return saved({ ok: true, [field]: v });
     }
     if (kind === "wallet") {
       if (!state.wallet || typeof state.wallet !== "object") return { ok: false, error: "wallet" };

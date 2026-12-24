@@ -180,6 +180,7 @@ function create({ ctx, st, reload }) {
         h("div", { class: "ed-club-btns" }, btn(t("Doch behalten", "Keep it after all"), `ed/team/${team.id}/keep`, () => ask("club.keep", { id: team.id })))
       );
     }
+    if (team.coach && !(st.teams.manager && own)) body.push(kit.field({ label: t("Coach", "Coach"), control: kit.input({ value: team.coach, maxLength: 24, key: `ed/team/${team.id}/coach`, onChange: (v) => v.trim() && v.trim() !== team.coach && ask("club.coach", { id: team.id, name: v }) }) }));
     body.push(...amounts);
     if (!team.closing && !own) body.push(h("div", { class: "ed-club-btns end" }, btn(t("Club löschen", "Delete club"), `ed/team/${team.id}/close`, () => close(team), "danger")));
     return kit.card({ title: team.name, icon: "users", chip: ctx.t(REGION[team.region] || team.region || ""), body });
@@ -395,7 +396,7 @@ function create({ ctx, st, reload }) {
     .ed-roster { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 6px 10px; }
   `);
 
-  return { teamCard, closedCard, transferRows, openNew, pickPicture, shrinkUrl };
+  return { teamCard, closedCard, transferRows, openNew, pickPicture, shrinkUrl, ask, btn, regionName: (r) => ctx.t(REGION[r.id] || r.name || r.id) };
 }
 
 module.exports = { create };

@@ -219,6 +219,8 @@ module.exports = function activate(ctx) {
     draw(el) {
       const items = [{ id: "on", icon: "play", hero: true, title: L("Weiterspielen", "Continue"), run: () => up("root") }];
       items.push({ id: "settings", icon: "gear", title: L("Einstellungen", "Settings"), run: () => ig.settings() });
+      const ed = RLC.shell.tabs.get("editor.main");
+      if (ed && !(ed.visible && !ed.visible())) items.push({ id: "editor", icon: "edit", title: L("Editor", "Editor"), sub: L("Spieler, Clubs und Regionen dieser Karriere", "Players, clubs and regions of this career"), run: () => ig.openPage("editor.main") });
       for (const it of [...RLC.shell.menuItems.values()].sort((a, b) => a.order - b.order)) {
         if (it.id === "career-ui.settings" || (it.visible && !safe(() => it.visible(), false))) continue;
         items.push({ id: it.id, icon: it.icon, title: it.title, quiet: !!it.danger, run: () => (it.id === "career-ui.quit" ? ig.quit() : safe(() => it.run(), null)) });

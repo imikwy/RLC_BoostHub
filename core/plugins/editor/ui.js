@@ -104,6 +104,7 @@ module.exports = function activate(ctx) {
         if (st.picked && st.picked.id === r.player.id) st.picked = Object.assign({}, st.picked, r.player);
       }
       if (r.team && st.teams) st.teams.teams = st.teams.teams.map((x) => (x.id === r.team.id ? r.team : x));
+      for (const k of ["trust", "strikes"]) if (r[k] != null && st.teams) st.teams[k] = r[k];
       if (r.wallet != null && st.teams) st.teams.wallet = r.wallet;
       if (r.mate && st.teams && st.teams.mates) st.teams.mates = st.teams.mates.map((m) => (m.id === r.mate.id ? r.mate : m));
       gameLater();
@@ -233,6 +234,95 @@ module.exports = function activate(ctx) {
     });
   }
 
+  /** what a player is besides his numbers: name, country, role, injury (people.js) */
+  const change = (p, what, value) => clubs.ask("player.change", { id: p.id, what, value }, (r) => {
+    if (r.player && st.picked && st.picked.id === r.player.id) st.picked = Object.assign({}, st.picked, r.player);
+  });
+  const nationName = (n) => {
+    const f = ctx.game.get("nationText");
+    try {
+      return (typeof f === "function" && f(n)) || n;
+    } catch (e) {
+      return n;
+    }
+  };
+  const nations = () => ((st.teams && st.teams.nations) || []).map((n) => ({ value: n, label: String(nationName(n)) })).sort((a, b) => a.label.localeCompare(b.label));
+  const STATS = { games: L("Spiele", "Games"), wins: L("Siege", "Wins"), losses: L("Niederlagen", "Losses"), goals: L("Tore", "Goals"), assists: L("Vorlagen", "Assists"), saves: L("Paraden", "Saves"), shots: L("Schüsse", "Shots"), mvps: L("MVPs", "MVPs") };
+  const small = (key, value, onChange) => {
+    const i = kit.input({ value: String(value), type: "number", key, onChange });
+    i.classList.add("ed-small");
+    return i;
+  };
+  const statRows = (p, box, title) =>
+    h("div", { class: "ed-stats" }, h("b", null, title), h("div", null, Object.keys(STATS).map((k) => h("label", null, h("span", null, ctx.t(STATS[k])), small(`ed/player/${p.id}/${box}.${k}`, (p[box] || {})[k] || 0, (v) => set("player", p.id, `${box}.${k}`, Number(v)))))));
+  function moreRows(p) {
+    return [
+      kit.field({ label: t("Name", "Name"), control: kit.input({ value: p.name, maxLength: 24, key: `ed/player/${p.id}/name`, onChange: (v) => v.trim() && v.trim() !== p.name && change(p, "name", v) }) }),
+      kit.field({ label: t("Land", "Country"), control: kit.select({ value: p.nation, options: nations(), key: `ed/player/${p.id}/nation`, onChange: (v) => change(p, "nation", v) }) }),
+    ];
+  }
+  function lastRows(p) {
+    return [
+      p.xp == null ? null : slide("player", p, "xp", t("Erfahrung", "Experience"), 0, 999, t("Bei 1000 steigt dein Rating um einen Punkt.", "At 1000 your rating goes up by one point.")),
+      kit.field({ label: t("Verletzt, Tage", "Injured, days"), text: t("So lange fällt er aus. 0: er ist fit.", "This is how long he is out. 0: he is fit."), control: kit.slider({ value: p.out || 0, min: 0, max: 180, step: 1, key: `ed/player/${p.id}/out`, onChange: (v) => change(p, "out", v) }) }),
+      p.teamId === -1 ? null : slide("player", p, "contractSeasons", t("Vertrag, Saisons", "Contract, seasons"), 1, 6),
+      amount("player", p.id, "wage", t("Lohn pro Woche", "Wage a week"), p.wage || 0, [50, 500, 5000], true),
+      p.isUser ? null : kit.field({ label: t("Rolle", "Role"), text: t("Ein Ersatzspieler ist nicht unzufrieden, wenn er nicht spielt.", "A substitute is not unhappy when he does not play."), control: kit.select({ value: p.role, options: [{ value: "starter", label: L("Will spielen", "Wants to play") }, { value: "sub", label: L("Ersatz", "Substitute") }], key: `ed/player/${p.id}/role`, onChange: (v) => change(p, "role", v) }) }),
+      statRows(p, "season", t("Diese Saison", "This season")),
+      statRows(p, "career", t("Frühere Saisons", "Earlier seasons")),
+      p.isUser ? null : h("div", { class: "ed-club-btns end" }, clubs.btn(t("Spieler entfernen", "Remove player"), `ed/player/${p.id}/remove`, async () => {
+        const yes = await kit.confirm({ title: t("{name} entfernen?", "Remove {name}?", { name: p.name }), text: t("Er spielt für niemanden mehr. Seine früheren Resultate bleiben, und du kannst ihn unter «Spieler» wieder zurückholen.", "He plays for nobody any more. His past results stay, and you can bring him back under \"Players\"."), yes: L("Entfernen", "Remove"), danger: true });
+        if (yes) clubs.ask("player.remove", { id: p.id }, () => ((st.pid = null), (st.picked = null)));
+      }, "danger")),
+    ].filter(Boolean);
+  }
+
+  /** whole regions stronger or weaker */
+  function regionsCard(list) {
+    return kit.card({
+      title: t("Regionen", "Regions"),
+      icon: "globe",
+      body: [
+        h("p", { class: "ed-note" }, t("Gilt für Rating und Potenzial, auch für neue Talente. Auf 0 ist alles wieder wie vorher. Dein eigener Spieler und von Hand geänderte Spieler bleiben, wie sie sind.", "Counts for rating and potential, for new talents too. At 0 everything is as before. Your own player and players changed by hand stay as they are.")),
+        h("div", { class: "ed-stack" }, [...list].sort((a, b) => b.best - a.best).map((r) => kit.field({
+          label: clubs.regionName(r),
+          text: t("Beste Clubs {b} · Schnitt {a}", "Best clubs {b} · average {a}", { b: r.best, a: r.avg }),
+          control: kit.slider({ value: r.shift, min: -30, max: 30, step: 1, key: `ed/region/${r.id}`, format: signed, onChange: (v) => clubs.ask("region.set", { region: r.id, value: v }) }),
+        }))),
+      ],
+    });
+  }
+
+  /** a new player, put together in a window */
+  function openNewPlayer() {
+    const d = { name: "", rating: 75, potential: 85, age: 18, nation: (st.teams.user && st.teams.user.nation) || (st.teams.nations || [])[0], teamId: st.teamId == null ? -1 : st.teamId };
+    const top = st.teams.manager ? 95 : 99;
+    const num = (key, label, min, max) => kit.field({ label, control: kit.slider({ value: d[key], min, max, step: 1, key: `ed/fresh/${key}`, onChange: (v) => (d[key] = v) }) });
+    const o = ctx.ui.overlay({
+      title: L("Neuer Spieler", "New player"),
+      render: (el) => el.append(
+        kit.field({ label: t("Name", "Name"), control: kit.input({ value: "", maxLength: 24, key: "ed/fresh/name", onInput: (v) => (d.name = v), onChange: (v) => (d.name = v) }) }),
+        kit.field({ label: t("Club", "Club"), control: kit.select({ value: d.teamId, options: [{ value: -1, label: L("Vereinslos", "Free agent") }].concat(st.teams.teams.map((x) => ({ value: x.id, label: x.name }))), key: "ed/fresh/club", onChange: (v) => (d.teamId = v) }) }),
+        kit.field({ label: t("Land", "Country"), control: kit.select({ value: d.nation, options: nations(), key: "ed/fresh/nation", onChange: (v) => (d.nation = v) }) }),
+        num("rating", t("Rating", "Rating"), 40, top),
+        num("potential", t("Potenzial", "Potential"), 40, 99),
+        num("age", t("Alter", "Age"), 16, 40)
+      ),
+      buttons: [
+        { label: L("Spieler erstellen", "Create player"), kind: "primary", onClick: async () => {
+          const ok = await clubs.ask("player.create", d, (r) => {
+            st.pid = r.player.id;
+            st.picked = r.player;
+            st.teamId = d.teamId;
+          });
+          return ok ? undefined : false;
+        } },
+        { label: L("Abbrechen", "Cancel") },
+      ],
+    });
+    return o;
+  }
+
   function playerCard(p, manager, title) {
     const top = manager ? 95 : 99;
     return kit.card({
@@ -241,6 +331,7 @@ module.exports = function activate(ctx) {
       chipKind: "gold",
       body: [
         ...clubs.transferRows(p),
+        ...moreRows(p),
         slide("player", p, "rating", t("Rating", "Rating"), 40, top, t("Die Stärke im Spiel und in Rocket League", "The strength in the game and in Rocket League")),
         slide("player", p, "potential", t("Potenzial", "Potential"), 40, top, t("Bis wohin er sich entwickeln kann", "How far he can develop")),
         slide("player", p, "age", t("Alter", "Age"), 16, 40),
@@ -259,6 +350,7 @@ module.exports = function activate(ctx) {
               });
             })
           : []),
+        ...lastRows(p),
       ],
     });
   }
@@ -275,10 +367,14 @@ module.exports = function activate(ctx) {
     // three columns: find a player (search or team) | the picked player (your own until you pick one) | your money and the team
     const side = [];
     const team = v.teams.find((x) => x.id === st.teamId) || null;
-    if (team) side.push(clubs.teamCard(team, [amount("team", team.id, "budget", t("Budget", "Budget"), team.budget, [10000, 100000, 1000000], true), amount("team", team.id, "followers", t("Follower", "Followers"), team.followers, [1000, 10000, 100000])]));
+    if (team) side.push(clubs.teamCard(team, [amount("team", team.id, "budget", t("Budget", "Budget"), team.budget, [10000, 100000, 1000000], true), amount("team", team.id, "wageBudget", t("Lohnbudget pro Woche", "Wage budget a week"), team.wageBudget || 0, [500, 5000, 50000], true), amount("team", team.id, "followers", t("Follower", "Followers"), team.followers, [1000, 10000, 100000])]));
+    if (Array.isArray(v.regions) && v.regions.length && v.regions[0].best != null) side.push(regionsCard(v.regions));
+    if ((v.removed || []).length) side.push(kit.card({ title: t("Entfernte Spieler", "Removed players"), icon: "users", body: v.removed.map((x) => kit.field({ label: x.name, text: t("Rating {r}", "Rating {r}", { r: x.rating }), control: clubs.btn(t("Zurückholen", "Bring back"), `ed/removed/${x.id}`, () => clubs.ask("player.back", { id: x.id })) })) }));
     const closed = clubs.closedCard();
     if (closed) side.push(closed);
     if (v.wallet != null) side.push(kit.card({ title: t("Dein Geld", "Your money"), icon: "coin", body: [amount("wallet", 0, "balance", t("Kontostand", "Balance"), v.wallet, [1000, 10000, 100000], true)] }));
+    const own = v.trust != null ? ["trust", t("Vertrauen des Coachs", "The coach's trust"), 100, t("Entscheidet mit, ob du spielst und was er dir erlaubt.", "Has a say in whether you play and what he lets you do.")] : v.strikes != null ? ["strikes", t("Verwarnungen des Vorstands", "Warnings from the board"), 2, t("Beim dritten Mal wirst du entlassen.", "The third one gets you sacked.")] : null;
+    if (own) side.push(kit.card({ title: t("Deine Karriere", "Your career"), icon: "user", body: [kit.field({ label: own[1], text: own[3], control: kit.slider({ value: v[own[0]], min: 0, max: own[2], step: 1, key: `ed/career/${own[0]}`, onChange: (x) => set("career", 0, own[0], x) }) })] }));
     // your chemistry with each team-mate (a player career)
     if (!v.manager && Array.isArray(v.mates)) side.push(chemCard(v.mates));
     // your ranked MMR per mode (a player career with ranked)
@@ -317,7 +413,7 @@ module.exports = function activate(ctx) {
           },
         }),
       }),
-      h("div", { class: "ed-club-btns" }, h("button", { class: "rlc-btn small gold", type: "button", "data-focus-key": "ed/new", onclick: () => clubs.openNew() }, t("Neuer Club", "New club"))),
+      h("div", { class: "ed-club-btns" }, h("button", { class: "rlc-btn small gold", type: "button", "data-focus-key": "ed/new", onclick: () => clubs.openNew() }, t("Neuer Club", "New club")), h("button", { class: "rlc-btn small gold", type: "button", "data-focus-key": "ed/newplayer", onclick: openNewPlayer }, t("Neuer Spieler", "New player"))),
     ];
     // the search over every team, else the picked team's players
     const searchingNow = () => st.found != null && String(st.q).trim() !== "";
@@ -381,6 +477,8 @@ module.exports = function activate(ctx) {
     .ed-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 4px; }
     .ed-list .rlc-row.active { background: rgba(229,180,83,.12); box-shadow: inset 3px 0 0 var(--rlc-gold); }
     .ed .rlc-grid { align-items: start; }
+.ed-stats { padding: 12px 0; border-top: 1px solid var(--rlc-line); } .ed-stats > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ed-stats label { display: grid; gap: 4px; min-width: 0; color: var(--rlc-text-dim); font-size: 12.5px; } .ed .ed-small { width: 100%; min-width: 0; padding-right: 6px; }
     .ed-note { margin: 0 0 4px; color: var(--rlc-text-dim); font-size: 13px; }
 .ed .ed-stack .rlc-row { flex-direction: column; align-items: stretch; gap: 8px; }
 .ed .ed-stack .rlc-row .label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }

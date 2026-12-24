@@ -276,6 +276,7 @@ module.exports = function activate(ctx) {
     drawEditor();
   }
   function take(r) {
+    for (const k of ["trust", "strikes"]) if (r[k] != null) E.teams[k] = r[k];
     if (r.player) keep(r.player);
     if (r.team) Object.assign(E.teams.teams.find((x) => x.id === r.team.id) || {}, r.team);
     if (r.wallet != null) E.teams.wallet = r.wallet;
@@ -343,11 +344,20 @@ module.exports = function activate(ctx) {
         id: "club", type: "go", art: p.teamId === -1 ? ctx.icon("user", 30) : crest(p.teamId), label: L("Club wechseln", "Change club"), sub: teamName(p.teamId), run: () => move(p),
         more: () => ig.panel(null, show(p.teamId === -1 ? ctx.icon("user", 110) : crest(p.teamId), teamName(p.teamId), L("Ohne Ablöse, der Vertrag bleibt.", "No fee, the contract stays."))),
       },
+      { id: "name", type: "text", max: 24, label: L("Name", "Name"), value: p.name, set: (v) => v && v !== p.name && change("player.change", { id: p.id, what: "name", value: v }) },
+      { id: "nation", type: "go", art: flag(p.nation), label: L("Land", "Country"), sub: nationName(p.nation), run: () => pickNation(p.nation).then((v) => v && v !== p.nation && change("player.change", { id: p.id, what: "nation", value: v })), more: () => ig.panel(null, show(flag(p.nation), nationName(p.nation))) },
+      { id: "hs", head: L("Stärke", "Strength") },
       one("rating", L("Rating", "Rating"), 40, top, 5, L("Die Stärke im Spiel und in Rocket League.", "The strength in the game and in Rocket League.")),
       one("potential", L("Potenzial", "Potential"), 40, top, 5, L("Bis wohin sich der Spieler entwickeln kann.", "How far the player can develop.")),
       one("age", L("Alter", "Age"), 16, 40, 5),
+      p.xp == null ? null : one("xp", L("Erfahrung", "Experience"), 0, 999, 100, L("Bei 1000 steigt dein Rating um einen Punkt.", "At 1000 your rating goes up by one point.")),
       one("form", L("Form", "Form"), -5, 5, 2, null, signed),
       one("morale", L("Moral", "Morale"), 0, 100, 10),
+      { ...one("out", L("Verletzt, Tage", "Injured, days"), 0, 180, 7, L("So lange fällt er aus. 0: er ist fit.", "This is how long he is out. 0: he is fit.")), set: (v) => ((p.out = v), later("out/" + p.id, () => ED().invoke("player.change", { id: p.id, what: "out", value: v }))) },
+      { id: "hc", head: L("Vertrag und Geld", "Contract and money") },
+      p.teamId === -1 ? null : one("contractSeasons", L("Vertrag, Saisons", "Contract, seasons"), 1, 6, 1),
+      { ...one("wage", L("Lohn pro Woche", "Wage a week"), 0, 10000000, 1000, null, money), amount: true, step: 50, long: 500 },
+      p.isUser ? null : { id: "role", type: "pick", amount: true, label: L("Rolle", "Role"), about: L("Ein Ersatzspieler ist nicht unzufrieden, wenn er nicht spielt.", "A substitute is not unhappy when he does not play."), options: [{ value: "starter", label: L("Will spielen", "Wants to play") }, { value: "sub", label: L("Ersatz", "Substitute") }], value: p.role, set: (v) => ((p.role = v), later("role/" + p.id, () => ED().invoke("player.change", { id: p.id, what: "role", value: v }))) },
       { ...one("followers", L("Follower", "Followers"), 0, 50000000, 100000, null, n0), amount: true, step: 1000, long: 10000 },
       wallet ? { id: "wallet", type: "num", label: L("Kontostand", "Balance"), amount: true, min: -1000000, max: 1000000000, step: 1000, long: 10000, jump: 100000, fmt: money, value: E.teams.wallet, set: (v) => ((E.teams.wallet = v), store("wallet", 0, "balance", v)) } : null,
       // another player's ranked MMR (your own is under "You")
@@ -365,38 +375,125 @@ module.exports = function activate(ctx) {
             }),
           ]
         : []),
-    ];
+      ...["season", "career"].flatMap((box) => [
+        { id: "h" + box, head: box === "season" ? L("Diese Saison", "This season") : L("Frühere Saisons", "Earlier seasons") },
+        ...Object.keys(STAT).map((k) => ({
+          id: `${box}.${k}`, type: "num", amount: true, label: STAT[k], min: 0, max: 99999, step: 1, long: 10, jump: 25, value: (p[box] || {})[k] || 0,
+          set: (v) => ((p[box] = Object.assign(p[box] || {}, { [k]: v })), store("player", p.id, `${box}.${k}`, v)),
+        })),
+      ]),
+      p.isUser ? null : { id: "hx", head: L("Aus der Karriere", "Out of the career") },
+      p.isUser ? null : { id: "remove", type: "go", art: ctx.icon("trash", 30), label: L("Spieler entfernen", "Remove player"), sub: L("Alte Resultate bleiben, du kannst ihn zurückholen", "Old results stay, you can bring him back"), run: () => removePlayer(p), more: () => card(p) },
+    ].filter(Boolean);
+  }
+  const STAT = { games: L("Spiele", "Games"), wins: L("Siege", "Wins"), losses: L("Niederlagen", "Losses"), goals: L("Tore", "Goals"), assists: L("Vorlagen", "Assists"), saves: L("Paraden", "Saves"), shots: L("Schüsse", "Shots"), mvps: L("MVPs", "MVPs") };
+  const nationName = (n) => (n ? String(safe(() => ctx.game.get("nationText")(n), n) || n) : "–");
+  function flag(n) {
+    const src = n && ((ctx.game.snapshot() || {}).flags || {})[n];
+    return src ? h("img", { src: "flags/" + encodeURI(src), alt: "" }) : ctx.icon("globe", 30);
+  }
+  const pickNation = (now) => pick(L("Welches Land?", "Which country?"), (E.teams.nations || []).map((n) => ({ id: n, title: nationName(n), find: n, art: () => flag(n) })).sort((a, b) => a.title.localeCompare(b.title)), { now, hint: L("Land suchen", "Search a country") });
+  async function removePlayer(p) {
+    if (!(await ig.more.ask(t(L("{name} entfernen?", "Remove {name}?"), { name: p.name }), t(L("Er spielt für niemanden mehr. Seine früheren Resultate bleiben, und du kannst ihn unter «Spieler» wieder zurückholen.", "He plays for nobody any more. His past results stay, and you can bring him back under \"Players\".")), t(L("Entfernen", "Remove")), true))) return;
+    const r = await change("player.remove", { id: p.id });
+    if (!r) return;
+    ctx.ui.toast(t(L("{name} ist nicht mehr dabei.", "{name} is out of the career."), { name: p.name }) + signedOn(r), "success");
+    editor.sub = null;
+    drawEditor();
   }
 
   function playersView(page) {
     const searching = E.found != null && E.q;
     const ids = searching ? E.found : E.ids;
     const input = finder(L("Spieler suchen, alle Teams", "Search players, every team"));
-    const tools = h("div", { class: "st-tools" }, filter("ed/team", "aux2", E.team === -1 ? L("Vereinslose", "Free agents") : teamName(E.team), () => pickTeam(page)));
-    if (!ids.length) return { tools, left: { nodes: [input, ig.empty("users", searching ? L("Kein Spieler mit diesem Namen", "No player with that name") : L("Keine Spieler", "No players"))] } };
+    const gone = !searching && E.team === -1 ? E.teams.removed || [] : [];
+    const tools = h("div", { class: "st-tools" }, h("button", { class: "g-btn2 st-filter", "data-focus-key": "ed/newplayer", onclick: () => newPlayer(page) }, ctx.icon("plus", 20), h("span", null, t(L("Neuer Spieler", "New player")))), filter("ed/team", "aux2", E.team === -1 ? L("Vereinslose", "Free agents") : teamName(E.team), () => pickTeam(page)));
+    if (!ids.length && !gone.length) return { tools, left: { nodes: [input, ig.empty("users", searching ? L("Kein Spieler mit diesem Namen", "No player with that name") : L("Keine Spieler", "No players"))] } };
     const ld = ig.listDetail({
       id: "ed/players" + (searching ? "/find" : E.team),
-      items: ids.map((id) => E.people.get(id)).filter(Boolean),
+      items: [...ids.map((id) => E.people.get(id)).filter(Boolean), ...(gone.length ? [{ id: "gone", head: L("Entfernte Spieler", "Removed players") }] : []), ...gone.map((x) => ({ ...x, gone: true }))],
       key: (p) => String(p.id),
-      row: (p) => ({
+      head: (p) => p.head,
+      row: (p) => p.gone ? { art: face(p.id), title: p.name, side: soft(L("Zurückholen", "Bring back")) } : ({
         art: face(p.id, p.isUser),
         cls: p.isUser ? "st-me" : "",
         title: p.name,
         sub: [searching ? teamName(p.teamId) : "", t(L("Potenzial {p} · {a} Jahre", "Potential {p} · age {a}"), { p: p.potential, a: p.age })].filter(Boolean).join(" · "),
         side: [h("b", { class: "st-v" }, String(p.rating)), chevron()],
       }),
-      detail: card,
-      run: (p) => page.open({ kind: "player", id: p.id }),
+      detail: (p) => (p.gone ? ig.panel(null, show(face(p.id), p.name, L("Dieser Spieler ist nicht mehr dabei. Zurück kommt er als Free Agent.", "This player is out of the career. He comes back as a free agent."))) : card(p)),
+      run: (p) => (p.gone ? change("player.back", { id: p.id }).then((r) => r && ctx.ui.toast(t(L("{name} ist zurück.", "{name} is back."), { name: p.name }), "success")) : page.open({ kind: "player", id: p.id })),
     });
     return { tools, left: { nodes: [input, h("div", { class: "st-short" }, ig.scroll("ed/players" + (searching ? "/find" : E.team), ld.list))] }, right: { nodes: ld.detail } };
   }
   async function pickTeam(page) {
-    const own = E.teams.own;
-    const list = [...E.teams.teams].sort((a, b) => Number(b.id === own) - Number(a.id === own));
-    const id = await choose(L("Spieler von welchem Team?", "Players of which team?"), [...list.map((x) => ({ id: x.id, title: { en: x.name } })), { id: -1, title: t(L("Vereinslose ({n})", "Free agents ({n})"), { n: E.teams.free }) }], E.team);
+    const id = await pickClub(L("Spieler von welchem Team?", "Players of which team?"), E.teams.teams, { now: E.team, free: t(L("Vereinslose ({n})", "Free agents ({n})"), { n: E.teams.free }) });
     if (id != null) toPlayers(page, id);
   }
   // ------------------------------------------------------------------ clubs: change, move a player, new, deleted
+
+  /** the region the last choice was made in: the next one starts there */
+  let lastGroup = "";
+  /**
+   * Choose from a long list: a search field, tabs (the regions) and the list, in one window.
+   * @param {any} title @param {{ id: any, title: string, sub?: any, art?: () => any, side?: any, group?: string, find?: string }[]} items
+   * @param {{ groups?: { id: string, title: any }[], now?: any, group?: string, hint?: any }} [o]
+   * @returns {Promise<any>} the id, null when closed
+   */
+  function pick(title, items, o = {}) {
+    return new Promise((resolve) => {
+      const groups = o.groups && o.groups.length > 1 ? [{ id: "", title: L("Alle", "All") }, ...o.groups] : [];
+      let at = groups.some((g) => g.id === (o.group == null ? lastGroup : o.group)) ? (o.group == null ? lastGroup : o.group) : "";
+      let q = "";
+      const list = h("div", { class: "g-cards g-rows tl-pick-list" });
+      const tabs = h("div", { class: "ig-seg tl-pick-tabs" });
+      const input = h("input", { class: "ig-in", type: "text", maxlength: 32, placeholder: t(o.hint || L("Suchen …", "Search …")), "data-focus-key": "tl/pick/find", oninput: () => ((q = plain(input.value)), draw()) });
+      const plain = (/** @type {any} */ x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      function draw() {
+        tabs.replaceChildren(...groups.map((g) => h("button", { class: g.id === (q ? "" : at) ? "on" : "", "data-focus-key": "tl/pick/g/" + g.id, onclick: () => turnTo(g.id) }, text(g.title))));
+        // a search looks everywhere: who types a name does not have to know the region
+        const fits = items.filter((x) => (q ? plain(x.title).includes(q) || plain(x.find).includes(q) : !at || x.group === at || x.group === "*"));
+        if (q) fits.sort((a, b) => Number(plain(b.title).startsWith(q)) - Number(plain(a.title).startsWith(q)));
+        list.replaceChildren(...(fits.length ? fits.map((x, i) => ig.row({ key: "tl/pick/" + x.id, i, art: x.art ? x.art() : null, title: x.title, sub: x.sub, side: x.id === o.now ? tag(L("Aktuell", "Current")) : x.side, on: x.id === o.now, first: i === 0, run: () => win.close(x.id) })) : [ig.empty("info", L("Nichts gefunden", "Nothing found"))]));
+        list.scrollTop = 0;
+      }
+      function turnTo(id) {
+        at = id;
+        if (o.group == null) lastGroup = id;
+        input.value = q = "";
+        draw();
+        setTimeout(() => ctx.focus.ensure(), 0);
+      }
+      const win = ctx.ui.overlay({
+        kind: "wide",
+        title,
+        className: "tl-pick",
+        render: (el) => el.append(h("div", { class: "tl-pick-in" }, input, groups.length ? tabs : null, list)),
+        onClose: (v) => {
+          ig.layKeys = null;
+          resolve(v == null ? null : v);
+        },
+      });
+      // L1/R1: the next region
+      ig.layKeys = (a) => {
+        if (!groups.length || (a !== "prev" && a !== "next" && a !== "prevTab" && a !== "nextTab")) return false;
+        const i = groups.findIndex((g) => g.id === at);
+        turnTo(groups[(i + (/^next/.test(a) ? 1 : -1) + groups.length) % groups.length].id);
+        return true;
+      };
+      draw();
+      setTimeout(() => ctx.focus.ensure(), 0);
+    });
+  }
+  /** the clubs of the career to choose from, by region @param {any} title @param {any[]} clubs @param {{ now?: any, free?: any }} o free: the line for "no club" */
+  function pickClub(title, clubs, o) {
+    const own = E.teams.own;
+    const items = clubs
+      .map((x) => ({ id: x.id, title: x.name, find: x.abbrev, sub: [t(region(x.region)), t(x.players === 1 ? L("1 Spieler", "1 player") : L("{n} Spieler", "{n} players"), { n: x.players })].filter(Boolean).join(" · "), art: () => crest(x.id), group: x.region || "", side: x.id === own ? tag(L("Dein Team", "Your team")) : null }))
+      .sort((a, b) => Number(b.id === own) - Number(a.id === own) || a.title.localeCompare(b.title));
+    if (o.free) items.unshift({ id: -1, title: t(o.free), art: () => ctx.icon("user", 30), group: "*" });
+    return pick(title, items, { now: o.now, groups: (E.teams.regions || []).filter((r) => clubs.some((x) => x.region === r.id)).map((r) => ({ id: r.id, title: r.short || region(r.id) })), hint: L("Club suchen", "Search a club") });
+  }
 
   /** one change of the clubs, then everything is read again @returns {Promise<any>} the answer, null when it did not work */
   async function change(action, q) {
@@ -476,9 +573,7 @@ module.exports = function activate(ctx) {
   /** a player to another club, in one go: which one, who comes in return */
   async function move(p) {
     const clubs = E.teams.teams.filter((x) => x.id !== p.teamId);
-    const list = clubs.map((x) => ({ id: x.id, title: `${x.name} (${x.players})` }));
-    if (p.teamId !== -1 && !p.isUser) list.unshift({ id: -1, title: t(L("Vereinslos", "Free agent")) });
-    const to = await choose(t(L("Wohin wechselt {name}?", "Where does {name} go?"), { name: p.name }), list, null);
+    const to = await pickClub(t(L("Wohin wechselt {name}?", "Where does {name} go?"), { name: p.name }), clubs, { free: p.teamId !== -1 && !p.isUser ? L("Vereinslos", "Free agent") : null });
     if (to == null) return;
     const club = clubs.find((x) => x.id === to);
     let swap = null;
@@ -497,6 +592,41 @@ module.exports = function activate(ctx) {
   async function findPlayers(q) {
     const r = await ED().invoke("search", { q });
     return ((r && r.players) || []).filter((p) => !p.isUser).map((p) => ({ value: p.name, sub: `${p.team || t(L("Vereinslos", "Free agent"))}  ·  ${p.rating}` }));
+  }
+  function newPlayer(page) {
+    page.open({ kind: "fresh", d: { name: "", rating: 75, potential: 85, age: 18, nation: (E.teams.user && E.teams.user.nation) || ((E.people.get(E.ids[0]) || {}).nation) || (E.teams.nations || [])[0] || null, teamId: E.team } });
+    drawEditor();
+  }
+  async function createPlayer(d, page) {
+    const r = await change("player.create", d);
+    if (!r) return;
+    ctx.ui.toast(t(L("{name} ist jetzt in deiner Karriere.", "{name} is in your career now."), { name: d.name }), "success");
+    await toPlayers(page, d.teamId);
+    if (r.player) (keep(r.player), page.open({ kind: "player", id: r.player.id }));
+    drawEditor();
+  }
+  /** the regions: how strong they are, and all of their players stronger or weaker in one go */
+  function regionsView() {
+    const list = [...(E.teams.regions || [])].sort((a, b) => b.best - a.best);
+    const pts = (n) => (n ? signed(n) : t(L("Wie im Spiel", "As in the game")));
+    return values("ed/regions", list.map((r) => ({
+      id: r.id, type: "num", label: region(r.id), sub: t(L("Beste Clubs {b} · Schnitt {a}", "Best clubs {b} · average {a}"), { b: r.best, a: r.avg }), min: -30, max: 30, step: 1, long: 2, jump: 5, value: r.shift, fmt: signed,
+      set: (v) => {
+        r.shift = v;
+        later("region/" + r.id, async () => {
+          const x = await ED().invoke("region.set", { region: r.id, value: v });
+          if (x && x.ok) {
+            E.teams.regions = x.regions;
+            await loadPlayers();
+          }
+          return x;
+        });
+      },
+      more: () => [
+        ig.panel(region(r.id), h("div", { class: "tl-now" }, h("span", null, t(L("Alle Spieler", "Every player"))), h("b", { class: r.shift ? "" : "small" }, pts(r.shift))), h("div", { class: "tl-range" }, h("small", null, "−30"), ig.track((r.shift + 30) / 60), h("small", null, "+30")), ig.kv([[L("Clubs", "Clubs"), String(r.clubs)], [L("Die drei besten Clubs", "The three best clubs"), String(r.best)], [L("Schnitt aller Spieler", "Average of all players"), String(r.avg)]])),
+        h("div", { class: "tl-note" }, ctx.icon("info", 22), h("span", null, t(L("Gilt für Rating und Potenzial, auch für neue Talente. Auf 0 ist alles wieder wie vorher. Dein eigener Spieler und von Hand geänderte Spieler bleiben, wie sie sind.", "Counts for rating and potential, for new talents too. At 0 everything is as before. Your own player and players changed by hand stay as they are.")))),
+      ],
+    })));
   }
   function newClub(page) {
     const own = teamById(E.teams.own);
@@ -555,6 +685,8 @@ module.exports = function activate(ctx) {
       !v.manager && Array.isArray(v.mates)
         ? { id: "chem", type: "go", off: !v.mates.length, art: ctx.icon("users", 32), label: L("Chemie", "Chemistry"), sub: v.mates.length ? L("Mit jedem Mitspieler einzeln", "With each team-mate on their own") : L("Ohne Team keine Mitspieler", "No team, no team-mates"), run: () => page.open({ kind: "chem" }), more: () => ig.panel(L("Chemie mit deinen Mitspielern", "Chemistry with your team-mates"), v.mates.map((m) => ig.meter(m.name, (Math.round(m.chem) + 100) / 200, `${signed(Math.round(m.chem))} · ${chemWord(m.chem)}`))) }
         : null,
+      v.trust != null ? { id: "trust", type: "num", art: ctx.icon("chat", 32), label: L("Vertrauen des Coachs", "The coach's trust"), about: L("Entscheidet mit, ob du spielst und was er dir erlaubt.", "Has a say in whether you play and what he lets you do."), min: 0, max: 100, step: 1, jump: 10, value: v.trust, fmt: String, set: (x) => ((v.trust = x), store("career", 0, "trust", x)) } : null,
+      v.strikes != null ? { id: "strikes", type: "num", art: ctx.icon("alert", 32), label: L("Verwarnungen des Vorstands", "Warnings from the board"), about: L("Beim dritten Mal wirst du entlassen.", "The third one gets you sacked."), min: 0, max: 2, step: 1, value: v.strikes, fmt: String, set: (x) => ((v.strikes = x), store("career", 0, "strikes", x)) } : null,
       rk ? { id: "ranked", type: "go", art: ctx.icon("medal", 32), label: L("Ranked", "Ranked"), sub: L("Dein MMR und die Regeln der Saison", "Your MMR and the season's rules"), run: () => page.open({ kind: "ranked" }), more: () => ig.panel(L("Dein MMR", "Your MMR"), h("div", { class: "tl-ranks" }, [1, 2, 3].map((m) => h("div", null, rankPic(rk.modes[m]), h("b", null, rk.modes[m] && rk.modes[m].mmr != null ? String(rk.modes[m].mmr) : "–"), h("small", null, `${m}v${m}`))))) } : null,
       {
         id: "mine", type: "go", off: !v.worldPlus, art: ctx.icon("globe", 32), label: L("Eigene Orgs und Staff", "Your own orgs and staff"), sub: L("Für neue Karrieren", "For new careers"), run: () => ED().openMine(),
@@ -573,6 +705,25 @@ module.exports = function activate(ctx) {
 
   /** pages inside the editor */
   const INSIDE = {
+    fresh(sub, page) {
+      const d = sub.d;
+      const put = (k) => (v) => ((d[k] = v), drawEditor());
+      const max = E.teams.manager ? 95 : 99;
+      const look = () => ig.panel(null, show(d.teamId === -1 ? ctx.icon("user", 110) : crest(d.teamId), d.name || L("Neuer Spieler", "New player"), `${teamName(d.teamId)} · ${d.rating}`));
+      return {
+        title: L("Neuer Spieler", "New player"),
+        sub: teamName(d.teamId),
+        ...values("ed/fresh", [
+          { id: "name", type: "text", max: 24, label: L("Name", "Name"), value: d.name, hold: L("Pflicht", "Required"), sub: d.name ? "" : L("Pflicht", "Required"), set: put("name") },
+          { id: "club", type: "go", art: d.teamId === -1 ? ctx.icon("user", 30) : crest(d.teamId), label: L("Club", "Club"), sub: teamName(d.teamId), run: () => pickClub(L("In welchen Club?", "Which club?"), E.teams.teams, { now: d.teamId, free: L("Vereinslos", "Free agent") }).then((id) => id != null && put("teamId")(id)), more: look },
+          { id: "nation", type: "go", art: flag(d.nation), label: L("Land", "Country"), sub: nationName(d.nation), run: () => pickNation(d.nation).then((v) => v && put("nation")(v)), more: look },
+          { id: "rating", type: "num", min: 40, max, step: 1, jump: 5, label: L("Rating", "Rating"), value: d.rating, fmt: String, set: (v) => ((d.rating = v), (d.potential = Math.max(v, d.potential)), drawEditor()) },
+          { id: "potential", type: "num", min: 40, max: 99, step: 1, jump: 5, label: L("Potenzial", "Potential"), value: d.potential, fmt: String, set: (v) => ((d.potential = Math.max(v, d.rating)), drawEditor()) },
+          { id: "age", type: "num", min: 16, max: 40, step: 1, jump: 5, label: L("Alter", "Age"), value: d.age, fmt: String, set: put("age") },
+          { id: "go", type: "go", off: !d.name, art: ctx.icon("check", 30), label: L("Spieler erstellen", "Create player"), sub: d.name ? "" : L("Braucht einen Namen", "Needs a name"), run: () => createPlayer(d, page), more: look },
+        ]),
+      };
+    },
     player(sub) {
       const p = E.people.get(sub.id);
       if (!p) return { left: { nodes: ig.empty("user", L("Diesen Spieler gibt es nicht mehr", "This player is gone")) } };
@@ -603,7 +754,9 @@ module.exports = function activate(ctx) {
           })),
           { id: "logo", type: "go", art: crest(x.id), label: L("Logo", "Logo"), sub: E.teams.worldPlus ? L("Eigenes Bild oder gezeichnetes Wappen", "A picture of your own or a drawn crest") : L("Eigenes Bild", "A picture of your own"), run: () => logo(x), more: () => teamCard(x) },
           x.changed ? { id: "reset", type: "go", art: ctx.icon("refresh", 30), label: L("Original", "Original"), sub: L("Name, Kürzel, Farben und Logo wie vorher", "Name, tag, colours and logo as before"), run: () => change("club.reset", { id: x.id }), more: () => teamCard(x) } : null,
+          x.coach && !(E.teams.manager && x.id === E.teams.own) ? { id: "coach", type: "text", max: 24, label: L("Coach", "Coach"), value: x.coach, set: (v) => v && v !== x.coach && change("club.coach", { id: x.id, name: v }) } : null,
           one("budget", L("Budget", "Budget"), 1000000000, [10000, 100000, 1000000], money),
+          one("wageBudget", L("Lohnbudget pro Woche", "Wage budget a week"), 100000000, [500, 5000, 50000], money),
           one("followers", L("Follower", "Followers"), 50000000, [1000, 10000, 100000], n0),
           { id: "players", type: "go", label: L("Spieler", "Players"), side: [soft(String(x.players)), chevron()], run: () => toPlayers(page, x.id), more: () => null },
           x.id === E.teams.own || x.closing ? null : { id: "close", type: "go", art: ctx.icon("trash", 30), label: L("Club löschen", "Delete club"), sub: L("Seine Spieler werden Free Agents", "Its players become free agents"), run: () => closeClub(x, page), more: () => teamCard(x) },
@@ -682,13 +835,13 @@ module.exports = function activate(ctx) {
       when: () => !!ED() && ED().on(),
       every: 20000,
       load: () => first(editor, loadEditor),
-      parts: () => (editor.sub ? [] : [{ id: "players", title: L("Spieler", "Players") }, { id: "teams", title: L("Teams", "Teams") }, { id: "you", title: E.teams && E.teams.manager ? L("Mehr", "More") : L("Du", "You") }]),
+      parts: () => (editor.sub ? [] : [{ id: "players", title: L("Spieler", "Players") }, { id: "teams", title: L("Teams", "Teams") }, { id: "regions", title: L("Regionen", "Regions") }, { id: "you", title: E.teams && E.teams.manager ? L("Mehr", "More") : L("Du", "You") }]),
       sig: () => [rev, E.team, E.q, editor.sub],
-      view: (_, part, page) => (page.sub ? INSIDE[page.sub.kind](page.sub, page) : part === "teams" ? teamsView(page) : part === "you" ? youView(page) : playersView(page)),
+      view: (_, part, page) => (page.sub ? INSIDE[page.sub.kind](page.sub, page) : part === "teams" ? teamsView(page) : part === "regions" ? regionsView() : part === "you" ? youView(page) : playersView(page)),
       action(a, page) {
         if (turn(a, page, !!page.sub)) return true;
         if (page.sub) return false;
-        if (a === "aux" && page.part !== "you") return typeOn(), true;
+        if (a === "aux" && (page.part === "players" || page.part === "teams")) return typeOn(), true;
         if (a === "aux2" && page.part === "players") return pickTeam(page), true;
         if (a === "aux2" && page.part === "teams") return newClub(page), true;
         return false;
@@ -700,9 +853,21 @@ module.exports = function activate(ctx) {
         drawEditor();
         return true;
       },
-      hints: (_, part) => (editor.sub ? [["pages", L("Grosse Schritte", "Big steps")]] : part === "you" ? [] : [["aux", L("Suchen", "Search"), () => typeOn()], ...(part === "players" ? [["aux2", L("Team", "Team"), () => pickTeam(editor)]] : [["aux2", L("Neuer Club", "New club"), () => newClub(editor)]])]),
+      hints: (_, part) => (editor.sub ? [["pages", L("Grosse Schritte", "Big steps")]] : part === "you" || part === "regions" ? [] : [["aux", L("Suchen", "Search"), () => typeOn()], ...(part === "players" ? [["aux2", L("Team", "Team"), () => pickTeam(editor)]] : [["aux2", L("Neuer Club", "New club"), () => newClub(editor)]])]),
     })
   );
+  /** from a player's profile: straight to his values @param {number} id */
+  ig.editPlayer = async (id) => {
+    if (!ED() || !ED().on()) return;
+    await loadEditor().catch(() => null);
+    const r = await ED().invoke("player", { id }).catch(() => null);
+    if (!r || !r.ok) return void ctx.ui.toast(t(L("Das ging nicht.", "That did not work.")), "error");
+    keep(r.player);
+    ig.openPage("editor.main");
+    editor.part = "players";
+    editor.open({ kind: "player", id });
+    drawEditor();
+  };
   const goEditor = editor.go;
   editor.go = (part) => {
     E.q = "";

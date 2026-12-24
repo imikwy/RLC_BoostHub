@@ -13,10 +13,23 @@ const PLAYER = {
   form: [-5, 5, 1],
   morale: [0, 100, 1],
   followers: [0, 50000000, 1],
+  wage: [0, 10000000, 1],
+  contractSeasons: [1, 6, 1],
+  xp: [0, 999, 1],
 };
+/** what a player has done, this season ("season.goals") and before it ("career.goals") */
+const STATS = ["games", "wins", "losses", "goals", "assists", "saves", "shots", "mvps"];
+const STAT = /^(season|career)\.(\w+)$/;
+const statOf = (/** @type {string} */ field) => {
+  const m = STAT.exec(String(field || ""));
+  return m && STATS.includes(m[2]) ? { box: m[1], key: m[2] } : null;
+};
+/** the user's own things in the career: the coach's trust (player), the board's warnings (manager) */
+const CAREER = { trust: [0, 100, 1], strikes: [0, 2, 1] };
 /** team fields */
 const TEAM = {
   budget: [0, 1000000000, 1],
+  wageBudget: [0, 100000000, 1],
   followers: [0, 50000000, 1],
 };
 /** the user's money in a player career */
@@ -28,14 +41,14 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {numb
 
 /**
  * The value a field gets: a number inside its range, whole numbers only; null when the field cannot be changed.
- * @param {"player"|"team"|"wallet"|"chem"} kind @param {string} field @param {any} value @param {{ manager?: boolean }} [o]
+ * @param {"player"|"team"|"wallet"|"chem"|"career"} kind @param {string} field @param {any} value @param {{ manager?: boolean }} [o]
  */
 function valueFor(kind, field, value, o) {
   // an empty field is no 0 (the rating would drop to the lowest there is)
   if (value == null || (typeof value === "string" && !value.trim())) return null;
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
-  const range = kind === "wallet" ? WALLET : kind === "chem" ? (field === "chemistry" ? CHEM : null) : kind === "team" ? TEAM[field] : PLAYER[field];
+  const range = kind === "wallet" ? WALLET : kind === "chem" ? (field === "chemistry" ? CHEM : null) : kind === "team" ? TEAM[field] : kind === "career" ? CAREER[field] : statOf(field) ? [0, 99999, 1] : PLAYER[field];
   if (!range) return null;
   let [min, max] = range;
   if (kind === "player" && (field === "rating" || field === "potential") && o && o.manager) max = 95;
@@ -54,9 +67,18 @@ function applyPlayer(p, field, v) {
     if (typeof p.potential === "number" && p.potential < v) p.potential = v;
     if (p.isUser) p.strengthProgress = 0;
   } else if (field === "potential") p.potential = Math.max(v, Number(p.rating) || 0);
+  else if (field === "xp") p.strengthProgress = v / 1000;
+  else if (statOf(field)) {
+    const s = /** @type {any} */ (statOf(field));
+    if (!p[s.box] || typeof p[s.box] !== "object") p[s.box] = {};
+    p[s.box][s.key] = v;
+  }
   else p[field] = v;
   return p;
 }
+
+/** a line of numbers for the window: every one there, whole */
+const statsOf = (/** @type {any} */ box) => Object.fromEntries(STATS.map((k) => [k, Math.round(Number(box && box[k]) || 0)]));
 
 /** a name the way a search compares it: lower case, accents and signs away ("Šedou" -> "sedou") */
 const fold = (/** @type {any} */ s) =>
@@ -124,4 +146,4 @@ function matesOf(state) {
   return state.players.filter((p) => p && p.id !== user.id && !p.retired && p.teamId === user.teamId);
 }
 
-module.exports = { PLAYER, TEAM, WALLET, CHEM, valueFor, applyPlayer, search, fold, chemistry, chemSplit, matesOf };
+module.exports = { PLAYER, TEAM, CAREER, STATS, WALLET, CHEM, valueFor, applyPlayer, statsOf, search, fold, chemistry, chemSplit, matesOf };

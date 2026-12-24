@@ -399,6 +399,7 @@ module.exports = function activate(ctx) {
       voice && voice.on && !mate && !p.isUser && !ours && say1("sign", L("Der Org vorschlagen", "Suggest to the org")),
       ctx.game.has("photoOf") && plugin("player-photos") !== null && !p.isUser && { key: "pl/photo", icon: "user", title: L("Eigenes Bild wählen", "Choose own picture"), run: () => pressed({ ppPhoto: "pick", pid: String(id) }) },
       safe(() => plugin("player-photos").own[id], null) && { key: "pl/photo0", icon: "trash", title: L("Eigenes Bild entfernen", "Remove own picture"), run: () => pressed({ ppPhoto: "clear", pid: String(id) }) },
+      ig.editPlayer && RLC.editor && RLC.editor.on() && { key: "pl/edit", icon: "edit", title: L("Im Editor ändern", "Change in the editor"), run: () => ig.editPlayer(id) },
     ].filter(Boolean);
     const m = matchesOf(p);
     const cups = (p.awards || []).filter((a) => a.kind === "mvp");

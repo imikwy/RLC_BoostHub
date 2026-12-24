@@ -19,7 +19,7 @@ test("language: German Windows talks German, every other English", () => {
 });
 
 test("messages: every one in German and English, filled in, Swiss spelling", () => {
-  const vars = { app: "RLC BoostHub", dir: "C:\\x", hub: "C:\\hub", version: "1.0", url: "https://example.org", file: "f", from: "1", to: "2", core: "0.1.0", game: "0.2.0", root: "C:\\r", why: "w", list: "a, b", step: "saves", size: "45 MB", dest: "C:\\d", data: "C:\\d\\data", dll: "C:\\bm\\x.dll", cfg: "C:\\bm\\cfg" };
+  const vars = { app: "RLC BoostHub", dir: "C:\\x", hub: "C:\\hub", version: "1.0", url: "https://example.org", file: "f", from: "1", to: "2", core: "0.1.0", game: "0.2.0", root: "C:\\r", why: "w", list: "a, b", step: "saves", size: "45 MB", mb: "2400", files: "35000", dest: "C:\\d", data: "C:\\d\\data", dll: "C:\\bm\\x.dll", cfg: "C:\\bm\\cfg" };
   for (const [key, m] of Object.entries(MESSAGES)) {
     for (const lang of ["de", "en"]) {
       assert.ok(m[lang], `${key} ${lang}`);

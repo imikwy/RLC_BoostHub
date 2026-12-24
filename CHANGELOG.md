@@ -9,6 +9,18 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The editor can change everything, and you find it** *(not released yet; tests pass; used in a real career in the hub: regions, new players, 14 days played on; not yet in Rocket League itself)*
+- **Whole regions stronger or weaker in one go** (SUiTRiC, trackscavein.): Editor → Regions, from −30 to +30 for every player of a region, new talents included. At 0 everybody is as strong as before.
+- **Every player has more to change:** name, country, contract, wage, role, injury, experience and the stats of this season and the ones before.
+- **Create players, remove them and bring them back.** Clubs also have their coach and the wage budget; your career has the coach's trust or the board's warnings.
+- **You find the editor now:** Game menu → Editor, first in Settings → Career, and "Change in the editor" on every player's page. It was at the bottom of Settings → BoostHub, beside a second "Editor" with only a switch in it.
+- **Choosing a club has a search, a tab for each region and the crests,** in "Change club" and for the team whose players you see.
+- **Fix: long lists in a window could not be scrolled** with the mouse, here and everywhere else in the menu.
+- The editor in the hub's own window can do all of it too.
+
+**The install says that it copies the bots** *(not released yet; tried with 2.4 GB of bots, cut off in the middle and started again)*
+- **Fix: Install.bat looked as if it hung at "Taking over saves and settings"** (jalon). It copied the community bots without a word: over 2 GB in 35,000 files. Your saves come first now, the bots have a line with percent, and a window that was closed goes on where it stopped.
+
 **A day that fails says so** *(not released yet)*
 - **"To the match" and "Days" tell you when a day could not be worked out.** (Reported by Plxityyyy.) The buttons jumped back with "Stopped on" and the same date, or "The game did not advance", again and again, and nothing in the log said why. Now the menu says it, and `logs\core.log` has the reason, so we can fix it from there.
 
