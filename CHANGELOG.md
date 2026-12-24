@@ -9,6 +9,9 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**A day that fails says so** *(not released yet)*
+- **"To the match" and "Days" tell you when a day could not be worked out.** (Reported by Plxityyyy.) The buttons jumped back with "Stopped on" and the same date, or "The game did not advance", again and again, and nothing in the log said why. Now the menu says it, and `logs\core.log` has the reason, so we can fix it from there.
+
 **The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
 - **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
 - **The menu takes far less of your processor.** Its pictures now stay on the graphics card instead of being copied through the processor: about a third of a core instead of almost two. BoostHub tries it by itself and uses it from the second start on. Where it does not work, everything stays as it was.

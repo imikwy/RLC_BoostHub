@@ -349,6 +349,11 @@ module.exports = function activate(ctx) {
     if (!advNote) advDrill = false;
     return advNote;
   };
+  /** the game could not work the day out (its error is in core.log, core/game/adapter.js): say so, and what to do */
+  const dayFailed = () => {
+    if (ui.toast) ui.toast(ctx.t(L("Dieser Tag liess sich nicht berechnen. Der Grund steht in logs\\core.log: schick uns die Datei bitte.", "This day could not be worked out. The reason is in logs\\core.log: please send us that file.")), "error");
+    return ctx.t(L("Dieser Tag liess sich nicht berechnen.", "This day could not be worked out."));
+  };
   // one press = one action: a key or pad press can arrive as two clicks; the second one within 500 ms is ignored
   let advLastPress = 0;
   function pressAdvance(ev) {
@@ -405,7 +410,7 @@ module.exports = function activate(ctx) {
               ? ctx.t(L("Angehalten: das Spiel wartet auf eine Entscheidung.", "Stopped: the game is waiting for a decision."))
               : why === "drill"
                 ? ctx.t(L("Dein Training läuft noch: schliess Rocket League, dann spult der Hub weiter.", "Your training is still running: close Rocket League, then the hub advances."))
-                : ctx.t(L("Das Spiel hat nicht weitergespult. Nochmal versuchen.", "The game did not advance. Try again."));
+                : dayFailed();
         advDrill = why === "drill";
         if (why === "drill" && ui.toast) ui.toast(advNote, "error");
       } else if (!before.running && !after.running) {
@@ -505,6 +510,8 @@ module.exports = function activate(ctx) {
       case "decision": return t(L("Angehalten: das Spiel wartet auf eine Entscheidung.", "Stopped: the game is waiting for a decision."));
       case "limit": return t(L("Nach {n} Tagen angehalten: kein Termin gefunden.", "Stopped after {n} days: no event found.")).replace("{n}", String(days));
       case "season-end": return t(L("Die Saison ist vorbei.", "The season is over."));
+      case "stuck":
+      case "error": return dayFailed();
       case "drill": return t(L("Dein Training läuft noch: schliess Rocket League, dann geht es weiter.", "Your training is still running: close Rocket League, then it carries on."));
       default: return t(L("Angehalten am ", "Stopped on ")) + date;
     }
@@ -555,9 +562,15 @@ module.exports = function activate(ctx) {
         const known = new Set(ids());
         const prevDate = NE.marks(snap()).date;
         const prevRoad = NE.roadKey(roadOf("roadMatchDay"));
+        const old = gameState();
         await step();
-        run.days++;
         const S = snap();
+        // the game's step swallows an error and leaves the old picture, with the answer of some day before in it
+        if (gameState() === old) {
+          reason = "error";
+          break;
+        }
+        run.days++;
         const curRoad = NE.roadKey(roadOf("roadMatchDay"));
         reason = NE.stopReason({
           start,
