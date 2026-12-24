@@ -51,7 +51,9 @@ module.exports = function activate(ctx) {
     const f = v == null ? null : await ctx.invoke("file.read", { id: v }).catch(() => null);
     if (!f || !f.ok) return;
     const data = new DataTransfer();
-    data.items.add(new File([await (await fetch(f.url)).blob()], f.name, { type: f.mime }));
+    // (the page may not fetch a data URL: its rules allow it for pictures only)
+    const bytes = Uint8Array.from(atob(f.url.slice(f.url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    data.items.add(new File([bytes], f.name, { type: f.mime }));
     input.files = data.files;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));

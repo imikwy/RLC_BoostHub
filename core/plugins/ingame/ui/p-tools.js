@@ -477,9 +477,18 @@ module.exports = function activate(ctx) {
         render: (el) => el.append(h("div", { class: "tl-pick-in" }, input, groups.length ? tabs : null, list)),
         onClose: (v) => {
           ig.layKeys = null;
+          document.removeEventListener("keydown", typed, true);
           resolve(v == null ? null : v);
         },
       });
+      // who types means the search
+      const typed = (/** @type {KeyboardEvent} */ e) => {
+        if (e.key.length !== 1 || !/[\p{L}\d]/u.test(e.key) || e.ctrlKey || e.altKey || e.metaKey || /** @type {any} */ (e.composedPath()[0]).tagName === "INPUT" || !input.isConnected) return;
+        if (/^[13]$/.test(e.key)) return; // L1/R1 on the keyboard
+        e.stopPropagation();
+        input.focus();
+      };
+      document.addEventListener("keydown", typed, true);
       // L1/R1: the next region
       ig.layKeys = (a) => {
         if (!groups.length || (a !== "prev" && a !== "next" && a !== "prevTab" && a !== "nextTab")) return false;
