@@ -1526,3 +1526,66 @@ test("the page: the channel shows analytics, the video page heart and pin button
     win.restore();
   }
 });
+
+test("main: a stream belongs to its career: another save is not live, has its own chat, the overlay goes off at once", async () => {
+  const main = loadMain(DIR);
+  const sent = [];
+  main.services.set("bm-plugin", { state: () => ({ alive: true }), send: (cmd, p) => (sent.push({ cmd, p }), true) });
+  main.newCareer({ currentDate: "2026-03-10" });
+  const api = main.instance;
+  try {
+    assert.equal((await main.invoke("tw.live", { title: "Old save" })).ok, true);
+    api.beat();
+    assert.equal(sent.pop().p.on, true);
+    // another save: not live, and Rocket League hears it without waiting for the next beat
+    const other = main.newCareer({ currentDate: "2026-03-10" });
+    assert.deepEqual(sent.pop(), { cmd: "stream", p: { on: false } });
+    assert.equal(main.snapshot(other).live, null);
+    assert.equal((await main.invoke("view", {})).twitch.live, null);
+    // its first stream has the same number as the other save's: the chat starts empty all the same
+    const old = api.chatLog();
+    assert.ok(old.some((l) => /Old save/.test(l.text)));
+    assert.equal((await main.invoke("tw.live", { title: "New save" })).ok, true);
+    assert.ok(!api.chatLog().some((l) => /Old save/.test(l.text)), "nothing of the other save's chat");
+  } finally {
+    api.deactivate();
+  }
+});
+
+test("the header: LIVE goes with the snapshot that ends it: another save, or a new day", async () => {
+  const live = { title: "Grind", viewers: 40 };
+  const data = viewData();
+  const win = loadWindow(DIR, { language: "en", snapshot: { live: null }, invoke: async () => data });
+  try {
+    win.ctx.game.snapshot = () => ({ career: { mode: "player" }, rlcCore: { plugins: {} } });
+    const shown = () => !!win.headerItems.get("creator-hub.live").render();
+    const open = async () => {
+      win.render("creator-hub.hub");
+      await new Promise((r) => setImmediate(r));
+    };
+    await open();
+    assert.equal(shown(), false);
+    // live: the page knows it before the snapshot does
+    data.twitch.live = { ...live, chat: [] };
+    await open();
+    assert.equal(shown(), true, "at once");
+    win.setSnapshot({ live });
+    assert.equal(shown(), true, "the fresh snapshot says the same");
+    // a snapshot without a stream (a new day ended it): gone, without opening the page
+    win.setSnapshot({ live: null });
+    assert.equal(shown(), false);
+    // live again, then another save is opened
+    await open();
+    assert.equal(shown(), true);
+    win.emit("game:career-loaded", {});
+    win.setSnapshot({ live: null });
+    assert.equal(shown(), false);
+    data.twitch.live = null;
+    const page = win.render("creator-hub.hub");
+    assert.doesNotMatch(text(page), /To the stream|gg ez/, "nothing of the other save while the page loads");
+    await new Promise((r) => setImmediate(r));
+  } finally {
+    win.leave();
+    win.restore();
+  }
+});

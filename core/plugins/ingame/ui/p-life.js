@@ -610,7 +610,7 @@ module.exports = function activate(ctx) {
     return { left: { nodes: all.length ? ig.scroll("rk", ld.list) : ig.empty("chart", L("Keine Einträge", "No entries")) }, right: { nodes: [h("div", { class: "g-cards g-rows" }, dial({ key: "rk/kind", label: L("Wer", "Who"), value: t(KINDS[rank.kind]), step: (n) => change({ kind: turn(KINDS, rank.kind, n) }) }), dial({ key: "rk/by", label: L("Wo", "Where"), value: t(PLATFORM[rank.by]), step: (n) => change({ by: turn(PLATFORM, rank.by, n) }) })), h("div", { class: "cr-gap" }, ld.detail)] } };
   }
 
-  ig.own("creator-hub.hub", {
+  const social = ig.own("creator-hub.hub", {
     place: "social",
     mid: true,
     when: () => !!ig.career() && !!RLC.creatorHub && RLC.creatorHub.shown(),
@@ -642,5 +642,12 @@ module.exports = function activate(ctx) {
       if (a === "back" && page.sub === "collab") return page.open("upload"), true;
       return false;
     },
+  });
+  // another career: nothing of the last one's stream, video or people stays, and the page asks for its own data
+  ctx.events.on("game:career-loaded", () => {
+    form = peek = people = video = stream = reply = null;
+    title = "";
+    social.v = social.sub = null;
+    social.at = 0;
   });
 };
