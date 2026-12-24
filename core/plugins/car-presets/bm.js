@@ -430,6 +430,17 @@ module.exports = function bakkes(ctx, api) {
     return f ? link.readStatus(f) : { alive: false, where: "none" };
   }
 
+  /**
+   * The preset of the coming match as its item mod code ("" = your own car): our plugin puts it on the car as well.
+   * BakkesMod's item mod (the base game's locker) brings decal, wheels and paints, but no longer the car's body, so
+   * a Fennec preset drove as your own Octane. The command waits in the inbox when Rocket League starts only now.
+   */
+  function matchLook(code) {
+    const f = files();
+    if (!f || !enabled() || !installed().dll) return;
+    link.send(f, "match-look", { code: typeof code === "string" ? code : "" });
+  }
+
   /** stop the live look before a career match (the hub's Locker owns the item mod then); waits up to 1.5 s */
   async function stopForMatch() {
     const f = files();
@@ -1342,6 +1353,7 @@ module.exports = function bakkes(ctx, api) {
     publish,
     busy,
     stopForMatch,
+    matchLook,
     sendBoard,
     dispose() {
       clearTimeout(first);

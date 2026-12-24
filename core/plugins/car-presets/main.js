@@ -203,6 +203,12 @@ module.exports = function activate(ctx) {
       log.warn("no car code for this game:", e);
       code = "";
     }
+    // our own plugin in Rocket League gets the same code (bm.js matchLook): it also brings the car's body
+    try {
+      if (bm) bm.matchLook(code);
+    } catch (e) {
+      log.warn("the preset did not go to our plugin in Rocket League:", e);
+    }
     if (!code) return; // the game already wrote its empty file
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, code + "\n", "utf8");

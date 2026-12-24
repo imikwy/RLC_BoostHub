@@ -216,7 +216,17 @@ private:
 	bool paintMakerSought_ = false;
 	bool directReady();                       // the game's own lists for it are there
 	bool keepOwnLoadout();
-	bool putDirect(const CodeTeam* look, bool orange, std::string* why);  // nullptr: the own one back
+	bool putDirect(const CodeTeam* look, bool orange, std::string* why, bool keepRest = false);  // nullptr: the own one back
+	PriWrapper localPri();
+	struct MatchLook {                        // the preset for a career match (the hub's item mod code)
+		std::string code;
+		int64_t at = 0;                       // when the hub sent it
+		uintptr_t pri = 0;                    // the player that wears it
+		bool applied = false;
+	};
+	std::optional<MatchLook> matchLook_;
+	void matchLook(const Json& c);            // game thread
+	void matchLookTick(int64_t now);          // game thread, every tick
 	void* paintAttribute(int paint);
 	bool putAttributes(int team, const std::vector<int32_t>* ids, const std::map<int, int>& paints);  // nullptr: the own ones back
 	std::string savedEnabled_, savedCode_, setCode_;  // item mod values before the preview, and ours

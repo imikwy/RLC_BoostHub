@@ -152,11 +152,17 @@ static std::vector<void*> slotAttributes(const uint8_t* list, int slot) {
 	return out;
 }
 
+/** the player of this PC in the arena: their car's, or (no car yet) their controller's */
+PriWrapper RLCareerCore::localPri() {
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (!car.IsNull()) return car.GetPRI();
+	PlayerControllerWrapper pc = gameWrapper->GetPlayerController();
+	return pc.IsNull() ? PriWrapper(0) : pc.GetPRI();
+}
+
 /** what the player drives now, before the first look of this arena goes on */
 bool RLCareerCore::keepOwnLoadout() {
-	CarWrapper car = gameWrapper->GetLocalCar();
-	if (car.IsNull()) return false;
-	PriWrapper pri = car.GetPRI();
+	PriWrapper pri = localPri();
 	if (pri.IsNull()) return false;
 	if (liveOwn_.pri == pri.memory_address) return true;
 	const uint8_t* p = reinterpret_cast<const uint8_t*>(pri.memory_address);
@@ -265,7 +271,7 @@ bool RLCareerCore::putAttributes(int team, const std::vector<int32_t>* ids, cons
  * lists the way it builds every car, so it has each part once and drives like any other. Both teams get the look
  * (freeplay puts the player on either). With no look the player's own lists come back.
  */
-bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why) {
+bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why, bool keepRest) {
 	auto no = [&](const char* de, const char* en) {
 		if (why) *why = tr(de, en);
 		return false;
@@ -284,12 +290,16 @@ bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why
 		ids[t] = liveOwn_.products[look ? from : t];
 		memcpy(paint[t], liveOwn_.rest[t], sizeof paint[t]);  // a car takes its swatches from its own team's colours
 		if (!look) continue;
-		// a slot the look leaves out is empty (a decal that does not fit the body)
+		// a slot the look leaves out is empty (a decal that does not fit the body); with keepRest the player's own
+		// part stays there (a look that only names what it changes: the code for a match)
 		for (int slot = 0; slot < static_cast<int>(ids[t].size()); slot++) {
 			auto it = look->items.find(slot);
 			if (it != look->items.end()) {
 				ids[t][static_cast<size_t>(slot)] = it->second.id;
 				if (it->second.paint > 0) paints[t][slot] = it->second.paint;
+			} else if (keepRest) {
+				const auto own = liveOwn_.paint[from].find(slot);
+				if (own != liveOwn_.paint[from].end()) paints[t][slot] = own->second;
 			} else if (slotByIndex(slot)) ids[t][static_cast<size_t>(slot)] = 0;
 		}
 		auto put = [&](size_t at, int32_t v) { memcpy(paint[t] + at - kPaint, &v, sizeof v); };
@@ -304,7 +314,7 @@ bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why
 	if (look && look->hasColors) {
 		tint.on = true;
 		for (int k = 0; k < 3; k++) tint.team[k] = look->primary[static_cast<size_t>(k)] / 255.f, tint.custom[k] = look->accent[static_cast<size_t>(k)] / 255.f;
-	} else if (look) {
+	} else if (look && !keepRest) {
 		// no colours of its own: the player's, of the team being edited (the car may stand on the other one)
 		const uint8_t* own = liveOwn_.rest[from];
 		tint.on = swatchColor(from == 1 ? LoadoutUtilities::GetOrangeColorSet() : LoadoutUtilities::GetBlueColorSet(), own[kPaintSwatch - kPaint], tint.team) &&
@@ -379,6 +389,50 @@ void RLCareerCore::tintCar() {
 		// what "no override" looks like in the mesh, to see when somebody sets one again
 		liveTint_.cleared = uobj::read(mesh + teamAt, liveTint_.none, 16) && uobj::read(mesh + customAt, liveTint_.none + 4, 16);
 	}
+}
+
+/**
+ * The preset in a career match. The hub's item mod code goes on through BakkesMod's item mod (the base game's
+ * "rlcareer_locker"), which puts decal, wheels and paints on but, on Rocket League of December 2026, no longer the
+ * car's body: a Fennec preset drove as the player's own Octane, and the Fennec's decals did not fit that. So the
+ * same code also goes to the player here, the way a look does in freeplay: the lists the car is built from, before
+ * the car comes or with one fresh car right at the start. Only in a match this PC runs itself (never online, never
+ * as somebody's guest), once for every player object (each game of a series has its own).
+ */
+void RLCareerCore::matchLook(const Json& c) {
+	const std::string code = c["code"].str();
+	// sent for a match that never came, read at a later start of the game: not for whatever is played now
+	const double sent = c["at"].asNumber(0);
+	if (code.empty() || !decodeLoadout(code) || (sent > 0 && static_cast<double>(nowMs()) - sent > 10 * 60 * 1000.0)) {
+		matchLook_.reset();
+		return;
+	}
+	MatchLook m;
+	m.code = code;
+	m.at = nowMs();
+	matchLook_ = m;
+}
+
+void RLCareerCore::matchLookTick(int64_t now) {
+	if (!matchLook_) return;
+	MatchLook& m = *matchLook_;
+	if (where_ != Where::Offline) {
+		// the match is over (the next game of a series sends its code again), or it never came
+		if (m.applied || now - m.at > 180000) matchLook_.reset();
+		return;
+	}
+	if (!uobjReady() || gameWrapper->IsInOnlineGame() || gameWrapper->GetGameEventAsServer().IsNull()) return;
+	PriWrapper pri = localPri();
+	if (pri.IsNull() || pri.memory_address == m.pri) return;
+	const int team = pri.GetTeamNum();
+	if (team != 0 && team != 1) return;  // no team yet
+	const auto code = decodeLoadout(m.code);
+	if (!code) return matchLook_.reset();
+	const CodeTeam look = team == 1 && code->orange ? *code->orange : code->blue;
+	if (!putDirect(&look, team == 1, nullptr, true)) return;  // the player's own lists are not there yet: the next tick
+	m.pri = pri.memory_address;
+	m.applied = true;
+	logLine("BoostHub: your preset is on your car for this match");
 }
 
 /** the player object we read is gone (another arena): nothing of it is ours any more */

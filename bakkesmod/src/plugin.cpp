@@ -410,6 +410,7 @@ void RLCareerCore::tick() {
 		}
 	}
 	liveWatch();
+	matchLookTick(now);
 	if (req) {
 		std::string why;
 		bool ok = applyLive(req->preset, req->orange, &why);
@@ -483,6 +484,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 		Lock lk(mx_);
 		for (auto& kv : thumbs_)
 			if (kv.second.missing) kv.second.missing = false, kv.second.used = 0;  // look again
+	} else if (cmd == "match-look") {
+		matchLook(c);
 	} else if (cmd == "game-thumbs") {
 		picturesWanted(c);
 	} else if (cmd == "forfeit-profile") {
