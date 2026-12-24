@@ -139,6 +139,7 @@ module.exports = function activate(ctx) {
       (r) => {
         const before = JSON.stringify(headerParty());
         v = r;
+        if (ctx.coopRoad) ctx.coopRoad.update(r);
         if (api) api.refresh();
         else if (ui.sideOpen && ui.sideTab === TAB) ui.refreshSide();
         else if (menuDlg) menuDlg.update();
@@ -256,6 +257,9 @@ module.exports = function activate(ctx) {
     if (v.party) box.append(partyCard(v.party, api));
     if (v.result) box.append(resultCard(v.result, api));
 
+    // ---- Road to Pro together: the way to the road of a friend's career
+    if (ctx.coopRoad) for (const x of v.mates || []) if (x.road) box.append(ctx.coopRoad.card(x));
+
     // ---- the host side: invite (only with a career open)
     if (v.inCareer) {
       if (shownCode) {
@@ -303,6 +307,9 @@ module.exports = function activate(ctx) {
       // the party: who plays the career's matches with you now (anyone you are paired with, whoever made the code)
       const mates = v.mates || [];
       const inParty = mates.filter((x) => x.inParty);
+      // a friend of the party at another club is not in your matches (the tab said you play together all the same)
+      const mine = (v.clubs || []).find((c) => c.mine);
+      const apart = (x) => !!(mine && x.club && !x.club.mine && v.hostParty && v.hostParty.together);
       if (mates.some((x) => x.name)) {
         box.append(h("div", { class: "sx-sec" }, t("Deine Party", "Your party"), h("i", null, `${inParty.length + 1}/${((v.hostParty && v.hostParty.max) || 2) + 1}`)));
         box.append(
@@ -310,20 +317,22 @@ module.exports = function activate(ctx) {
             "div",
             { class: "sx-list" },
             h("div", { class: "sx-row" }, face(t("Du", "You")), h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, t("Du", "You")), h("small", null, "Host")), h("span", { class: "sx-sub" }, ctx.t(PHASE_HOST[(v.hostParty && v.hostParty.phase) || "idle"] || PHASE_HOST.idle))), h("span", { class: "sx-right" }, dot(true))),
-            inParty.map((x) => h("div", { class: "sx-row" }, face(x.name), h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, x.name || "?")), h("span", { class: "sx-sub" }, ctx.t(GAME[x.game] || GAME.off))), h("span", { class: "sx-right" }, dot(x.online), h("button", { class: "sx-btn", "data-focus-key": `coop/kick/${x.id}`, onclick: async () => (await ctx.invoke("partyRemove", { id: x.id }).catch(() => null), load(api)) }, t("Raus", "Out"))))),
+            inParty.map((x) => h("div", { class: "sx-row" }, face(x.name), h("span", { class: "sx-main" }, h("span", { class: "sx-name" }, h("b", null, x.name || "?")), h("span", { class: "sx-sub" }, ctx.t(GAME[x.game] || GAME.off)), apart(x) ? h("span", { class: "sx-sub" }, t("Spielt hier für {club}: nur dabei, wenn ihr gegeneinander spielt", "Plays for {club} here: only in it when you meet as rivals", { club: x.club.name })) : null), h("span", { class: "sx-right" }, apart(x) ? h("button", { class: "sx-btn gold", "data-focus-key": `coop/bring/${x.id}`, onclick: () => setClub(x, mine.id, api) }, t("In meinen Club", "To my club")) : null, dot(x.online), h("button", { class: "sx-btn", "data-focus-key": `coop/kick/${x.id}`, onclick: async () => (await ctx.invoke("partyRemove", { id: x.id }).catch(() => null), load(api)) }, t("Raus", "Out"))))),
             inParty.length ? null : h("span", { class: "sx-tip" }, t("Hol Freunde in die Party: unten bei «Freunde». Wer in der Party ist, spielt deine Karriere-Spiele mit.", "Bring friends into the party below, under \"Friends\". Who is in the party plays your career's matches with you.")),
             // the career's matches together (career-play.js): what happens at the next one
             inParty.length && v.hostParty
               ? h(
                   "span",
                   { class: "sx-tip" },
-                  v.hostParty.careerMatch
+                  !v.hostParty.careerMatch && v.hostParty.together && !inParty.some((x) => !x.club || x.club.mine)
+                    ? t("Niemand aus der Party spielt für deinen Club: deine Karrierespiele laufen ohne sie.", "Nobody of the party plays for your club: your career's matches go without them.")
+                    : v.hostParty.careerMatch
                     ? t("Ein Karrierespiel läuft gerade zusammen.", "A career match is being played together now.")
                     : v.hostParty.together
                       ? t(
                           "Karrierespiele spielt ihr zusammen: {names} stehen in deiner Aufstellung. Beim Spielstart öffnet sich ihr Rocket League; wer nach drei Minuten nicht bereit ist, spielt dieses Spiel als Bot.",
                           "You play the career's matches together: {names} stand in your line-up. At the start their Rocket League opens; whoever is not ready after three minutes plays that game as a bot.",
-                          { names: inParty.map((x) => x.name || "?").join(", ") }
+                          { names: inParty.filter((x) => !x.club || x.club.mine).map((x) => x.name || "?").join(", ") }
                         )
                       : t("Karrierespiele zusammen sind aus (Einstellungen → Co-op).", "Career matches together are off (Settings → Co-op).")
                 )
@@ -339,7 +348,7 @@ module.exports = function activate(ctx) {
       box.append(h("div", { class: "sx-sec" }, t("Freunde", "Friends"), h("i", null, `${mates.length}`)));
       box.append(h("div", { class: "sx-list" }, mates.map((x) => mateRow(x, api))));
     }
-    for (const x of mates) if (x.path) box.append(pathCard(x));
+    for (const x of mates) if (x.path && !x.road) box.append(pathCard(x));
 
     // your name in a friend's career: without a career of your own, pick one before (or after) entering a code
     if (!v.inCareer) {
@@ -472,6 +481,15 @@ module.exports = function activate(ctx) {
     );
   }
 
+  /** a friend's player to that club of the career (a full squad: who made room for them) */
+  async function setClub(x, teamId, api) {
+    const r = await ctx.invoke("friendClub", { id: x.id, teamId }).catch((e) => (/locked:/.test(String(e && e.message)) ? { ok: false, error: "busy" } : null));
+    const who = { name: x.name || "?", club: (r && r.club) || "", out: (r && r.out) || "" };
+    if (r && r.ok) ui.toast(who.out ? t("{name} spielt jetzt für {club}. {out} hat dafür Platz gemacht.", "{name} plays for {club} now. {out} made room.", who) : t("{name} spielt jetzt für {club}.", "{name} plays for {club} now.", who), "ok");
+    else ui.toast(r && r.error === "busy" ? t("Nicht während eines Spiels oder einer Serie.", "Not during a match or a series.") : t("Das ging nicht.", "That did not work."), "error");
+    load(api);
+  }
+
   function mateRow(x, api) {
     const sub = x.code
       ? t("Code noch nicht eingegeben", "Code not entered yet")
@@ -498,12 +516,7 @@ module.exports = function activate(ctx) {
               class: "coop-select",
               "data-focus-key": `coop/club/${x.id}`,
               title: t("Für welchen Club {name} spielt", "The club {name} plays for", { name: x.name || "?" }),
-              onchange: async (ev) => {
-                const r = await ctx.invoke("friendClub", { id: x.id, teamId: Number(ev.target.value) }).catch(() => null);
-                if (r && r.ok) ui.toast(t("{name} spielt jetzt für {club}.", "{name} plays for {club} now.", { name: x.name || "?", club: r.club || "" }), "ok");
-                else ui.toast(r && r.error === "busy" ? t("Nicht während eines Spiels.", "Not during a match.") : t("Das ging nicht.", "That did not work."), "error");
-                load(api);
-              },
+              onchange: (ev) => setClub(x, Number(ev.target.value), api),
             },
             v.clubs.map((c) => h("option", { value: String(c.id), selected: c.id === x.club.id || null }, c.mine ? t("{club} (mit dir)", "{club} (with you)", { club: c.name }) : c.name))
           )
@@ -763,6 +776,8 @@ module.exports = function activate(ctx) {
   });
 
   ctx.on("changed", () => load());
+  // who is there when the hub starts: the header's faces, an open invite, the road of a friend's career
+  setTimeout(() => load(), 1200);
   ctx.on("message", () => load());
 
   // ---- a new career with friends from its first day: a block in the game's start step (the new-career setup)
@@ -797,6 +812,8 @@ module.exports = function activate(ctx) {
         })
         .catch(() => (asking = false));
     }
+    // Road to Pro has no club to share: the friend is the first mate of the user's own team (road-to-pro/duo.js)
+    const onRoad = () => document.documentElement.getAttribute("data-rlc-road-to-pro") === "1";
     function startBlock() {
       const list = (start && start.list) || [];
       const rows = list.length
@@ -811,8 +828,12 @@ module.exports = function activate(ctx) {
         ? `<div class="rlc-coop-code">${esc(tx("Code für einen neuen Mitspieler:", "Code for a new teammate:"))}<code>${esc(start.code)}</code><button type="button" data-rlc-coop-copy="${esc(start.code)}">${esc(tx("Kopieren", "Copy"))}</button></div>`
         : `<div class="rlc-coop-code"><button type="button" data-rlc-coop-code="1">${esc(tx("Code für einen neuen Mitspieler", "Code for a new teammate"))}</button><span>${esc(tx("Er gibt ihn in seinem Hub ein (Tab → Co-op).", "They enter it in their hub (Tab → Co-op)."))}</span></div>`;
       return (
-        `<div class="rlc-coop-start"><div class="rlc-coop-head"><b>${esc(tx("Mit Freunden spielen", "Play with friends"))}</b><span>${esc(
-          list.length
+        `<div class="rlc-coop-start"><div class="rlc-coop-head"><b>${esc(onRoad() ? tx("Zusammen Profi werden", "Turn pro together") : tx("Mit Freunden spielen", "Play with friends"))}</b><span>${esc(
+          onRoad()
+            ? list.length
+              ? tx("Bis zu zwei Freunde starten mit dir ohne Verein, auf deinem Rang und in deinem Team: Cups, 6Mans, Probetraining und Vertrag erlebt ihr gemeinsam.", "Up to two friends start with you: no club, your rank, your team. Cups, 6Mans, trials and the contract are yours together.")
+              : tx("Noch niemand verbunden: mach einen Code, dann geht dein Freund den Weg vom ersten Tag an mit dir.", "Nobody linked yet: make a code and your friend walks the road with you from day one.")
+            : list.length
             ? tx("Wen du hier wählst, ist vom ersten Tag an Spieler in deinem Team und wird in die Karriere-Party eingeladen.", "Whoever you pick here is a player of your team from day one and gets invited into the career party.")
             : tx("Noch niemand verbunden: mach einen Code, dann spielt ihr diese Karriere zusammen.", "Nobody linked yet: make a code, then you play this career together.")
         )}</span></div>${rows}${code}</div>`
@@ -823,8 +844,6 @@ module.exports = function activate(ctx) {
         const html = next(...args);
         if (typeof html !== "string") return html;
         try {
-          // Road to Pro starts alone (a free agent has no team to share)
-          if (document.documentElement.getAttribute("data-rlc-road-to-pro") === "1") return html;
           loadStart(false);
           const go = html.indexOf('data-action="pre-start"');
           const at = go > 0 ? html.lastIndexOf("<button", go) : -1;
@@ -859,7 +878,6 @@ module.exports = function activate(ctx) {
           return;
         }
         if (el.closest('[data-action="pre-start"]')) {
-          if (document.documentElement.getAttribute("data-rlc-road-to-pro") === "1") return;
           ctx.invoke("planCareer", { ids: [...picks] }).catch(() => {});
         }
       },
@@ -1014,6 +1032,18 @@ module.exports = function activate(ctx) {
     if (m && m.kind === "prepare") {
       prepareNews(m);
       load();
+      return;
+    }
+    // host: a career match starts, a friend of the party plays for another club of the career
+    if (m && m.kind === "elsewhere") {
+      ui.notify({
+        kicker: L("Co-op · Karriere", "Co-op · Career"),
+        icon: icon("users", 16),
+        title: t("Dieses Spiel läuft ohne {names}", "This match goes without {names}", { names: (m.names || []).join(", ") || "?" }),
+        text: t("In dieser Karriere bei einem anderen Club. Im Co-op-Tab kannst du das ändern.", "At another club in this career. You can change that in the Co-op tab."),
+        action: { label: L("Ansehen", "View"), run: openTab },
+        timeout: 15000,
+      });
       return;
     }
     const n = m && PARTY_NEWS[m.kind];

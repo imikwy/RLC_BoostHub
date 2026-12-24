@@ -82,6 +82,7 @@ class Link extends EventEmitter {
 
   /** bind the socket (the given port, else any free one); resolves the port */
   start() {
+    this.stopped = false;
     return new Promise((resolve, reject) => {
       const bind = (port, fallback) => {
         const s = dgram.createSocket({ type: "udp6", ipv6Only: false });
@@ -92,6 +93,12 @@ class Link extends EventEmitter {
         });
         s.bind(port, () => {
           s.removeAllListeners("error");
+          // stopped while the port was being opened: nobody would ever close this socket
+          if (this.stopped) {
+            s.on("error", () => {});
+            s.close();
+            return resolve(port);
+          }
           s.on("error", (e) => this.log.warn("link socket: " + (e && e.message)));
           s.on("message", (buf, rinfo) => this.onPacket(buf, rinfo));
           this.sock = s;
@@ -106,6 +113,7 @@ class Link extends EventEmitter {
   }
 
   stop() {
+    this.stopped = true;
     clearInterval(this.timer);
     for (const p of this.peers.values()) this.closeGame(p);
     this.peers.clear();

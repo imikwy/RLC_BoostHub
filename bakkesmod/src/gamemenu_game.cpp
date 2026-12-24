@@ -515,6 +515,8 @@ void RLCareerCore::gameMenuOpen(gamemenu::Context c) {
 	{
 		Lock lk(mx_);
 		if (!gm_.on) return;
+		// the match before this one had its own end screen: its numbers were kept there and must not show again
+		if (c == gamemenu::Context::Post) gmSnap_ = {};
 		gamemenu::open(gms_, c, gmTop_, nowMs());
 		gm_.canForfeit = ff_.you;
 	}
