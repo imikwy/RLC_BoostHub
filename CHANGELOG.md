@@ -9,7 +9,7 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Testers' reports, December 24** *(not released yet; tests pass (1457); checked in Rocket League and in the hub's own window: the areas of the training with the mouse and with 1 and 3, a team-mate's 1v1 MMR set in the editor and his new rank shown, the button in the window's main menu and on the access card, and the switch from the window to the menu in Rocket League. Not checked: a controller; how the hand-set MMR feels over a season (the days are played through in the tests only))*
+**Testers' reports, December 24** *(released in v0.3.0-beta.7; tests pass (1457); checked in Rocket League and in the hub's own window: the areas of the training with the mouse and with 1 and 3, a team-mate's 1v1 MMR set in the editor and his new rank shown, the button in the window's main menu and on the access card, and the switch from the window to the menu in Rocket League. Not checked: a controller; how the hand-set MMR feels over a season (the days are played through in the tests only))*
 - **Fix: from the hub's own window there was no way back to the menu in Rocket League.** Since 0.3.0-beta.4 the window no longer knew that you are a supporter or tester (a question it asks failed without a word), so "Menu in Rocket League" was missing behind your picture. It is back, and it is now also a button in the window's main menu and on the card where "Your code is active" stands. On an older version: Settings (F10) → General → Rocket League & bots → "Menu in the game (supporters)" → Menu → "In Rocket League". (Reported by Super Shad.)
 - **Training: inside an area the bar at the top stays.** In Mechanics, Shooting, Defense or Teamplay it lists the four areas, and 1 and 3 (LB and RB) go to the next one. Before, the bar was gone there and you had to go back first. (Reported by Wingzxyy.)
 - **Editor: the ranked MMR of every other player,** in 1v1, 2v2 and 3v3, on the player's page (in the window in his card). He plays ranked at that strength from then on: the ladder does not pull him back to what his rating says. His rating in the team stays as it is. (Asked for by Wingzxyy: a friend made as a player who is Champion 3.)
@@ -1063,6 +1063,17 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.7] – Back to the menu in Rocket League, the training's bar, every player's ranked MMR (2026-12-24)
+
+For supporters and testers, like 0.3.0-beta.6: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**Fixes**
+- **From the hub's own window there was no way back to the menu in Rocket League** (Super Shad). Since 0.3.0-beta.4 the window no longer knew that you are a supporter or tester, so "Menu in Rocket League" was missing behind your picture. It is back, and it is now also a button in the window's main menu and on the card where "Your code is active" stands. If you are stuck on an older version: F10 → General → Rocket League & bots → "Menu in the game (supporters)" → Menu → "In Rocket League", then start BoostHub again.
+- **Training: inside an area the bar at the top stays** (Wingzxyy). In Mechanics, Shooting, Defense or Teamplay it lists the four areas, and 1 and 3 (LB and RB) go to the next one. Before, the bar was gone there and you had to go back first.
+
+**New**
+- **Editor: the ranked MMR of every other player** (Wingzxyy), in 1v1, 2v2 and 3v3, on the player's page. He plays ranked at that strength from then on: the ladder does not pull him back to what his rating says. His rating in the team stays as it is. Good for a friend you made as a player who is Champion 3 in real life.
 
 ## [0.3.0-beta.6] – A garage that works, the whole season and the Road to Pro for two, in the menu inside Rocket League (2026-12-24)
 
