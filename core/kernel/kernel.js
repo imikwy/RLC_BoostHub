@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { fill } = require("./fill");
 const { EventBus } = require("./events");
 const { HookRegistry } = require("./hooks");
 const { ServiceRegistry } = require("./services");
@@ -312,8 +313,7 @@ class Kernel {
       const en = typeof text.en === "string" ? text.en : null;
       s = text[code] ?? (en != null && code !== "en" && this.lookup ? this.lookup(en, code) : null) ?? en ?? Object.values(text)[0] ?? "";
     } else s = text == null ? "" : String(text);
-    s = String(s);
-    return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars && vars[k] != null ? String(vars[k]) : m)) : s;
+    return fill(s, vars);
   }
 
   /**

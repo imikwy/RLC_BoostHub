@@ -1,5 +1,7 @@
 "use strict";
 
+const { fill } = require("../kernel/fill");
+
 /**
  * Text in the BoostHub menus (the core). A text is either a key of the dictionaries below, or an object
  * { de: "...", en: "..." } (that is how plugins and settings give their labels).
@@ -232,8 +234,7 @@ function createI18n(initial, opts) {
       const en = (extra.en && extra.en[text]) ?? DICT.en[text];
       s = (extra[lang] && extra[lang][text]) ?? (DICT[lang] && DICT[lang][text]) ?? fromEnglish(en) ?? en ?? String(text ?? "");
     }
-    if (vars) s = String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
-    return String(s);
+    return fill(s, vars);
   }
 
   return {

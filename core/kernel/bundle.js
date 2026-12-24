@@ -169,7 +169,7 @@ function declaredNames(source, i) {
  */
 function coreRendererModules(coreDir) {
   const list = [];
-  for (const shared of ["kernel/events", "kernel/hooks", "kernel/semver"]) {
+  for (const shared of ["kernel/events", "kernel/fill", "kernel/hooks", "kernel/semver"]) {
     list.push({ id: shared, file: path.join(coreDir, shared + ".js") });
   }
   const dir = path.join(coreDir, "renderer");

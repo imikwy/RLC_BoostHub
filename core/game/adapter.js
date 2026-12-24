@@ -131,6 +131,7 @@ class GameAdapter {
         return out;
       }, { priority: 1000 });
     }
+    if (!this.sponsorsForPlayers()) this.log.debug("the game's sponsor call was not found: a player may not be able to accept offers");
   }
 
   /** Notice when the loaded career changes. */
@@ -141,6 +142,27 @@ class GameAdapter {
     this.lastState = state;
     if (state) this.kernel.events.emit("game:career-loaded", { state, type: this.careerType(state) });
     else if (before) this.kernel.events.emit("game:career-closed", {});
+  }
+
+  /**
+   * The game writes sponsor offers to a player and its engine pays the fee into their own wallet, but the window call
+   * in front of it turns every player away ("That is the manager's call."). This one asks the engine for both.
+   */
+  sponsorsForPlayers() {
+    const ipc = this.scopeGet("main", "ipcMain");
+    const accept = this.engine && this.engine.acceptMediaOffer;
+    if (!ipc || typeof ipc.removeHandler !== "function" || typeof accept !== "function") return false;
+    ipc.removeHandler("accept-media-offer");
+    ipc.handle("accept-media-offer", (/** @type {any} */ _event, /** @type {any} */ msg) => {
+      const state = this.state();
+      const snapshot = this.scopeGet("main", "snapshot");
+      if (!state) return { ok: false, error: "No career." };
+      // (looked up now: a plugin may have hooked it since)
+      const r = this.engine.acceptMediaOffer(state, Number(msg && msg.id));
+      if (r && r.ok) this.save();
+      return { ...r, ...(typeof snapshot === "function" ? snapshot() : null) };
+    });
+    return true;
   }
 
   /** Is a match being played? The game then refuses window calls (its MATCH_SAFE list) and so does the core. */

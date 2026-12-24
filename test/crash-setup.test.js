@@ -314,3 +314,45 @@ test("road to pro: being tired is told once, not after every game", () => {
   for (let i = 0; i < 9; i++) Life.played(r, "6Mans", false, [], "t" + i);
   assert.equal(said(), 2, "the next tired spell is news again");
 });
+
+test("condition: the page does not say nothing moves the rating while the morale does", () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, "../core/plugins", f), "utf8");
+  assert.match(read("ingame/ui/p-career.js"), /ex\.mods\.length \|\| ex\.morale \? t\(L\("Was dein Rating/);
+  assert.match(read("wellbeing/ui.js"), /!ex\.mods\.length && !ex\.morale \?/);
+});
+
+test("sponsors: a player can accept an offer; the game's window call turned every player away", () => {
+  const vm = require("vm");
+  const os = require("os");
+  const { Kernel } = require("../core/kernel/kernel");
+  const { Logger } = require("../core/kernel/logger");
+  const { GameAdapter } = require("../core/game/adapter");
+  const calls = new Map([["accept-media-offer", () => ({ ok: false, error: "That is the manager's call." })]]);
+  const box = vm.createContext({ ipcMain: { removeHandler: (id) => calls.delete(id), handle: (id, fn) => (assert.ok(!calls.has(id)), calls.set(id, fn)) } });
+  vm.runInContext("var state = { mode: 'player', wallet: { balance: 100 } }, saved = 0; function snapshot() { return { career: state }; } function saveState() { saved++; }", box);
+  const run = (code, v) => ((box.__v = v), vm.runInContext(code, box));
+  const engine = { acceptMediaOffer: (s, id) => (id === 7 ? ((s.wallet.balance += 50), { ok: true, fee: 50 }) : { ok: false, error: "gone" }) };
+  const logger = new Logger({ console: false });
+  const kernel = new Kernel({ coreVersion: "0.1.0", gameVersion: "0.2.0-beta.38", dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "rlc-spons-")), logger, pluginDirs: [] });
+  new GameAdapter({ kernel, scopes: { main: run }, engine, logger: logger.child("game") }).attach();
+  const accept = calls.get("accept-media-offer");
+  const r = accept({}, { id: 7 });
+  assert.equal(r.ok, true);
+  assert.equal(r.career.wallet.balance, 150, "the fee is the player's, and the window gets the new state");
+  assert.equal(run("saved"), 1, "a deal goes to disk");
+  assert.equal(accept({}, { id: 8 }).error, "gone");
+  assert.equal(run("saved"), 1);
+});
+
+test("texts: a plural in brackets follows its number, in the window and in the game's part", () => {
+  const { fill } = require("../core/kernel/fill");
+  const { createI18n } = require("../core/renderer/i18n");
+  assert.equal(fill("Again in {n} day(s)", { n: 1 }), "Again in 1 day");
+  assert.equal(fill("Again in {n} day(s)", { n: 3 }), "Again in 3 days");
+  assert.equal(fill("Wieder in {n} Tag(en)", { n: 0 }), "Wieder in 0 Tagen");
+  assert.equal(fill("{n} partida(s) simulada(s)", { n: 1 }), "1 partida simulada");
+  assert.equal(fill("{club} offer {n} season(s){buy}.", { club: "A(b)", n: 2, buy: " (Full Buyout!)" }), "A(b) offer 2 seasons (Full Buyout!).", "names keep their brackets");
+  assert.equal(fill("{a} (rest) {b}", { a: 5 }), "5 (rest) {b}");
+  const i18n = createI18n("en");
+  assert.equal(i18n.t({ de: "{n} Woche(n)", en: "{n} week(s)" }, { n: 1 }), "1 week");
+});

@@ -48,6 +48,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Road to Pro: Enter sends the message that was written for you,** as the line above it says. "Cancel", "Match stuck?" and "Leave the lobby" are buttons, no longer a tiny underlined word.
 - **Road to Pro: your story is a story again.** After every game of a tired week it said the same line about fatigue; it says so once now.
 - **6Mans: the last series no longer run under the bar.**
+- **Fix: a player can accept sponsors.** Brands wrote to you, but "Accept" always answered "That is the manager's call", in the hub's window and in the menu inside Rocket League. The fee goes into your own wallet now.
+- **Wealth → Transactions shows all of your money:** the wage from the club, Y payouts, prize money, contract and MVP bonuses, sponsors, drills and coaches were missing, so the list did not add up to the balance.
+- **Condition no longer says "Nothing moves your rating"** while your morale does.
+- **"1 day" and "3 days" instead of "day(s)",** everywhere and in every language that wrote it that way.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

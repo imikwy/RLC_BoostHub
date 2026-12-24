@@ -141,6 +141,14 @@ module.exports = function activate(ctx) {
     trip: L("Reise", "Trip"),
     pr: L("PR-Kampagne", "PR campaign"),
     donation: L("Spende", "Donation"),
+    salary: L("Lohn vom Club", "Wage from the club"),
+    platform: L("Auszahlung von Y", "Payout from Y"),
+    prize: L("Anteil am Preisgeld", "Share of the prize money"),
+    bonus: L("Bonus aus dem Vertrag", "Contract bonus"),
+    mvp: L("MVP-Bonus", "MVP bonus"),
+    media: L("Sponsor", "Sponsor deal"),
+    drill: L("Übung gekauft", "Drill bought"),
+    coach: L("Coach engagiert", "Coach hired"),
   };
   /** a line of another plugin's money (its note is English): the common ones in the user's language */
   const EXT = [

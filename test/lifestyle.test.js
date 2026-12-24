@@ -159,6 +159,8 @@ function fakeGame(state) {
     function bumpFollowers(s, p, units, rand) { var add = Math.round(units * 20); p.followers += add; return add; }
     function nudgeRating(p, d) { p.gained = (p.gained || 0) + d; }
     function grantXp(s, xp) { s.xp = (s.xp || 0) + xp; }
+    function payday(s) { s.wallet.balance += 5600; s.wallet.balance -= 560; return 5600; }
+    function buyDrill(s, id) { if (s.wallet.balance < 900) return { ok: false }; s.wallet.balance -= 900; return { ok: true, id: id }; }
     function applyDrillSession(s) { grantXp(s, 100); return { ok: true }; }
   `,
     sandbox
@@ -575,5 +577,21 @@ test("lifestyle: the Overview's transactions are the whole wallet, other plugins
   assert.equal(own.length, 1, "the home, once (not again from the core's book)");
   assert.deepEqual(ext.map((e) => [e.a, e.x.t, e.x.by]), [[250, "YouTube", "creator-hub"], [-300, "Staff: Finn Kovac", "player-staff"]]);
   assert.equal(v.log[v.log.length - 1].x.t, "Staff: Finn Kovac", "older days last");
+  kernel.stop();
+});
+
+test("lifestyle: what the game itself pays or takes stands in the transactions too (wage, drills)", async () => {
+  const game = fakeGame(playerCareer(1000));
+  const { kernel } = boot(game);
+  kernel.events.emit("game:career-loaded", { state: game.state(), type: "player" });
+  assert.equal(game.run("payday(state)"), 5600, "the game's own answer stays");
+  assert.deepEqual({ ...game.run("buyDrill(state, 'rings')") }, { ok: true, id: "rings" });
+  game.run("state.wallet.balance = 100");
+  assert.equal(game.run("buyDrill(state, 'saving')").ok, false);
+  const v = await kernel.invoke("lifestyle", "view", {});
+  assert.deepEqual(v.log.map((e) => [e.k, e.a]), [["drill", -900], ["salary", 5040]], "net of the agent's share; nothing for a purchase that failed");
+  game.run("state.mode = 'manager'");
+  game.run("payday(state)");
+  assert.equal(data(game).log.length, 2, "a manager career is left alone");
   kernel.stop();
 });
