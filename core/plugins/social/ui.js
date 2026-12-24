@@ -1415,6 +1415,12 @@ module.exports = function activate(ctx) {
       el.textContent = "";
       const box = h("div", { class: "sx lean" });
       const mates = real().sort((a, b) => Number(!!b.online) - Number(!!a.online) || String(a.name).localeCompare(String(b.name)));
+      // Road to Pro with a friend (co-op): the road of their career is a page of the menu (ingame/ui/p-road.js)
+      const roads = (RLC.ingame.roads && RLC.ingame.roads()) || [];
+      if (roads.length) {
+        box.append(sec("Road to Pro", 0));
+        box.append(h("div", { class: "sx-list" }, roads.map((r) => h("button", { class: "sx-row real", "data-focus-key": `road/${r.id}`, onclick: () => (api.close(), r.open()) }, face(r.name || "?", null, 44), h("span", { class: "sx-main" }, h("span", { class: "sx-line" }, h("span", { class: "sx-name" }, h("b", null, r.name))), h("span", { class: "sx-sub" }, r.sub)), h("span", { class: "sx-right" }, icon("chevron", 16))))));
+      }
       if (TG()) {
         box.append(sec(t("In deiner Karriere", "In your career"), mates.length));
         if (mates.length)

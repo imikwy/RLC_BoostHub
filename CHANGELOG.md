@@ -1047,12 +1047,24 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
-## [0.3.0-beta.6] – Free play drives like Rocket League again (2026-12-23)
+## [0.3.0-beta.6] – The whole season and the Road to Pro for two, in the menu inside Rocket League (2026-12-24)
 
 For supporters and testers, like 0.3.0-beta.5: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
 
+**New**
+- **Everything of December 23 is in:** the fuller season calendar with drafted teams and other formats, Road to Pro with a friend, World plus with 212 clubs and drawn portraits. The details are under "In Progress" above.
+- **The season calendar is part of the Season page.** Competitions → Season → Events lists the whole season in its five acts, with every special event. The selected event says what it is and has its buttons: accept, decline, open the tournament, the Midweek Series table (Square / X). No extra tab, no page in another look.
+- **The draft of an event with drafted teams** is a part of the tournament's page: the players left on the left, the teams so far on the right, the big button drafts.
+- **Road to Pro together has its pages in the menu:** "Together" with what you play next, the team's chat, your numbers and your series; the friend's part on the overview, cups, 6Mans, team and career pages; the friend's own view of the road. The career setup has "With friends" for it.
+- **On the Road to Pro friends walk in your own team; a career together begins with the first contract.** Until then there is no clubhouse, and your friend is offered the road, not a life at a club of their own.
+- **Socials open on Y**, where there is always something to read, and a post of today no longer says "today" in every line.
+
 **Fixes**
 - **In free play the car turned twice as fast in the air and boosted twice as hard.** Putting your car's look on gave it its boost and air control a second time. When you drive off you get a fresh car now, in the same look, and it handles exactly like in Rocket League. Matches were not affected.
+- **Joining a friend's career could load without end** (champ). When the friend had another career open than the one you share, the menu still offered to go in, and their hub never answered: the loading screen stayed for 90 seconds. The door is closed now and says why, a hub that cannot let you in says so at once, and after 20 seconds of silence you get a clear message. Only tried between stand-in hubs so far.
+- **A hub that was closing could open its co-op connection once more and leave it open.**
+- Tournaments in the gauntlet, lives and region against region formats showed an empty bracket page before their draw; a drafted team appeared under the name of the club that carries it.
+- With the co-op plugins off, a message in the menu could stop later messages from showing.
 
 ## [0.3.0-beta.5] – A career you decide together, and a clearer menu (2026-12-23)
 

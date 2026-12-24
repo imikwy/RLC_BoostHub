@@ -49,6 +49,8 @@ module.exports = function activate(ctx) {
   const HOME_OF = { ranked: "play", lifestyle: "wealth" };
   /** pages that belong somewhere else than the rest of their section */
   const PAGE_OF = { "ranked.boards": "stats", "club-business.main": "wealth", "creator-hub.hub": "social", "hub.inbox": "social" };
+  /** pages of the hub that are a part of another page here: never listed, and whatever opens one lands on that part */
+  const INSTEAD = { "tournaments.season": ["hub.season", "events"] };
   /** one line per page, where the page has none of its own */
   const SUBS = {
     "club-offers.main": L("Angebote anderer Vereine", "Offers from other clubs"),
@@ -70,6 +72,7 @@ module.exports = function activate(ctx) {
     "ewc.view": L("Das grosse Sommerturnier", "The big summer event"),
     "tournaments.main": L("Cups und LANs, auch eigene", "Cups and LANs, your own too"),
     "road-to-pro.page": L("Was als Nächstes ansteht", "What comes next"),
+    "road-to-pro.duo": L("Du und dein Freund", "You and your friend"),
     "road-to-pro.discord": L("Server, Nachrichten, Team-Chat", "Servers, messages, team chat"),
     "road-to-pro.sixmans": L("Zu sechst um deinen Rang", "Six players, one rank"),
     "road-to-pro.stack": L("Mitspieler, Tryouts, Abmachungen", "Teammates, tryouts, agreements"),
@@ -104,6 +107,7 @@ module.exports = function activate(ctx) {
         // a page of this menu that has nothing to show now (its plugin is off): not the hub's old one instead
         const own = screens.get("tab/" + tab.id);
         if (own && own.when && ig.career() && !safe(own.when, true)) continue;
+        if (INSTEAD[/** @type {keyof typeof INSTEAD} */ (tab.id)]) continue;
         const id = PAGE_OF[/** @type {keyof typeof PAGE_OF} */ (tab.id)] || groupOf(s.id);
         let g = out.find((x) => x.id === id);
         if (!g) out.push((g = { id, icon: s.icon, title: s.title, tabs: [] }));
@@ -117,11 +121,20 @@ module.exports = function activate(ctx) {
     if (training) out[0].tabs.push(training);
     return out.filter((g) => g.tabs.length || g.id === "play" || g.id === "social");
   }
+  /** a page's badge, with the one of a page that is a part of it here */
+  const tabBadge = (tab) => {
+    let b = shell.tabBadge(tab);
+    for (const [from, to] of Object.entries(INSTEAD)) {
+      const x = to[0] === tab.id && shell.tabs.has(from) ? shell.tabBadge(shell.tabs.get(from)) : 0;
+      if (x) b = b === "dot" || x === "dot" ? b || x : b + x;
+    }
+    return b;
+  };
   const badgeOf = (tabs) => {
     let n = 0;
     let dot = false;
     for (const x of tabs) {
-      const b = shell.tabBadge(x);
+      const b = tabBadge(x);
       if (b === "dot") dot = true;
       else n += b;
     }
@@ -133,6 +146,8 @@ module.exports = function activate(ctx) {
   };
   /** @param {string} id @param {string} [part] one of its parts to begin on */
   const openPage = (id, part) => {
+    const to = INSTEAD[/** @type {keyof typeof INSTEAD} */ (id)];
+    if (to) [id, part] = to;
     drawer(false);
     ig.over = "";
     const a = shell.activeTab();
@@ -178,6 +193,9 @@ module.exports = function activate(ctx) {
     const c = ig.career();
     const win = safe(dialog, false);
     if (!c && ig.level) ig.level("root"); // the next career starts at its first page, not where the last one was left
+    // a mail or a card of the hub opened a page that is a part of another one here
+    const moved = c && INSTEAD[/** @type {keyof typeof INSTEAD} */ ((shell.activeTab() || { id: "" }).id)];
+    if (moved) return openPage(moved[0], moved[1]);
     let front = "";
     if (ig.wantFront) front = ig.wantFront({ career: c, page: shell.page, win }) || "";
     // a page this menu draws itself
@@ -420,7 +438,7 @@ module.exports = function activate(ctx) {
       pages.append(h("h2", null, t(g.title)));
       g.tabs.forEach((tab, i) => {
         const sub = subOf(tab);
-        const b = shell.tabBadge(tab);
+        const b = tabBadge(tab);
         pages.append(h("button", { class: ["ig-dr-page", tab.id === cur && "now"], style: { "--i": i }, "data-focus-key": "ig/dr/" + tab.id, "data-focus-default": tab.id === cur ? "1" : null, onclick: () => openPage(tab.id) }, h("b", null, nameOf(tab)), sub ? h("small", null, t(sub)) : null, b ? h("em", null, b === "dot" ? "" : String(b)) : null));
       });
     };
@@ -640,5 +658,5 @@ module.exports = function activate(ctx) {
     }
   }, 300);
 
-  Object.assign(ig, { screens, state, groups, badgeOf, subOf, nameOf, openPage, home, goBack, drawer, settings, side: side2, sync, redraw, pageNow, handle, front: showFront });
+  Object.assign(ig, { screens, state, groups, badgeOf, tabBadge, subOf, nameOf, openPage, home, goBack, drawer, settings, side: side2, sync, redraw, pageNow, handle, front: showFront });
 };

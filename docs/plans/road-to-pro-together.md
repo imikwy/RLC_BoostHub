@@ -14,6 +14,11 @@ every mate as one of its own characters.
   `coop/road-ui.js`: the road in the friend's hub.
 - `coop/career-play.js` plays Road series (`rlcRoadCup`, `rlcSixMans`, `rlcTrial`) like career matches together. Their
   line-ups stand in the fixture: nobody is swapped in, the friend plays when road-to-pro put them there.
+- `ingame/ui/p-road.js`: the same in the menu inside Rocket League, built from that menu's own blocks: the page
+  "Together" (`road-to-pro.duo`), the friend on the other road pages, the recap (`over.road-recap`) and the friend's
+  own view (`over.road`). It takes the words and steps from `road.duo` (duo-ui.js) and `RLC.coop` (coop/ui.js);
+  the hub's dialogs hand over through `RLC.ingame.coopRoad` / `coopRecap` and `road.duoRecap`. The setup's friends
+  are a part of the last step (`ingame/ui/start.js`).
 
 ## Rules
 

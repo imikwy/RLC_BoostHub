@@ -2454,6 +2454,10 @@ module.exports = function activate(ctx) {
       }
       return id;
     },
+    /** the view of that tournament it was opened on ("teams": the draft) */
+    tab: () => sub,
+    /** the season calendar's names and lines (season-ui.js); null without it */
+    season: seasonUi ? { text: seasonUi.text, formatText: seasonUi.formatText, rosterText: seasonUi.rosterText, aboutText: seasonUi.aboutText, where: seasonUi.where } : null,
     stages: formatStages,
     stars: prestigeStars,
     circuitKicker,

@@ -1075,4 +1075,20 @@ module.exports = function activate(ctx) {
     if (n) ui.toast(t(n[0], n[1], { name: (m && m.name) || "?" }), m.kind === "join" ? "ok" : m.kind === "declined" || m.kind === "leave" ? "error" : "");
     load();
   });
+
+  // the menu inside Rocket League draws the road of a friend's career as a page of its own (ingame/ui/p-road.js): the
+  // view as it was last loaded, and what a friend can say to the host (road.js has the messages)
+  if (typeof RLC !== "undefined")
+    RLC.coop = {
+      get v() {
+        return v;
+      },
+      view: () => ctx.invoke("view").then((r) => (r ? (v = r) : v)),
+      roadOpen: (pair, seen) => ctx.invoke("roadOpen", { pair, seen: !!seen }),
+      roadAsk: (pair, what, extra) => ctx.invoke("roadAsk", { pair, what, ...(extra || {}) }),
+      roadVote: (pair, key, yes) => ctx.invoke("roadVote", { pair, key, yes }),
+      roadChat: (pair, text) => ctx.invoke("roadChat", { pair, text }),
+      /** the answer to a host's invite into their party */
+      answer: (id, yes) => ctx.invoke("answer", { id, yes: !!yes }),
+    };
 };

@@ -433,6 +433,9 @@ module.exports = function activate(ctx) {
       // "together" = a career lived in together (only with the menu that has its pages)
       caps: ["career-match", ...(ctx.services.has("together") && ctx.services.get("together").active() ? ["together"] : [])],
       // the career they can live in (together): its club and day, for the screen that offers it
+      // is the career open here the one this code belongs to? Only there the other side can live (an older hub says
+      // nothing: taken as yes). A player of theirs in another career of ours is a guest of the old kind
+      life: open && l.role === "host" ? l.entry.careerId === careerId(s) && !(teamOf(s, s.userTeamId) || {}).rlcFreeAgent : undefined,
       home: open && l.role === "host" ? { club: String((teamOf(s, s.userTeamId) || {}).name || "").slice(0, 40), date: String(s.currentDate || ""), season: Number(s.season) || 1 } : null,
       // Road to Pro: is the career open here one their player walks with us? (else their road is of another career)
       road: open ? roadHost(pid) : undefined,
@@ -471,6 +474,7 @@ module.exports = function activate(ctx) {
     if (st.rating) peer.rating = Number(st.rating);
     const h = st.home && typeof st.home === "object" ? st.home : null;
     peer.home = h ? { club: String(h.club || "").slice(0, 40), date: /^\d{4}-\d\d-\d\d$/.test(h.date) ? h.date : "", season: Math.max(1, Math.min(999, Number(h.season) || 1)) } : null;
+    peer.life = typeof st.life === "boolean" ? st.life : null;
     ctx.events.emit("coop:peer", { id: l.entry.id, online: !!st.online });
     if (st.careerOpen && typeof st.road === "boolean") peer.roadOn = st.road;
     const ranks = P.cleanRanks(st.ranks);
@@ -2916,7 +2920,7 @@ module.exports = function activate(ctx) {
       return allEntries().map((e) => {
         const l = lineOf(e.id);
         const p = peerOf(e) || {};
-        return { id: e.id, mine: isMine(e), met: !!e.met, who: p.pub || "", name: p.name || "", online: !!(l && l.ch.online), linked: !!(link && link.linked(e.id.slice(0, 12))), together: (p.caps || []).includes("together"), pid: cid ? pidOf(e, cid) : null, here: isMine(e) && e.careerId === cid, career: p.career || "", open: !!p.careerOpen, you: !!p.you, home: p.home || null, face: p.face || null };
+        return { id: e.id, mine: isMine(e), met: !!e.met, who: p.pub || "", name: p.name || "", online: !!(l && l.ch.online), linked: !!(link && link.linked(e.id.slice(0, 12))), together: (p.caps || []).includes("together"), pid: cid ? pidOf(e, cid) : null, here: isMine(e) && e.careerId === cid, career: p.career || "", open: !!p.careerOpen, you: !!p.you, life: p.life !== false, road: p.roadOn === true, home: p.home || null, face: p.face || null };
       });
     },
     /**

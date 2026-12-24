@@ -32,6 +32,8 @@ const { Parcels } = require("./parcel");
 const fs = require("fs");
 
 const TICK_MS = 1000;
+/** so long a friend's hub may stay silent after we knocked, before we stop waiting for it */
+const QUIET_MS = 20000;
 
 module.exports = function activate(ctx) {
   const log = ctx.log;
@@ -51,6 +53,11 @@ module.exports = function activate(ctx) {
   };
   const state = () => ctx.game.state();
   const isPlayer = (/** @type {any} */ s) => !!s && Array.isArray(s.players) && s.mode === "player";
+  /**
+   * On the Road to Pro nobody has a club yet: there friends walk in the user's own team (road-to-pro/duo.js, the co-op
+   * plugin's road). A career together begins with the first contract.
+   */
+  const onRoad = (/** @type {any} */ s) => !!((s && Array.isArray(s.teams) && s.teams.find((/** @type {any} */ t) => t && t.id === s.userTeamId)) || {}).rlcFreeAgent;
   const coop = () => (ctx.services.has("coop") ? ctx.services.get("coop") : null);
   const league = new Proxy({}, { get: (_t, k) => (typeof k === "string" ? ctx.game.get("league", k) : undefined) });
   const rand = Math.random;
@@ -101,6 +108,11 @@ module.exports = function activate(ctx) {
     safe(`together: ${type}`, () => {
       // big things only from somebody this career has to do with
       const known = active() && ((visit && id === visit.id) || (member && id === memberLink) || mineHere(id));
+      // the one we are knocking at: they are there (the wait for a first sign ends), or they say no
+      if (visit && id === visit.id) {
+        visit.heard = true;
+        if (type === "w:no") return void turnedAway(body);
+      }
       if (type.startsWith("p:")) return void (known && line(id).got(type, body));
       if (member && id === memberLink && type === "s:bye") return void ((member.shared = null), push());
       if (talkGot(id, type, body)) return;
@@ -116,7 +128,9 @@ module.exports = function activate(ctx) {
       if (member && id === memberLink && type === "m:meet") return void met(body);
       if (type === "m:ready") return void readyFrom(id, body);
       if (visit && id === visit.id && type.startsWith("s:")) return void visit.member.got(type, body);
-      if (!host || !mineHere(id)) return;
+      // somebody knocks and cannot come in (no career of ours open, or not the one they live in): say so at once,
+      // they would wait for a world that never comes
+      if (!host || !mineHere(id)) return void (type === "w:hello" && active() && tell(id, "w:no", { why: host ? "other" : "closed" }));
       if (type === "c:do") return void doing(host.people.get(id), body);
       if (type === "w:art") return void sendArt(id, body);
       host.got(id, type, body);
@@ -176,7 +190,7 @@ module.exports = function activate(ctx) {
     if (!host || !c) return;
     const s = state();
     const now = new Set();
-    for (const p of c.peers()) {
+    for (const p of onRoad(s) ? [] : c.peers()) {
       if (!p.mine || !p.here || !p.together || p.pid == null || !W.byId(s.players, p.pid)) continue;
       now.add(p.id);
       const had = host.people.get(p.id);
@@ -491,7 +505,15 @@ module.exports = function activate(ctx) {
     });
   }
 
-  /** @type {{ id: string, member: Member, resolve: Function, at: number } | null} */ let visit = null;
+  /** @type {{ id: string, member: Member, resolve: Function, at: number, heard?: boolean } | null} */ let visit = null;
+
+  /** the host cannot let us in right now @param {any} body */
+  function turnedAway(body) {
+    const v = /** @type {any} */ (visit);
+    visit = null;
+    push();
+    v.resolve({ ok: false, error: body && body.why === "other" ? "other" : "offline" });
+  }
 
   function arrived(/** @type {string} */ id, /** @type {string} */ kind, /** @type {Buffer} */ data, /** @type {any} */ meta) {
     if (visit && visit.id === id && kind === "world") return void settleIn(data, meta);
@@ -514,6 +536,16 @@ module.exports = function activate(ctx) {
   function settleIn(/** @type {Buffer} */ data, /** @type {any} */ meta) {
     const v = /** @type {any} */ (visit);
     visit = null;
+    try {
+      settle(v, data, meta);
+    } catch (e) {
+      // whatever went wrong with this world: the one who waits hears it (a join that never answers is a screen that
+      // never ends)
+      log.warn("a career together: the world could not be taken", e);
+      v.resolve({ ok: false, error: "world" });
+    }
+  }
+  function settle(/** @type {any} */ v, /** @type {Buffer} */ data, /** @type {any} */ meta) {
     tell(v.id, "w:bye", {}); // only a look so far: here once the save is open
     const world = D.unpack(data);
     const pid = Number(meta && meta.pid);
@@ -1004,7 +1036,7 @@ module.exports = function activate(ctx) {
     if (!isPlayer(s) || !active()) return;
     for (const f of s.fixtures || []) if (f && f.played) seen.add(f.id);
     if (store.has(s) && store.get(s).role === "member") openMember(s);
-    else openHost(s);
+    else if (!onRoad(s)) openHost(s);
     push();
   }));
   ctx.events.on("game:career-closed", () => safe("the career closed", () => close()));
@@ -1447,7 +1479,7 @@ module.exports = function activate(ctx) {
     if (!c || !active()) return [];
     // open: their hub shows the career we have a player in; mine: a life of ours in it, to go on with (they need not be here)
     // old: linked, but their hub cannot do this (its own window, an older version): shown, so nobody waits for them
-    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met).map((/** @type {any} */ p) => ({ old: !p.together && !lifeIn(p.id), id: p.id, who: p.who || "", name: p.name, online: p.online, open: p.open && p.you !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
+    return c.peers().filter((/** @type {any} */ p) => !p.mine && !p.met && !(p.road && !lifeIn(p.id))).map((/** @type {any} */ p) => ({ old: !p.together && !lifeIn(p.id), id: p.id, who: p.who || "", name: p.name, online: p.online, open: p.open && p.you !== false && p.life !== false, career: p.career, home: p.home, face: p.face, mine: lifeIn(p.id) }));
   }
   /** @returns {{ save: string, club: string, date: string } | null} our save in a friend's career, when it is still there */
   function lifeIn(/** @type {string} */ link) {
@@ -1551,18 +1583,27 @@ module.exports = function activate(ctx) {
     const had = lifeIn(id);
     if (had) return { ok: true, save: had.save, club: had.club, date: had.date };
     if (!p.online || !p.open || p.you === false) return { ok: false, error: "offline" };
+    if (p.life === false) return { ok: false, error: "other" };
     return new Promise((resolve) => {
       const m = newMember(id, () => null);
       const me = (visit = { id, member: m, resolve, at: Date.now() });
       m.hello();
       push();
+      // no sign of them at all: an older version that does not know this, or their hub hangs. Not the whole wait
+      setTimeout(() => {
+        if (visit !== me || me.heard) return;
+        visit = null;
+        tell(id, "w:bye", {});
+        push();
+        resolve({ ok: false, error: "quiet" });
+      }, QUIET_MS).unref();
       setTimeout(() => {
         if (visit !== me) return;
         visit = null;
         tell(id, "w:bye", {});
         push();
         resolve({ ok: false, error: "slow" });
-      }, 90 * 1000);
+      }, 90 * 1000).unref();
     });
   });
 

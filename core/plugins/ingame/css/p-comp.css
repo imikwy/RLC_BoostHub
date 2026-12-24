@@ -6,7 +6,7 @@
 
 /* rows */
 .c-ev .g-art { width: 60px !important; } .c-ev .g-art img { width: 56px !important; height: 56px !important; } .c-ev.past:not(.on) .g-art { opacity: .62; } .c-ev .g-end b { font-size: 24px; }
-.c-mode { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 9px; background: var(--glass-2); border: 1.5px solid var(--edge-2); font-size: 21px !important; font-weight: 600; } .c-mode.big { width: 84px; height: 84px; font-size: 31px !important; }
+.c-mode { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 9px; background: var(--glass-2); border: 1.5px solid var(--edge-2); font-size: 21px !important; font-weight: 600; } .c-mode.big { width: 84px; height: 84px; font-size: 31px !important; } .g-row b.c-mode, .c-evhead b.c-mode { display: grid; }
 .c-rk .g-art { width: 104px !important; display: flex !important; align-items: center; justify-content: flex-start; gap: 14px; } .c-rk .g-art em { width: 38px; font-style: normal; font-size: 23px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; } .c-rk.me b { color: var(--coral); } .c-rk .g-end b, .c-res .g-end b { font-size: 25px; font-weight: 550; font-variant-numeric: tabular-nums; }
 
 /* panels */

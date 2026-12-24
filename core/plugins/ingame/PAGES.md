@@ -86,3 +86,10 @@ object up when it is needed, never at load time: plugins start in any order. If 
 keeps the hub's own page.
 
 The game's own data is in `ig.career()` (the snapshot's career) and `ctx.game.snapshot()`.
+
+## A page of the hub that is a part of another page here
+
+The hub may get a page this menu already has a place for (the season calendar: its events are the part "Events" of the
+Season page). Then the hub's tab gets no page here at all: put it in `INSTEAD` (ui/frame.js) with the page and the part
+it belongs to. It is never listed, its badge counts for that page, and whatever opens it (a mail, a card,
+`ig.openPage`, `ctx.ui.select`) lands on that part. The hub's own window keeps its page.

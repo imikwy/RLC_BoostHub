@@ -575,7 +575,7 @@ module.exports = function activate(ctx) {
       id: "y",
       items: v.y.feed,
       key: (p) => String(p.id),
-      row: (p) => ({ art: faceOf(p), title: p.name, sub: p.text, side: ago(p.date), cls: p.mine ? "cr-new" : "" }),
+      row: (p) => ({ art: faceOf(p), title: p.name, sub: p.text, side: p.date === v.date ? null : ago(p.date), cls: p.mine ? "cr-new" : "" }),
       detail: (p) => ig.panel(null, who(faceOf(p), p.name, "@" + p.handle), ig.line(p.text, "pl-post"), ig.kv([[L("Gefällt", "Likes"), compact(p.likes)], [L("Geteilt", "Reposts"), compact(p.reposts)], [L("Antworten", "Replies"), compact(p.replies)], [L("Aufrufe", "Views"), compact(p.views)]])),
       run: () => openY(false),
     });
@@ -616,9 +616,10 @@ module.exports = function activate(ctx) {
     parts: (v) => {
       const news = (id) => safe(() => Y().newsCount(id), 0) || null;
       return [
+        // Y first: there is always something to read there, also before the first video or stream
+        { id: "y", title: "Y", badge: news("y") },
         { id: "youtube", title: "YouTube", badge: news("youtube") },
         { id: "twitch", title: "Twitch", badge: v.twitch.live ? "Live" : news("twitch") },
-        { id: "y", title: "Y", badge: news("y") },
         { id: "rank", title: L("Rangliste", "Ranking") },
       ];
     },
@@ -630,7 +631,7 @@ module.exports = function activate(ctx) {
       if (page.sub === "video" && video) return videoPage(v, page);
       if (page.sub === "pr" && v.pr) return press(v, page);
       if (part === "youtube" || part === "twitch") safe(() => Y().markSeen(part), 0);
-      return part === "twitch" ? twitch(v, page) : part === "y" ? posts(v, page) : part === "rank" ? ranking(v, page) : youtube(v, page);
+      return part === "twitch" ? twitch(v, page) : part === "youtube" ? youtube(v, page) : part === "rank" ? ranking(v, page) : posts(v, page);
     },
     action(a, page) {
       if (dialKey(a)) return true;

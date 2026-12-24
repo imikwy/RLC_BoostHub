@@ -118,7 +118,7 @@ module.exports = function activate(ctx) {
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="f" d="${d}L${W} ${H}L0 ${H}Z"/><path class="l" pathLength="1" d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
     return el;
   }
-  Object.assign(ig, { more: { go, btns, name, face, who, wide, asset, chip, chev, dial, dialKey, typeNumber, spark, ask } });
+  Object.assign(ig, { more: { go, btns, name, face, who, wide, asset, chip, chev, dial, dialKey, typeNumber, spark, ask, talk } });
 
   // ------------------------------------------------------------------ condition (wellbeing)
 

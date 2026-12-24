@@ -38,14 +38,19 @@ module.exports = function duoUi(ctx) {
   const face = (m, size) => h("span", { class: ["rp-duo-face", m && state(m)[1]] }, avatarEl(m ? { ...(road.memberOf(m.name) || {}), name: m.name } : { name: road.scene().name }, size, !m));
   const invite = (m) => act("duo", { type: "invite", pid: m.pid }, L(`${m.name} ist eingeladen.`, `${m.name} is invited.`));
 
+  /** does this friend play the next series with you, in words */
+  const seat = (m) => {
+    const ready = m.online && m.inParty;
+    return { ready, text: ready ? T(`${m.name} spielt mit.`, `${m.name} plays with you.`) : m.online ? T(`${m.name} ist online, aber nicht in deiner Party.`, `${m.name} is online, but not in your party.`) : T(`${m.name} ist offline. Den Platz übernimmt die KI.`, `${m.name} is offline. The AI takes the seat.`) };
+  };
   /** one line beside a play button: does the friend play this one? roster: the names in the line-up */
   road.duoLine = (roster, key) => {
     const list = mates().filter((m) => roster.includes(m.name));
     if (!list.length) return null;
     return h("div", { class: "rp-duo-line" }, list.map((m) => {
-      const ready = m.online && m.inParty;
-      return h("div", null, dot(m), h("span", null, ready ? T(`${m.name} spielt mit.`, `${m.name} plays with you.`) : m.online ? T(`${m.name} ist online, aber nicht in deiner Party.`, `${m.name} is online, but not in your party.`) : T(`${m.name} ist offline. Den Platz übernimmt die KI.`, `${m.name} is offline. The AI takes the seat.`)),
-        !ready && m.online ? kit.button(m.invited ? L("Eingeladen", "Invited") : L("In die Party holen", "Bring into the party"), { small: true, disabled: m.invited, key: `${key}/${m.pid}`, onClick: () => invite(m) }) : null);
+      const s = seat(m);
+      return h("div", null, dot(m), h("span", null, s.text),
+        !s.ready && m.online ? kit.button(m.invited ? L("Eingeladen", "Invited") : L("In die Party holen", "Bring into the party"), { small: true, disabled: m.invited, key: `${key}/${m.pid}`, onClick: () => invite(m) }) : null);
     }));
   };
 
@@ -89,10 +94,13 @@ module.exports = function duoUi(ctx) {
   };
 
   /** what the friend thinks of a cup or an offer: a quiet word, or nothing */
-  road.duoVote = (key) => {
+  const votesOf = (key) => {
     const votes = duo()?.votes?.[key] || {};
-    const list = mates().filter((m) => votes[m.pid]);
-    return list.length ? h("p", { class: "rp-duo-votes" }, list.map((m) => h("span", { class: votes[m.pid] > 0 ? "up" : "down" }, votes[m.pid] > 0 ? T(`${m.name} ist dafür`, `${m.name} is for it`) : T(`${m.name} ist dagegen`, `${m.name} is against it`)))) : null;
+    return mates().filter((m) => votes[m.pid]).map((m) => ({ up: votes[m.pid] > 0, text: votes[m.pid] > 0 ? T(`${m.name} ist dafür`, `${m.name} is for it`) : T(`${m.name} ist dagegen`, `${m.name} is against it`) }));
+  };
+  road.duoVote = (key) => {
+    const list = votesOf(key);
+    return list.length ? h("p", { class: "rp-duo-votes" }, list.map((x) => h("span", { class: x.up ? "up" : "down" }, x.text))) : null;
   };
 
   // ------------------------------------------------------------------ the page
@@ -183,7 +191,7 @@ module.exports = function duoUi(ctx) {
     return h("section", { class: "rp-card rp-duo-talk" }, h("div", { class: "rp-card-h" }, h("h3", null, T("Chat", "Chat")), h("div", { class: "rp-card-r" }, h("small", null, list.some((m) => m.online) ? "" : T("kommt an, sobald ihr beide online seid", "arrives once you are both online")))), box, h("div", { class: "rp-duo-say" }, input, kit.button(L("Senden", "Send"), { small: true, key: "rp/duo/send", onClick: send })));
   }
 
-  const row = (x) => h("button", { class: "rp-line rp-duo-series", "data-focus-key": "rp/duo/series/" + x.id, onclick: () => recap(x) }, h("span", { class: "num dim" }, fmtDay(x.date)), h("b", { class: "rp-cut" }, x.title), h("span", { class: "rp-cut dim" }, [stageOf(x.stage), x.opp].filter(Boolean).join(" · ")), h("b", { class: ["num", x.won ? "up" : "down"] }, score(x)));
+  const row = (x) => h("button", { class: "rp-line rp-duo-series", "data-focus-key": "rp/duo/series/" + x.id, onclick: () => road.duoRecap(x) }, h("span", { class: "num dim" }, fmtDay(x.date)), h("b", { class: "rp-cut" }, x.title), h("span", { class: "rp-cut dim" }, [stageOf(x.stage), x.opp].filter(Boolean).join(" · ")), h("b", { class: ["num", x.won ? "up" : "down"] }, score(x)));
 
   function story(d) {
     return h("section", { class: "rp-card rp-duo-story" }, h("div", { class: "rp-two" },
@@ -204,6 +212,7 @@ module.exports = function duoUi(ctx) {
   function recap(x) {
     return ctx.ui.overlay({ kind: "wide", className: "rp-ov", kicker: T("Zusammen", "Together"), title: x.title, render: (body) => body.append(h("div", { class: "rp-ov-b" }, recapBody(x))), buttons: [{ label: L("Weiter", "Continue"), kind: "gold" }] });
   }
+  road.duoRecap = recap;
 
   const openCoop = () => (ctx.ui.openSide?.("coop.side") ? null : ctx.ui.toast(T("Halte Tab oder △ gedrückt: dort ist Co-op.", "Hold Tab or △: Co-op is in there.")));
 
@@ -272,7 +281,7 @@ module.exports = function duoUi(ctx) {
     reload();
   });
   ctx.on("duoChat", (m) => {
-    if (m && !shownHere()) tell(m.name, m.text, { label: L("Antworten", "Reply"), run: () => ctx.ui.select(road.TAB.duo) });
+    if (m && !shownHere()) tell(m.name, m.text, { label: L("Antworten", "Reply"), run: () => road.go({ tab: "duo", view: "chat" }) });
     reload();
   });
   ctx.on("duoVote", reload);
@@ -280,7 +289,17 @@ module.exports = function duoUi(ctx) {
     road.loadView().then(() => {
       refresh();
       const x = duo()?.recaps.find((y) => y.id === m?.id);
-      if (x) recap(x);
+      if (x) road.duoRecap(x);
     })
   );
+
+  // the menu inside Rocket League draws all of this with its own blocks (ingame/ui/p-road.js): the words and the steps
+  road.duo = {
+    state, seat, votesOf, stageOf, mainAction, invite, bring, makeRoom,
+    askText: (a) => (ASK[a.what] || ASK.cup)(a),
+    yesText: (a) => YES[a.what] || YES.cup,
+    momentText: (m) => (MOMENT[m.kind] || (() => ["", ""]))(m),
+    say: (text) => act("duo", { type: "say", text }),
+    read: () => ctx.invoke("duo", { type: "read" }).catch(() => {}),
+  };
 };

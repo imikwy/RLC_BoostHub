@@ -80,6 +80,8 @@ module.exports = function roadUi(ctx) {
 
   const mateOf = (id) => ((data && data.mates) || []).find((m) => m.id === id) || null;
   const firstRoad = () => ((data && data.mates) || []).find((m) => m.road && m.theirParty) || ((data && data.mates) || []).find((m) => m.road) || null;
+  /** the menu inside Rocket League: it draws the road and the recap as pages of its own (ingame/ui/p-road.js) */
+  const ingame = () => (typeof RLC !== "undefined" && RLC.ingame) || {};
   const lang = () => (t("de", "en") === "de" ? "de-DE" : "en-US");
   const fmt = (n) => Math.round(Number(n) || 0).toLocaleString(lang());
   const date = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString(lang(), { day: "numeric", month: "short", timeZone: "UTC" }) : "");
@@ -240,6 +242,7 @@ module.exports = function roadUi(ctx) {
   function open(id, o = {}) {
     const x = id ? mateOf(id) : firstRoad();
     if (!x || !x.road) return false;
+    if (ingame().coopRoad) return ingame().coopRoad(x.id, o), true;
     pair = x.id;
     if (o.view) view = o.view;
     ctx.invoke("roadOpen", { pair }).catch(() => {});
@@ -250,6 +253,7 @@ module.exports = function roadUi(ctx) {
 
   /** the series that just ended, as both of them see it */
   function recap(x, host) {
+    if (ingame().coopRecap) return ingame().coopRecap(x, host, pair);
     const line = (l) => h("div", { class: ["coop-r-l", l.human && "human", l.team === 1 && "opp"] }, h("b", null, l.you ? t("{name} (du)", "{name} (you)", { name: l.name }) : l.name, x.best && l.name === x.best && l.team === 0 ? h("span", { class: "gold" }, t(" · Bester", " · best")) : null), ["goals", "assists", "saves", "shots", "score"].map((k) => h("span", { class: "num" }, String(l[k] || 0))));
     ui.overlay({
       kind: "wide",
@@ -288,7 +292,7 @@ module.exports = function roadUi(ctx) {
     if (m.kind === "recap" && m.recap) {
       pair = m.id;
       recap(m.recap, m.name);
-    } else if (m.kind === "chat" && !(dlg && view === "play" && pair === m.id))
+    } else if (m.kind === "chat" && !(dlg && view === "play" && pair === m.id) && !(ingame().coopChatOpen && ingame().coopChatOpen(m.id)))
       ui.notify({ kicker: L("Road to Pro", "Road to Pro"), icon: ctx.icon ? ctx.icon("users", 16) : null, title: m.name || "?", text: m.text || "", action: { label: L("Antworten", "Reply"), run: () => open(m.id, { view: "play" }) }, timeout: 15000 });
     else if (m.kind === "news") {
       const x = m.x || "";

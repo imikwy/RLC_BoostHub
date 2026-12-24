@@ -401,7 +401,9 @@ function createSeason(kit) {
     return h("div", { class: "ts-draft" }, h("div", null, note, pool), grid);
   }
 
-  return { render, teams, P, range, formatText, row };
+  // for another menu (the "ingame" plugin draws the season in its own look): every name and the lines about an event
+  const text = { ACT, TIER, ROSTER, DUOS, FORMAT, ABOUT, HOW, POT };
+  return { render, teams, P, range, formatText, row, text, rosterText, aboutText, where };
 }
 
 
