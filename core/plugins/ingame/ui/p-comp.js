@@ -1577,6 +1577,16 @@ module.exports = function activate(ctx) {
       },
     };
   };
+  /** the leaderboard of one playlist: the one chosen where it is opened from */
+  ig.boardsOf = (m) => {
+    const page = (ig.screens.get("tab/ranked.boards") || {}).page;
+    if (page) {
+      if (lb.mode !== m) page.v = null;
+      lb.mode = m;
+      lb.set = true;
+    }
+    ig.openPage("ranked.boards", "m" + m);
+  };
   own("ranked.boards", {
     place: "ranked",
     mid: true,

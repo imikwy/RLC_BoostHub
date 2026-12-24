@@ -202,3 +202,33 @@ test("menu: Tab does what the page says it does, and opens the friends where it 
   assert.equal(tab({ source: "gamepad" }), "menuR", "a held triangle still opens the friends");
   assert.equal(tab({ side: true }), "menuR", "and it closes them again");
 });
+
+test("menu: Back out of a page that a button on another one opened leads to that one", () => {
+  const { createTrail } = require("../core/plugins/ingame/ui/frame.js");
+  const t = createTrail();
+  t.go(null, "ranked.play"); // from the menu
+  assert.equal(t.from("ranked.play"), null);
+  t.go("ranked.play", "ranked.boards");
+  t.go("ranked.boards", "hub.squad");
+  assert.equal(t.back("hub.squad"), "ranked.boards");
+  assert.equal(t.from("ranked.boards"), "ranked.play");
+  assert.equal(t.back("ranked.boards"), "ranked.play");
+  assert.equal(t.back("ranked.play"), null, "and from there to the menu");
+  t.go("a", "b");
+  assert.equal(t.back("c"), null, "another page is on screen by now");
+  assert.equal(t.from("b"), null);
+  t.go("a", "b");
+  t.go(null, "b");
+  assert.equal(t.from("b"), null, "opened from a menu: no way back to a page");
+  for (let i = 0; i < 40; i++) t.go("p" + i, "p" + (i + 1));
+  assert.equal(t.back("p40"), "p39");
+});
+
+test("ranked: a match that still waits stands on the page, the right column never runs out of the picture", () => {
+  const page = read("plugins", "ingame", "ui", "ranked.js");
+  assert.match(page, /const waits = !live && v\.pending \? v\.pending : null;/);
+  assert.match(page, /view\.pending && view\.pending\.id/, "and the page is drawn again when it is gone");
+  assert.match(page, /ig\.boardsOf\(m\)/);
+  assert.match(read("plugins", "ingame", "ui", "own.js"), /if \(cls === "g-right"\) fits\(box\);/);
+  assert.match(read("plugins", "ingame", "css", "own.css"), /\.g-right\.g-fit \{/);
+});

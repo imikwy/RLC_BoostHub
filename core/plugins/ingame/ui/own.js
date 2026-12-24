@@ -52,6 +52,29 @@ module.exports = function activate(ctx) {
   /** a value from 0 to 1 with its name and number */
   const meter = (label, p, value, warm) => h("div", { class: "g-meter" }, h("span", null, h("span", null, text(label)), h("b", null, value == null ? Math.round(p * 100) + " %" : text(value))), ig.track(p, warm));
   const empty = (icon, title, sub) => h("div", { class: "g-empty g-glass mv" }, ctx.icon(icon || "info", 54), h("b", null, text(title)), sub ? h("span", null, text(sub)) : null);
+  /**
+   * The right column scrolls when it is higher than its place (a player one knows well has twice the lines of a
+   * stranger: the buttons below them lay under the bar and out of the picture). What it shows changes with the
+   * selection, so it is looked at with every change.
+   */
+  const fits = (box) => {
+    if (box.querySelector(".g-scroll")) return;
+    const look = () => {
+      const top = box.scrollTop;
+      box.classList.remove("g-fit");
+      box.style.width = "";
+      const room = box.classList.contains("g-over") ? 580 : 700;
+      if (box.querySelector(".g-scroll") || box.scrollHeight <= room) return;
+      box.style.width = box.offsetWidth + 28 + "px"; // as wide as before, and the room at its sides (own.css)
+      box.classList.add("g-fit");
+      box.scrollTop = top;
+    };
+    requestAnimationFrame(look);
+    if (typeof MutationObserver === "function") new MutationObserver(() => {
+      if (!box.contains(ctx.focus.current)) box.scrollTop = 0; // somebody else is selected: from the top
+      requestAnimationFrame(look);
+    }).observe(box, { childList: true, subtree: true });
+  };
   const seg = (list, on, pick) => h("div", { class: "ig-seg rlc-no-focus" }, list.map((x) => h("button", { class: x.id === on ? "on" : "", tabindex: "-1", onclick: () => pick(x.id) }, text(x.title), x.badge ? h("em", null, String(x.badge)) : null)));
   /** a face or another photo that fills its box @param {string} url */
   const photo = (url, cls, pos) => h("span", { class: ["ig-photo", cls], style: url ? { backgroundImage: `url("${url}")`, backgroundPosition: pos || "50% 30%" } : null }, url ? null : ctx.icon("user", 34));
@@ -234,7 +257,12 @@ module.exports = function activate(ctx) {
           if (page.err || page.v != null) el.append(h("div", { class: "g-left" }, empty("info", L("Das liess sich nicht laden", "This could not be loaded"), page.err ? page.err.message : "")));
           return;
         }
-        const col = (c, cls) => c && el.append(h("div", { class: [cls, out.wide && "g-w", out.bar && "g-over"] }, c.title ? ig.sec(c.title) : null, c.nodes));
+        const col = (c, cls) => {
+          if (!c) return;
+          const box = h("div", { class: [cls, out.wide && "g-w", out.bar && "g-over"] }, c.title ? ig.sec(c.title) : null, c.nodes);
+          el.append(box);
+          if (cls === "g-right") fits(box);
+        };
         col(out.left, "g-left");
         col(out.right, "g-right");
         if (out.full) el.append(h("div", { class: ["g-full", out.bar && "g-over"] }, out.full));
@@ -258,7 +286,7 @@ module.exports = function activate(ctx) {
         return turn(n);
       },
       back: leave,
-      hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 || mates() ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub || def.over ? L("Zurück", "Back") : L("Menü", "Menu")]],
+      hints: () => [["confirm", L("Auswählen", "Select")], ...(parts().length > 1 || mates() ? [["pages", L("Bereich", "Section")]] : []), ...((page.v != null && def.hints && def.hints(page.v, page.part)) || []), ["back", page.sub || def.over || (ig.cameFrom && ig.cameFrom()) ? L("Zurück", "Back") : L("Menü", "Menu")]],
     });
     const logged = () => (ctx.log.warn(id + ": nothing drawn"), null);
     return page;

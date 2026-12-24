@@ -59,7 +59,7 @@ module.exports = function activate(ctx) {
       lines: placed(x)
         ? [R().rankLabel(x.tier, x.div), t(L("Bestwert: {p}", "Peak: {p}"), { p: x.peakRank ? R().rankLabel(x.peakRank.tier, x.peakRank.div) : n0(x.peak) }), h("span", null, `MMR: ${n0(x.mmr)}`, streak)]
         : [t(L("Nicht platziert", "Unranked")), left === 1 ? t(L("Noch 1 Platzierungsspiel", "1 placement match left")) : t(L("Noch {n} Platzierungsspiele", "{n} placement matches left"), { n: left }), x.mmr != null ? `${x.w} – ${x.l}` : null],
-      side: on ? [ig.tag(L("Gewählt", "Selected")), h("small", null, t(live ? L("Suche läuft", "Matchmaking active") : L("Bereit zur Suche", "Ready to queue")))] : t(L("Wählen", "Select")),
+      side: on ? [ig.tag(L("Gewählt", "Selected")), live || (!blocked(v, m) && !v.pending) ? h("small", null, t(live ? L("Suche läuft", "Matchmaking active") : L("Bereit zur Suche", "Ready to queue"))) : null] : t(L("Wählen", "Select")),
       run: () => {
         if (live) return;
         // the playlist that is chosen already: a second press searches (two presses to a match)
@@ -111,7 +111,7 @@ module.exports = function activate(ctx) {
       h(
         "div",
         { class: "g-btns" },
-        ig.btn2("ranked/boards", "globe", L("Bestenliste", "Leaderboard"), () => ig.openPage("ranked.boards")),
+        ig.btn2("ranked/boards", "globe", L("Bestenliste", "Leaderboard"), () => ig.boardsOf(m)),
         ig.btn2("ranked/history", "calendar", L("Letzte Matches", "Match history"), () => ig.rankedLog()),
         s && s.rewards ? ig.btn2("ranked/rewards", "medal", L("Belohnungen", "Rewards"), () => ig.rankedRewards()) : null,
         ig.btn2("ranked/sim", "forward", t(L("Simulieren ({n})", "Simulate ({n})"), { n: Math.max(0, (v.simCap || 0) - (v.sims || 0)) }), () => R().queue(m, null, "sim"))
@@ -159,7 +159,12 @@ module.exports = function activate(ctx) {
       const tick = setInterval(() => (time.isConnected ? (time.textContent = clock(Date.now() - live.t0)) : clearInterval(tick)), 250);
     }
     const mates = (v.party && v.party.mates) || [];
-    const b = ig.bar(
+    // found, and not played yet (closed, or Rocket League did not start): it comes first, and says so
+    const waits = !live && v.pending ? v.pending : null;
+    const b = waits ? ig.bar(
+      [t(L("Dein Match wartet noch", "Your match is still waiting")), h("strong", null, t(L("gegen {n}", "vs {n}"), { n: (waits.opps || []).map((x) => x.name).join(", ") }))],
+      { key: "ranked/find", title: L("Zum Match", "To the match"), icon: "play", first: true, sub: nameOf(waits.mode), run: () => R().queue(waits.mode, null, "rl") }
+    ) : ig.bar(
       [[t(L("Du spielst mit: ", "Queueing with: ")), h("strong", null, mates.length ? mates.map((x) => x.name).join(", ") : t(L("allein", "solo")))], v.warn ? h("em", { class: "g-down" }, t(v.warn === "burnout" ? L("Burnout droht", "Burnout ahead") : L("Du bist müde", "You are tired"))) : region ? [t(L("Region: ", "Region: ")), h("strong", null, String(region).toUpperCase())] : null],
       live
         ? { key: "ranked/find", title: L("Abbrechen", "Cancel"), icon: "close", busy: true, first: true, sub: h("span", null, t(L("Suche ", "Searching ")), nameOf(m), " · ", time), run: () => R().leaveQueue() }
@@ -191,7 +196,7 @@ module.exports = function activate(ctx) {
     when: () => !!R(),
     sig: () => {
       if (Date.now() - asked > 5000) load();
-      return JSON.stringify([view && [view.modes, view.party, view.rl, view.ranked && view.ranked.left, view.started, (view.log || []).length, view.sims, view.coopFriend, view.invites, view.scrims, view.warn], mode]);
+      return JSON.stringify([view && [view.modes, view.party, view.rl, view.ranked && view.ranked.left, view.started, (view.log || []).length, view.pending && view.pending.id, view.sims, view.coopFriend, view.invites, view.scrims, view.warn], mode]);
     },
     draw(el) {
       const v = view;
@@ -207,7 +212,7 @@ module.exports = function activate(ctx) {
     back: () => ig.goBack(),
     action: (a) => {
       if (a !== "aux" || !view || !view.started || (view.coopFriend && view.coopFriend.kind !== "career")) return false;
-      const why = blocked(view, modeOf(view));
+      const why = view.pending ? "" : blocked(view, modeOf(view));
       if (why) ctx.ui.toast(why, "info");
       else find(view);
       return true;

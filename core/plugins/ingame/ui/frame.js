@@ -7,6 +7,35 @@
  * A "front" screen (title, main menu, the career's menu) covers the page; everything else is a page of the core, of
  * a plugin or of the game, shown on glass under the frame's title.
  */
+/**
+ * The way back between pages: a button on one page that opens another (Leaderboard in Ranked, the headquarters in
+ * Staff) leads back to it, not to the menu the other page stands in. Opened from a menu there is no such way.
+ */
+function createTrail() {
+  /** @type {[string, string][]} */
+  let list = [];
+  const top = (/** @type {string} */ at) => {
+    const x = list[list.length - 1];
+    return x && x[1] === at ? x[0] : null;
+  };
+  return {
+    /** @param {string|null} from the page the button is on; null: from a menu @param {string} to */
+    go(from, to) {
+      if (!from) list = [];
+      else if (from !== to) list = [...list, /** @type {[string, string]} */ ([from, to])].slice(-12);
+    },
+    /** where Back leads from this page; null: to its menu */
+    from: top,
+    /** goes there */
+    back(/** @type {string} */ at) {
+      const to = top(at);
+      list = to ? list.slice(0, -1) : [];
+      return to;
+    },
+    clear: () => void (list = []),
+  };
+}
+
 module.exports = function activate(ctx) {
   const ig = ctx.ig;
   if (!ig) return;
@@ -144,10 +173,15 @@ module.exports = function activate(ctx) {
     const s = screens.get("tab/" + id);
     return !!(s && s.alone && (!s.when || s.when()));
   };
-  /** @param {string} id @param {string} [part] one of its parts to begin on */
-  const openPage = (id, part) => {
+  const trail = createTrail();
+  /** @param {string} id @param {string} [part] one of its parts to begin on @param {boolean} [menu] out of a menu, not by a button of a page */
+  const openPage = (id, part, menu) => {
     const to = INSTEAD[/** @type {keyof typeof INSTEAD} */ (id)];
     if (to) [id, part] = to;
+    const at = shell.activeTab();
+    // (the settings keep a way back of their own, and the one of the page behind them stays as it is)
+    const settled = (/** @type {any} */ x) => !!x && x.section === "settings";
+    if (!settled(at) && !settled(shell.tabs.get(id))) trail.go(menu || state.drawer || !state.front.startsWith("tab/") || !at ? null : at.id, id);
     drawer(false);
     ig.over = "";
     if (state.front.startsWith("home/")) state.level = state.front.slice(5);
@@ -497,11 +531,12 @@ module.exports = function activate(ctx) {
     const tab = shell.activeTab();
     if (!tab || list.length < 2) return false;
     const i = list.findIndex((x) => x.id === tab.id);
-    openPage(list[(i + n + list.length) % list.length].id);
+    openPage(list[(i + n + list.length) % list.length].id, "", true);
     return true;
   }
   /** to the career's menu; with a group, straight to its list */
   function home(level) {
+    trail.clear();
     drawer(false);
     ig.over = "";
     if (ig.level) ig.level(level || "root");
@@ -526,6 +561,15 @@ module.exports = function activate(ctx) {
       if (from && shell.tabs.has(from) && shell.tabs.get(from).section !== "settings") return openPage(from);
       ig.back = "home/root";
       return home("root");
+    }
+    // out of a page that a button on another one opened: to that one, as it was left
+    const from = trail.back(p.id);
+    const tab = from && shell.tabs.get(from);
+    if (tab && (!tab.visible || tab.visible())) {
+      ig.back = "tab/" + from;
+      shell.select(from);
+      ctx.focus.unmark();
+      return sync();
     }
     const g = groups(true).find((x) => x.id === p.group);
     const level = g && g.tabs.length > 1 ? g.id : "root";
@@ -675,5 +719,9 @@ module.exports = function activate(ctx) {
     }
   }, 300);
 
-  Object.assign(ig, { screens, state, groups, badgeOf, tabBadge, subOf, nameOf, openPage, home, goBack, drawer, settings, side: side2, sync, redraw, pageNow, handle, front: showFront });
+  /** does Back lead to another page (not to the menu)? */
+  const cameFrom = () => !!trail.from((shell.activeTab() || { id: "" }).id);
+  Object.assign(ig, { cameFrom, screens, state, groups, badgeOf, tabBadge, subOf, nameOf, openPage, home, goBack, drawer, settings, side: side2, sync, redraw, pageNow, handle, front: showFront });
 };
+
+module.exports.createTrail = createTrail;

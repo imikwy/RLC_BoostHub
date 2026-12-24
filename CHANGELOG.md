@@ -32,6 +32,11 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: a preset's new name was lost** when you took a few seconds to type it.
 - **Fix: the colour you stand on was painted over in red** in the garage, so nobody saw which one it was.
 - **Fix: the Tab key does what stands next to it** ("Orange team", "Region", "Filter", "Next month" ...) instead of always opening your friends. They have E.
+- **"Back" leads to where you came from.** The leaderboard opened from Ranked, the headquarters opened from Staff and the like went back to a menu you had never been in.
+- **Ranked: a match that still waits stands on the page,** with "To the match". The message said you would find it there, and there was nothing.
+- **Ranked: the leaderboard opens in the playlist you chose.**
+- **Fix: a long card on the right ran under the bar and out of the picture** (a player you know well in the leaderboard: "Player file" and "Message" could not be reached). It scrolls now, on every page.
+- **After a scrim the chemistry reads as what it is now,** not as if you had won that much.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

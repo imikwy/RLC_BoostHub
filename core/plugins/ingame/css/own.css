@@ -25,3 +25,5 @@
 .g-meter { margin-top: 12px; font-size: 18.5px; } .g-meter > span { display: flex; justify-content: space-between; } .g-meter > span > span { color: var(--dim); } .g-meter b { font-weight: 550; }
 .g-empty { display: grid; justify-items: center; gap: 8px; padding: 46px 40px 50px; text-align: center; } .g-empty svg { color: var(--dim); margin-bottom: 6px; } .g-empty b { font-size: 25px; font-weight: 550; } .g-empty span { font-size: 19px; color: var(--dim); max-width: 520px; }
 .ig-screen.in :is(.g-row, .g-grid .ig-tile) { animation: ig-in .42s var(--out) both; animation-delay: calc(var(--i, 0) * 24ms); }
+/* the right column when it is higher than its place (own.js, fits): the same scroll as a list; the room for the light around what is selected stays */
+.g-right.g-fit { max-height: 690px; padding: 8px 14px; margin: -8px -14px; overflow: hidden auto; pointer-events: auto; } .g-right.g-fit.g-over { max-height: 572px; } .g-right.g-fit::-webkit-scrollbar { width: 8px; } .g-right.g-fit::-webkit-scrollbar-thumb { border-radius: 4px; background: rgba(150, 180, 210, .35); }
