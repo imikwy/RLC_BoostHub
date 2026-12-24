@@ -67,12 +67,7 @@ module.exports = function activate(ctx) {
     return [cut(own), cut(other)];
   }
   const sign = (n) => (n > 0 ? "+" + n : String(n || 0));
-  /** a rating as the game shows it: a player who was never scouted has a range, or a question mark */
-  const seen = (/** @type {any} */ p) => {
-    const v = safe(() => ctx.game.get("viewOf")(p.id), null);
-    if (!v || p.isUser || v.ratingKnown !== false) return String(Math.round(p.rating));
-    return v.est ? `${v.est.ratingLo}–${v.est.ratingHi}` : "?";
-  };
+  const seen = (/** @type {any} */ p) => ig.rated(p);
   function card({ p, img, style }, side, i) {
     return h(
       "div",

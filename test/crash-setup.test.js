@@ -106,16 +106,21 @@ test("the season's review is read as tiles, not as one line of text", () => {
   assert.match(src, /k: "tiles", list:/);
 });
 
-test("the match screens show a rating as the game does: hidden until the player was scouted", () => {
-  const src = read("plugins", "ingame", "ui", "match.js").replace(/\r/g, "");
-  assert.ok(!/String\(p\.rating\)/.test(src), "no rating is written without asking");
-  const body = /const seen = (\([^]*?\n {2}\});/.exec(src)[1].replace(/\/\*\*.*?\*\//g, "");
+test("every page shows a rating as the game does: hidden until the player was scouted", () => {
+  const own = read("plugins", "ingame", "ui", "own.js").replace(/\r/g, "");
+  const body = /ig\.rated = (\(p\) => \{[^]*?\n {2}\});/.exec(own)[1];
   const views = { 1: { ratingKnown: true }, 2: { ratingKnown: false }, 3: { ratingKnown: false, est: { ratingLo: 60, ratingHi: 70 } } };
-  const seen = new Function("safe", "ctx", "return " + body)((f, d) => { try { return f(); } catch (e) { return d; } }, { game: { get: () => (id) => views[id] } });
-  assert.equal(seen({ id: 1, rating: 85.4 }), "85");
-  assert.equal(seen({ id: 2, rating: 68 }), "?");
-  assert.equal(seen({ id: 3, rating: 68 }), "60–70");
-  assert.equal(seen({ id: 2, rating: 97, isUser: true }), "97");
+  const rated = new Function("safe", "ctx", "return " + body)((f, d) => { try { return f(); } catch (e) { return d; } }, { game: { get: () => (id) => views[id] } });
+  assert.equal(rated({ id: 1, rating: 85.4 }), "85");
+  assert.equal(rated({ id: 2, rating: 68 }), "?");
+  assert.equal(rated({ id: 3, rating: 68 }), "60–70");
+  assert.equal(rated({ id: 2, rating: 97, isUser: true }), "97");
+  assert.equal(rated(null), "?");
+  // no page writes one without asking (the draft's list does: one picks by it)
+  assert.ok(!/String\(p\.rating\)/.test(read("plugins", "ingame", "ui", "match.js")));
+  const comp = read("plugins", "ingame", "ui", "p-comp.js");
+  assert.equal((comp.match(/cells: \[(?:(?!ig\.rated)[^\]])*[ ,]p\.rating\b/g) || []).length, 0, "tables of players");
+  assert.ok(!/String\((?:Math\.round\()?p\.rating/.test(read("plugins", "ingame", "ui", "p-stats.js")));
 });
 
 test("transfers: the advice for asking more follows the game's own rule and the buyer's money", () => {
@@ -231,4 +236,11 @@ test("ranked: a match that still waits stands on the page, the right column neve
   assert.match(page, /ig\.boardsOf\(m\)/);
   assert.match(read("plugins", "ingame", "ui", "own.js"), /if \(cls === "g-right"\) fits\(box\);/);
   assert.match(read("plugins", "ingame", "css", "own.css"), /\.g-right\.g-fit \{/);
+});
+
+test("tournaments: finished ones stand newest first", () => {
+  const src = read("plugins", "ingame", "ui", "p-comp.js");
+  const cmp = /net: a\.money \? a\.money\.net : null \}\)\)\)\.sort\((\(a, b\) => .*?)\);\r?\n/.exec(src)[1];
+  const list = [{ n: 1, startDate: "2026-12-09", endDate: "2026-12-13" }, { n: 2, startDate: "2026-12-16" }, { n: 3, startDate: "2026-12-18", endDate: "2026-12-21" }, { n: 4 }];
+  assert.deepEqual(list.sort(new Function("return " + cmp)()).map((x) => x.n), [3, 2, 1, 4]);
 });

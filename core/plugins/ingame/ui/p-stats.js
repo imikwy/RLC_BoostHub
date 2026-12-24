@@ -318,7 +318,7 @@ module.exports = function activate(ctx) {
       face(p.id, p.isUser),
       p.name,
       [club ? club.name : t(p.retired ? L("Zurückgetreten", "Retired") : L("Vereinslos", "Free agent")), [p.nation ? t({ en: p.nation }) : "", p.age != null ? t(L("{n} Jahre", "{n} years old"), { n: p.age }) : "", reg ? reg.short : ""].filter(Boolean).join(" · ")],
-      p.rating != null ? h("span", { class: "st-rate" }, h("b", null, String(p.rating)), h("small", null, t(L("Wertung", "Rating")))) : null
+      p.rating != null ? h("span", { class: "st-rate" }, h("b", null, ig.rated(p)), h("small", null, t(L("Wertung", "Rating")))) : null
     );
   }
   function playerView(sub, part, page) {
@@ -748,7 +748,7 @@ module.exports = function activate(ctx) {
         title: L("Der Club", "The club"),
         nodes: [
           ig.panel(null, h("div", { class: "st-crest" }, crest(x)), clubKv(x)),
-          squad.length && RS() ? h("div", { class: "g-panel g-glass mv st-squad" }, squad.map((p) => h("button", { class: "g-who", "data-focus-key": "tm/p/" + p.id, onclick: () => page.open({ kind: "player", id: p.id, name: p.name }) }, face(p.id, p.isUser), h("span", null, h("b", null, p.name), h("small", null, p.rating != null ? String(Math.round(p.rating)) : ""))))) : null,
+          squad.length && RS() ? h("div", { class: "g-panel g-glass mv st-squad" }, squad.map((p) => h("button", { class: "g-who", "data-focus-key": "tm/p/" + p.id, onclick: () => page.open({ kind: "player", id: p.id, name: p.name }) }, face(p.id, p.isUser), h("span", null, h("b", null, p.name), h("small", null, p.rating != null ? ig.rated(p) : ""))))) : null,
         ],
       },
     };

@@ -37,6 +37,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Ranked: the leaderboard opens in the playlist you chose.**
 - **Fix: a long card on the right ran under the bar and out of the picture** (a player you know well in the leaderboard: "Player file" and "Message" could not be reached). It scrolls now, on every page.
 - **After a scrim the chemistry reads as what it is now,** not as if you had won that much.
+- **No page gives away a rating you have not scouted:** the next opponents in the season, tournament line-ups, national squads, the leaderboard and the world stats did. A question mark or a range now, everywhere.
+- **Finished tournaments stand newest first,** and the dates of the World Cup groups no longer run into the flags.
+- **Buttons under a card have a little room** instead of being glued to it.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

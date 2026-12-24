@@ -78,6 +78,17 @@ module.exports = function activate(ctx) {
   const seg = (list, on, pick) => h("div", { class: "ig-seg rlc-no-focus" }, list.map((x) => h("button", { class: x.id === on ? "on" : "", tabindex: "-1", onclick: () => pick(x.id) }, text(x.title), x.badge ? h("em", null, String(x.badge)) : null)));
   /** a face or another photo that fills its box @param {string} url */
   const photo = (url, cls, pos) => h("span", { class: ["ig-photo", cls], style: url ? { backgroundImage: `url("${url}")`, backgroundPosition: pos || "50% 30%" } : null }, url ? null : ctx.icon("user", 34));
+  /**
+   * A rating as the game shows it: a player nobody has scouted has a range, or a question mark. Every page asks here
+   * (some gave the number away).
+   * @param {any} p { id, rating, isUser }
+   */
+  ig.rated = (p) => {
+    if (!p) return "?";
+    const v = safe(() => ctx.game.get("viewOf")(p.id), null);
+    if (!v || p.isUser || v.ratingKnown !== false) return p.rating == null ? "?" : String(Math.round(Number(p.rating)));
+    return v.est ? `${v.est.ratingLo}–${v.est.ratingHi}` : "?";
+  };
   /** a column that scrolls by itself; id keeps its place when the page is drawn again */
   const scroll = (id, ...nodes) => h("div", { class: "g-scroll", "data-scroll": id }, nodes);
 
