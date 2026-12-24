@@ -31,6 +31,8 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {numb
  * @param {"player"|"team"|"wallet"|"chem"} kind @param {string} field @param {any} value @param {{ manager?: boolean }} [o]
  */
 function valueFor(kind, field, value, o) {
+  // an empty field is no 0 (the rating would drop to the lowest there is)
+  if (value == null || (typeof value === "string" && !value.trim())) return null;
   const n = Number(value);
   if (!Number.isFinite(n)) return null;
   const range = kind === "wallet" ? WALLET : kind === "chem" ? (field === "chemistry" ? CHEM : null) : kind === "team" ? TEAM[field] : PLAYER[field];

@@ -225,7 +225,7 @@ module.exports = function activate(ctx) {
       };
       all.forEach((s, i) => {
         const when = safe(() => new Date(s.savedAt).toLocaleString(ctx.i18n.locale(), { day: "numeric", month: "short" }), "");
-        const c = ig.card({ key: "ig/save/" + s.id, i: Math.min(i, 8), first: s.id === at, art: crest(src(s.logo), s.club), title: s.name, plain: true, lines: [s.club, saveLine(s)], side: when, run: () => open(s) });
+        const c = ig.card({ key: "ig/save/" + s.id, i: Math.min(i, 8), first: all.some((x) => x.id === at) ? s.id === at : i === 0, art: crest(src(s.logo), s.club), title: s.name, plain: true, lines: [s.club, saveLine(s)], side: when, run: () => open(s) });
         c.addEventListener("focus", () => show(s));
         c.addEventListener("mouseenter", () => ctx.input.pointer && show(s));
         cards.set(s.id, c);

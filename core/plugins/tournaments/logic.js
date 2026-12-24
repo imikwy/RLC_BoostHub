@@ -1864,6 +1864,9 @@ function start(state, data, t, env) {
   // an event with drafted rosters: the user never answered (someone else plays), an unfinished draft is finished
   if (t.mixed) mixedReady(state, t, env);
   for (const row of t.invites) if (row.status === "pending") Object.assign(row, { status: "late", answered: state.currentDate });
+  // a club that was closed since it said yes (the editor) has nobody to play: its first match would break the day
+  const shut = new Set((state.teams || []).filter((x) => x && x.rlcClosed).map((x) => x.id));
+  for (const row of t.invites) if (row.status === "accepted" && shut.has(row.teamId)) Object.assign(row, { status: "declined", answered: state.currentDate });
   const field0 = accepted(t);
   if (field0.length < MIN_FIELD) {
     cancel(state, data, t.id, "field", env);

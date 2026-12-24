@@ -411,3 +411,13 @@ test("Y: a site without a post to pick starts on its menu, not on the X", () => 
   const post = src.indexOf("preferStart('[data-focus-key^=\"ypost/\"]')");
   assert.ok(nav > 0 && post > nav, "newer rules come first: a post before the menu");
 });
+
+test("load career: it starts on a career, not on its Edit button", () => {
+  const src = read("plugins", "ingame", "ui", "start.js");
+  const rule = /first: (all\.some[^,]+),/.exec(src)[1];
+  const first = (all, at) => all.filter((s, i) => new Function("all", "at", "s", "i", "return " + rule)(all, at, s, i)).map((s) => s.id);
+  const all = [{ id: "a" }, { id: "b" }];
+  assert.deepEqual(first(all, ""), ["a"]);
+  assert.deepEqual(first(all, "b"), ["b"]);
+  assert.deepEqual(first(all, "deleted"), ["a"]);
+});

@@ -672,9 +672,15 @@ function partners(cands) {
 function fieldOf(ev, ctx) {
   const cands = ctx.cands || [];
   const f = ev.field || { kind: "world", top: ev.size };
-  const res = ctx.results || {};
-  const part = ctx.partners && ctx.partners.length ? ctx.partners : partners(cands);
   const ids = (list) => list.map((c) => c.id);
+  // the partners and the places of earlier cups were written down long ago: a club that was closed since (the editor) or
+  // has no squad any more plays nowhere, the next one by ranking gets its place
+  const here = new Set(ids(cands));
+  const named = ctx.partners && ctx.partners.length ? ctx.partners : partners(cands);
+  const part = named.filter((id) => here.has(id));
+  for (const id of ids(cands)) if (part.length < named.length && !part.includes(id)) part.push(id);
+  const res = {};
+  for (const [k, places] of Object.entries(ctx.results || {})) res[k] = (places || []).filter((id) => here.has(id));
   const uniq = (list) => [...new Set(list.filter((x) => x != null))];
   let list = [];
   let pool = [];
