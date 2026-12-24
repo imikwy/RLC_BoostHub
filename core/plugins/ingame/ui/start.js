@@ -599,9 +599,11 @@ module.exports = function activate(ctx) {
   function begin(save) {
     if (!ig.press("#app [data-action='pre-start']")) return;
     ig.car("go");
-    // a field the game wants filled first: its own message shows, nothing to wait for
+    // a field the game wants filled first: its own message shows, nothing to wait for. The fields it means are on the
+    // first part, wherever the player pressed
     setTimeout(() => {
       if (step() !== "start") loading(save);
+      else flip("base");
     }, 60);
   }
   /** one field of the game's form in our dress: it writes into the real one, which does the work */

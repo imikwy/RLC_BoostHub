@@ -1,6 +1,7 @@
 {
  "game": {
   "#1 thumbnail designer 😹😹": "Дизайнер превью №1 😹😹",
+  "\"{n}\" is there twice.": "«{n}» указан дважды.",
   "(and {n} more)": "(и ещё {n})",
   "(thousands)": "(тысячи)",
   "({score} goals)": "(голов: {score})",
@@ -3421,6 +3422,7 @@
   "W": "W",
   "W. {score} 💪 #{tag}": "W. {score} 💪 #{tag}",
   "WATCHING YOUR CLUB - result records automatically. Leaving mid-game concedes the series.": "ТЫ СМОТРИШЬ СВОЙ КЛУБ — результат записывается автоматически. Выход посреди игры засчитывает сдачу серии.",
+  "Welcome,": "Добро пожаловать,",
   "WORLD CUP": "КУБОК МИРА",
   "Wage": "Зарплата",
   "Wage / week": "Зарплата / нед.",

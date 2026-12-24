@@ -1,6 +1,7 @@
 {
  "game": {
   "#1 thumbnail designer 😹😹": "Projektant miniaturek nr 1 😹😹",
+  "\"{n}\" is there twice.": "„{n}” jest dwa razy.",
   "(and {n} more)": "(i jeszcze {n})",
   "(thousands)": "(tysiące)",
   "({score} goals)": "({score} goli)",
@@ -3421,6 +3422,7 @@
   "W": "W",
   "W. {score} 💪 #{tag}": "W. {score} 💪 #{tag}",
   "WATCHING YOUR CLUB - result records automatically. Leaving mid-game concedes the series.": "OGLĄDASZ SWÓJ KLUB - wynik zapisuje się automatycznie. Wyjście w trakcie gry oddaje serię.",
+  "Welcome,": "Witaj,",
   "WORLD CUP": "PUCHAR ŚWIATA",
   "Wage": "Pensja",
   "Wage / week": "Pensja / tydzień",

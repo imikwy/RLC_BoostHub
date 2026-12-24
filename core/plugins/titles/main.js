@@ -195,13 +195,13 @@ module.exports = function activate(ctx) {
     ctx.log.info(`title earned: ${t.text || "tracker colour " + t.color}`);
     ctx.ui.push("earned", { text: t.text || null, color: t.color || null, src: srcFor(t.src), look });
   }
-  /** give a player a title (once per code); a notice for the user's own player */
-  function award(state, pid, t) {
+  /** give a player a title (once per code); a notice for the user's own player, unless they have had it for long (quiet) */
+  function award(state, pid, t, quiet = false) {
     if (!state || !t || !on("earned")) return false;
     if (storedOf(state, pid).some((x) => x.code === t.code)) return false;
     const all = earnedStore(state).earned;
     all[pid] = R.addTo(all[pid], t, state.currentDate || null);
-    if (pid === state.userPlayerId) tellUser(t);
+    if (pid === state.userPlayerId && !quiet) tellUser(t);
     return true;
   }
   /**
@@ -494,14 +494,15 @@ module.exports = function activate(ctx) {
     const st = ctx.game.state();
     return (st && st.currentDate) || new Date().toISOString().slice(0, 10);
   };
-  /** the earned titles of the effects unlocked (every career gets them: the effects are the player's) */
+  /** the earned titles of the effects unlocked (every career gets them: the effects are the player's). Without a notice:
+   *  every new career began with "9 new titles", all of them won long ago */
   function fxTitles(state) {
     if (!state || !ctx.game.runsFor(state) || state.userPlayerId == null) return 0;
     const { rec } = fxData();
     let n = 0;
     for (const id of rec.unlocked) {
       const t = FX.titleOf(id, lang());
-      if (t && award(state, state.userPlayerId, t)) n++;
+      if (t && award(state, state.userPlayerId, t, true)) n++;
     }
     return n;
   }

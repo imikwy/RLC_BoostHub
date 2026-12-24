@@ -148,10 +148,17 @@ class Overlays {
     const box = h("div", { class: "rlc-ov-box", role: "dialog", "aria-modal": "true" }, x, head, body, foot);
     const el = h("div", { class: `rlc-ov ${def.kind || "popup"} ${def.className || ""}` }, box);
     if (dismiss && def.kind !== "full") {
+      // a click beside the box closes it, but never throws away what was typed (Esc and the X still do)
+      let typed = false;
+      body.addEventListener("input", (e) => {
+        const i = /** @type {any} */ (e.composedPath ? e.composedPath()[0] : e.target);
+        if (i && (i.tagName === "TEXTAREA" || (i.tagName === "INPUT" && !/^(range|checkbox|radio|color|button)$/.test(i.type)))) typed = String(i.value || "").length > 0 || typed;
+      });
       el.addEventListener("mousedown", (e) => {
-        if (e.target === el) handle.close(null);
+        if (e.target === el && !typed) handle.close(null);
       });
     }
+    let answering = false; // a button whose answer takes a moment counts once
     let closed = false;
     const handle = {
       el,
@@ -190,8 +197,14 @@ class Overlays {
           {
             class: `rlc-btn ${b.kind || ""}`,
             onclick: async () => {
-              const r = b.onClick ? await b.onClick() : undefined;
-              if (r !== false) handle.close(b.value !== undefined ? b.value : r);
+              if (answering) return;
+              answering = true;
+              try {
+                const r = b.onClick ? await b.onClick() : undefined;
+                if (r !== false) handle.close(b.value !== undefined ? b.value : r);
+              } finally {
+                answering = false;
+              }
             },
           },
           t(b.label)

@@ -27,6 +27,8 @@ module.exports = function activate(ctx) {
     const s = ctx.game.snapshot() || {};
     return s.career && s.career.teams ? s.career : null;
   };
+  /** the career has only just begun: nobody is "back" yet */
+  const firstDay = () => { const c = career(); return !!c && !!c.startDate && c.currentDate === c.startDate; };
   const list = (x) => (Array.isArray(x) ? x : Object.values(x || {}));
   const team = (c, id) => safe(() => g("teamById")(id), null) || list(c.teams).find((x) => x && x.id === id) || {};
   const logo = (x) => (x && x.logo ? safe(() => g("logoSrc")(x.logo), "") : "");
@@ -212,6 +214,6 @@ module.exports = function activate(ctx) {
   const root = h("div", { id: "ig" });
   document.body.append(root);
   // pages of this plugin inside the core's frame (settings, Ranked) get the same styles as this layer
-  ctx.ig = { h, L, t, $, $$, safe, g, career, team, logo, list, date, facts, when, rank, act, press, keys, hint, shot, car, menuList, crest, root, on: new Set() };
+  ctx.ig = { h, L, t, $, $$, safe, g, career, firstDay, team, logo, list, date, facts, when, rank, act, press, keys, hint, shot, car, menuList, crest, root, on: new Set() };
   Object.defineProperty(ctx.ig, "lite", { get: () => document.documentElement.classList.contains("rlc-lite") });
 };

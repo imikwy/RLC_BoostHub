@@ -759,7 +759,7 @@ module.exports = function activate(ctx) {
       h(
         "div",
         { class: "cu-hero-text" },
-        h("div", { class: "cu-kicker" }, t(L("Willkommen zurück", "Welcome back"))),
+        h("div", { class: "cu-kicker" }, t(career() && career().currentDate === career().startDate ? L("Willkommen", "Welcome") : L("Willkommen zurück", "Welcome back"))),
         h("h1", null, id.name || (me() || {}).name || ""),
         h(
           "p",

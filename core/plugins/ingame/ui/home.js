@@ -82,7 +82,7 @@ module.exports = function activate(ctx) {
       if (ig.clubOn && ig.clubOn()) items.splice(1, 0, { id: "club", title: L("Vereinsheim", "Clubhouse"), icon: null, hero: false, sub: null, tag: "", badge: ig.clubBadge(), on: ig.lastGroup === "club", run: () => ((ig.lastGroup = "club"), ig.club()) });
       el.append(
         brand(f),
-        h("div", { class: "g-hello", style: { "--i": 1 } }, h("i", null, t(L("Willkommen zurück,", "Welcome back,"))), h("b", null, f.name), h("span", null, t(L("Kämpfe um Titel, klettere im Ranking", "Fight for titles, climb the rankings")))),
+        h("div", { class: "g-hello", style: { "--i": 1 } }, h("i", null, t(ig.firstDay() ? L("Willkommen,", "Welcome,") : L("Willkommen zurück,", "Welcome back,"))), h("b", null, f.name), h("span", null, t(L("Kämpfe um Titel, klettere im Ranking", "Fight for titles, climb the rankings")))),
         menuList(items, {
           id: "root",
           onPick: (it) => (ig.lastGroup = it.id),
