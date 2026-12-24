@@ -23,6 +23,7 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "perf.h"
 
 #include <cmath>
 #include <cstring>
@@ -216,6 +217,7 @@ void RLCareerCore::updateInputHook() {
 }
 
 void RLCareerCore::onVehicleInput(CarWrapper car, void* params) {
+	perf::Scope t(perf::Input);
 	if (!params || car.IsNull() || !(showroom_ || blockInputNow_)) return;
 	CarWrapper me = gameWrapper->GetLocalCar();
 	if (me.IsNull() || me.memory_address != car.memory_address) return;
@@ -359,6 +361,7 @@ void RLCareerCore::showroomTick() {
 }
 
 void RLCareerCore::writeCameraCache() {
+	perf::Scope t(perf::Camera);
 	if (!showroom_ || dist_ <= 0.f || !gameWrapper->IsInFreeplay()) return;
 	CameraWrapper cam = gameWrapper->GetCamera();
 	if (cam.IsNull()) return;

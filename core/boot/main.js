@@ -69,7 +69,7 @@ function boot(hostArgs) {
   if (scopes.main && require("./ingame").wanted(dataDir)) {
     try {
       const { Ingame } = require("./ingame");
-      const ingame = new Ingame({ electron, scope: scopes.main, logger: logger.child("ingame"), dataDir, language });
+      const ingame = new Ingame({ electron, scope: scopes.main, logger: logger.child("ingame"), dataDir, version: coreVersion, language });
       if (!ingame.alone()) {
         log.info("the hub runs already in Rocket League: this second start ends");
         return app.exit(0);

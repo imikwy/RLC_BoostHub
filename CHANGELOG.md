@@ -9,6 +9,13 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The menu in Rocket League no longer makes the game slow**
+- **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
+- **The menu takes far less of your processor.** Its pictures now stay on the graphics card instead of being copied through the processor: about a third of a core instead of almost two. BoostHub tries it by itself and uses it from the second start on. Where it does not work, everything stays as it was.
+- **More power for the match.** While you play, the menu behind it is hardly drawn any more. Before, it went on at full speed all the time.
+- **No more small hitch five times a second:** files are read and written beside the game, and pictures for the garage are fetched in small bites.
+- **When the menu is slow all the same, the log says why** (`logs/core.log`: "the menu in Rocket League is slow"). Please send it along when you report it.
+
 **Crash test of the whole app** *(in progress; every page is walked through from the start, block by block)*
 - **Fix: the settings were empty in the main menu.** F10 before a career was open showed a title and nothing below it, so nobody without a career could go back to the hub's own window.
 - **Languages have their plain names** in the menu inside Rocket League ("Polski", not "PLPolski").

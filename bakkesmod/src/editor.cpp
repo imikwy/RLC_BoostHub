@@ -20,6 +20,7 @@
 #include "imgui_internal.h"
 
 #include "plugin.h"
+#include "perf.h"
 #include "fonts.h"
 #include "ui_kit.h"
 
@@ -69,7 +70,12 @@ uint32_t hexOf(const std::string& h) {
 // ------------------------------------------------------------------ frame
 
 void RLCareerCore::Render() {
-	Lock lk(mx_);
+	perf::Scope t(perf::Render);
+	std::unique_lock<std::recursive_mutex> lk(mx_, std::defer_lock);
+	{
+		perf::Scope w(perf::Lock);
+		lk.lock();
+	}
 	const int64_t now = nowMs();
 	const bool chatOn = where_ == Where::Offline &&
 		((qc_.group >= 0 && qc_.until + 180 > now) || (qc_.closedAt > 0 && now - qc_.closedAt < 180));

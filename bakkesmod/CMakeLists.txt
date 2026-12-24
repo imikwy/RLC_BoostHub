@@ -86,6 +86,7 @@ if(RLCC_PLUGIN)
     src/stream_game.cpp
     src/caster_game.cpp
     src/ingame.cpp
+    src/pads.cpp
     src/depth.cpp
     src/ingame_game.cpp
     src/matchlen_game.cpp

@@ -4,6 +4,7 @@
 
 #include "plugin.h"
 #include "fonts.h"
+#include "pads.h"
 
 #include <windows.h>
 #include <Xinput.h>
@@ -283,12 +284,9 @@ void RLCareerCore::loadFonts() {
 // ------------------------------------------------------------------ the controller (render thread, under mx_)
 
 void RLCareerCore::pollPad() {
-	XINPUT_STATE xs;
-	bool found = false;
-	for (DWORD i = 0; i < 4 && !found; i++) {
-		ZeroMemory(&xs, sizeof xs);
-		if (XInputGetState(i, &xs) == ERROR_SUCCESS) found = true;
-	}
+	const pads::Now all = pads::read();
+	const bool found = all.first() >= 0;
+	const XINPUT_STATE xs = found ? all.pad[all.first()].state : XINPUT_STATE{};
 	pad_.connected = found;
 	if (!found) {
 		padYaw_ = 0.f, padElev_ = 0.f, padZoom_ = 0.f;

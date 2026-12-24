@@ -1,6 +1,7 @@
 #include "protocol.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 
 namespace rlcc {
@@ -33,14 +34,15 @@ bool validCommand(const Json& j, std::string* why) {
 	return true;
 }
 
-std::vector<Json> Mailbox::takeCommands(std::vector<std::string>* bad) {
-	std::vector<Json> out;
+std::vector<Mailbox::Got> Mailbox::readInbox() {
+	std::vector<Got> out;
 	std::error_code ec;
 	if (dir_.empty() || !fs::is_directory(inbox(), ec)) return out;
 	std::vector<fs::path> files;
 	for (auto& e : fs::directory_iterator(inbox(), ec)) {
-		if (!e.is_regular_file(ec)) continue;
+		// the name first: asking what each file is costs more than its name
 		if (e.path().extension() != L".json") continue;  // ".tmp": still being written
+		if (!e.is_regular_file(ec)) continue;
 		files.push_back(e.path());
 	}
 	std::sort(files.begin(), files.end());
@@ -56,17 +58,44 @@ std::vector<Json> Mailbox::takeCommands(std::vector<std::string>* bad) {
 			if (at > 0 && static_cast<double>(nowMs()) - at > kForeignMaxMs) removeFile(f);
 			continue;
 		}
-		removeFile(f);
+		if (!removeFile(f) && fs::exists(f, ec)) continue;  // held by somebody: it would be done twice
+		Got g;
+		g.file = f;
 		std::string why;
-		if (!err.empty()) why = "not JSON (" + err + ")";
-		else if (!validCommand(j, &why)) {
-		} else {
-			out.push_back(std::move(j));
-			continue;
-		}
-		if (bad) bad->push_back(toUtf8(f.filename().wstring()) + ": " + why);
+		if (!err.empty()) g.bad = "not JSON (" + err + ")";
+		else if (!validCommand(j, &why)) g.bad = why;
+		else g.command = std::move(j), g.text = std::move(*text);
+		out.push_back(std::move(g));
 	}
 	return out;
+}
+
+std::vector<Json> Mailbox::takeCommands(std::vector<std::string>* bad) {
+	std::vector<Got> got;
+	if (run_) {
+		std::lock_guard<std::mutex> lk(mx_);
+		got.swap(got_);
+	} else {
+		got = readInbox();
+	}
+	std::vector<Json> out;
+	for (Got& g : got) {
+		if (g.bad.empty()) out.push_back(std::move(g.command));
+		else if (bad) bad->push_back(toUtf8(g.file.filename().wstring()) + ": " + g.bad);
+	}
+	return out;
+}
+
+bool Mailbox::put(fs::path file, std::string text) {
+	if (!run_) return writeTextAtomic(file, text);
+	{
+		std::lock_guard<std::mutex> lk(mx_);
+		// a status nobody has written yet is old news: the new one takes its place
+		if (!out_.empty() && out_.back().first == file) out_.back().second = std::move(text);
+		else out_.emplace_back(std::move(file), std::move(text));
+	}
+	cv_.notify_one();
+	return true;
 }
 
 bool Mailbox::sendEvent(const std::string& event, Json payload) {
@@ -75,7 +104,7 @@ bool Mailbox::sendEvent(const std::string& event, Json payload) {
 	j.set("event", event);
 	if (payload.isObject())
 		for (auto& kv : payload.entries()) j.set(kv.first, kv.second);
-	return writeTextAtomic(outbox() / fromUtf8(queueName(nowMs(), counter_++)), j.dump());
+	return put(outbox() / fromUtf8(queueName(nowMs(), counter_++)), j.dump());
 }
 
 bool Mailbox::writeStatus(Json status) {
@@ -83,7 +112,37 @@ bool Mailbox::writeStatus(Json status) {
 	Json j = envelope("rlcareercore-status");
 	if (status.isObject())
 		for (auto& kv : status.entries()) j.set(kv.first, kv.second);
-	return writeTextAtomic(statusFile(), j.dump(2));
+	return put(statusFile(), j.dump(2));
+}
+
+void Mailbox::start() {
+	if (dir_.empty() || run_.exchange(true)) return;
+	thread_ = std::thread([this] { loop(); });
+}
+
+void Mailbox::stop() {
+	if (!run_.exchange(false)) return;
+	cv_.notify_all();
+	if (thread_.joinable()) thread_.join();
+	for (auto& w : out_) writeTextAtomic(w.first, w.second);
+	out_.clear();
+	for (Got& g : got_)
+		if (g.bad.empty()) writeTextAtomic(g.file, g.text);
+	got_.clear();
+}
+
+void Mailbox::loop() {
+	std::unique_lock<std::mutex> lk(mx_);
+	while (run_) {
+		std::deque<std::pair<fs::path, std::string>> out;
+		out.swap(out_);
+		lk.unlock();
+		for (auto& w : out) writeTextAtomic(w.first, w.second);
+		std::vector<Got> got = readInbox();
+		lk.lock();
+		for (Got& g : got) got_.push_back(std::move(g));
+		if (out_.empty()) cv_.wait_for(lk, std::chrono::milliseconds(100), [this] { return !run_ || !out_.empty(); });
+	}
 }
 
 }  // namespace rlcc

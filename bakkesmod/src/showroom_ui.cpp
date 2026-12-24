@@ -8,6 +8,7 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "perf.h"
 #include "ui_kit.h"
 
 #include <cmath>
@@ -153,6 +154,7 @@ void RLCareerCore::stageMouse() {
 // ------------------------------------------------------------------ the stage behind the windows
 
 void RLCareerCore::renderStage() {
+	perf::Scope t(perf::Stage);
 	stage::Shot s;
 	{
 		std::lock_guard<std::mutex> lk(stageMx_);
@@ -238,7 +240,11 @@ void RLCareerCore::renderStage() {
 	if (at != s.box.size()) parts = {hull};
 	// what stands in front of the platform: from the game's own depth, to the pixel; else the car's guessed outline
 	for (depth::Floor* f : {&s.floor, &s.top}) f->a /= sx, f->b /= sy;
-	const bool exact = igMask_.ready(io.Fonts->TexID, io.DisplaySize.x, io.DisplaySize.y, s.floor, s.top);
+	bool exact;
+	{
+		perf::Scope d(perf::Depth);
+		exact = igMask_.ready(io.Fonts->TexID, io.DisplaySize.x, io.DisplaySize.y, s.floor, s.top);
+	}
 	const std::string said = igMask_.takeLog();
 	if (!said.empty()) logLine(said);
 	if (exact) igMask_.begin(m.dl);
