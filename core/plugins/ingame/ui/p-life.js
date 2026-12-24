@@ -396,6 +396,8 @@ module.exports = function activate(ctx) {
       key: (p) => p.id,
       row: (p) => ({ art: ctx.icon(p.icon || "play", 32), title: p.name, sub: p.ok ? "" : p.need, cls: p.ok ? "" : "cr-off" }),
       detail: (p) => {
+        // "Upload" speaks of the video one looks at, not of the last one that was possible
+        form.need = p.ok ? "" : p.need || p.name;
         if (!p.ok) return ig.panel(null, name(p.name), ig.line(p.need, "dim"));
         const own = p.id === "custom";
         if (form.preset !== p.id) Object.assign(form, { preset: p.id, pick: null });
@@ -416,7 +418,7 @@ module.exports = function activate(ctx) {
             "div",
             { class: "g-cards g-rows" },
             opts.length ? dial({ key: "up/pick", label: p.pick === "mechanic" ? L("Technik", "Mechanic") : p.pick === "rival" ? L("Rivale", "Rival") : L("Spieler", "Player"), value: opts[at] ? opts[at].name : "–", step: (n) => set({ pick: String(opts[(at + n + opts.length) % opts.length].id) }) }) : null,
-            own ? ig.row({ key: "up/title", title: form.title || t(L("Titel eingeben", "Type a title")), side: ctx.icon("edit", 22), run: async () => { const x = await typeText(L("Titel deines Videos", "Your video's title"), form.title); if (x != null) set({ title: x }); } }) : null,
+            own ? ig.row({ key: "up/name", title: form.title || t(L("Titel eingeben", "Type a title")), side: ctx.icon("edit", 22), run: async () => { const x = await typeText(L("Titel deines Videos", "Your video's title"), form.title); if (x != null) set({ title: x }); } }) : null,
             own ? dial({ key: "up/cat", label: L("Art", "Kind"), value: t(CATS[form.cat]), step: (n) => set({ cat: turn(CATS, form.cat, n), background: null }) }) : null,
             own && (form.cat === "vlog" || form.cat === "question") ? dial({ key: "up/bg", label: L("Hintergrund", "Background"), value: t(ground === "vlog" ? L("Arena", "Arena") : L("Naturfoto", "Real-life photo")), step: () => set({ background: ground === "vlog" ? "question" : "vlog" }) }) : null,
             yt.collab ? ig.row({ key: "up/uncollab", title: t(L("Mit {name}", "With {name}"), { name: yt.collab.name }), side: ctx.icon("close", 22), run: async () => { const r = await say("yt.uncollab", {}); if (r && r.ok === false) oops(r); peek = null; page.load(); } }) : ig.row({ key: "up/collab", title: L("Zusammen mit jemandem", "Together with someone"), side: chev(), run: async () => { people = null; page.open("collab"); people = await say("yt.collabs", {}); page.draw(); } }),
@@ -425,11 +427,12 @@ module.exports = function activate(ctx) {
         ];
       },
       run: () => {
-        const el = document.querySelector('[data-focus-key="up/pick"], [data-focus-key="up/title"], [data-focus-key="up/collab"], [data-focus-key="up/uncollab"]');
+        const el = document.querySelector('[data-focus-key="up/pick"], [data-focus-key="up/name"], [data-focus-key="up/collab"], [data-focus-key="up/uncollab"]');
         if (el) ctx.focus.mark(el, true);
       },
     });
     const send = async () => {
+      if (form.need) return ctx.ui.toast(form.need);
       const r = await say("yt.upload", { preset: form.preset, pick: form.pick, title: form.title, cat: form.cat, background: form.background, announce: form.announce });
       if (!r || !r.ok) return oops(r);
       form = peek = null;

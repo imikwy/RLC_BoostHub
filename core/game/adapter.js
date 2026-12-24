@@ -101,6 +101,9 @@ class GameAdapter {
       }, { priority: -1000 });
     }
     if (this.probes["main:snapshot"]) {
+      // a career that was just loaded is announced before its first picture is taken: what the plugins bring along
+      // (the names on Y, for one) is in it then, and not only in the next one
+      k.hooks.before("main:snapshot", "core", () => this._checkCareer(), { priority: 1e6 });
       // runs last (lowest priority) so it sees the snapshot after every plugin
       k.hooks.after("main:snapshot", "core", (snapshot) => {
         this._checkCareer();

@@ -52,6 +52,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Wealth → Transactions shows all of your money:** the wage from the club, Y payouts, prize money, contract and MVP bonuses, sponsors, drills and coaches were missing, so the list did not add up to the balance.
 - **Condition no longer says "Nothing moves your rating"** while your morale does.
 - **"1 day" and "3 days" instead of "day(s)",** everywhere and in every language that wrote it that way.
+- **Fix: "Make a video" jumped to "Champion run"** whatever you picked, so hardly any video could be uploaded in the menu inside Rocket League. A video that is not possible right now is no longer uploaded as the one you looked at before.
+- **Friends, chats and news: Q and E turn the tabs,** as the panel says beside them. E closed the panel instead. The dates in the news are in your language.
+- **Y: a statement "To everyone" is the first choice,** Enter on the finished text posts it (it went back a step), and you no longer follow yourself.
+- **Y handles are right from the first moment** after loading a career, fans without a picture have a proper initial, and black club logos are visible on Y.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

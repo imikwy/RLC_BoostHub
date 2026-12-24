@@ -356,3 +356,58 @@ test("texts: a plural in brackets follows its number, in the window and in the g
   const i18n = createI18n("en");
   assert.equal(i18n.t({ de: "{n} Woche(n)", en: "{n} week(s)" }, { n: 1 }), "1 week");
 });
+
+test("loading a career: the plugins know it before its first picture is taken", () => {
+  const vm = require("vm");
+  const os = require("os");
+  const { Kernel } = require("../core/kernel/kernel");
+  const { Logger } = require("../core/kernel/logger");
+  const { GameAdapter } = require("../core/game/adapter");
+  const box = vm.createContext({});
+  vm.runInContext("var state = null, name = 'old'; function snapshot() { return { name }; }", box);
+  const run = (code, v) => ((box.__v = v), vm.runInContext(code, box));
+  const logger = new Logger({ console: false });
+  const kernel = new Kernel({ coreVersion: "0.1.0", gameVersion: "0.2.0-beta.38", dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "rlc-first-")), logger, pluginDirs: [] });
+  new GameAdapter({ kernel, scopes: { main: run }, engine: {}, logger: logger.child("game") }).attach();
+  let loaded = 0;
+  kernel.events.on("game:career-loaded", () => (loaded++, run("name = 'new'")));
+  run("state = { mode: 'player' }");
+  assert.equal(run("snapshot()").name, "new");
+  run("snapshot()");
+  assert.equal(loaded, 1, "told once");
+});
+
+test("friends: Q and E turn the panel's tabs, as it says beside them; the controller's button closes it", () => {
+  const src = read("plugins", "ingame", "ui", "frame.js");
+  const cond = /if \((\(action === "nextTab"[^\n]+)\) \{/.exec(src)[1];
+  const closes = (action, keyboard, a = action) => new Function("action", "keyboard", "a", "return " + cond)(action, keyboard, a);
+  assert.equal(closes("next", true), false);
+  assert.equal(closes("prev", true), false);
+  assert.equal(closes("nextTab", false), true);
+  assert.equal(closes("options", false), true);
+});
+
+test("friends: the news say the date in the window's language", () => {
+  const src = read("plugins", "social", "ui.js");
+  const body = /const shortDate = \(d\) => (\{[\s\S]*?\n  \});/.exec(src)[1];
+  const at = (l) => new Function("ctx", "d", body)({ i18n: { language: () => l } }, "2026-11-25");
+  assert.equal(at("de"), "25.11.");
+  assert.equal(at("en"), "25 Nov");
+  assert.match(at("pl"), /25/);
+});
+
+test("make a video: no field shares its key with a kind of video, a locked one is not uploaded as the one before", () => {
+  const src = read("plugins", "ingame", "ui", "p-life.js");
+  const videos = read("plugins", "creator-hub", "videos.js") + read("plugins", "creator-hub", "main.js");
+  const fields = [...src.matchAll(/key: "up\/([a-z]+)"/g)].map((m) => m[1]);
+  assert.ok(fields.length >= 5);
+  for (const f of fields) assert.ok(!new RegExp(`id: "${f}"`).test(videos), `"up/${f}" is a video too`);
+  assert.match(src, /if \(form\.need\) return ctx\.ui\.toast\(form\.need/);
+});
+
+test("Y: a site without a post to pick starts on its menu, not on the X", () => {
+  const src = read("plugins", "ingame", "ui", "pad.js");
+  const nav = src.indexOf('preferStart("#office-root .xs-nav")');
+  const post = src.indexOf("preferStart('[data-focus-key^=\"ypost/\"]')");
+  assert.ok(nav > 0 && post > nav, "newer rules come first: a post before the menu");
+});

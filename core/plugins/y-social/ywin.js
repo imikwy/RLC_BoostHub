@@ -504,6 +504,9 @@ module.exports = function activate(ctx) {
       if (typeof offBack === "function") offBack();
       host.remove();
       if (popModal) popModal();
+      // the button that opened it is the place to go on from, not the X of the whole site
+      const from = ctx.focus && document.querySelector('[data-focus-key="y-social/compose"]');
+      if (from) setTimeout(() => from.isConnected && ctx.focus.mark(from), 0);
     }
     function back() {
       // the core's "back" and the Esc key can both come for one press
@@ -530,15 +533,17 @@ module.exports = function activate(ctx) {
       let list = setup.targets;
       if (q) list = list.filter((p) => p.name.toLowerCase().includes(q) || p.handle.includes(q) || String(p.team || "").toLowerCase().includes(q));
       const shown = list.slice(0, st.more || q ? 60 : 12);
+      // a statement needs nobody: that comes first, not in a button below the whole list
+      const everyone = !q && kindOf(st.kind).target === "optional" ? row(`data-ysc="notarget" data-focus-key="ys-comp/target/none"`, "", esc(t("An alle", "To everyone")), esc(t("Ohne @ posten", "Post without @")), true) : "";
       const rows = shown
         .map((p, i) => {
           const r = accountRow(p);
           const tag = p.level ? `<span class="ys-lvl ${p.level}">${esc(ctx.t(LEVEL[p.level]))}</span> · ` : p.mate ? `${esc(t("Mitspieler", "Teammate"))} · ` : "";
-          return row(`data-ysc="target" data-v="${p.id}" data-focus-key="ys-comp/target/${p.id}"`, avatarHtml(r, "xs-row-face"), `${esc(r.name)}${check(r)}`, `${tag}@${esc(p.handle)}${p.team ? ` · ${esc(p.team)}` : ""}`, i === 0 && !q);
+          return row(`data-ysc="target" data-v="${p.id}" data-focus-key="ys-comp/target/${p.id}"`, avatarHtml(r, "xs-row-face"), `${esc(r.name)}${check(r)}`, `${tag}@${esc(p.handle)}${p.team ? ` · ${esc(p.team)}` : ""}`, i === 0 && !q && !everyone);
         })
         .join("");
       const more = !st.more && !q && list.length > shown.length ? `<button type="button" class="xs-box-more" data-ysc="more">${esc(t("Mehr anzeigen", "Show more"))}</button>` : "";
-      return (rows || `<p class="ys-sub">${esc(t("Niemand mit diesem Namen.", "Nobody by that name."))}</p>`) + more;
+      return everyone + (rows || `<p class="ys-sub">${esc(t("Niemand mit diesem Namen.", "Nobody by that name."))}</p>`) + more;
     }
 
     function bodyHtml() {
@@ -559,8 +564,7 @@ module.exports = function activate(ctx) {
         const body =
           `<div class="xs-search">${SEARCH_ICON}<input id="ys-search" type="search" placeholder="${esc(t("Spieler suchen", "Search a player"))}" value="${esc(st.query)}"></div>` +
           `<div class="ys-list" id="ys-targets">${targetsHtml()}</div>`;
-        const foot = k && k.target === "optional" ? `<div class="xm-foot"><button type="button" class="xs-follow ghost sm" data-ysc="notarget">${esc(t("Ohne @ posten", "Post without @"))}</button></div>` : "";
-        return { title: k.label, sub: t("An wen?", "To whom?"), body, foot };
+        return { title: k.label, sub: t("An wen?", "To whom?"), body, foot: "" };
       }
       if (st.step === "tone") {
         // each tone with what it does, as the same chips as under a post
@@ -591,7 +595,7 @@ module.exports = function activate(ctx) {
         `<div class="xm-foot">` +
         (st.own ? "" : `<button type="button" class="xs-follow ghost sm" data-ysc="again"${st.busy ? " disabled" : ""}>${esc(t("Neu schreiben", "Write again"))}</button><button type="button" class="xs-follow ghost sm" data-ysc="own">${esc(t("Eigener Text", "Own words"))}</button>`) +
         `<span class="xm-count" id="ys-count">${st.text.length}/${MAX}</span>` +
-        `<button type="button" class="xm-post" data-ysc="post" data-focus-key="ys-comp/post"${can ? "" : " disabled"}>${esc(t("Posten", "Post"))}</button>` +
+        `<button type="button" class="xm-post" data-ysc="post" data-focus-key="ys-comp/post"${can ? (st.own ? "" : ` data-focus-default="1"`) : " disabled"}>${esc(t("Posten", "Post"))}</button>` +
         `</div>`;
       return { title: k.label, sub: st.target ? `@${st.target.handle} · ${(k.tones.find((x) => x.key === st.tone) || {}).label || ""}` : (k.tones.find((x) => x.key === st.tone) || {}).label || "", body, foot };
     }

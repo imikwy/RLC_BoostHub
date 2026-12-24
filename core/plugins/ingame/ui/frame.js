@@ -618,7 +618,9 @@ module.exports = function activate(ctx) {
     // such an offer it opens them, as in the hub's window
     if (a === "social") a = source === "keyboard" && !shell.sideOpen && !state.drawer && !state.window && offers("aux2") ? "aux2" : "menuR";
     if (shell.sideOpen) {
-      if (action === "nextTab" || (keyboard && action === "next") || a === "options") {
+      // the panel shows Q and E beside its tabs: they turn them (the core does it). Tab, Esc or the button that opened
+      // it on the controller closes it
+      if ((action === "nextTab" && !keyboard) || a === "options") {
         shell.closeMenu();
         return true;
       }

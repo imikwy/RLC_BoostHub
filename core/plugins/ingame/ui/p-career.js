@@ -1148,7 +1148,7 @@ module.exports = function activate(ctx) {
       show: () => !!S().bets,
       line: () => {
         const n = S().bets.open.length;
-        return n ? t(n === 1 ? L("1 Wette läuft", "1 bet running") : L("{n} Wetten laufen", "{n} bets running"), { n }) : t(L("{n} Partien offen", "{n} matches open"), { n: S().bets.cards.length });
+        return n ? t(n === 1 ? L("1 Wette läuft", "1 bet running") : L("{n} Wetten laufen", "{n} bets running"), { n }) : t(S().bets.cards.length === 1 ? L("1 Partie offen", "1 match open") : L("{n} Partien offen", "{n} matches open"), { n: S().bets.cards.length });
       },
       about: () => {
         const b = S().bets;

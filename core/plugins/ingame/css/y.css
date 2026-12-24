@@ -61,12 +61,17 @@ html.rlc-ingame #office-root .xs .x-post:is(.rlc-gp-focus, :has(> .x-body .rlc-g
 html.rlc-ingame #office-root .xs .x-post :is(.x-text, .x-name).rlc-gp-focus { box-shadow: none !important; } html.rlc-ingame #office-root .xs .x-post .x-name.rlc-gp-focus { color: #ffb8a4 !important; text-decoration: underline; text-underline-offset: 4px; }
 
 html.rlc-ingame:root #office-root .xs .x-post .x-text.x-text { outline: 0 !important; border-color: transparent !important; scroll-margin: 170px 0 120px; } html.rlc-ingame:root #office-root .xs .x-post .x-translate button.rlc-gp-focus { color: #ffb8a4 !important; text-decoration: underline; text-underline-offset: 4px; box-shadow: none !important; outline: 0 !important; }
-html.rlc-ingame:root #office-root .xs.xs :is(.x-check, .xs-check, .x-verified, [class*="check"]) { font-family: "Segoe UI Symbol", sans-serif !important; color: #6fbdf3 !important; opacity: 1; }
+html.rlc-ingame:root .xm-wrap.xm-wrap .xs-check, html.rlc-ingame:root #office-root .xs.xs :is(.x-check, .xs-check, .x-verified, [class*="check"]) { font-family: "Segoe UI Symbol", sans-serif !important; color: #6fbdf3 !important; opacity: 1; }
+
+/* a black crest has an edge here too */
+html.rlc-ingame:root :is(#office-root .xs, .xm-wrap, .pl-face) img[src*="logos/"] { filter: drop-shadow(0 0 .7px rgba(226, 236, 255, .95)) drop-shadow(0 0 1.6px rgba(214, 228, 255, .6)); }
 
 /* writing a post */
 html.rlc-ingame .xm-wrap.xm-wrap { padding: 10vh 16px 16px; } html.rlc-ingame .xm-wrap .xm-back.xm-back { background: rgba(5, 9, 18, .74); }
 html.rlc-ingame .xm-wrap .xm.xm { width: min(820px, 100%); border-radius: 12px; border: 1.5px solid var(--edge); background: linear-gradient(180deg, rgb(38, 52, 71), rgb(20, 29, 43)); box-shadow: 0 26px 80px rgba(0, 0, 0, .6) !important; }
 html.rlc-ingame .xm-wrap .xm-bar.xm-bar { min-height: 70px; padding: 10px 22px; background: rgb(38, 52, 71); } html.rlc-ingame .xm-wrap .xm-title { font-size: 28px; font-weight: 550; text-transform: uppercase; }
 html.rlc-ingame .xm-wrap :is(.xm-post, .xm-save, .xm-gif-btn) { border-radius: 8px; font-weight: 600; } html.rlc-ingame .xm-wrap .xm-post { height: 58px; padding: 0 30px; border: 1.5px solid #ffc0a4; background: var(--cta); color: #2b1210; text-transform: uppercase; }
-html.rlc-ingame .xm-wrap :is(button, [tabindex], input, textarea).rlc-gp-focus:not(.xm-post) { background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .85), 0 0 30px rgba(255, 98, 76, .55) !important; } html.rlc-ingame .xm-wrap .xm-post.rlc-gp-focus { box-shadow: 0 0 0 4px #fff !important; }
+/* a field one writes in is framed, not filled: the words stay easy to read */
+html.rlc-ingame .xm-wrap textarea.rlc-gp-focus { background: rgba(9, 14, 24, .5) !important; color: #fff !important; box-shadow: 0 0 0 3px var(--coral) !important; border-radius: 8px; }
+html.rlc-ingame .xm-wrap :is(button, [tabindex], input).rlc-gp-focus:not(.xm-post, textarea) { background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .85), 0 0 30px rgba(255, 98, 76, .55) !important; } html.rlc-ingame .xm-wrap .xm-post.rlc-gp-focus { box-shadow: 0 0 0 4px #fff !important; }
 html.rlc-ingame .xm-wrap .ys-list .xs-row { padding: 14px 24px; } html.rlc-ingame .xm-wrap .ys-list .xs-row-name { font-size: 22px; font-weight: 550; } html.rlc-ingame .xm-wrap .ys-list .xs-row-handle { margin-top: 2px; font-size: 18px; } html.rlc-ingame .xm-wrap .xs-row.rlc-gp-focus * { color: #fff !important; }
