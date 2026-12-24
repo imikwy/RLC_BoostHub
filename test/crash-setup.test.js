@@ -244,3 +244,34 @@ test("tournaments: finished ones stand newest first", () => {
   const list = [{ n: 1, startDate: "2026-12-09", endDate: "2026-12-13" }, { n: 2, startDate: "2026-12-16" }, { n: 3, startDate: "2026-12-18", endDate: "2026-12-21" }, { n: 4 }];
   assert.deepEqual(list.sort(new Function("return " + cmp)()).map((x) => x.n), [3, 2, 1, 4]);
 });
+
+test("messages wait while a series is simulated game by game: they told its end in the middle of it", async () => {
+  const dom = install();
+  try {
+    const o = overlays();
+    let series = {};
+    dom.document.querySelector = (sel) => (sel === ".ow-seriessim" ? series : null);
+    o.notify({ kicker: "Y", title: "lost to polska gurom" });
+    assert.equal((o.noteList || []).length, 0);
+    assert.equal(o.waiting.length, 1);
+    o.notify({ title: "Saved", plain: true });
+    assert.equal(o.noteList.length, 1, "a short word about what one just did is never held back");
+    o.release();
+    assert.equal(o.waiting.length, 1, "still on");
+    series = null;
+    o.release();
+    assert.equal(o.waiting.length, 0);
+    assert.equal(o.noteList.length, 2, "and now it comes");
+    for (const n of [...o.noteList]) n.close();
+    clearInterval(o.releaser);
+  } finally {
+    if (dom && dom.restore) dom.restore();
+  }
+});
+
+test("full time: big is the series' score, the picked game stands under it", () => {
+  const src = read("plugins", "ingame", "ui", "match.js");
+  assert.match(src, /const series = list\.length > 1 && wins\.length === 2 \? wins : null;/);
+  assert.match(src, /series \? series\[0\] : score\[0\]/);
+  assert.match(src, /class: "m-one"/);
+});

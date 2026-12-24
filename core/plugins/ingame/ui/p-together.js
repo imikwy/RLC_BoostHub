@@ -644,7 +644,7 @@ module.exports = function activate(ctx) {
     const cards = RLC.shell.overlays;
     if (cards && !cards.quiet) cards.quiet = () => RLC.shell.sideOpen || !!(T() && T().ahead) || /^tab\/over\.(training|locker|begin)$/.test(ig.state.front || ""); // days that fly by too
     // the ones that were up already step aside too
-    if (cards && cards.notes) cards.notes.style.visibility = cards.quiet() ? "hidden" : "";
+    if (cards && cards.notes) cards.notes.style.visibility = (cards.isQuiet ? cards.isQuiet() : cards.quiet()) ? "hidden" : "";
     if (cards && cards.waiting && cards.waiting.length && Date.now() - released > 900) (released = Date.now()), cards.release();
     // a locker room that opened while the final score was on the screen
     const k = V().on && V().club && V().club.locker;

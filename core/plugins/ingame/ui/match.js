@@ -327,6 +327,10 @@ module.exports = function activate(ctx) {
       const score = say(".ft-score").replace(ot, "").split(":").map((x) => x.trim());
       const names = qa(".ft-club-name").map((x) => x.textContent);
       const list = tabs();
+      // "Series lost" and a big 1 : 3 read as the series' score, and it was the last game's: big is the series, the
+      // game that is picked stands under it
+      const wins = qa(".ft-club-sub").map((x) => parseInt((x.textContent || "").replace(/\D+/g, ""), 10) || 0);
+      const series = list.length > 1 && wins.length === 2 ? wins : null;
       const rows = qa(".ft-row").map((r) => ({
         k: (r.querySelector(".ft-k") || {}).textContent,
         // own goals can make more goals than shots: a share stays a share
@@ -354,8 +358,9 @@ module.exports = function activate(ctx) {
           { class: "r-top" },
           h("span", null, when.slice(0, 2).join("  •  ")),
           h("h1", null, say(".ft-verdict") || say(".mp-title")),
-          h("div", { class: "r-score" }, h("span", null, names[0]), h("b", { class: "blue" }, score[0]), h("i", null, ot || ":"), h("b", { class: "orange" }, score[1]), h("span", null, names[1])),
-          list.length ? h("div", { class: "m-tabs" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, list.map((x) => h("button", { class: x.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => (x.click(), setTimeout(ig.sync, 40)) }, x.textContent.trim()))), ...ig.keys("pages").slice(1)) : null
+          h("div", { class: "r-score" }, h("span", null, names[0]), h("b", { class: "blue" }, series ? series[0] : score[0]), h("i", null, (!series && ot) || ":"), h("b", { class: "orange" }, series ? series[1] : score[1]), h("span", null, names[1])),
+          list.length ? h("div", { class: "m-tabs" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, list.map((x) => h("button", { class: x.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => (x.click(), setTimeout(ig.sync, 40)) }, x.textContent.trim()))), ...ig.keys("pages").slice(1)) : null,
+          series ? h("div", { class: "m-one" }, h("b", { class: "blue" }, score[0]), h("i", null, ot || ":"), h("b", { class: "orange" }, score[1])) : null
         ),
         sheets[0] ? sheet(sheets[0], "blue") : null,
         sheets[1] ? sheet(sheets[1], "orange") : null,

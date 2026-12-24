@@ -231,9 +231,18 @@ class Overlays {
   notify(def) {
     const plain = !!def.plain; // a short message: no buttons, gone by itself, and never held back
     // a moment that belongs to one thing (the locker room, a training): the cards wait, the newest three come after it
-    if (!plain && this.quiet && this.quiet()) {
+    if (!plain && this.isQuiet()) {
       const later = { def, handle: /** @type {any} */ (null), off: false };
       this.waiting = [...(this.waiting || []), later].slice(-3);
+      if (!this.releaser) {
+        this.releaser = setInterval(() => {
+          this.release();
+          if (this.waiting && this.waiting.length) return;
+          clearInterval(this.releaser);
+          this.releaser = 0;
+        }, 900);
+        if (this.releaser && this.releaser.unref) this.releaser.unref(); // (only in the tests)
+      }
       return { close: () => ((later.off = true), later.handle && later.handle.close()) };
     }
     const t = (/** @type {any} */ x) => (x == null ? "" : typeof x === "string" ? x : this.t(x));
@@ -274,9 +283,18 @@ class Overlays {
     return { close };
   }
 
+  /**
+   * Do cards wait now? A series that is simulated game by game is worked out before its first kickoff: what the world
+   * writes about it ("lost to polska gurom") told its end in the middle of game 2.
+   */
+  isQuiet() {
+    if (this.quiet && this.quiet()) return true;
+    return typeof document !== "undefined" && !!document.querySelector && !!document.querySelector(".ow-seriessim");
+  }
+
   /** the quiet moment is over: the cards that waited, one after the other */
   release() {
-    if (!this.waiting || !this.waiting.length || (this.quiet && this.quiet())) return;
+    if (!this.waiting || !this.waiting.length || this.isQuiet()) return;
     const x = /** @type {any} */ (this.waiting.shift());
     if (!x.off) x.handle = this.notify(x.def);
   }

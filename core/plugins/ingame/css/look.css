@@ -93,3 +93,5 @@ html.rlc-ingame.ig-front #app, html.rlc-ingame.ig-front #rlc-core-root { opacity
 .ig-hints { position: absolute; right: 52px; bottom: 12px; display: flex; align-items: center; gap: 24px; } .ig-hint { display: inline-flex !important; align-items: center; gap: 7px; font-size: 15.5px !important; color: #c8d3df !important; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); } .ig-hint .ig-key, .g-chip .ig-key { zoom: .74; } .ig-hint:hover { color: #fff !important; }
 html.rlc-ingame .version-label, html.rlc-ingame .mm-float { display: none !important; }
 html.rlc-lite .ig-screen *, html.rlc-lite .ig-screen::before { animation: none !important; }
+/* a club's crest on a card keeps its light edge: a black one (SK Gaming, Karmine Corp) was gone on the dark glass */
+.g-card .g-art .ig-crest img, .g-row .g-art .ig-crest img { filter: drop-shadow(0 0 .7px rgba(226, 236, 255, .95)) drop-shadow(0 0 1.6px rgba(214, 228, 255, .6)); }
