@@ -393,7 +393,7 @@ module.exports = function activate(ctx) {
     if (!r.ok) return r;
     data.custom = r.list;
     return { ok: true, entry: logic.myEntry(catalog(), r.entry), custom: data.custom.map((c) => logic.myEntry(catalog(), c)) };
-  });
+  }, { saves: true });
 
   /** take one of your own titles away ({ n }); players who showed it go back to automatic */
   ctx.actions.register("customDelete", (q) => {
@@ -405,7 +405,7 @@ module.exports = function activate(ctx) {
     const picks = picksOf(state);
     for (const [id, key] of Object.entries(picks)) if (key === logic.MY_PREFIX + n) delete picks[id];
     return { ok: true, custom: data.custom.map((c) => logic.myEntry(catalog(), c)) };
-  });
+  }, { saves: true });
 
   ctx.actions.register("pick", (q) => {
     const state = ctx.game.state();
@@ -421,7 +421,7 @@ module.exports = function activate(ctx) {
     // the user's own title changed: the game wears its effect (or none) from now on
     if (p.id === state.userPlayerId) setTimeout(() => sendFx("picked"), 0);
     return { ok: true, player: logic.playerView(p, { choices: game.choices, chosen: game.chosen, pick: key, extra, earned: earnedOf(state, p) }) };
-  });
+  }, { saves: true });
 
   // ---------------------------------------------------------------- careers and settings
 

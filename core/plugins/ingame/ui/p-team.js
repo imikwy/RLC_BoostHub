@@ -4,6 +4,21 @@
  * The team's pages: squad, training, staff, academy, transfers. The numbers and the steps are the game's own (its
  * snapshot, window.hub) or come from the plugin the hub's page belongs to; only the picture is made here.
  */
+/**
+ * How a club takes it when more is asked for a player: the game's own rule (counterOfferIn), which differs with the
+ * realism of the career. Nobody pays more than the club has.
+ * @param {number} ask @param {number} bid @param {number} budget what the club has @param {boolean} real
+ * @returns {"good"|"fair"|"slim"|"none"}
+ */
+const askChance = (ask, bid, budget, real) => {
+  const f = ask / bid;
+  if (!(ask <= budget)) return "none";
+  if (real) return f <= 1.05 ? "good" : f <= 1.15 ? "fair" : f <= 1.3 ? "slim" : "none";
+  return f <= 1.3 ? "good" : f <= 1.35 ? "fair" : f <= 1.4 ? "slim" : "none";
+};
+/** the most that still has a good chance @param {number} bid @param {number} budget @param {boolean} real */
+const askGood = (bid, budget, real) => Math.floor(Math.min(bid * (real ? 1.05 : 1.3), budget));
+
 module.exports = function activate(ctx) {
   const ig = ctx.ig;
   if (!ig) return;
@@ -376,7 +391,7 @@ module.exports = function activate(ctx) {
     const list = [
       boss && ours && !p.isUser && p.contractSeasons <= 1 && { key: "pl/renew", main: true, icon: "edit", title: L("Vertrag verlängern", "Renew contract"), off: !!talkOf(id), sub: talkOf(id) ? L("Er überlegt noch", "He is still thinking") : null, run: () => talk(page, "renew", id, id) },
       boss && ours && !p.isUser && { key: "pl/list", icon: "coin", title: p.transferListed ? L("Nicht mehr verkaufen", "Take off the transfer list") : L("Zum Verkauf stellen", "Put up for sale"), run: () => page.do(() => hub("setTransferListed", id, !p.transferListed)) },
-      boss && !ours && !free && !p.isUser && { key: "pl/bid", main: true, icon: "coin", title: bid ? L("Angebot läuft", "Bid is out") : L("Angebot machen", "Make a bid"), off: !!bid || !windowOpen() || full, sub: full ? L("Dein Importplatz ist belegt", "Your import place is taken") : !windowOpen() ? L("Transferfenster geschlossen", "Transfer window closed") : null, run: () => page.into({ kind: "bid", pid: id, amount: null }) },
+      boss && !ours && !free && !p.isUser && { key: "pl/bid", main: true, icon: "coin", title: agreed(bid) ? L("Verhandeln", "Negotiate") : bid ? L("Angebot läuft", "Bid is out") : L("Angebot machen", "Make a bid"), off: agreed(bid) ? false : !!talkOf(id) || !!bid || !windowOpen() || full, sub: agreed(bid) ? L("Ablöse vereinbart", "Fee agreed") : talkOf(id) ? L("Er überlegt noch", "He is still thinking") : full ? L("Dein Importplatz ist belegt", "Your import place is taken") : !windowOpen() ? L("Transferfenster geschlossen", "Transfer window closed") : null, run: () => (agreed(bid) ? talk(page, "buy", bid.id, id) : page.into({ kind: "bid", pid: id, amount: null })) },
       boss && free && !p.isUser && { key: "pl/sign", main: true, icon: "edit", title: L("Verpflichten", "Sign"), off: !windowOpen() || full || !!talkOf(id), sub: talkOf(id) ? L("Er überlegt noch", "He is still thinking") : full ? L("Dein Importplatz ist belegt", "Your import place is taken") : !windowOpen() ? L("Transferfenster geschlossen", "Transfer window closed") : null, run: () => talk(page, "free", id, id) },
       boss && !ours && !p.isUser && !v.potKnown && scoutAct(page, id, "pl"),
       mate && (mate.starter ? say1("bench", L("Auf die Bank vorschlagen", "Suggest benching")) : say1("start", L("Für die Startformation vorschlagen", "Suggest to start"))),
@@ -1230,7 +1245,7 @@ module.exports = function activate(ctx) {
       id: "ps/" + role, items: list, key: (c) => c.id,
       row: (c) => ({ cls: "pt-tall", art: tier(c.tier), title: c.name, sub: c.former ? L("War schon bei dir", "Worked for you before") : sentence(t(R.manner[c.manner] || c.manner)), side: perWeek(c.wage) }),
       detail: (c) => [
-        h("div", { class: "g-panel g-glass pt-role-d" }, h("div", { class: "pt-p" }, tier(c.tier), h("div", null, h("b", null, c.name), h("small", null, tierText(c.tier) + " · " + sentence(t(R.manner[c.manner] || c.manner))))), h("p", { class: "g-line pt-gap" }, t(R.roleText[role])), ig.kv([[L("Einstand", "Signing"), money(c.wage)], now ? [L("Abfindung", "Severance"), money(now.wage)] : null, [L("Dein Geld danach", "Your money afterwards"), money(v.wallet - cost(c)), v.wallet < cost(c) ? "bad" : ""]])),
+        h("div", { class: "g-panel g-glass pt-role-d" }, h("div", { class: "pt-p" }, tier(c.tier), h("div", null, h("b", null, c.name), h("small", null, tierText(c.tier) + " · " + sentence(t(R.manner[c.manner] || c.manner))))), h("p", { class: "g-line pt-gap" }, t(R.roleText[role])), c.effects ? h("p", { class: "g-line pt-gap g-up" }, R.effect(c)) : null, ig.kv([[L("Einstand", "Signing"), money(c.wage)], now ? [L("Abfindung", "Severance"), money(now.wage)] : null, [L("Dein Geld danach", "Your money afterwards"), money(v.wallet - cost(c)), v.wallet < cost(c) ? "bad" : ""]])),
         now ? ig.panel(L("Jetzt bei dir", "With you now"), h("div", { class: "pt-p s" }, tier(now.tier), h("div", null, h("b", null, now.name), h("small", null, perWeek(now.wage)))), h("p", { class: "g-line pt-gap" }, R.effect(now))) : null,
       ],
       onPick: (c) => barNow(barOf(c)),
@@ -1277,7 +1292,7 @@ module.exports = function activate(ctx) {
           sub: t(L("{n} von {m} Rollen besetzt", "{n} of {m} roles filled"), { n: filled, m: v.roles.length }),
           left: { nodes: ig.scroll("st", ld.list) },
           right: { nodes: ig.scroll("st/d", ld.detail) },
-          bar: { say: [say(L("Kosten", "Costs"), perWeek(v.staffWages)), say(L("Platz im Gehaltsbudget", "Room in the wage budget"), money(v.wageRoom))], cta: { key: "st/hq", title: v.hq.tier ? L("HQ", "HQ") : L("HQ bauen", "Get an HQ"), icon: "home", sub: v.hq.tier ? v.hq.name : t(L("Öffnet bessere Stufen", "Opens better tiers")), run: () => go("club-business.main") } },
+          bar: { say: [say(L("Kosten", "Costs"), perWeek(v.staffWages)), say(L("Platz im Gehaltsbudget", "Room in the wage budget"), money(v.wageRoom))], cta: { key: "st/hq", title: v.hq.tier ? L("HQ", "HQ") : L("HQ bauen", "Get an HQ"), icon: "home", sub: v.hq.tier ? v.hq.name : t(L("Öffnet bessere Stufen", "Opens better tiers")), run: () => ig.toHq() } },
         };
       },
       action: (a) => stepping(a),
@@ -1291,10 +1306,12 @@ module.exports = function activate(ctx) {
     const hire = async (x, m) => {
       if (x.locked || (!m && (now === x.tier || full))) return;
       if (now > x.tier && !(await ask(L(`Auf Stufe ${TIER[x.tier]} zurückgehen?`, `Go down to tier ${TIER[x.tier]}?`), L("Das kostet weniger Lohn, wirkt aber schwächer.", "It costs less but does less."), L("Zurückstufen", "Downgrade")))) return;
+      // a press on a tier is how one looks at it with the mouse: money never goes without a question
+      if (now <= x.tier && x.fee && !(await ask(t(word(x)) + "?", t(L("Handgeld {m}", "Signing fee {m}"), { m: money(x.fee) }) + " · " + perWeek(x.wage), word(x)))) return;
       staffDo(page, "hire", { role: r.key, tier: x.tier, memberId: m ? m.id : undefined }, L("Eingestellt", "Hired"));
     };
     const word = (x) => (now === x.tier ? L("Aktuelle Stufe", "Current tier") : x.locked ? L("Gesperrt", "Locked") : full ? L("Alle Plätze besetzt", "All places taken") : now ? (x.tier > now ? L("Aufsteigen", "Upgrade") : L("Zurückstufen", "Downgrade")) : L("Einstellen", "Hire"));
-    const barOf = (x) => ({ say: [say(perWeek(x.wage), ""), x.locked ? t(L("Braucht als HQ: {n}", "Needs as HQ: {n}"), { n: own(x.needName) }) : x.fee ? say(L("Handgeld", "Signing fee"), money(x.fee)) : t(L("Kein Handgeld", "No signing fee"))], cta: { key: "sr/go", title: word(x), icon: x.locked ? "close" : "check", off: x.locked || full || now === x.tier, run: () => hire(x) } });
+    const barOf = (x) => ({ say: [say(perWeek(x.wage), ""), x.locked ? t(L("Braucht als HQ: {n}", "Needs as HQ: {n}"), { n: own(x.needName) }) : x.fee ? say(L("Handgeld", "Signing fee"), money(x.fee)) : t(L("Kein Handgeld", "No signing fee"))], cta: x.locked ? { key: "sr/go", title: L("Zum HQ", "To the HQ"), icon: "home", run: () => ig.toHq() } : { key: "sr/go", title: word(x), icon: "check", off: full || now === x.tier, run: () => hire(x) } });
     const f = follow({
       id: "sr/" + r.key, items: r.tiers, key: (x) => x.tier,
       node: (x, i, extra) => button(["pt-tierc g-glass mv", x.locked && "locked", now === x.tier && "now"], { ...extra, i }, tier(x.tier), h("span", { class: "pt-tx" }, h("b", null, t(x.effect).split(" · ").map((y) => h("i", null, sentence(y)))), h("small", null, [perWeek(x.wage), x.locked ? t(L("Braucht: {n}", "Needs: {n}"), { n: own(x.needName) }) : x.fee ? t(L("Handgeld {m}", "Signing fee {m}"), { m: money(x.fee) }) : null].filter(Boolean).join(" · "))), now === x.tier ? ig.tag(L("Jetzt", "Now")) : null),
@@ -1556,6 +1573,8 @@ module.exports = function activate(ctx) {
       acts(v.potKnown ? null : scoutAct(page, id, "mk"), { key: "mk/open", icon: "user", title: L("Profil öffnen", "Open profile"), run: () => page.into({ kind: "player", pid: id }) }),
     ];
   };
+  /** the club said yes to the fee: the way on is his contract, wherever he is looked at */
+  const agreed = (bid) => !!bid && bid.status === "fee_accepted";
   const dealBar = (page, id) => {
     const p = byId(id);
     if (!p) return null;
@@ -1566,7 +1585,7 @@ module.exports = function activate(ctx) {
     const thinks = !!talkOf(id);
     return {
       say: [say(L("Budget", "Budget"), money(mine().budget)), windowText()],
-      cta: { key: "mk/deal", title: free ? L("Verpflichten", "Sign") : bid ? L("Angebot läuft", "Bid is out") : L("Angebot machen", "Make a bid"), icon: free ? "edit" : "coin", off: shut || full || !!bid || thinks, sub: thinks ? t(L("Er überlegt noch", "He is still thinking")) : full ? t(L("Importplatz belegt", "Import place taken")) : null, run: () => (free ? talk(page, "free", id, id) : page.into({ kind: "bid", pid: id, amount: null })) },
+      cta: { key: "mk/deal", title: free ? L("Verpflichten", "Sign") : agreed(bid) ? L("Verhandeln", "Negotiate") : bid ? L("Angebot läuft", "Bid is out") : L("Angebot machen", "Make a bid"), icon: free || agreed(bid) ? "edit" : "coin", off: agreed(bid) ? false : shut || full || !!bid || thinks, sub: agreed(bid) ? L("Ablöse vereinbart", "Fee agreed") : thinks ? t(L("Er überlegt noch", "He is still thinking")) : full ? t(L("Importplatz belegt", "Import place taken")) : null, run: () => (free ? talk(page, "free", id, id) : agreed(bid) ? talk(page, "buy", bid.id, id) : page.into({ kind: "bid", pid: id, amount: null })) },
     };
   };
   const windowText = () => {
@@ -1650,14 +1669,17 @@ module.exports = function activate(ctx) {
     const o = (ig.career().offersIn || []).find((x) => x.id === sub.oid);
     const p = o && byId(o.playerId);
     if (!p) return { left: { nodes: ig.empty("inbox", L("Das Angebot ist weg", "The bid is gone")) } };
-    if (sub.amount == null) sub.amount = nice(o.amount * 1.3);
     const min = o.amount + 1;
     const most = safe(() => ctx.game.get("teamById")(o.fromTeamId).budget, Infinity);
+    const real = (ig.career().realism || 0) >= 1;
+    const good = askGood(o.amount, most, real);
+    if (sub.amount == null) sub.amount = Math.max(min, good);
+    const [word, look] = { good: [L("Gut", "Good"), "good"], fair: [L("Mittel", "Fair"), ""], slim: [L("Gering", "Slim"), "bad"], none: [L("Keine", "None"), "bad"] }[askChance(sub.amount, o.amount, most, real)];
     return {
       title: L("Mehr verlangen", "Ask for more"),
       sub: p.name,
-      left: { nodes: [sum("ct/sum", L("Du verlangst", "You ask for"), () => sub.amount, (v) => ((sub.amount = Math.max(min, v)), page.draw()), L(`Sie bieten ${money(o.amount)}`, `They offer ${money(o.amount)}`)), h("div", { class: "pt-quick" }, [1.1, 1.2, 1.3, 1.5].map((f, i) => h("button", { "data-focus-key": "ct/q" + i, onclick: () => ((sub.amount = nice(o.amount * f)), page.draw()) }, `+${Math.round((f - 1) * 100)} %`)))] },
-      right: { nodes: h("div", { class: "g-panel g-glass mv" }, who(p.id, styles(p.id)), ig.kv([[L("Wert", "Value"), money(g("valueOf", p.id))], [L("Vertrag", "Contract"), seasons(p.contractSeasons)], [L("Gute Chancen", "Good chance"), `${money(nice(o.amount * 1.3))} – ${money(nice(o.amount * 1.4))}`, "good"], most < o.amount * 1.4 ? [L("Mehr haben sie nicht", "All they have"), money(most), "bad"] : null]), ig.line(L("Verlangst du zu viel, steigt der Club aus. Du kannst nur einmal fragen.", "Ask for too much and the club walks away. You can only ask once."), "dim pt-gap")) },
+      left: { nodes: [sum("ct/sum", L("Du verlangst", "You ask for"), () => sub.amount, (v) => ((sub.amount = Math.max(min, v)), page.draw()), L(`Sie bieten ${money(o.amount)}`, `They offer ${money(o.amount)}`)), h("div", { class: "pt-quick" }, (real ? [1.05, 1.1, 1.15, 1.3] : [1.1, 1.2, 1.3, 1.4]).map((f, i) => h("button", { "data-focus-key": "ct/q" + i, onclick: () => ((sub.amount = Math.max(min, Math.floor(o.amount * f))), page.draw()) }, `+${Math.round((f - 1) * 100)} %`)))] },
+      right: { nodes: h("div", { class: "g-panel g-glass mv" }, who(p.id, styles(p.id)), ig.kv([[L("Wert", "Value"), money(g("valueOf", p.id))], [L("Vertrag", "Contract"), seasons(p.contractSeasons)], [L("Chance", "Chance"), t(word), look], good > o.amount ? [L("Gute Chance bis", "Good chance up to"), money(good)] : null, most < o.amount * 1.4 ? [L("Mehr haben sie nicht", "All they have"), money(most), "bad"] : null]), ig.line(L("Verlangst du zu viel, steigt der Club aus. Du kannst nur einmal fragen.", "Ask for too much and the club walks away. You can only ask once."), "dim pt-gap")) },
       bar: { say: [say(L("Du verlangst", "You ask for"), money(sub.amount))], cta: { key: "ct/go", title: L("Verlangen", "Send"), icon: "check", run: async () => { try { await hub("counterOfferIn", o.id, sub.amount); ctx.ui.toast(t(L("Gesendet", "Sent")), "success"); page.sub = null; } catch (e) { ctx.ui.toast(e.message, "error"); } page.load(); } } },
     };
   }
@@ -1699,3 +1721,6 @@ module.exports = function activate(ctx) {
     transfers.open({ kind: "player", pid });
   };
 };
+
+module.exports.askChance = askChance;
+module.exports.askGood = askGood;

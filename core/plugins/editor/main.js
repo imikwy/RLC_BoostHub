@@ -287,7 +287,7 @@ module.exports = function activate(ctx) {
     if (!r || typeof r.setUserMmr !== "function") return { ok: false };
     const out = r.setUserMmr(Number(q && q.mode), Number(q && q.mmr));
     return out ? { ok: true, ...out } : { ok: false };
-  });
+  }, { saves: true });
   ctx.actions.register("rankedRule", (q) => {
     const r = rankedSvc();
     if (!r || typeof r.setRule !== "function") return { ok: false };

@@ -16,7 +16,7 @@ module.exports = function activate(ctx) {
 
   /** front screens by id: { draw(el), back?(), action?(a), hints?(), sig?(), shot } */
   const screens = new Map();
-  const state = { front: "", el: /** @type {any} */ (null), sig: "", page: "", from: /** @type {string|null} */ (null), drawer: false, window: false };
+  const state = { front: "", el: /** @type {any} */ (null), sig: "", page: "", from: /** @type {string|null} */ (null), drawer: false, window: false, level: "" };
 
   const scrim = h("div", { id: "ig-scrim" });
   document.body.prepend(scrim);
@@ -150,6 +150,7 @@ module.exports = function activate(ctx) {
     if (to) [id, part] = to;
     drawer(false);
     ig.over = "";
+    if (state.front.startsWith("home/")) state.level = state.front.slice(5);
     const a = shell.activeTab();
     const s = part && screens.get("tab/" + id);
     if (s && s.page) s.page.part = part;
@@ -162,11 +163,16 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ what is on screen
 
   const dialog = () => !!(ctx.focus.findModal && ctx.focus.findModal()) || !!$("#modal-root > *, #office-root > *");
+  /** the menu a page belongs to; one that stands in two of them (Training: Play and Team) to the one it was opened from */
+  const menuOf = (/** @type {string} */ id) => {
+    const has = groups(true).filter((x) => x.tabs.some((y) => y.id === id));
+    return has.find((x) => x.id === state.level) || has[0];
+  };
   /** the page on screen, for the title */
   function pageNow() {
     const tab = shell.activeTab();
     if (!tab) return ig.prePage ? ig.prePage() : { id: "", title: "", kicker: "" };
-    const g = groups(true).find((x) => x.tabs.some((y) => y.id === tab.id));
+    const g = menuOf(tab.id);
     const own = shell.page && !tab.full && shell.head && shell.head.title.isConnected ? shell.head.title.textContent : "";
     const sub = shell.page && !tab.full && shell.head && shell.head.sub.isConnected ? shell.head.sub.textContent : "";
     return { id: tab.id, section: tab.section, group: g ? g.id : tab.section, title: own || (tab.pageTitle ? t(tab.pageTitle) : nameOf(tab)), kicker: g ? t(g.title) : t(L("Einstellungen", "Settings")), sub };
@@ -482,7 +488,7 @@ module.exports = function activate(ctx) {
   const siblings = () => {
     const tab = shell.activeTab();
     if (!tab || shell.overlay) return [];
-    const g = groups(true).find((x) => x.tabs.some((y) => y.id === tab.id));
+    const g = menuOf(tab.id);
     return g ? g.tabs : [];
   };
   function step(n) {

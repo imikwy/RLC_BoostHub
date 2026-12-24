@@ -1247,6 +1247,12 @@ module.exports = function activate(ctx) {
     },
   });
 
+  /** where the club's headquarters are bought (the staff's higher tiers ask for one) */
+  ig.toHq = () => {
+    inbox.part = "office";
+    inbox.open("facilities");
+    ig.openPage("hub.inbox");
+  };
   /** the mail, on one of them; and a talk (coach "manager", agent "agent", a player's id): from wherever */
   ig.toMail = (id) => {
     if (id != null) ig.pick("mail", id);

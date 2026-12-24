@@ -175,6 +175,7 @@ test("player staff: hire from the market, paid every 7 days, effects through the
   advance(kernel, game, "2026-02-25");
   let v = await inv(kernel, "view");
   assert.equal(v.market.coach.length, 3);
+  assert.ok(v.market.coach.every((c) => c.effects.training > 0), "a candidate shows what they bring");
   assert.deepEqual(v.staff, { coach: null, mental: null, physio: null, analyst: null, social: null });
 
   // hire one of each (tier II)

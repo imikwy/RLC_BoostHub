@@ -21,6 +21,12 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **The season's review can be read:** the manager's word on one side, every number in a tile of its own on the other. Before, it was one line of text with all of them stuck together.
 - **The match screens no longer give away a rating you have not scouted.** It is a question mark or a range, as everywhere else.
 - **RLCS 1v1 and 2v2, World Cup and hosted matches have their name** on the first page and in "Play", and "Their line-up" is gone where both line-ups are there already.
+- **Fix: staff, academy and more were lost when the hub was closed.** Hiring a coach, building the academy, taking a talent, answering a tournament's invitation, a video, a title or a career setting only reached the save with the next day. They are saved at once now.
+- **Fix: "Ask for more" gave advice that lost you the buyer.** It called +30 to +40 % a good chance, where a career with realism never says yes, and offered more than the club had. It shows the real chance of the sum you set now.
+- **An agreed fee leads on to the contract** on the market and in the player's profile, not only under "My bids". While he thinks about your terms, no second bid can go out.
+- **"Get an HQ" opens the headquarters** instead of the club's shops, and so does a tier of staff that needs one.
+- **A signing fee is asked about before it is paid,** and the candidates for your own staff show what they bring.
+- **"Back" from Training leads to the menu you came from,** and a double click no longer closes the window it has just opened.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

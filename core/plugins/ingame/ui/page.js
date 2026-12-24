@@ -39,7 +39,7 @@ module.exports = function activate(ctx) {
       "div",
       { class: "g-bar g-glass" },
       h("div", { class: "g-say" }, say.filter(Boolean).map((x) => h("b", null, x))),
-      h("button", { class: ["g-cta", cta.busy && "busy"], disabled: !!cta.off, "data-focus-key": cta.key, "data-focus-default": cta.first ? "1" : null, onclick: cta.run }, h("b", null, cta.icon ? ctx.icon(cta.icon, 26) : null, h("span", null, text(cta.title))), cta.sub ? h("small", null, cta.sub) : null)
+      h("button", { class: ["g-cta", cta.busy && "busy"], disabled: !!cta.off, "data-focus-key": cta.key, "data-focus-default": cta.first ? "1" : null, onclick: cta.run }, h("b", null, cta.icon ? ctx.icon(cta.icon, 26) : null, h("span", null, text(cta.title))), cta.sub ? h("small", null, text(cta.sub)) : null)
     );
 
   Object.assign(ig, { text, backChip: back, head, sec, card, tag, stats, track, btn2, bar });

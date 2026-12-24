@@ -32,6 +32,9 @@ test("windows: a click beside a form never throws away what was typed", async ()
     assert.equal(closed, 0, "typed text stays");
     typed.close(null);
     const slider = open();
+    fire(slider.el, "mousedown", { target: slider.el });
+    assert.equal(closed, 1, "the second half of a double click does not close what the first one opened");
+    await wait(470);
     fire(slider.body, "input", { target: { tagName: "INPUT", type: "range", value: "80" } });
     fire(slider.el, "mousedown", { target: slider.el });
     assert.equal(closed, 2, "nothing typed: beside it closes, as before");
@@ -113,4 +116,68 @@ test("the match screens show a rating as the game does: hidden until the player 
   assert.equal(seen({ id: 2, rating: 68 }), "?");
   assert.equal(seen({ id: 3, rating: 68 }), "60–70");
   assert.equal(seen({ id: 2, rating: 97, isUser: true }), "97");
+});
+
+test("transfers: the advice for asking more follows the game's own rule and the buyer's money", () => {
+  const { askChance, askGood } = require("../core/plugins/ingame/ui/p-team.js");
+  // a career with realism: 90 % up to 5 more, 60 % up to 15, 30 % up to 30, nothing above
+  assert.deepEqual([1.05, 1.15, 1.3, 1.31].map((f) => askChance(100000 * f, 100000, 1e9, true)), ["good", "fair", "slim", "none"]);
+  // without: surely up to 30 more, never above 40
+  assert.deepEqual([1.3, 1.35, 1.4, 1.41].map((f) => askChance(100000 * f, 100000, 1e9, false)), ["good", "fair", "slim", "none"]);
+  assert.equal(askChance(435000, 335000, 393000, false), "none", "nobody pays more than the club has");
+  assert.equal(askGood(335000, 393000, true), 351750);
+  assert.equal(askGood(335000, 393000, false), 393000);
+});
+
+test("what a plugin's action changes in the career goes to disk at once", async () => {
+  const { Kernel } = require("../core/kernel/kernel");
+  const { Logger } = require("../core/kernel/logger");
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "rlc-saves-"));
+  const kernel = new Kernel({ coreVersion: "0.1.0", gameVersion: "0.2.0", dataDir: dir, logger: new Logger({ console: false }), pluginDirs: [] });
+  let saves = 0;
+  let match = false;
+  let state = { mode: "manager" };
+  kernel.game = { save: () => (saves++, true), matchRunning: () => match, state: () => state, careerType: () => "manager" };
+  kernel.currentState = () => state;
+  kernel.registerAction("x", "hire", (p) => p, { saves: true });
+  kernel.registerAction("x", "view", () => ({ ok: true }));
+  await kernel.invoke("x", "hire", { ok: true });
+  assert.equal(saves, 1);
+  await kernel.invoke("x", "hire", { ok: false, error: "no money" });
+  await kernel.invoke("x", "view");
+  assert.equal(saves, 1, "refused and only looked at: nothing to save");
+  match = true;
+  assert.equal(kernel.saveCareer(), false, "the game saves around a match itself");
+  match = false;
+  state = null;
+  assert.equal(kernel.saveCareer(), false, "no career");
+  // staff, academy, own tournaments, channels and titles: none of them may lean on the next day
+  const must = { staff: ["hire", "fire", "autoTrain", "styleFocus"], "youth-academy": ["build", "enroll", "sign", "loan", "search"], tournaments: ["announce", "invite", "sponsor"], "creator-hub": ["yt.upload", "tw.live"], titles: ["pick", "customSave"] };
+  for (const [id, names] of Object.entries(must)) {
+    const src = read("plugins", id, "main.js");
+    const parts = src.split("ctx.actions.register(").slice(1);
+    for (const n of names) {
+      const part = parts.find((p) => p.trimStart().startsWith(`"${n}"`));
+      assert.match(part || "", /\{ saves: true \}/, `${id} ${n}`);
+    }
+  }
+});
+
+test("team: an agreed fee leads on to the contract, nobody is bid for twice, a fee is asked about first", () => {
+  const team = read("plugins", "ingame", "ui", "p-team.js");
+  assert.equal(team.split('agreed(bid) ? talk(page, "buy", bid.id, id)').length - 1, 2, "on the market and in the profile");
+  assert.match(team, /key: "pl\/bid"[^\n]*off: agreed\(bid\) \? false : !!talkOf\(id\) \|\|/);
+  assert.match(team, /x\.fee && !\(await ask\(/);
+  assert.ok(!/key: "st\/hq"[^\n]*club-business/.test(team), "the headquarters are sold in the office, not among the club's shops");
+  assert.match(read("plugins", "ingame", "ui", "p-career.js"), /ig\.toHq = /);
+  assert.match(read("plugins", "ingame", "ui", "page.js"), /text\(cta\.sub\)/);
+});
+
+test("menu: a page that stands in two menus goes back to the one it was opened from", () => {
+  const src = read("plugins", "ingame", "ui", "frame.js");
+  const body = /const menuOf = \([^)]*\) => (\{[\s\S]*?\n  \});/.exec(src)[1];
+  const menuOf = (level, id) => new Function("groups", "state", "id", body)(() => [{ id: "play", tabs: [{ id: "training" }] }, { id: "team", tabs: [{ id: "training" }, { id: "staff" }] }], { level }, id);
+  assert.equal(menuOf("team", "training").id, "team");
+  assert.equal(menuOf("play", "training").id, "play");
+  assert.equal(menuOf("club", "staff").id, "team");
 });

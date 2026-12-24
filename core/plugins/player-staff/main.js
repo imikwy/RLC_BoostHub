@@ -404,12 +404,14 @@ module.exports = function activate(ctx) {
     restoreFormer(state, d);
     refreshMarket(state, d, false);
     const l = lang();
+    /** what somebody brings, a candidate too: nobody hires without knowing it */
+    const effectsOf = (p) => Object.fromEntries(Object.keys(M.EFFECT[p.role]).map((k) => [k, M.effect(p, k, { strength: strength(), opinion: opinion(state, p), focused: focused(state, d, p) })]));
     const person = (p) => ({
       ...p,
       opinion: opinion(state, p),
       focused: focused(state, d, p),
       talks: Object.fromEntries(Object.keys(M.TALKS).map((k) => [k, M.talkReady((d.talks[p.id] || {})[k], k, state.currentDate)])),
-      effects: Object.fromEntries(Object.keys(M.EFFECT[p.role]).map((k) => [k, M.effect(p, k, { strength: strength(), opinion: opinion(state, p), focused: focused(state, d, p) })])),
+      effects: effectsOf(p),
     });
     // the social media manager's last post (creator-hub posts for him)
     let posts = null;
@@ -437,7 +439,8 @@ module.exports = function activate(ctx) {
           former(d)
             .filter((x) => x.role === r)
             .map((x) => ({ ...x, former: true, ready: x.back <= state.currentDate, left: M.daysBetween(state.currentDate, x.back) }))
-            .concat(d.market.list[r] || []),
+            .concat(d.market.list[r] || [])
+            .map((x) => ({ ...x, effects: effectsOf(x) })),
         ])
       ),
       marketDate: d.market.date,

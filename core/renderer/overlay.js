@@ -11,6 +11,9 @@
  */
 const { h } = require("./dom");
 
+/** a click beside a window closes it, but not in its first moment */
+const BESIDE_MS = 450;
+
 const CSS = `
 .rlc-ov { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: auto; font-family: var(--rlc-font); color: var(--rlc-text);
   background: radial-gradient(1200px 700px at 50% 30%, rgba(229,180,83,.07), transparent 60%), rgba(6,7,10,.72); backdrop-filter: blur(6px);
@@ -150,12 +153,13 @@ class Overlays {
     if (dismiss && def.kind !== "full") {
       // a click beside the box closes it, but never throws away what was typed (Esc and the X still do)
       let typed = false;
+      const born = Date.now(); // the second half of a double click on what opened it is no click beside it
       body.addEventListener("input", (e) => {
         const i = /** @type {any} */ (e.composedPath ? e.composedPath()[0] : e.target);
         if (i && (i.tagName === "TEXTAREA" || (i.tagName === "INPUT" && !/^(range|checkbox|radio|color|button)$/.test(i.type)))) typed = String(i.value || "").length > 0 || typed;
       });
       el.addEventListener("mousedown", (e) => {
-        if (e.target === el && !typed) handle.close(null);
+        if (e.target === el && !typed && Date.now() - born > BESIDE_MS) handle.close(null);
       });
     }
     let answering = false; // a button whose answer takes a moment counts once
