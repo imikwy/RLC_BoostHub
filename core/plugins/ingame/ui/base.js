@@ -35,11 +35,16 @@ module.exports = function activate(ctx) {
   const date = (iso) => safe(() => g("fmtDate")(iso), iso || "");
   /** the event of a match; the RLCS 1v1 and 2v2, the World Cup and the hosted ones are no events of the league's list */
   const eventOf = (/** @type {any} */ f) => safe(() => g("eventById")(f.eventId).name, "") || safe(() => g("compOf")(f).name, "") || (f.rlcEvent && f.rlcEvent.name) || "";
+  /** @type {any} */
+  let known = null;
   /** who the player is, their club, date, money and next match */
   function facts() {
     const c = career();
     if (!c) return null;
-    const id = safe(() => RLC.career.ident(), null) || {};
+    // (the hub's loading screens have no top bar to read it from: as it was then)
+    const who = c.userPlayerId + "|" + c.userTeamId;
+    const id = safe(() => RLC.career.ident(), null) || (known && known.who === who ? known.id : {});
+    if (id.name) known = { who, id };
     const mine = team(c, c.userTeamId);
     // the player's own 1v1 or 2v2 has a side of its own next to the club
     const sides = new Set([c.userTeamId, ...list(c.duels && c.duels.sides).filter((x) => x && x.entry).map((x) => x.id)]);

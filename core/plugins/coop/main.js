@@ -2998,7 +2998,7 @@ module.exports = function activate(ctx) {
     },
     ask: (what, q) => (what === "setName" ? setName(q) : calls[what] ? calls[what](q) : { ok: false }),
     /** our name for others, and how many knocks wait for a host */
-    me: () => ({ name: nameNow(), waiting: data().knocks.length }),
+    me: () => ({ name: nameNow(), waiting: data().knocks.length, noNet: !!(pool && pool.down) }),
     /** a short message over the direct link only: false when there is none (or it does not fit) */
     fast: (id, type, body) => !!(link && safe("fast", () => link.sendMsg(id.slice(0, 12), type, body), false)),
     /** send a message to the other side of a pairing; resolves true once delivered */

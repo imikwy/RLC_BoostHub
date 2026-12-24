@@ -96,6 +96,10 @@ class Pool extends EventEmitter {
     for (const c of this.conns.values()) if (c.ok) n++;
     return n;
   }
+  /** none is connected and each one has failed at least once: our own internet, most likely */
+  get down() {
+    return !this.connected && this.conns.size > 0 && [...this.conns.values()].every((c) => c.tries > 0);
+  }
   dial(url) {
     if (this.stopped) return;
     const prev = this.conns.get(url);

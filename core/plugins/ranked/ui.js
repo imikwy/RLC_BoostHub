@@ -2152,6 +2152,8 @@ module.exports = function activate(ctx) {
     if (!ms || ms.busy || ms.cancelling) return;
     ms.busy = true;
     ms.cancelling = true; // the "failed" push of our own stop is no news
+    // what went wrong before is over: "the interrupted game does not count" next to the new result says the wrong thing
+    if (ctx.game && ctx.game.has && ctx.game.has("setStatus")) ctx.game.get("setStatus")(null);
     openMatch("restart");
     let ok = false;
     try {

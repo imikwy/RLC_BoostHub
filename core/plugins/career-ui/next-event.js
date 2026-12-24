@@ -102,6 +102,9 @@ const roadKey = (day) => (day && day.eventId != null ? `${day.eventId}:${day.sta
  */
 const roadStops = (running, before, now) => Boolean(running && now && now !== before);
 
-module.exports = { roadKey, roadStops, MAX_DAYS, MODES, modeOf, stopsAtTraining, simsMatches, marks, trainingBecameDue, stopReason, seasonOver, stuckReason };
+/** a note is only shown while it is true: "your training is still running" goes with the training @param {string} note @param {boolean} drill @param {any} S */
+const noteNow = (note, drill, S) => (drill && !((S && S.drills) || {}).running ? "" : note);
+
+module.exports = { noteNow, roadKey, roadStops, MAX_DAYS, MODES, modeOf, stopsAtTraining, simsMatches, marks, trainingBecameDue, stopReason, seasonOver, stuckReason };
 // in the game window the files of a plugin share its ctx (there is no require there): ui.js finds this module there
 if (typeof ctx === "object" && ctx) ctx.careerNextEvent = module.exports;

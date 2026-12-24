@@ -787,6 +787,18 @@ module.exports = function activate(ctx) {
     }
     training.load();
   };
+  // a drill that does not start: said here, see drillFailed
+  let failing = false;
+  setInterval(async () => {
+    if (failing || !document.querySelector("#app .drill-loading.is-error")) return;
+    failing = true;
+    try {
+      await drillFailed(document, (o) => ctx.ui.choice(o));
+    } finally {
+      failing = false;
+      training.load();
+    }
+  }, 400);
   const simulate = async (kind, map) => {
     try {
       const r = await hub("simulateDrill", kind, map || null);
@@ -1724,3 +1736,27 @@ module.exports = function activate(ctx) {
 
 module.exports.askChance = askChance;
 module.exports.askGood = askGood;
+
+/**
+ * A drill that does not start gets a whole screen of the hub's own, in the window nobody sees here: no word about it in
+ * the menu, and until somebody presses its button there the hub draws nothing else (no name, no training).
+ * @param {any} doc @param {(o: any) => Promise<any>} choice @param {number} [step]
+ */
+async function drillFailed(doc, choice, step = 200) {
+  const L = (de, en) => ({ de, en });
+  const failed = () => doc.querySelector("#app .drill-loading.is-error");
+  const el = failed();
+  if (!el) return;
+  const said = ((el.querySelector(".dl-status p") || {}).textContent || "").trim();
+  const again = await choice({
+    title: L("Das Training ist nicht gestartet", "The training did not start"),
+    // an error of the program itself says nothing to a player
+    text: !said || /_0x|is not a function|undefined/.test(said) ? L("Rocket League liess sich nicht starten. Versuch es nochmals, oder schau in der Einrichtung nach, ob alles bereit ist.", "Rocket League could not be started. Try again, or look in Setup whether everything is ready.") : said,
+    options: [{ label: L("Nochmals versuchen", "Try again"), value: true, kind: "primary" }, { label: L("Zurück", "Back"), value: false }],
+  });
+  const b = doc.querySelector(`#app [data-action="${again ? "drill-loading-retry" : "drill-loading-back"}"]`);
+  if (b) b.click();
+  // until the hub has drawn the next step
+  for (let i = 0; i < 40 && failed(); i++) await new Promise((r) => setTimeout(r, step));
+}
+module.exports.drillFailed = drillFailed;

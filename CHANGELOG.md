@@ -69,6 +69,12 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: a window with a field opened again when it was sent with Enter.** After a friend's code (also the right one), a number in the editor or any other text, the same press went on to the button behind the window.
 - **Career together: the crests of the host's own clubs show at the friends as soon as they arrive,** not as broken pictures until the next restart.
 - **Career together: when a hub crashes, the others know within about 90 seconds** instead of up to four minutes, and "The day ends in 0 s" says that the host is not answering.
+- **Fix: one damaged save kept the whole hub from opening.** A save with odd contents now counts as unreadable: the hub takes its copy or its last backup, the other careers stay in the list, and Setup names a save nothing can be read of.
+- **A career that cannot be saved is said.** When the disk is full or Windows holds the file, a message appears; a file that is only held for a moment is tried again. Settings files survive a power cut, and a damaged one no longer replaces its good copy.
+- **Fix: a drill that did not start left the menu in Rocket League half empty** (no name, no training, no friends) and said nothing. Now the reason is on the screen, with "Try again" and "Back".
+- **Screens that are not 16:9 (16:10, 4:3, 5:4):** the squad table, the settings, the changelog and the match report no longer lie on top of each other.
+- **Without internet, "With friends" says so** instead of showing every friend as offline.
+- Messages of the hub no longer cover the button at the bottom, "The interrupted game does not count" goes when the match is started again or simulated, and "Your training is still running" goes with the training.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

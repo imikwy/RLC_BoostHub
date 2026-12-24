@@ -1035,7 +1035,7 @@ function fakeWindow(kernel, assets) {
     on: (n, fn) => (handlers[n] = handlers[n] || []).push(fn),
     events: { on() {} },
     hooks: { around() {} },
-    game: { snapshot: () => ({ matchStatus: win.status, career: win.career }), get: () => undefined, set() {}, render() {}, refresh: async () => {} },
+    game: { snapshot: () => ({ matchStatus: win.status, career: win.career }), has: (n) => n === "setStatus", get: (n) => (n === "setStatus" ? (x) => (win.lines = [...(win.lines || []), x]) : undefined), set() {}, render() {}, refresh: async () => {} },
     ui: {
       addSection() {},
       addTab: (d) => tabs.push(d),
@@ -1298,6 +1298,7 @@ test("ranked: the window after a reload and a failed launch: a found match waits
     await win.click(win.top().body, "ranked/ms/retry");
     await wait(300);
     assert.equal(stops, 1, "the game's own cancel ran once, inside");
+    assert.deepEqual(win.lines, [null, null], "the old message goes right away (it would stand next to the new result), and again with the stopped launch");
     const v = await inv("view");
     assert.ok(v.live && v.pending && v.pending.started && !v.pending.failed, "started again");
     assert.match(win.text(), /Rocket League is loading/);

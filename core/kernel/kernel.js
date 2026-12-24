@@ -492,6 +492,8 @@ class Kernel {
         language: () => (typeof kernel.language === "function" ? kernel.language() : "en"),
         /** is a match being played right now? */
         matchRunning: () => kernel.matchRunning(),
+        /** saves in the folder of which nothing can be read any more: [{ id, why }] */
+        unreadableSaves: () => (kernel.game && kernel.game.saves ? kernel.game.saves.unreadable() : []),
       },
 
       /** the career as one system: mail, news, posts, money, morale, player condition and shared modifiers */

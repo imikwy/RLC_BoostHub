@@ -127,6 +127,14 @@ module.exports = function activate(ctx) {
     backUp("season").catch((e) => ctx.log.warn("season backup failed:", e));
   });
 
+  // the game keeps a failed save to itself: the player plays on and loses it all at the next start
+  let toldAt = 0;
+  ctx.events.on("game:save-failed", ({ code }) => {
+    if (Date.now() - toldAt < 60 * 1000) return;
+    toldAt = Date.now();
+    ctx.ui.push("save-failed", { full: code === "ENOSPC" });
+  });
+
   // ------------------------------------------------------------------ the window
 
   const one = (id, key) => {

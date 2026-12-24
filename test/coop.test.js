@@ -1117,3 +1117,13 @@ test("co-op: a hub that crashed is gone soon when its link is down too, a slow r
   now += OFFLINE_MS;
   assert.equal(ch.online, false);
 });
+
+test("co-op: no relay at all is our own internet, not a friend who is away", async (t) => {
+  const pool = new R.Pool({ relays: ["ws://127.0.0.1:1", "ws://127.0.0.1:2"], retryMs: 30 });
+  t.after(() => pool.stop());
+  assert.equal(pool.down, false, "nothing tried yet");
+  pool.start();
+  assert.equal(pool.down, false, "still trying");
+  for (let i = 0; i < 100 && !pool.down; i++) await new Promise((r) => setTimeout(r, 30));
+  assert.equal(pool.down, true);
+});

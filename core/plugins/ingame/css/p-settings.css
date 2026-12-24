@@ -1,5 +1,5 @@
 /* settings */
-[data-screen="tab/core.settings"] .g-left { width: 860px; } [data-screen="tab/core.settings"] .g-right { width: 620px; }
+[data-screen="tab/core.settings"] .g-left { width: min(860px, calc((100vw - 170px) * .58)); } [data-screen="tab/core.settings"] .g-right { width: min(620px, calc((100vw - 170px) * .42)); }
 [data-screen="tab/core.settings"] .g-row { min-height: 62px; padding-left: 20px !important; } .g-row.s-off { opacity: .5; } .g-row .s-none { font-style: normal; font-size: 17px; color: var(--dim); }
 .g-rows > .g-hd { margin: 16px 0 4px; font-size: 20px; text-transform: uppercase; color: var(--dim); } .g-rows > .g-hd:first-child { margin-top: 0; }
 .s-switch { position: relative; width: 58px; height: 30px; border-radius: 15px; background: rgba(9, 15, 25, .5); border: 1.5px solid var(--edge); transition: background .2s, border-color .2s; } .s-switch::after { content: ""; position: absolute; left: 3px; top: 2.5px; width: 22px; height: 22px; border-radius: 50%; background: #b9c8d8; transition: transform .22s var(--out), background .2s; } .s-switch.on { background: rgba(255, 112, 84, .85); border-color: #ffb59f; } .s-switch.on::after { transform: translateX(27px); background: #fff; }

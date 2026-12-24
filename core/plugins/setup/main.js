@@ -37,6 +37,7 @@ function start(ctx, env) {
   /** facts + what they mean; payload from the window: { plugins, restartNeeded, refresh } */
   async function look(p = {}) {
     const facts = await probe.collect(ctx, env, { refresh: !!p.refresh, plugins: p.plugins || null, restartNeeded: !!p.restartNeeded, updates: p.updates || null, placed: data().placed });
+    if (facts.saves) facts.saves.broken = ctx.game.unreadableSaves ? ctx.game.unreadableSaves() : [];
     return { facts: publicFacts(facts), ...checks.view(facts) };
   }
 

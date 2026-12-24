@@ -2,6 +2,7 @@
 "use strict";
 
 const { objectTarget } = require("../kernel/hooks");
+const { guardSaves } = require("./saves");
 
 /**
  * Everything the core knows about the game's main process lives here, and only here.
@@ -134,6 +135,7 @@ class GameAdapter {
         return out;
       }, { priority: 1000 });
     }
+    this.saves = guardSaves(k, (name) => this.scopeGet("main", name), this.log);
     if (!this.sponsorsForPlayers()) this.log.debug("the game's sponsor call was not found: a player may not be able to accept offers");
   }
 
