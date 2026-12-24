@@ -207,7 +207,7 @@ module.exports = function activate(ctx) {
         detail: (x) => detail(page, x),
       });
       const restart = RLC.state.restartNeeded ? { say: [t(L("Einige Änderungen gelten nach einem Neustart", "Some changes work after a restart"))], cta: { key: "set/restart", icon: "forward", title: L("Hub neu starten", "Restart the hub"), run: () => RLC.invoke("core", "app.restart") } } : null;
-      const find = h("input", { class: "ig-in s-find", type: "text", value: query, placeholder: t(L("Suchen …", "Search …")), "data-focus-key": "set/find", oninput: (e) => ((query = e.target.value.trim()), clearTimeout(timer), (timer = setTimeout(() => (page.draw(), refocus()), 220))) });
+      const find = h("input", { class: "ig-in s-find", type: "text", value: query, placeholder: t(L("Suchen …", "Search …")), "data-focus-key": "set/find", oninput: (e) => ((query = e.target.value.trim()), clearTimeout(timer), (timer = setTimeout(() => page.draw(), 220))) });
       const sub = page.sub && (page.sub === "chat" ? L("Schnell-Chat", "Quick chat") : nameOf(v.find((g) => g.owner === page.sub) || { owner: page.sub }));
       return { title: sub || null, tools: find, left: { nodes: ig.scroll("set/" + part + (page.sub || ""), ld.list) }, right: { nodes: ld.detail }, bar: restart };
     },
@@ -224,7 +224,7 @@ module.exports = function activate(ctx) {
   });
   function refocus() {
     const f = ig.root.querySelector(".ig-screen:not(.out) .s-find");
-    if (!f) return;
+    if (!f || document.activeElement === f) return;
     f.focus();
     f.setSelectionRange(f.value.length, f.value.length);
   }

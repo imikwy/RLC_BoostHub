@@ -63,8 +63,8 @@ const CORE_SETTINGS = [
     section: "updates",
     label: { de: "Automatische Updates", en: "Automatic updates" },
     description: {
-      de: "Schaut beim Start auf GitHub nach einer neuen BoostHub-Version, lädt nur die geänderten Teile (einzelne Plugins, Bilder, System) und spielt sie beim nächsten Start ein. Spielstände und Einstellungen bleiben. Aus: BoostHub fragt GitHub nur, wenn du «Jetzt prüfen» drückst.",
-      en: "Looks on GitHub for a new BoostHub version at the start, downloads only the parts that changed (single plugins, pictures, system) and puts them in at the next start. Saves and settings stay. Off: BoostHub only asks GitHub when you press \"Check now\".",
+      de: "Schaut beim Start auf GitHub nach einer neuen BoostHub-Version, lädt nur die geänderten Teile (einzelne Plugins, Bilder, System) und spielt sie ein, bevor Rocket League öffnet. Spielstände und Einstellungen bleiben. Aus: BoostHub fragt GitHub nur, wenn du «Jetzt prüfen» drückst.",
+      en: "Looks on GitHub for a new BoostHub version at the start, downloads only the parts that changed (single plugins, pictures, system) and puts them in before Rocket League opens. Saves and settings stay. Off: BoostHub only asks GitHub when you press \"Check now\".",
     },
   },
   {

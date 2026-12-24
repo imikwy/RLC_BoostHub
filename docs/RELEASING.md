@@ -130,8 +130,9 @@ gh release create v0.2.0-beta.2 dist/RLC-BoostHub-v0.2.0-beta.2.zip dist/update/
 
 ## 8. Afterwards
 
-- Installs with **Automatic updates** on (the default, asked in the setup) find the release a little after their
-  next start, download the changed parts, show it bottom left and put it in at the following start. Betas reach
+- Installs with **Automatic updates** on (the default, asked in the setup) find the release at their next
+  start, download the changed parts and put them in before Rocket League opens (BoostHub starts once more by itself).
+  Installs up to v0.3.0-beta.10 still find it a little after the start and put it in at the following one. Betas reach
   only those with **Beta versions too** on. Others press **Settings → Updates → Check now**.
 - Installs older than v0.2.0-beta.2 have no updater: they download the new ZIP and run its `Install.bat` once
   (saves, settings and plugin choices stay).

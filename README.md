@@ -94,8 +94,8 @@ install and keeps your saves, settings and plugin choices. When RL Career Hub ge
 offers to update its copy with one click.
 
 **Updates:** with **Automatic updates** on (you choose in the setup, and any time under Settings → Updates)
-BoostHub downloads only the parts of a new version that changed and puts them in at the next start. Bottom left
-shows what is going on. Saves and settings stay.
+BoostHub looks for a new version when it starts, downloads only the parts that changed and puts them in **before
+Rocket League opens**. You see how far it is and can start without the update. Saves and settings stay.
 
 </details>
 

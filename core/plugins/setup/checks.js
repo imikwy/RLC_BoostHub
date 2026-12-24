@@ -277,8 +277,8 @@ function stepPlugins(facts) {
 
 function stepUpdates(facts) {
   const s = base("updates", L("Updates", "Updates"), L(
-    "BoostHub wird laufend besser. Mit automatischen Updates schaut es beim Start auf GitHub nach einer neuen Version, lädt nur die Teile, die sich geändert haben (zum Beispiel ein einzelnes Plugin), prüft jede Datei und spielt sie beim nächsten Start ein. Unten links siehst du, was gerade läuft. Spielstände und Einstellungen bleiben, wie sie sind. Ohne automatische Updates fragt BoostHub GitHub nie von sich aus; unter Einstellungen → Updates kannst du jederzeit selbst prüfen oder es umstellen.",
-    "BoostHub keeps getting better. With automatic updates it looks on GitHub for a new version at the start, downloads only the parts that changed (for example a single plugin), checks every file and puts them in at the next start. Bottom left shows what is going on. Saves and settings stay as they are. Without automatic updates BoostHub never asks GitHub by itself; under Settings → Updates you can check yourself or change this at any time."
+    "BoostHub wird laufend besser. Mit automatischen Updates schaut es beim Start auf GitHub nach einer neuen Version, lädt nur die Teile, die sich geändert haben (zum Beispiel ein einzelnes Plugin), prüft jede Datei und spielt sie ein, bevor Rocket League öffnet. Spielstände und Einstellungen bleiben, wie sie sind. Ohne automatische Updates fragt BoostHub GitHub nie von sich aus; unter Einstellungen → Updates kannst du jederzeit selbst prüfen oder es umstellen.",
+    "BoostHub keeps getting better. With automatic updates it looks on GitHub for a new version at the start, downloads only the parts that changed (for example a single plugin), checks every file and puts them in before Rocket League opens. Saves and settings stay as they are. Without automatic updates BoostHub never asks GitHub by itself; under Settings → Updates you can check yourself or change this at any time."
   ));
   const u = facts.updates;
   if (!u) return unknownStep(s);
@@ -292,7 +292,7 @@ function stepUpdates(facts) {
   s.toggles.push({
     key: "autoUpdate",
     label: L("Automatische Updates", "Automatic updates"),
-    text: L("Neue Versionen selbst suchen, laden und beim nächsten Start einspielen", "Look for new versions, download them and put them in at the next start"),
+    text: L("Neue Versionen selbst suchen, laden und einspielen, bevor Rocket League öffnet", "Look for new versions, download them and put them in before Rocket League opens"),
     value: !!u.auto,
   });
   s.toggles.push({

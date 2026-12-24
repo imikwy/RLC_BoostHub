@@ -16,6 +16,9 @@
   .logo b { display: block; margin: calc(8 * var(--u)) 0 0 calc(-4 * var(--u)); font-size: calc(226 * var(--u)); font-weight: 600; font-stretch: 78%; text-shadow: 0 6px 40px rgba(3, 7, 20, .55); }
   .line { position: fixed; left: calc(77 * var(--u)); bottom: calc(126 * var(--u)); width: calc(420 * var(--u)); height: calc(4 * var(--u)); border-radius: 9px; overflow: hidden; background: rgba(150, 182, 212, .24); }
   .line i { display: block; width: 36%; height: 100%; border-radius: 9px; background: #ff8266; animation: run 1.5s cubic-bezier(.5, 0, .5, 1) infinite; }
+  .line.full i { width: 0; animation: none; transition: width .3s ease; }
+  .say { position: fixed; left: calc(77 * var(--u)); bottom: calc(66 * var(--u)); margin: 0; font-size: calc(24 * var(--u)); color: #dfe7f0; text-shadow: 0 1px 10px rgba(3, 7, 20, .8); }
+  body.up a:target { display: none; } body.up a.skip:not(:empty) { display: block; }
   a { display: none; position: fixed; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); padding: calc(9 * var(--u)) calc(16 * var(--u)); border-radius: calc(7 * var(--u)); font-size: calc(18 * var(--u)); color: #b4c1d0; text-decoration: none; background: rgba(18, 28, 44, .5); }
   a:hover { color: #fff; background: rgba(40, 58, 84, .8); }
   a:target { display: block; }
@@ -25,5 +28,7 @@
 <div class="pic"></div>
 <div class="logo"><small>RL Career</small><b>BoostHub</b></div>
 <div class="line"><i></i></div>
+<p class="say"></p>
+<a class="skip" href="boosthub:skip"></a>
 <a id="de" href="boosthub:hide">Ausblenden</a>
 <a id="en" href="boosthub:hide">Hide</a>

@@ -332,3 +332,63 @@ test("an install whose installer stopped before install.json still updates; a re
   fs.mkdirSync(path.join(bare, "core"));
   assert.match(devInstall(bare), /not an installed/, "only a core folder: not an install");
 });
+
+// ------------------------------------------------------------------ before Rocket League opens
+
+/** a hub that starts, with a GitHub that has 0.2.0-beta.2 */
+function starting(over = {}) {
+  const root = install("0.2.0-beta.1", { "core/a.js": "old" });
+  const rel = release("0.2.0-beta.2", { "core/a.js": "new" });
+  const gh = fakeGitHub(over.none ? [] : [rel]);
+  const k = fakeKernel("0.2.0-beta.1", over.values || {});
+  let restarts = 0;
+  const make = (extra = {}) => new SelfUpdater({ kernel: k, installRoot: root, updatesDir: path.join(root, "upd"), logger: { info() {}, warn() {}, error() {} }, get: over.get || gh.get, restart: () => restarts++, timers: { setTimeout: () => 0, clearTimeout() {} }, ...extra });
+  const quick = { sleep: () => new Promise((r) => setImmediate(r)) };
+  return { root, make, quick, calls: gh.calls, restarts: () => restarts };
+}
+
+test("first: an update goes in before Rocket League opens, and everybody who asks waits for the same answer", async () => {
+  const x = starting();
+  const u = x.make();
+  const [a, b] = await Promise.all([u.first(x.quick), u.first()]);
+  assert.deepEqual([a, b], ["restart", "restart"]);
+  assert.equal(x.restarts(), 1);
+  assert.equal(u.waiting, false);
+  assert.ok(fs.existsSync(path.join(x.root, "upd", "staged", "ready.json")));
+});
+
+test("first: nothing new, updates off, the first start of all, Rocket League open: it opens as always", async () => {
+  const none = starting({ none: true });
+  assert.equal(await none.make().first(none.quick), "go");
+  for (const [over, o] of [[{ values: { autoUpdate: false } }, {}], [{}, { setUp: async () => false }], [{}, { open: async () => true }]]) {
+    const x = starting(over);
+    assert.equal(await x.make().first({ ...x.quick, ...o }), "go");
+    assert.equal(x.calls.length, 0, "nothing is fetched");
+    assert.equal(x.restarts(), 0);
+  }
+});
+
+test("first: no answer, a download that stands still and a player who does not wait do not keep Rocket League closed", async () => {
+  let t = 0;
+  const clock = { now: () => (t += 1000), sleep: () => new Promise((r) => setImmediate(r)) };
+  const silent = starting({ get: () => new Promise(() => {}) });
+  assert.equal(await silent.make().first(clock), "go");
+  const y = starting();
+  const u = y.make();
+  u.skip();
+  assert.equal(await u.first(y.quick), "go");
+  assert.equal(y.restarts(), 0);
+  const offline = starting({ get: async () => { throw new Error("no connection"); } });
+  assert.equal(await offline.make().first(offline.quick), "go");
+});
+
+test("first: an update that did not go in starts BoostHub only once, and an open career is left alone", async () => {
+  const x = starting();
+  assert.equal(await x.make().first(x.quick), "restart");
+  fs.rmSync(path.join(x.root, "upd", "staged"), { recursive: true, force: true }); // it was set aside
+  assert.equal(await x.make().first(x.quick), "go");
+  assert.equal(x.restarts(), 1);
+  const y = starting();
+  assert.equal(await y.make().first({ ...y.quick, free: () => false }), "go");
+  assert.equal(y.restarts(), 0);
+});
