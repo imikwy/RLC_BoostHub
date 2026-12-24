@@ -258,7 +258,10 @@ module.exports = function activate(ctx) {
     );
   }
 
+  // the menu inside Rocket League has a page for this
+  if (typeof RLC !== "undefined") RLC.changelog = { view: () => ctx.invoke("view"), md };
   async function open() {
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.log) return RLC.ingame.log();
     try {
       data = await ctx.invoke("view");
     } catch (e) {

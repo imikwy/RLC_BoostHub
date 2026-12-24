@@ -619,6 +619,8 @@ module.exports = function activate(ctx) {
   }
 
   ctx.ui.addStyle(CSS);
+  // the menu inside Rocket League draws the academy its own way
+  if (typeof RLC !== "undefined") RLC.youthAcademy = { view: () => ctx.invoke("view"), invoke: (name, payload) => ctx.invoke(name, payload) };
 };
 
 const CSS = `

@@ -86,7 +86,7 @@ function world(o = {}) {
     talkBoostFor: () => 0,
     fixtureById: () => fx,
   };
-  const calls = { applied: [], status: [], paused: [], gameStart: 0, nextGame: 0, tells: [], started: [], cancelled: [], you: 0, boards: [], exports: [], rcon: [], elsewhere: [] };
+  const calls = { applied: [], status: [], paused: [], gameStart: 0, nextGame: 0, tells: [], started: [], cancelled: [], you: 0, boards: [], lengths: [], exports: [], rcon: [], elsewhere: [] };
   const hooks = new Map();
   const listeners = new Map();
   const hooked = {
@@ -126,12 +126,15 @@ function world(o = {}) {
     playMatchRlbot: (id, f) => run("main:playMatchRlbot", () => calls.gameStart++, id, f),
     I18N: { getLanguage: () => "en" },
   };
-  const friend = { id: "f1", entry: { id: "f1" }, pid: 7, name: "Zen", online: true, game: o.game || "ready", canCareer: o.oldHub ? false : true };
+  const friend = { id: "f1", entry: { id: "f1" }, pid: 7, name: "Zen", online: true, game: o.game || "ready", canCareer: o.oldHub ? false : true, direct: o.direct };
   const ctx = {
     settings: { get: (k) => (k === "careerTogether" ? o.on !== false : undefined) },
     game: { get: (ns, n) => (ns === "main" ? main[n] : null) },
     // car-presets' service: the scoreboard of each game (its number in the series as the save has it then)
-    services: { has: (n) => n === "bm-plugin", get: () => ({ sendBoard: (id) => calls.boards.push([id, fx.games.length + 1]) }) },
+    services: {
+      has: (n) => n === "bm-plugin" || n === "career-settings",
+      get: (n) => (n === "bm-plugin" ? { sendBoard: (id) => calls.boards.push([id, fx.games.length + 1]) } : { beforeGame: (id) => (calls.lengths.push([id, fx.games.length + 1]), fx.games.length ? 60 : 0) }),
+    },
     hooks: { has: () => true, around: (id, fn) => hooks.set(id, fn) },
     events: {
       on: (name, fn) => {
@@ -170,6 +173,8 @@ function world(o = {}) {
     setPhase: () => {},
     gameStatus: () => o.status || null,
     elsewhere: (names) => calls.elsewhere.push(names),
+    far: (names) => calls.elsewhere.push("far " + names.join()),
+    linkMs: 30,
     lobbyMs: o.lobbyMs || 60000,
     prepareMs: o.prepareMs || 200,
     pollMs: 10,
@@ -225,6 +230,9 @@ test("co-op career: a match of the club with a friend of the party: played toget
   assert.match(w.calls.started[1].label, /game 2/);
   // every game's scoreboard went out before its start: game 1, then game 2 (it read "game 1" all series long)
   assert.deepEqual(w.calls.boards, [[500, 1], [500, 2]]);
+  // the length too, and the kickoff starts with it: game 1 the game's own five minutes, then changed to one
+  assert.deepEqual(w.calls.lengths, [[500, 1], [500, 2]]);
+  assert.deepEqual(w.calls.started.map((x) => x.seconds), [300, 60]);
   w.ctx.events.emit("coop:result", { match: w.calls.started[1].id, won: true, score: [3, 0], ot: false, me: {}, friends: {}, bots: [] });
   await until(() => w.calls.applied.length === 2);
   await tick(20);
@@ -344,6 +352,15 @@ test("co-op career: a friend whose Rocket League is not ready in time: the game 
   assert.equal(w.calls.gameStart, 1, "the game's own start, once (no loop through our hook)");
   assert.ok(w.calls.status.some(([, msg]) => /waiting for Zen/.test(msg)));
   assert.ok(w.calls.tells.some((t) => t.type === "match:over" && t.body.why === "not ready"));
+});
+
+test("co-op career: no direct connection to a friend: a short wait, then the match goes on with a bot for them", async () => {
+  const w = world({ direct: false, prepareMs: 60000 });
+  await w.main.playMatchRlbot(500, w.fx);
+  assert.equal(w.calls.started.length, 0);
+  assert.equal(w.calls.gameStart, 1);
+  assert.deepEqual(w.calls.elsewhere, ["far Zen"], "the host reads why");
+  assert.ok(w.calls.tells.some((t) => t.type === "match:over" && t.body.why === "no link"), "and so does the friend");
 });
 
 test("co-op career: the co-op start fails: the game's own 'interrupted' (nothing recorded)", async () => {

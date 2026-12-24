@@ -81,14 +81,14 @@ module.exports = function activate(ctx) {
         for (const [list, items] of Object.entries(c.lists)) {
           byId[list] = new Map(items.map((x) => [x[0], x]));
           sorted[list] = items
-            .map((x) => ({ id: x[0], name: String(x[1]), body: x[2] || 0, sort: sortKey(x[1]) }))
+            .map((x) => ({ id: x[0], name: String(x[1]), body: x[2] || 0, bodies: Array.isArray(x[3]) && x[3].length ? x[3] : null, sort: sortKey(x[1]) }))
             .sort((a, b) => a.sort.localeCompare(b.sort, undefined, { sensitivity: "base" }));
           for (const x of sorted[list]) {
             x.letter = letterOf(x.sort);
             x.find = fold(x.name);
           }
         }
-        cat = { ...c, art: new Set(c.art || []), maybe: new Set(c.maybe || []), byId, sorted };
+        cat = { ...c, art: new Set(c.art || []), maybe: new Set(c.maybe || []), plain: new Set(c.plain || []), byId, sorted };
         return cat;
       })
       .finally(() => {
@@ -96,6 +96,10 @@ module.exports = function activate(ctx) {
       });
     return catLoading;
   }
+  /** does Rocket League have paints for this item? (yes while its own list is not there) */
+  const paintable = (id) => !cat || !cat.plain || !cat.plain.has(id);
+  /** is this decal made for the body (or for every car)? Some cars share their decals (the Dominus and its twins). */
+  const decalFor = (x, body) => !x.body || (body > 0 && (x.body === body || (!!x.bodies && x.bodies.includes(body))));
   // "(Alpha Reward) Gold Rush" sorts under G
   const sortKey = (name) => String(name || "").replace(/^\s*\([^)]*\)\s*/, "").replace(/^['"\s]+/, "");
   const letterOf = (s) => {
@@ -168,6 +172,20 @@ module.exports = function activate(ctx) {
     if (list === "body") drawCaption(carNow().look);
     const pv = st.preview;
     if (pv && pv.kind === "item" && pv.id === id && slotOf(pv.slot) && slotOf(pv.slot).list === list) drawPicCard();
+  }
+  /** pictures arrived that were not there before (Rocket League read them itself): what had none asks again */
+  function retryPics() {
+    for (const [key, url] of [...pics]) if (url === null) pics.delete(key);
+    document.querySelectorAll("[data-pic].nopic").forEach((el) => {
+      const key = el.getAttribute("data-pic") || "";
+      const cut = key.lastIndexOf("-");
+      const id = Number(key.slice(cut + 1));
+      if (cut <= 0 || !(id > 0) || pics.has(key)) return;
+      el.classList.remove("nopic");
+      if (!picWaiting.has(key)) picWaiting.set(key, new Set());
+      picWaiting.get(key).add(el);
+      wantPic(key.slice(0, cut), id);
+    });
   }
   function applyPic(el, url) {
     if (url) {
@@ -254,6 +272,10 @@ module.exports = function activate(ctx) {
     const decal = kit ? clubDecal() : o.lazy && decalState(look.decalId) === "maybe" && !art.has(look.decalId) ? null : artFor(look.decalId);
     return { look, decal };
   }
+
+  // the menu inside Rocket League has a garage of its own (core/plugins/ingame/ui/p-garage.js): the item list, the names
+  // and the pictures come from here
+  if (typeof RLC !== "undefined") /** @type {any} */ (RLC).carPresets = { LOOK, ORDER, catalogue: loadCatalogue, decalFor, paintable, slotLabel, paintName, paintHex, swatchName, itemName, presetName: (p) => presetName(p), withPic, fold, letterOf, sortKey };
 
   // ------------------------------------------------------------------ page state
 
@@ -1340,6 +1362,7 @@ module.exports = function activate(ctx) {
       convertLogos().catch(() => {});
       return;
     }
+    if (m.kind === "pictures") return retryPics();
     if (m.kind === "saved" && m.view && view) {
       view = m.view;
       if (els) {
@@ -1531,7 +1554,7 @@ module.exports = function activate(ctx) {
     let list = cat.sorted[slot.list] || [];
     if (key === "decal") {
       const body = bodyForDecals();
-      list = list.filter((x) => !x.body || (body && x.body === body));
+      list = list.filter((x) => decalFor(x, body));
     }
     const q = fold(st.query).trim();
     return q ? list.filter((x) => x.find.includes(q)) : list;
@@ -1566,7 +1589,7 @@ module.exports = function activate(ctx) {
       },
     });
 
-    const paints = slot.paint && cur.id && (st.team === "blue" || cur.override) ? paintRow(key, cur) : null;
+    const paints = slot.paint && cur.id && paintable(cur.id) && (st.team === "blue" || cur.override) ? paintRow(key, cur) : null;
     const list = h("div", { class: "cp-scroll cp-list", onmouseleave: () => clearPreview() });
     els.list = list;
     swap(els.panel, [

@@ -296,6 +296,9 @@ module.exports = function activate(ctx) {
   }
 
   ctx.ui.addStyle(CSS);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.clubBusiness = { view, build, answer, INFO, headLine, fmtDate, count, money, busy: () => busy, shown: isManager };
 };
 
 const CSS = `

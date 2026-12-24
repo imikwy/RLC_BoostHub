@@ -574,6 +574,9 @@ module.exports = function activate(ctx) {
     sub = null;
     requestAnimationFrame(() => ui.select(page));
   });
+  // for another menu (the "ingame" plugin draws its own page): the event's data and its names
+  if (typeof RLC !== "undefined") RLC.ewc = { view, headSub, refLabel, slotName, notDrawn, dateRange, placeRange, nextMatch, defaultSub, STAGE, ROUNDS, QUAL, MY };
+
 };
 
 // ------------------------------------------------------------------ look (career-ui's brackets: dark slots, one gold line)

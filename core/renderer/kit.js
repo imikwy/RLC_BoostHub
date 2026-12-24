@@ -487,7 +487,7 @@ function createKit(deps) {
       text: def.text,
       options: [
         { label: def.yes || { de: "Ja", en: "Yes" }, value: true, kind: def.danger ? "danger" : "primary" },
-        { label: def.no || { de: "Abbrechen", en: "Cancel" }, value: false },
+        { label: def.no || { de: "Abbrechen", en: "Cancel" }, value: false, first: !!def.danger }, // pressing twice must not delete anything
       ],
     });
     return v === true;

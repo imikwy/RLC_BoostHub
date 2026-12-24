@@ -2,7 +2,7 @@
   "id": "career-settings",
   "name": "Karriere-Einstellungen",
   "title": { "de": "Karriere-Einstellungen", "en": "Career settings" },
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": {
     "de": "Schwierigkeit, Serienlänge, Bot-System und Spiellänge (1 bis 20 Minuten, getrennt für Karriere, Ranked und Turniere) und das Aufgeben jederzeit in den Einstellungen ändern, ohne neue Karriere und ohne den Spielstand von Hand zu bearbeiten.",
     "en": "Change your career's difficulty, series length, bot system and match length (1 to 20 minutes, separately for career, ranked and tournaments), and forfeits, at any time in the settings, without a new career and without editing the save by hand."

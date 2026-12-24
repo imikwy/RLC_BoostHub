@@ -2,7 +2,7 @@
   "id": "staff",
   "name": "Staff",
   "title": { "de": "Staff", "en": "Staff" },
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": {
     "de": "Staff für Manager: zwölf Rollen mit je drei Stufen, von Scouts, Trainern und Physio bis Spielstil-Coach, Finanzdirektor und Datenanalyst, verbunden mit Training, Scouting, Verträgen und Leihen des Spiels.",
     "en": "Staff for manager careers: twelve roles with three tiers each, from scouts, coaches and physio to playstyle coach, financial director and data analyst, hooked into the game's training, scouting, contracts and loans."

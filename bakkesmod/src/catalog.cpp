@@ -85,6 +85,63 @@ bool Catalog::decalFits(int decal, int body) const {
 	return std::find(d->bodies.begin(), d->bodies.end(), body) != d->bodies.end();
 }
 
+std::map<size_t, std::vector<int>> decalBodies(const std::vector<DecalBodyInput>& items) {
+	auto lower = [](std::string s) {
+		for (char& c : s)
+			if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+		return s;
+	};
+	std::map<std::string, std::vector<int>> byLabel, byKey;
+	std::map<int, std::vector<int>> family;  // a body -> the bodies that share its decals
+	for (auto& x : items) {
+		if (x.decal) {
+			if (x.bodies.size() > 1)
+				for (int a : x.bodies)
+					for (int b : x.bodies)
+						if (std::find(family[a].begin(), family[a].end(), b) == family[a].end()) family[a].push_back(b);
+			continue;
+		}
+		if (!x.label.empty()) byLabel[foldForSearch(x.label)].push_back(x.id);
+		const std::string a = lower(x.asset);
+		if (a.rfind("body_", 0) == 0 && a.size() > 5) byKey[a.substr(5)].push_back(x.id);
+	}
+	std::map<size_t, std::vector<int>> out;
+	for (auto& x : items) {
+		if (!x.decal || !x.bodies.empty()) continue;
+		std::vector<int> ids;
+		auto add = [&ids](const std::vector<int>& more) {
+			for (int b : more)
+				if (std::find(ids.begin(), ids.end(), b) == ids.end()) ids.push_back(b);
+		};
+		const size_t colon = x.label.find(':');
+		if (colon != std::string::npos && colon > 0) {
+			auto f = byLabel.find(foldForSearch(x.label.substr(0, colon)));
+			if (f != byLabel.end()) add(f->second);
+		}
+		// skin_<body>_<name>: the longest start that is a body's package
+		const std::string a = lower(x.asset);
+		if (a.rfind("skin_", 0) == 0) {
+			std::string key = a.substr(5);
+			for (size_t cut = key.rfind('_'); cut != std::string::npos && cut > 0; cut = key.rfind('_')) {
+				key.resize(cut);
+				auto f = byKey.find(key);
+				if (f != byKey.end()) {
+					add(f->second);
+					break;
+				}
+			}
+		}
+		if (ids.empty()) continue;
+		const std::vector<int> own = ids;
+		for (int b : own) {
+			auto f = family.find(b);
+			if (f != family.end()) add(f->second);
+		}
+		out[x.index] = std::move(ids);
+	}
+	return out;
+}
+
 unsigned int qualityColor(int q) {
 	switch (q) {
 	case 1: return 0xFFB0B0B0;  // uncommon

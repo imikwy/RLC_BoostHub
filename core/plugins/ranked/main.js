@@ -262,6 +262,11 @@ module.exports = function activate(ctx) {
       ctx.log.info(`ranked world seeded: ${Object.keys(w.pros).length} pros, ${w.rnd.length} unknown players`);
     }
     worlds.set(d, w);
+    const renamed = W.cleanTags(w);
+    if (renamed) {
+      d.world = W.pack(w);
+      ctx.log.info(`ranked: ${renamed} unknown player(s) with a name nobody should have got another one`);
+    }
     syncTop(state, d, w);
     syncReal(state, d, w);
     return w;
@@ -2798,8 +2803,11 @@ module.exports = function activate(ctx) {
   }
   /** a rank for the scoreboard: its name with the division in both languages and its picture */
   const rankPart = (r) => (r ? { i: r.i, div: r.div, de: R.rankName(r, "de", true), en: R.rankName(r, "en", true), icon: rankIcon(r) } : null);
+  /** the hub's menu runs inside Rocket League (plugin "ingame") */
+  const gameMenuOn = () => !!(/** @type {any} */ (globalThis).__rlcIngameHost);
   // The game reads only the board folder. Keep career images and paths out of command files.
   function menuReport(state, r) {
+    if (gameMenuOn()) return null; // that menu has a result screen of its own (ingame/ui/result.js)
     const folder = bmFolder();
     if (!folder) return null;
     const dir = path.join(folder.root, "board");
@@ -4451,7 +4459,9 @@ module.exports = function activate(ctx) {
   // search screen (search, match found and countdown run as always, behind the game) and the stages go to the
   // game's notice, until the next match loads. While the offer shows, the hub stays behind the game (keep-rl-open
   // asks nextHolds()). Co-op matches keep the hub's way (the party is managed there).
-  const NEXT_HOLD_MS = 120000; // the offer keeps the hub behind the game this long; then the hub may come
+  // the offer keeps the hub behind the game this long; then the hub may come. The menu inside the game shows the
+  // result itself: it waits for the winners' cars and a moment to hold the key
+  const holdMs = () => (gameMenuOn() ? 8000 : 120000);
   let next = { offerAt: 0, mode: 0, live: false }; // live: a queue started from the game
   const nextOn = (state) => setting("nextInGame", state) !== false;
   const nextSend = (stage, extra) => safe("next-match", () => bmSend({ cmd: "next-match", stage, ...(extra || {}) }), false);
@@ -4461,6 +4471,8 @@ module.exports = function activate(ctx) {
     nextSend("off");
     ctx.log.info(`next match in game: off (${why})`);
   }
+  // the menu inside Rocket League is back: its own button searches the next one
+  ctx.events.on("ingame:scene", () => nextOff("the menu is back"));
   const modeTitle = (mode) => `RANKED ${String(R.MODE_KEYS[mode] || "").toUpperCase()}`;
   /** the offer after a ranked match in Rocket League: the result, the rank, and the hold to search again */
   function nextOffer(state, r) {
@@ -5078,7 +5090,7 @@ module.exports = function activate(ctx) {
       return p && p.fixtureId===fx.id ? clanMatch(state,p) : null;
     },
     /** the game shows the next-match offer (or a search started from it): the hub stays behind the game */
-    nextHolds: () => !!(next.live || (next.offerAt && Date.now() - next.offerAt < NEXT_HOLD_MS)),
+    nextHolds: () => !!(next.live || (next.offerAt && Date.now() - next.offerAt < holdMs())),
     /** may a ranked match offer the next one from inside Rocket League (the setting) */
     menuReport: (state, fx) => safe("ranked game menu", () => {
       const p = data(state).pending;
@@ -5265,6 +5277,53 @@ module.exports = function activate(ctx) {
           safe("push", () => ctx.ui.push("party", { kind: "editor" }));
           const r = R.rankOf(v, m);
           return { mmr: v, tier: r.i, div: r.div };
+        },
+        null
+      ),
+    /**
+     * The editor: another player's MMR in every mode, { [mode]: { mmr, tier, div } }, or null (ranked is off, not a
+     * player career, or he is not in the ranked world: the user, a retired player).
+     */
+    playerMmrs: (pid) =>
+      safe(
+        "service playerMmrs",
+        () => {
+          const state = ctx.game.state();
+          if (!on(state) || !isPlayer(state)) return null;
+          const row = world(state, data(state)).pros[pid];
+          if (!row) return null;
+          const out = {};
+          for (const m of R.MODES) {
+            const x = W.modeOf(row, 0, m);
+            const r = x ? R.rankOf(x.mmr, m) : null;
+            out[m] = { mmr: x ? x.mmr : null, tier: r ? r.i : -1, div: r ? r.div : 0 };
+          }
+          return out;
+        },
+        null
+      ),
+    /**
+     * The editor: another player's MMR in one mode, set by hand. He plays at that strength from now on (W.setProMmr),
+     * so the ladder does not pull him back to what his rating says. Returns { mmr, tier, div } or null.
+     */
+    setPlayerMmr: (pid, mode, mmr) =>
+      safe(
+        "service setPlayerMmr",
+        () => {
+          const state = ctx.game.state();
+          if (!on(state) || !isPlayer(state)) return null;
+          const p = state.players.find((x) => x && x.id === Number(pid));
+          if (!isPro(state, p)) return null;
+          const d = data(state);
+          const w = world(state, d);
+          if (!w.pros[p.id]) syncWorldPros(state, w);
+          const x = W.setProMmr(w, { id: p.id, rating: Number(p.rating) || 60 }, mode, mmr);
+          if (!x) return null;
+          d.world = W.pack(w);
+          ctx.log.info(`editor: ${p.name} ${R.MODE_KEYS[Number(mode)]} MMR set to ${x.mmr}`);
+          safe("push", () => ctx.ui.push("party", { kind: "editor" }));
+          const r = R.rankOf(x.mmr, Number(mode));
+          return { mmr: x.mmr, tier: r.i, div: r.div };
         },
         null
       ),

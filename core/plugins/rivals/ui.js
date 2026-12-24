@@ -223,6 +223,25 @@ module.exports = function activate(ctx) {
 
   /** the result of a showmatch, with the user's word afterwards */
   function showResult(r) {
+    const said = (how) => {
+      if (!how) return;
+      call("react", { id: r.id, how }).then((x) => {
+        if (x) ctx.ui.toast(t(how === "respect" ? L("Respekt gezeigt.", "Respect shown.") : how === "trash" ? L("Nachgetreten.", "Rubbed it in.") : L("Du sagst nichts.", "You say nothing.")));
+        after();
+      });
+    };
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.duel)
+      return RLC.ingame.duel({
+        kicker: L("Showmatch · 1v1", "Showmatch · 1v1"),
+        won: r.won,
+        theirs: r.name,
+        score: Array.isArray(r.score) ? r.score : String(r.score).split(/[-:]/).map((x) => x.trim()),
+        games: r.games,
+        lines: [r.level ? t(L("Gegen deinen {lvl} zählt es doppelt.", "Against your {lvl} it counts double."), { lvl: t(LEVEL[r.level]) }) : "", r.effects ? effectsLine(r.effects) : ""],
+        ask: L("Was sagst du danach auf Y?", "What do you say on Y afterwards?"),
+        options: reactOptions(r.won),
+        done: said,
+      });
     const o = ctx.ui.overlay({
       kind: "popup",
       kicker: L("Showmatch · 1v1", "Showmatch · 1v1"),
@@ -248,13 +267,7 @@ module.exports = function activate(ctx) {
           )
         );
       },
-      onClose: (how) => {
-        if (!how) return;
-        call("react", { id: r.id, how }).then((x) => {
-          if (x) ctx.ui.toast(t(how === "respect" ? L("Respekt gezeigt.", "Respect shown.") : how === "trash" ? L("Nachgetreten.", "Rubbed it in.") : L("Du sagst nichts.", "You say nothing.")));
-          after();
-        });
-      },
+      onClose: said,
     });
     return o;
   }
@@ -758,6 +771,12 @@ module.exports = function activate(ctx) {
   });
 
   ctx.ui.addStyle(CSS);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.rivals = {
+    view: async () => (lastView = await ctx.invoke("view")),
+    LEVEL, BLOCK, reasonText, statusText, stateLine, day, signed, answerFlow, challengeFlow, playFlow, simFlow, reactFlow, shown: isPlayer,
+  };
 };
 
 const CSS = `

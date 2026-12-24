@@ -61,15 +61,21 @@ const CSS = `
 `;
 
 class Overlays {
-  /** @param {{ theme: string, focus: any, shell: any, t: (x: any, v?: any) => string }} opts */
+  /** @param {{ theme: string, focus: any, shell: any, t: (x: any, v?: any) => string, dress?: (css: string) => string, extra?: string }} opts */
   constructor(opts) {
     this.focus = opts.focus;
     this.shell = opts.shell;
     this.t = opts.t;
+    /** the look of this window for a style sheet (inside Rocket League: ingame-skin.js) @type {(css: string) => string} */
+    this.dress = opts.dress || ((css) => css);
     /** @type {{ el: HTMLElement, close: (v?: any) => void, dismiss: boolean }[]} */
     this.stack = [];
     /** the notifications up now, newest first @type {{ close: () => void, hint: any }[]} */
     this.noteList = [];
+    /** is this a quiet moment? then new cards wait @type {(() => boolean) | null} */
+    this.quiet = null;
+    /** @type {{ def: any, handle: any, off: boolean }[]} */
+    this.waiting = [];
     /** @type {HTMLElement|null} */
     this.notes = null;
     // above the game's dialogs (z-index 55-91) and the core frame
@@ -78,7 +84,7 @@ class Overlays {
     host.style.cssText = "position:fixed;inset:0;z-index:96;pointer-events:none;";
     document.documentElement.appendChild(host);
     this.root = host.shadowRoot || host.attachShadow({ mode: "open" });
-    this.root.append(h("style", null, opts.theme), h("style", null, CSS));
+    this.root.append(h("style", null, opts.theme), h("style", null, this.dress(CSS)), opts.extra ? h("style", null, opts.extra) : "");
   }
 
   /** a stylesheet for overlay content (ctx.ui.addStyle sends plugin styles here too) */
@@ -206,6 +212,13 @@ class Overlays {
    * @param {{ kicker?: any, title: any, text?: any, kind?: "bad", icon?: Node, timeout?: number, action?: { label: any, run: () => void } }} def
    */
   notify(def) {
+    const plain = !!def.plain; // a short message: no buttons, gone by itself, and never held back
+    // a moment that belongs to one thing (the locker room, a training): the cards wait, the newest three come after it
+    if (!plain && this.quiet && this.quiet()) {
+      const later = { def, handle: /** @type {any} */ (null), off: false };
+      this.waiting = [...(this.waiting || []), later].slice(-3);
+      return { close: () => ((later.off = true), later.handle && later.handle.close()) };
+    }
     const t = (/** @type {any} */ x) => (x == null ? "" : typeof x === "string" ? x : this.t(x));
     if (!this.notes) {
       this.notes = h("div", { class: "rlc-notes" });
@@ -224,11 +237,11 @@ class Overlays {
     };
     const el = h(
       "div",
-      { class: `rlc-note ${def.kind || ""}` },
-      h("div", { class: "rlc-note-k" }, def.icon || null, t(def.kicker || "")),
+      { class: `rlc-note ${def.kind || ""}${plain ? " plain" : ""}` },
+      plain && !def.kicker ? null : h("div", { class: "rlc-note-k" }, def.icon || null, t(def.kicker || "")),
       h("div", { class: "rlc-note-t" }, t(def.title)),
       def.text ? h("div", { class: "rlc-note-x" }, t(def.text)) : null,
-      h(
+      plain ? null : h(
         "div",
         { class: "rlc-note-b" },
         def.action ? h("button", { class: "go", onclick: run }, h("span", { class: "rlc-key" }, "V"), t(def.action.label)) : null,
@@ -244,6 +257,13 @@ class Overlays {
     return { close };
   }
 
+  /** the quiet moment is over: the cards that waited, one after the other */
+  release() {
+    if (!this.waiting || !this.waiting.length || (this.quiet && this.quiet())) return;
+    const x = /** @type {any} */ (this.waiting.shift());
+    if (!x.off) x.handle = this.notify(x.def);
+  }
+
   /** the button bar shows one notification's action, the newest one's: the button can only run one */
   _noteHint() {
     const first = this.noteList.find((n) => n.hint);
@@ -252,7 +272,8 @@ class Overlays {
 
   /**
    * Ask the player to pick one answer. Resolves with the option's value, or null when closed with "back".
-   * @param {{ kicker?: any, title: any, text?: any, options: { label: any, hint?: any, tag?: any, value: any, kind?: string }[], dismiss?: boolean }} def
+   * @param {{ kicker?: any, title: any, text?: any, options: { label: any, hint?: any, tag?: any, value: any, kind?: string, first?: boolean }[], dismiss?: boolean }} def
+   *   first: selected when the dialog opens (else the first option is)
    */
   choice(def) {
     const t = (/** @type {any} */ x) => (x == null ? "" : typeof x === "string" ? x : this.t(x));
@@ -269,7 +290,7 @@ class Overlays {
             body.append(
               h(
                 "button",
-                { class: `rlc-ov-opt ${opt.kind || ""}`, onclick: () => o.close(opt.value) },
+                { class: `rlc-ov-opt ${opt.kind || ""}`, "data-focus-default": opt.first ? "1" : null, onclick: () => o.close(opt.value) },
                 h("b", null, t(opt.label)),
                 opt.hint ? h("small", null, t(opt.hint)) : null,
                 opt.tag ? h("span", { class: "rlc-ov-tag" }, t(opt.tag)) : null

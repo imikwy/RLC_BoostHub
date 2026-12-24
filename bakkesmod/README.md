@@ -91,7 +91,7 @@ Cvars:
 | cvar | default | meaning |
 |---|---|---|
 | `rlcc_live` | 1 | live look allowed |
-| `rlcc_live_method` | `itemmod` | `itemmod`, `itemmod_respawn`, `bot` (SetBotLoadout) or `force` (ForceSetLoadout) |
+| `rlcc_live_method` | `direct` | `direct` (the look goes to the player, one fresh car), `itemmod_respawn`, `bot` (SetBotLoadout) or `force` (ForceSetLoadout). An old `itemmod` counts as `direct` |
 | `rlcc_showroom_auto` | 1 | the editor opens with the showroom stage in freeplay (also after "Start freeplay") |
 | `rlcc_showroom_rotate` | 1 | the turntable turns by itself |
 | `rlcc_showroom_speed` | 7 | turntable degrees per second (0–45) |
@@ -197,6 +197,7 @@ No RCON is needed. The plugin reads its inbox every 200 ms; `rlcc_poll` (for exa
 | `to-game\<ms13>-<n4>.json` | core | `rlcareercore-command` | one command per file, done in name order, then deleted |
 | `to-core\<ms13>-<n4>.json` | plugin | `rlcareercore-event` | one event per file; the core deletes it after reading |
 | `thumbs\<package>.png` | core | – | item pictures (about 128 px) for the editor, named by thumbnail package |
+| `thumbs-raw\<package>.raw` | plugin | – | a picture the game read itself: `RLT1`, width, height, kind (0 BGRA, 1 DXT1, 2 RGBA, 3 DXT3, 5 DXT5), pixels. The core makes the PNG and deletes it |
 
 ### items.json
 
@@ -261,10 +262,12 @@ A preset has the core's shape:
 | `dump` | – | writes `items.json` (only if the products changed) |
 | `preview` | `preset`, `team` (`blue`/`orange`) | shows the preset on your car (freeplay only, `rlcc_live` on); the newest wins |
 | `stop` | `reason` | ends the live look; your own item mod values come back |
+| `match-look` | `code` (an item mod code, `""` for none) | the preset of the coming career match. BakkesMod's item mod (the base game's locker) puts decal, wheels and paints on, but no longer the car's body; the plugin writes the same code into the player's lists in the offline match, body included. Kept for 3 minutes until the match loads, once for every game of a series; ignored when it was sent more than 10 minutes ago |
 | `edit` | `career`, `careerName`, `active`, `index` (-1 new, -2 active), `team`, `presets`, optional `preset` | opens the editor; refused online (event `refused`) |
 | `close` | – | closes the editor without saving |
 | `presets` | – | reads `presets.json` again |
 | `thumbs` | – | looks again for pictures that were missing |
+| `game-thumbs` | `want: [{ id, pkg }, ...]` | item pictures the core cannot read from Rocket League's files (packages only the game opens): the game's own loader reads them, the pixels come back from the graphics card (`src/pictures_game.cpp`). Main menu and freeplay only |
 | `showroom` | `on` | showroom on / off (freeplay) |
 | `forfeit-profile` | `match`, `teams: { blue, orange }` (each null or `{ names, tolerance, perGoal, timeWeight, seed }`), optional `you: { names }` (the user may give up), optional `lang` | who may give up in the coming offline match; `teams: {}` clears it (see [Bots give up](#bots-give-up)) |
 | `match-binds` | `mode` (`hub`, `own`, `off`), `keys: { tacticUp, tacticDown, kickoffLeft, kickoffRight }` (BakkesMod key names, `""` none) | what happens to the hub plugin's match keys; kept in `binds.json` (see [Keys in career matches](#keys-in-career-matches)) |
@@ -292,6 +295,7 @@ the same name as `ev` too, an alias kept for the first spec.
 | `closed` | `saved` | the editor was closed |
 | `items` | `count`, `hash` | `items.json` was rewritten |
 | `thumbs` | `want: ["<package>", ...]` | pictures the editor shows but does not have yet (at most 160, every ~1.2 s) |
+| `game-thumbs` | `made: ["<pkg>", ...]`, `none: [...]`, `left`; or `off: true` | pictures written to `thumbs-raw\`, and the ones the game has none for; `off`: this Rocket League gives no way to them |
 | `refused` | `cmd`, `why` | a command could not be done (`online`) |
 | `forfeit` | `match`, `team` (`blue`/`orange`), `score: [blue, orange]`, `elapsed` (game seconds) | a team gave up and the match has ended with that score. The core's `car-presets` plugin passes it on as `bm:forfeit` on the event bus |
 | `stream-score` | `my`, `their` (the user's team first), `ot`, `ended`, `start` (a new match), `guest` (a friend in a co-op match) | the score of the hub's offline match (or of the co-op match joined as a friend) while a stream overlay is on, on every change; never in another online match. Passed on as `bm:stream-score` |
@@ -507,6 +511,25 @@ bound again meanwhile. `binds-active.json` keeps the record while a match runs; 
 after the next start. Log lines start with `binds:`.
 
 ### The live look and the user's own item mod
+
+The default way (`direct`) does not touch the item mod. The look goes to the player (`PRI_TA`): the product lists
+Rocket League builds every car of theirs from (`FullLoadouts`, `ClientLoadouts`, both teams, written in place) and
+the attributes of the parts (`ClientLoadoutsOnline`). A paint is the game's own object
+(`ProductAttribute_Painted_TA.CreateInstance`), the list around it is built by the game
+(`PRI_TA.InitClientLoadoutAttributes`). Then one fresh car comes in the same place (`RespawnInPlace`); it is built the
+way every car is and has each part once. The player's own lists are put back the same way.
+
+Never `Car_TA.SetLoadout` on a car that is there: it runs the car's setup again and gives it every component a
+second time (measured: six more effect actors a call, twice the force in the air and of the boost, a car that
+glows, a game that stutters after a few changes).
+
+The car's two colours are a colour override on its mesh while a look is on: the look's own, or the player's of the
+team being edited (freeplay may put the car on the other team, whose swatches cannot show them). BakkesMod paints
+every freeplay car grey unless `cl_freeplay_carcolor` is on, the same way; ours is set again when it changes. With
+the look gone the car is BakkesMod's and the game's again.
+
+The rest of this section is about `itemmod_respawn` (Rocket League of December 2026 did not take the item mod in our
+tests, with or without it).
 
 1. Before the first change, the plugin keeps `cl_itemmod_enabled` and `cl_itemmod_code`, in memory and in
    `restore.json`.

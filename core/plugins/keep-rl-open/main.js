@@ -224,7 +224,9 @@ module.exports = function activate(ctx) {
     if (!machine || !machine.rl || !open) return;
     if (!machine.bmDir) return ctx.log.info("Rocket League with the hub: BakkesMod is not set up yet, the hub waits for the first match");
     const bots = mainFn("rlbotAvailable");
-    if (bots && !bots()) return ctx.log.info("Rocket League with the hub: the community bots are not installed yet, the hub waits for the first match");
+    // the menu inside Rocket League is nowhere without the game: it opens whatever is still missing
+    const inGame = !!(/** @type {any} */ (globalThis).__rlcIngameHost);
+    if (!inGame && bots && !bots()) return ctx.log.info("Rocket League with the hub: the community bots are not installed yet, the hub waits for the first match");
     if (module.exports.rlRunning()) {
       if (await module.exports.startedForRlbot()) trust("it is open already, started for RLBot: the hub uses it");
       else ctx.log.info("Rocket League with the hub: it is open already without RLBot's link (started by hand or for basic bots): left as it is");
@@ -232,16 +234,30 @@ module.exports = function activate(ctx) {
     }
     const state = ctx.game.state();
     if (state && state.pendingMatch != null) return; // a match is being started right now: the game opens it its way
-    ctx.log.info("Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)");
     let ok = false;
     opening = "launching";
     rlTick();
+    // after an update of BoostHub its plugin goes in now, while the game is closed. The hub's own look at it comes some
+    // seconds later: then Rocket League ran already, and the plugin had to be swapped in the running game
+    const bm = ctx.services && ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
+    if (bm && bm.installNow) await Promise.race([Promise.resolve().then(() => bm.installNow()).catch((/** @type {any} */ e) => ctx.log.warn("Rocket League with the hub: BoostHub's plugin:", e)), new Promise((r) => setTimeout(r, 5000))]);
+    ctx.log.info("Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)");
     try {
       const said = (/** @type {string} */ msg, /** @type {string} */ phase) => {
         ctx.log.info(`Rocket League with the hub: ${msg}`);
         opening = phase === "waiting" ? "waiting" : "launching";
         rlTick();
       };
+      // Steam: the game's own opening starts BakkesMod only on Epic, on Steam it notices 20 s later that it is missing
+      if (machine.rl.platform !== "epic") {
+        try {
+          const make = mainFn("bakkesProcess");
+          const proc = make ? make("BoostHub: Rocket League opens through Steam") : null;
+          if (proc && (await proc.isRunning("BakkesMod.exe")) === false) await proc.start();
+        } catch (e) {
+          ctx.log.warn("Rocket League with the hub: BakkesMod could not be started:", e);
+        }
+      }
       ok = await open(() => !(ctx.game.state() && ctx.game.state().pendingMatch != null), module.exports.openOptions(machine.rl.platform, said));
     } catch (e) {
       ctx.log.warn("Rocket League with the hub: opening failed:", e);
@@ -255,7 +271,8 @@ module.exports = function activate(ctx) {
       rlTick();
       return ctx.log.warn("Rocket League with the hub: it closed again right after it opened; the next match opens it");
     }
-    trust("open and ready for every match");
+    if (bots && !bots()) ctx.log.info("Rocket League with the hub: open for the menu (the community bots are not installed yet)");
+    else trust("open and ready for every match");
     // the hub is where the player is now: back in front of the game that just opened
     if (setting("hubToFront") !== false) setTimeout(() => toHub(), 1500);
   }
@@ -383,6 +400,30 @@ module.exports = function activate(ctx) {
   ctx.events.on("game:match-finished", () => {
     lastMapEndAt = Date.now();
   });
+  /**
+   * The game refuses a match in a Rocket League it did not open itself ("open in normal mode. Close the game"). One that
+   * has RLBot's link is fine: it is used. One without it (a shortcut without anti-cheat, started by hand) that shows this
+   * hub's own menu cannot be closed by the player without closing the hub: it is closed here and the match opens it anew.
+   * In the window the game's message stays: that one may be a game the player is online with.
+   */
+  async function openGameFits() {
+    if (!setting("enabled") || testRun() || ctx.game.get("main", "rlbotSession") === true || !(await module.exports.rlRunningAsync())) return;
+    if (await module.exports.startedForRlbot()) return trust("it is open already, started for RLBot: the match uses it");
+    if (!(/** @type {any} */ (globalThis).__rlcIngameHost)) return;
+    ctx.log.info("the match needs Rocket League with RLBot's link, the open one has none: it is opened again for it");
+    const status = mainFn("sendStatus");
+    try {
+      if (status) status("starting", "Restarting Rocket League for the bots...", "arena");
+    } catch (e) {
+      /* only a status line */
+    }
+    again = true;
+    try {
+      await module.exports.closeRocketLeague();
+    } finally {
+      again = false;
+    }
+  }
   if (mainFn("playMatchRlbot")) {
     ctx.hooks.around("main:playMatchRlbot", async (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       // Give Rocket League ~3 seconds after a map win so the Ivory Dark map/series winner animation finishes before the next game starts
@@ -390,6 +431,7 @@ module.exports = function activate(ctx) {
       if (lastMapEndAt && sinceEnd >= 0 && sinceEnd < 3000 && !testRun()) {
         await new Promise((r) => setTimeout(r, 3000 - sinceEnd));
       }
+      await openGameFits();
       const size = module.exports.sizeOf(ctx.game.get("league", "teamSizeOf"), args[1]);
       const was = lastSize;
       lastSize = size;
@@ -572,6 +614,8 @@ module.exports = function activate(ctx) {
     }
   };
   /** @param {"game"|"hub"} to @param {string} why @param {number[]} delays */
+  /** Rocket League is being closed to be opened again: nobody takes it for "the player closed it" */
+  let again = false;
   const svcFocus = (to, why, delays) => {
     if (!setting("enabled")) return false;
     if (to === "game" && !setting("gameToFront")) return false;
@@ -615,6 +659,31 @@ module.exports = function activate(ctx) {
   ctx.services.provide("rl-window", {
     toGame: (/** @type {string} */ why) => svcFocus("game", String(why || "asked"), [0, 1500, 4000]),
     toHub: (/** @type {string} */ why) => svcFocus("hub", String(why || "asked"), [0, 1200]),
+    /** the process list, asked now: true, false, null (cannot be told) */
+    running: () => module.exports.rlRunningAsync(),
+    /** the player quits: it may close by itself first, then it is closed */
+    close: () => module.exports.quitRocketLeague(),
+    /** surely not running, and nobody opens it right now */
+    closed: () => running === false && !opening && !again && rlNow.state === "closed",
+    /** was the open one started for the hub (with RLBot's link, so without EAC, and BakkesMod loads)? null: cannot be told */
+    forUs: () => module.exports.startedForRlbot(),
+    /** closes it and opens it the hub's way: a new version of our plugin only gets in while it is closed */
+    restart: async () => {
+      if (again || opening) return false;
+      again = true;
+      try {
+        ctx.log.info("Rocket League with the hub: once more, for BoostHub's new plugin");
+        await module.exports.quitRocketLeague();
+      } finally {
+        openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));
+        again = false;
+      }
+      return true;
+    },
+    /** opens Rocket League the way the hub does (nothing when it is open) */
+    open: () => {
+      openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));
+    },
   });
   undo.push(() => {
     for (const t of svcTimers.splice(0)) clearTimeout(t);
@@ -629,6 +698,8 @@ module.exports = function activate(ctx) {
   if (mainFn("sendStatus")) {
     ctx.hooks.around("main:sendStatus", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       const out = next(...args);
+      // why a match did not start stands in the log: a report "it does not start" says nothing else
+      if (args[0] === "error") ctx.log.warn(`the match did not start: ${String(args[1] || "no reason given").replace(/\s+/g, " ").slice(0, 300)}`);
       try {
         const st = ctx.game.state();
         if (isMatchLoadedStatus(args) && st && st.pendingMatch != null) bringGame([0, 1500, 4000], "match loaded");
@@ -900,6 +971,15 @@ async function closeRocketLeague() {
   await new Promise((r) => setTimeout(r, 1500));
 }
 
+/** Close Rocket League as its own window's X does and give it a few seconds; what is left then goes the hard way. */
+async function quitRocketLeague() {
+  if (!process.env.NODE_TEST_CONTEXT && process.env.RLC_KEEP_RL_RUNNING == null && process.platform === "win32") {
+    await new Promise((done) => require("child_process").execFile("taskkill", ["/IM", "RocketLeague.exe"], { windowsHide: true, timeout: 5000 }, () => done(null)));
+    for (let i = 0; i < 10 && (await module.exports.rlRunningAsync()) === true; i++) await new Promise((r) => setTimeout(r, 400));
+  }
+  return module.exports.closeRocketLeague();
+}
+
 /** was the open Rocket League started with RLBot's link (-rlbot on its command line); null: unknown */
 function startedForRlbot() {
   return new Promise((resolve) => {
@@ -1112,6 +1192,7 @@ function focusBy(find, done, check = []) {
 module.exports.wrapWatchGame = wrapWatchGame;
 module.exports.sizeOf = sizeOf;
 module.exports.closeRocketLeague = closeRocketLeague;
+module.exports.quitRocketLeague = quitRocketLeague;
 module.exports.focusRocketLeague = focusRocketLeague;
 module.exports.focusWindow = focusWindow;
 module.exports.isMatchLoadedStatus = isMatchLoadedStatus;

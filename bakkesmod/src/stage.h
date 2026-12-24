@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "depth.h"
+
 namespace rlcc {
 namespace stage {
 
@@ -121,6 +123,7 @@ struct Shot {
 	V2 target;            // the point the camera looks at (the car's middle)
 	V2 center;            // the platform's middle
 	std::vector<V2> box;  // the car's shape (carShape), projected
+	std::vector<V2> rest;  // the same where the car stands when it is not on its way: the light around it stays calm
 	std::vector<int> pieces;  // its parts: point counts (each is convex: a wheel, the body)
 	int segs = 0;
 	std::vector<V2> rings;  // platformRadii().size() rings of `segs` points, inner first
@@ -128,7 +131,11 @@ struct Shot {
 	std::vector<uint8_t> facing;  // per segment: its outside faces the camera
 	std::vector<V2> ticks;        // 4 points per tick mark
 	std::vector<uint8_t> major;   // per tick mark
+	depth::Floor floor, top;      // the pitch and the platform's top as this view sees them, in canvas pixels (depth.h)
 };
+
+/** the part of a convex piece at least `near` in front of the eye (fwd: where it looks, length 1); empty: none of it */
+std::vector<V3> inFront(const std::vector<V3>& piece, V3 eye, V3 fwd, float near);
 
 }  // namespace stage
 }  // namespace rlcc

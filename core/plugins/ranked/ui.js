@@ -189,7 +189,8 @@ module.exports = function activate(ctx) {
     freeAgency: L("Ohne Team startet das Spiel keine Matches in Rocket League. Simuliere oder finde zuerst ein Team.", "Without a team the game starts no matches in Rocket League. Simulate, or find a team first."),
     club: L("Ohne Team startet das Spiel keine Matches in Rocket League.", "Without a team the game starts no matches in Rocket League."),
     game: L("Diese Spielversion lässt Ranked nicht in Rocket League starten. Schnell simulieren geht.", "This game version does not let ranked start in Rocket League. Quick sim works."),
-    gameOld: L("Deine RL Career Hub Version spielt in Rocket League nur 3v3. Aktualisiere RL Career Hub (mindestens 0.2.0-beta.38) und starte danach «Repair or update RLC BoostHub». Bis dahin: simulieren.", "Your RL Career Hub version plays only 3v3 in Rocket League. Update RL Career Hub (0.2.0-beta.38 or newer), then run \"Repair or update RLC BoostHub\". Until then: simulate."),
+    gameOld: L("Dein RL Career Hub ist zu alt für 1v1 und 2v2. Öffne einmal den normalen RL Career Hub, damit er sich aktualisiert, und starte dann BoostHub neu.", "Your RL Career Hub is too old for 1v1 and 2v2. Open the plain RL Career Hub once so that it updates itself, then start BoostHub again."),
+    gameMod: L("Eine andere Mod hat deinen RL Career Hub verändert: 1v1 und 2v2 gehen so nicht. Installiere RL Career Hub frisch und starte danach «Repair or update RLC BoostHub».", "Another mod has changed your RL Career Hub: 1v1 and 2v2 do not work like this. Install RL Career Hub again, then run \"Repair or update RLC BoostHub\"."),
     bots: L("1v1 und 2v2 brauchen die Community-Bots (Setup, Bots installieren). Bis dahin: simulieren.", "1v1 and 2v2 need the community bots (Setup, install bots). Until then: simulate."),
     player: L("Diesen Spieler gibt es nicht mehr.", "This player is gone."),
     signed: L("Er ist jetzt Profi.", "He is a pro now."),
@@ -233,7 +234,12 @@ module.exports = function activate(ctx) {
     coopFriend: L("Du bist in einer Co-op-Party: Nur der Host startet die Suche, ihr spielt dann zusammen.", "You are in a co-op party: only the host starts the search, then you play together."),
     coopSim: L("Mit einem Co-op-Freund spielt ihr in Rocket League, nicht in der Simulation.", "With a co-op friend you play in Rocket League, not in the sim."),
   };
-  const errText = (code) => t(ERR[code] || L("Das ging nicht.", "That did not work.")) ;
+  /** a base game before 0.2.0-beta.38 knows no 1v1 and 2v2; the same from a newer one means that it was changed */
+  const oldGame = () => {
+    const m = /^0\.2\.0-beta\.(\d+)/.exec(String((typeof RLC !== "undefined" && RLC.gameVersion) || ""));
+    return !m || Number(m[1]) < 38;
+  };
+  const errText = (code) => t(ERR[code === "gameOld" && !oldGame() ? "gameMod" : code] || L("Das ging nicht.", "That did not work."));
   const REGION = { eu: "EU", na: "NA", sam: "SAM", mena: "MENA", oce: "OCE", apac: "APAC", ssa: "SSA" };
   // numbers like the game and the other screens: 1,437
   const fmt = (n) => (n == null || !Number.isFinite(Number(n)) ? "–" : Math.round(Number(n)).toLocaleString("en-US"));
@@ -1076,6 +1082,15 @@ module.exports = function activate(ctx) {
   }
   function showScrim(r) {
     if (!r || isCard()) return;
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.duel)
+      return RLC.ingame.duel({
+        kicker: `${t(L("Scrim", "Scrim"))} · ${MODE[r.mode]} ${BO(r.bestOf)}`,
+        won: r.won,
+        theirs: r.club,
+        score: r.score,
+        games: r.games,
+        lines: [((r.effects && r.effects.chem) || []).map((c) => `${c.name}: ${t(L("Chemie", "Chemistry"))} ${c.chem > 0 ? "+" : ""}${c.chem}`).join(" · "), L("Kein MMR, keine Statistik. Der Coach zählt es als Vorbereitung.", "No MMR, no stats. The coach counts it as preparation.")],
+      });
     const lines = (r.games || []).map((g, i) => `${t(L("Spiel {n}", "Game {n}"), { n: i + 1 })}: ${g[0]}-${g[1]}${g[2] ? " OT" : ""}`);
     ctx.ui.overlay({
       kind: "popup",
@@ -1261,9 +1276,57 @@ module.exports = function activate(ctx) {
     return p.found ? "found" : "search";
   }
   /** the search time of the queue: from the main part (the ladder position, the hour), at least 5 s */
+  /**
+   * Free play while the search runs (the menu inside Rocket League): it takes the time a real queue would, or nobody got
+   * to touch the ball. Back in the menu before that, the match is there in a moment. @param {boolean} yes
+   */
+  function searchFree(yes) {
+    if (!ms || ms.stage !== "search" || ms.locking) return;
+    const now = Date.now();
+    ms.until = yes ? Math.max(ms.until, now + 25000 + Math.random() * 20000) : Math.min(ms.until, now + 1500 + Math.random() * 2500);
+  }
   const waitOf = (v) => Math.max(5000, Number(v && v.pending && v.pending.wait) || 5000 + Math.floor(Math.random() * 4000));
+  /** another match is on: one of the career or a Kick Off in Rocket League, or the game's own match window is open */
+  function elsewhere() {
+    const c = (ctx.game.snapshot() || {}).career;
+    if (c && c.pendingMatch != null) {
+      const f = (c.fixtures || []).find((x) => x && x.id === c.pendingMatch);
+      if (!f || !f.rlcRanked) return true;
+    }
+    return typeof document !== "undefined" && !!(document.querySelector && document.querySelector("#office-root .ow-preview, #office-root .ow-seriessim, #office-root .ow-fulltime"));
+  }
+  /** a match that was found and not started: it says so and waits, it never lies over what the player is doing */
+  let told = null;
+  function waiting(v) {
+    const p = v.pending;
+    if (told === p.id) return;
+    told = p.id;
+    const against = (p.opps || []).map((x) => x && x.name).filter(Boolean).join(", ");
+    ctx.ui.notify({
+      kicker: L("Ranked", "Ranked"),
+      title: L("Dein Ranked-Match wartet noch", "Your ranked match is still waiting"),
+      text: against ? t(L("Gegen {name}. Du findest es auch unter Ranked.", "Against {name}. You find it under Ranked too."), { name: against }) : L("Du findest es auch unter Ranked.", "You find it under Ranked too."),
+      action: { label: L("Zum Match", "To the match"), run: () => back() },
+    });
+  }
+  /** back to the queued match, when there is one that has not started. @returns {Promise<boolean>} */
+  async function back() {
+    const v = await freshView();
+    const st = v && v.pending && !v.pending.started ? stageOf(v) : null;
+    if (!st) return false;
+    if (elsewhere()) return ctx.ui.toast(t(L("Beende zuerst dein anderes Match.", "Finish your other match first."))), true;
+    openMatch(st, v);
+    holdStart();
+    return true;
+  }
+  function holdStart() {
+    if (!ms || ms.stage !== "found" || !ms.cdUntil) return;
+    ms.cdUntil = null;
+    drawMatch();
+  }
   function openMatch(stage, v, err) {
     if (isCard()) return;
+    if (!ms && (stage === "search" || stage === "found") && elsewhere()) return v && v.pending && v.pending.found ? waiting(v) : undefined;
     if (ms) {
       const was = ms.stage;
       ms.stage = stage;
@@ -1348,6 +1411,23 @@ module.exports = function activate(ctx) {
     if (ms && ms.o) ms.o.update();
   }
 
+  // Why a match did not start or broke off. The game keeps that status for a moment only (it clears it in the same step
+  // it writes its line at the bottom), so looking every 150 ms never saw it: the screen stayed on "Loading the match" or
+  // "Live in Rocket League" for good, over everything, and no other match could be started. So the line itself is read.
+  /** @type {{ at: number, msg: string } | null} */
+  let gameError = null;
+  try {
+    ctx.hooks.around("hub:setStatus", (next, phase, msg, ...rest) => {
+      if (phase === "error") {
+        gameError = { at: Date.now(), msg: String(msg || "") };
+        // our own screen says it: not a second time at the bottom
+        if (ms && !ms.guest && (ms.stage === "loading" || ms.stage === "live")) return next(null);
+      }
+      return next(phase, msg, ...rest);
+    });
+  } catch (e) {
+    /* a game version without it: the plugin's place (watchWhere) and "Match stuck?" are left */
+  }
   /** the game's own launch progress (its loading screen keeps counting under ours) */
   function hubLoad() {
     const g = ctx.game;
@@ -1376,6 +1456,8 @@ module.exports = function activate(ctx) {
 
   function tickMatch() {
     if (!ms) return;
+    // a match of the career began meanwhile: this one steps aside
+    if ((ms.stage === "search" || ms.stage === "found") && !ms.busy && !ms.locking && !ms.guest && elsewhere()) return closeMatch();
     const r = ms.refs;
     if (ms.stage === "search") {
       if (r.clock) r.clock.textContent = clock(Date.now() - ms.t0);
@@ -1399,6 +1481,15 @@ module.exports = function activate(ctx) {
     const x = hubLoad();
     if (x.phase === "error" && !ms.busy) {
       openMatch("error", null, x.msg || t(L("Das Spiel konnte nicht starten.", "The game could not start.")));
+      return;
+    }
+    const failed = gameError && gameError.at >= (ms.launchAt || ms.t0) ? gameError : null;
+    if (failed && !ms.busy && !ms.cancelling) {
+      // a match that ran: a forfeit's result may still be on its way for a moment
+      if (ms.stage === "live" && Date.now() - failed.at < 4000) return;
+      gameError = null;
+      if (ms.stage === "live") endedWithoutResult(failed.msg);
+      else openMatch("error", null, failed.msg || t(L("Das Spiel konnte nicht starten.", "The game could not start.")));
       return;
     }
     if (x.phase === "inmatch" && ms.stage === "loading") {
@@ -1460,7 +1551,7 @@ module.exports = function activate(ctx) {
    * A forfeit counts from the plugin's report (the result screen comes); otherwise nothing counts so far and the
    * error screen offers to start it again or simulate it.
    */
-  async function endedWithoutResult() {
+  async function endedWithoutResult(why) {
     if (!ms || ms.busy || ms.cancelling) return;
     ms.cancelling = true;
     let ok = false;
@@ -1472,7 +1563,7 @@ module.exports = function activate(ctx) {
     const v = await freshView();
     if (!ms) return;
     if (!v || !v.pending) closeMatch();
-    else if (ok && !v.pending.started) openMatch("error", v, t(L("Das Match wurde abgebrochen. Klicke auf «Erneut starten», um es neu zu laden.", "Match aborted. Click Start again to relaunch the match.")));
+    else if (ok && !v.pending.started) openMatch("error", v, why || t(L("Das Match wurde abgebrochen. Klicke auf «Erneut starten», um es neu zu laden.", "Match aborted. Click Start again to relaunch the match.")));
   }
   const clock = (ms0) => {
     const s = Math.max(0, Math.floor(ms0 / 1000));
@@ -1589,6 +1680,7 @@ module.exports = function activate(ctx) {
     }
     const stage = ms.stage;
     const how = howOf(p);
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.match && RLC.ingame.match(body, { stage, v, p, how, free: searchFree, t0: ms.t0, cdUntil: ms.cdUntil, cdTotal: ms.cdTotal, busy: !!ms.busy, guest: ms.guest ? { host: (p.guest && p.guest.host) || "Host", hide: () => closeMatch() } : null, coop: p.coop && !ms.guest ? { steps: COOP_STEPS, why: coopWhy, drop: coopDrop, stop: coopStop } : null, load: hubLoad, err: ms.err, go: () => startNow(), stuck: () => crashed(), again: (/** @type {string} */ x) => ms && Date.now() - (ms.errAt || 0) >= ARM_MS && recover(x) })) return;
     const titles = {
       search: L("Suche Gegner", "Searching for opponents"),
       found: L("Match gefunden", "Match found"),
@@ -1835,6 +1927,12 @@ module.exports = function activate(ctx) {
 
   /** how: "rl" (Rocket League) or "sim" (the quick sim), chosen on the mode card before the search */
   async function queue(mode, withPid, how) {
+    // one is waiting already: that one, not an error
+    if (await back()) {
+      const p = ms && ms.v && ms.v.pending;
+      if (p && Number(p.mode) !== Number(mode)) ctx.ui.toast(t(L("Dein {m} wartet noch. Spiel oder simuliere es zuerst.", "Your {m} is still waiting. Play or simulate it first."), { m: MODE[p.mode] }));
+      return;
+    }
     const r = await call("queue", { mode, with: withPid, how: how === "sim" ? "sim" : "rl" });
     if (!r) return;
     const v = await freshView();
@@ -1889,6 +1987,8 @@ module.exports = function activate(ctx) {
     // Start again reuses the overlay. Only observations from this launch can end it.
     ms.watch = {};
     ms.err = null;
+    ms.launchAt = Date.now();
+    gameError = null;
     openMatch("loading");
     const { r, error } = await invokeCode("play", { how: "rl" });
     if (!ms || ms.cancelling) return;
@@ -1909,6 +2009,12 @@ module.exports = function activate(ctx) {
     if (ms && v) {
       ms.v = v;
       if (!v.pending) closeMatch();
+      // given up before it began (BakkesMod's setup, a drill that still runs): that came while the start was on its way
+      else if (!v.pending.started && !v.pending.coop && ms.stage === "loading") {
+        const why = gameError && gameError.msg;
+        gameError = null;
+        openMatch("error", v, why || t(L("Das Spiel konnte nicht starten.", "The game could not start.")));
+      }
     }
   }
   /** rescue: the last resort after Rocket League failed (it counts, past the daily cap) */
@@ -2103,7 +2209,7 @@ module.exports = function activate(ctx) {
       h(
         "div",
         { class: "rk-actions" },
-        h("button", { class: "rlc-btn gold", "data-focus-key": "ranked/match/open", onclick: () => openMatch(stageOf(v) || "found", v) }, t(L("Match-Bildschirm öffnen", "Open the match screen"))),
+        h("button", { class: "rlc-btn gold", "data-focus-key": "ranked/match/open", onclick: async () => (await back()) || openMatch(stageOf(v) || "found", v) }, t(L("Match-Bildschirm öffnen", "Open the match screen"))),
         st === "search" ? h("button", { class: "rlc-btn", "data-focus-key": "ranked/cancel", onclick: () => leaveQueue() }, t(L("Suche abbrechen", "Cancel search"))) : null
       )
     );
@@ -2196,7 +2302,7 @@ module.exports = function activate(ctx) {
       className: "rk-rs-ov",
       dismiss: true,
       render: (body, o) => {
-        const el = resultPage(r, () => o.close(null));
+        const el = (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.result && RLC.ingame.result(r, () => o.close(null), body)) || resultPage(r, () => o.close(null));
         openResult = { r, el };
         body.append(el);
       },
@@ -3044,13 +3150,9 @@ module.exports = function activate(ctx) {
     else if (v.pending && !ms) {
       const st = stageOf(v);
       if (!st) return;
+      // a match found earlier waits until the player goes to it: Rocket League never starts by itself
+      if (st === "found") return waiting(v);
       openMatch(st, v);
-      // a found match after a reload (or a loaded save) waits for "start now": Rocket League never starts by
-      // itself without the countdown on screen first
-      if (ms && ms.stage === "found" && ms.cdUntil) {
-        ms.cdUntil = null;
-        drawMatch();
-      }
     }
   }
   ctx.events.on("game:career-loaded", () => setTimeout(resume, 400));
@@ -3088,6 +3190,31 @@ module.exports = function activate(ctx) {
     .catch(() => {});
 
   ctx.ui.addStyle(CSS);
+  // the menu inside Rocket League draws Ranked its own way: the numbers and the steps come from here
+  if (typeof RLC !== "undefined") RLC.ranked = {
+    view: () => ctx.invoke("view"),
+    start: async (/** @type {any} */ tier) => (await call("start", { tier })) && refresh(),
+    queue, leaveQueue, startNow, openRewards, showHistory, openInvite, errText, emblem, rankLabel, levelName, rankOfMmr, seasonEnds, coopReady,
+    bounds: (/** @type {number} */ mode) => (mode === 1 ? BOUNDS_SOLO : BOUNDS_TEAM),
+    bits: { mileLabel, partyLine, forfeitText },
+    invoke: (/** @type {string} */ action, /** @type {any} */ q) => ctx.invoke(action, q),
+    call,
+    party: {
+      list: (/** @type {number} */ mode) => call("party", { mode }, true),
+      why: (/** @type {string} */ x) => t(PARTY_WHY[x] || PARTY_WHY.busy),
+      coopLine, chemLabel, coopWhy, scrim: scrimGo,
+      coopGame: (/** @type {string} */ x) => t(COOP_GAME[x] || COOP_GAME.off),
+    },
+    // the leaderboards and a player's profile
+    boards: {
+      load: (/** @type {any} */ x) => ctx.invoke("leaderboard", Object.assign({ limit: 100 }, x)),
+      profile: (/** @type {string} */ key) => call("profile", { key }),
+      actions: profileActions,
+      real: (/** @type {number} */ mode, /** @type {string} */ text) => call("realList", { mode, text }),
+      filters: LB_FILTERS,
+      REGION, crewBadge, peakText, dayOf,
+    },
+  };
 };
 
 const CSS = `

@@ -257,7 +257,7 @@ test("bm install: no BakkesMod or no DLL is said, not thrown", () => {
 
 const { SaveStore } = require("../core/kernel/storage");
 
-function hubWithBakkes(settings = {}, services = null) {
+function hubWithBakkes(settings = {}, services = null, hooks = null) {
   const bm = tmp("hub-bm");
   fs.mkdirSync(path.join(bm, "plugins"), { recursive: true });
   const LISTS = { body: [[23, "Octane"]], decal: [], wheels: [[376, "Cristiano"]], boost: [[32, "Standard"]], antenna: [], topper: [], finish: [[270, "Glossy"]], engine: [], trail: [], goal: [], anthem: [] };
@@ -272,7 +272,7 @@ function hubWithBakkes(settings = {}, services = null) {
   let store = null;
   const ctx = {
     log: { info() {}, warn() {}, error() {}, debug() {} },
-    hooks: { has: () => false, after() {}, around() {} },
+    hooks: hooks || { has: () => false, after() {}, around() {} },
     events: { on: (name, fn) => (handlers[name] = handlers[name] || []).push(fn), emit: (name, payload) => (handlers[name] || []).forEach((fn) => fn(payload)) },
     settings: { get: (k) => settings[k], set() {}, onChange() {} },
     store: { define: (schema) => (store = new SaveStore("car-presets", schema)), has: (s) => store.has(s) },
@@ -285,6 +285,32 @@ function hubWithBakkes(settings = {}, services = null) {
   const inst = require("../core/plugins/car-presets/main.js")(ctx);
   return { bm, p: link.paths(bm), actions, handlers, pushed, globalData, vars, inst, state, ctx };
 }
+
+test("bm main: the preset of a career match also goes to our own plugin, as the same code the locker gets", () => {
+  // BakkesMod's item mod (the base game's locker) no longer swaps the car's body: our plugin puts the code on too
+  const after = {};
+  const g = hubWithBakkes({}, null, { has: (id) => id === "main:exportLocker", after: (id, fn) => (after[id] = fn), around() {} });
+  try {
+    fs.writeFileSync(path.join(g.bm, "plugins", install.DLL), "dll");
+    g.actions.save({ active: 0, presets: [{ name: "Fennec", items: { body: { id: 23 }, wheels: { id: 376, paint: 1 } } }] });
+    const looks = () =>
+      fs
+        .readdirSync(g.p.inbox)
+        .map((n) => JSON.parse(fs.readFileSync(path.join(g.p.inbox, n), "utf8")))
+        .filter((c) => c.cmd === "match-look");
+    after["main:exportLocker"](undefined, [{ id: 7, homeId: 10 }]);
+    const sent = looks();
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].code, /^CODE:/);
+    assert.equal(fs.readFileSync(g.vars.bmDataFile("locker.txt"), "utf8").trim(), sent[0].code, "the same code as the locker's");
+    // watching a match: no preset, and the plugin is told so (a code from before must not stay)
+    after["main:exportLocker"](undefined, [{ id: 8, spectating: true }]);
+    assert.equal(looks().pop().code, "");
+    assert.ok(link.COMMANDS.includes("match-look") && link.COMMANDS.includes("game-thumbs"));
+  } finally {
+    g.inst.deactivate();
+  }
+});
 
 test("bm main: live and edit need the plugin running; commands carry the look", () => {
   const g = hubWithBakkes();
@@ -662,4 +688,28 @@ test("bm install: hot swap while Rocket League runs: unload, new DLL in, load ag
   assert.match(r.why, /locked/);
   assert.deepEqual(sent, ["plugin unload rlcareercore", "plugin load rlcareercore"]);
   assert.equal(fs.readFileSync(path.join(bm, "plugins", install.DLL), "utf8"), "newer");
+});
+
+// ------------------------------------------------------------------ the plugin swapped while Rocket League runs
+
+test("our plugin: glyph ranges for a font never live in the DLL (BakkesMod reads them after the DLL is gone)", () => {
+  const dir = path.join(__dirname, "../bakkesmod/src");
+  let loads = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".cpp"))) {
+    const s = fs.readFileSync(path.join(dir, f), "utf8");
+    if (!s.includes(".LoadFont(")) continue;
+    loads++;
+    assert.doesNotMatch(s, /ImWchar\s+\w+\[\]/, `${f}: a table of its own; use keepRanges (fonts.h)`);
+    assert.match(s, /keepRanges\(\{/, f);
+  }
+  assert.ok(loads >= 3);
+  assert.match(fs.readFileSync(path.join(dir, "editor.cpp"), "utf8"), /healFonts\(\)[\s\S]*?loadFonts\(\);/, "the fonts of an older version are repaired before the first one of ours");
+});
+
+test("after an update our plugin goes in before the hub opens Rocket League, not into the running game", () => {
+  const s = fs.readFileSync(path.join(__dirname, "../core/plugins/keep-rl-open/main.js"), "utf8");
+  const from = s.indexOf("async function openWithHub");
+  const put = s.indexOf("bm.installNow()", from);
+  const go = s.indexOf("ok = await open(", from);
+  assert.ok(from > 0 && put > from && go > put);
 });

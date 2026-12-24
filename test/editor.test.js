@@ -113,6 +113,23 @@ test("editor: the actions change the career and save it", async () => {
 
   assert.equal((await inv("set", { kind: "player", id: 99, field: "rating", value: 80 })).ok, false);
   assert.equal((await inv("set", { kind: "player", id: 2, field: "wage", value: 80 })).ok, false);
+  // another player's ranked MMR is ranked's: without that plugin there is nothing to show and nothing to set
+  assert.equal(pl.players[1].ranked, null);
+  assert.equal((await inv("set", { kind: "player", id: 2, field: "mmr2", value: 1255 })).ok, false);
+  const asked = [];
+  kernel.services.provide("ranked", "test", {
+    playerMmrs: (id) => (id === 1 ? null : { 1: { mmr: 900, tier: 12, div: 1 }, 2: { mmr: 1100, tier: 15, div: 2 }, 3: { mmr: 1000, tier: 14, div: 1 } }),
+    setPlayerMmr: (id, mode, mmr) => (asked.push([id, mode, mmr]), { mmr, tier: 17, div: 1 }),
+  });
+  assert.equal((await inv("players", { teamId: 10 })).players[1].ranked[2].mmr, 1100, "his MMR comes with the player");
+  assert.equal((await inv("players", { teamId: 10 })).players[0].ranked, null, "your own is the Ranked card's");
+  r = await inv("set", { kind: "player", id: 2, field: "mmr2", value: 1255 });
+  assert.equal(r.ok, true);
+  assert.deepEqual(asked, [[2, 2, 1255]]);
+  assert.equal(r.player.id, 2);
+  assert.equal(saves, 7, "saved like every change");
+  assert.equal((await inv("set", { kind: "player", id: 1, field: "mmr2", value: 1255 })).ok, false, "never the user's this way");
+  assert.equal((await inv("set", { kind: "player", id: 2, field: "mmr4", value: 1255 })).ok, false, "no such mode");
   kernel.settings.set("editor", "enabled", false);
   await assert.rejects(() => inv("teams"), /editor:career/);
   kernel.stop();

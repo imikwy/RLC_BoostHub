@@ -240,12 +240,12 @@ function stepBots(facts) {
     return s;
   }
   s.state = "you";
-  s.headline = L("Die Bot-Dateien fehlen.", "The bot files are missing.");
+  s.headline = L("Die Community-Bots sind noch nicht installiert.", "The community bots are not installed yet.");
   s.notes.push({
     kind: "",
     text: L(
-      "Installiere RL Career Hub neu (damit kommen die Bots wieder) und starte danach \"Repair or update RLC BoostHub\" im BoostHub-Ordner, damit BoostHubs Kopie des Spiels sie auch bekommt. Fehlt nur Python, hilft dasselbe.",
-      "Install RL Career Hub again (that brings the bots back), then run \"Repair or update RLC BoostHub\" in the BoostHub folder so BoostHub's copy of the game gets them too. If only Python is missing, the same helps."
+      "Öffne eine Karriere: Dort bietet dir der Hub an, sie zu installieren (einmalig, rund 320 MB). Klappt das nicht, installiere RL Career Hub neu und starte danach \"Repair or update RLC BoostHub\" im BoostHub-Ordner.",
+      "Open a career: the hub offers to install them there (once, about 320 MB). If that does not work, install RL Career Hub again, then run \"Repair or update RLC BoostHub\" in the BoostHub folder."
     ),
   });
   return s;

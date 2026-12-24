@@ -882,6 +882,29 @@ module.exports = function activate(ctx) {
     });
   }
 
+  // The game's morale after a series counts everybody of the club who did not play as benched (mafe: after three 2v2
+  // matches the third player was unhappy and the board wrote that he only watched). In a 1v1, a 2v2 or with drafted
+  // rosters there is no place for him: only the players who were entered feel the result, nobody's bench run grows.
+  const MORALE_IN = ["league:finishSimulatedSeries", "league:seriesAfterGame", "league:forfeitUserSeries"];
+  if (ctx.hooks.has("league:applyMatchMorale") && MORALE_IN.every((id) => ctx.hooks.has(id))) {
+    let ending = null;
+    for (const id of MORALE_IN)
+      ctx.hooks.around(id, (next, state, f, ...rest) => {
+        const before = ending;
+        const m = markOf(f);
+        ending = m && (m.teamSize === 1 || m.teamSize === 2 || m.mixed) ? m : null;
+        try {
+          return next(state, f, ...rest);
+        } finally {
+          ending = before;
+        }
+      });
+    ctx.hooks.around("league:applyMatchMorale", (next, state, team, ids, ...rest) => {
+      if (!ending || !team || !Array.isArray(ids)) return next(state, team, ids, ...rest);
+      return next(state, Object.assign({}, team, { playerIds: (team.playerIds || []).filter((id) => ids.includes(id)) }), ids, ...rest);
+    });
+  } else ctx.log.warn("1v1/2v2: the game's morale after a match was not found, whoever is not entered counts as benched");
+
   // replays and arenas: the tournament's name and a stage that fits the venue
   if (ctx.hooks.has("main:replayCompetition")) {
     ctx.hooks.after("main:replayCompetition", (name, args) => {

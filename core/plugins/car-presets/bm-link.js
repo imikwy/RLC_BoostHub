@@ -13,6 +13,7 @@
  *   to-game\*.json    core -> game   commands, one per file, done in name order and deleted
  *   to-core\*.json    game -> core   events (a preset saved in the game ...), read and deleted here
  *   thumbs\<pkg>.png  core -> game   item pictures for the in-game editor
+ *   thumbs-raw\<pkg>.raw  game -> core   a picture the game read itself, made a PNG here and removed
  *
  * No game access here: it is tested on its own (test/car-presets-bm.test.js).
  */
@@ -21,7 +22,9 @@ const fs = require("fs");
 const path = require("path");
 
 const PROTOCOL = 1;
-const FOLDER = "rlcareercore";
+/** BOOSTHUB_TWIN: a second pair of hub and Rocket League on one PC, for co-op tests (bakkesmod/src/twin.h) */
+const TWIN = String(process.env.BOOSTHUB_TWIN || "").replace(/[^a-z0-9]/g, "").slice(0, 8);
+const FOLDER = "rlcareercore" + (TWIN ? "-" + TWIN : "");
 const KIND = {
   command: "rlcareercore-command",
   event: "rlcareercore-event",
@@ -30,7 +33,7 @@ const KIND = {
   presets: "rlcareercore-presets",
 };
 /** the commands the plugin knows (protocol 1) */
-const COMMANDS = ["hello", "dump", "preview", "stop", "edit", "close", "presets", "thumbs", "showroom", "forfeit-profile", "hold-kickoff", "match-binds", "notices", "board", "match-length", "stream", "bot-chat", "team-names", "bot-names", "training", "training-toast", "coop", "next-match", "game-menu", "title-fx", "workshop", "keys", "caster"];
+const COMMANDS = ["hello", "dump", "preview", "match-look", "stop", "edit", "close", "presets", "thumbs", "game-thumbs", "showroom", "forfeit-profile", "hold-kickoff", "match-binds", "notices", "board", "match-length", "stream", "bot-chat", "team-names", "bot-names", "training", "training-toast", "coop", "next-match", "game-menu", "title-fx", "workshop", "keys", "caster", "ingame"];
 /** status older than this: the plugin (or Rocket League) is not running */
 const ALIVE_MS = 5000;
 
@@ -45,6 +48,7 @@ function paths(bmDir) {
     inbox: path.join(dir, "to-game"),
     outbox: path.join(dir, "to-core"),
     thumbs: path.join(dir, "thumbs"),
+    thumbsRaw: path.join(dir, "thumbs-raw"),
   };
 }
 

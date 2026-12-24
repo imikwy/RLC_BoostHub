@@ -77,3 +77,18 @@ test("kick off mode and series: they sit with the difficulty under the clubs, th
   assert.match(skin, /#app \.pm\.ko \.ko-mid-v\.cu-ko-hidden \{\s*display: none !important;/);
   assert.match(src, /if \(line && m\.mode && bo\) line\.classList\.add\("cu-ko-hidden"\)/);
 });
+
+test("match preview: a match's size comes from the match, its event's name only when nothing else says it", () => {
+  // mafe's "Duo Masters 2028": a 2v2 without "2v2" in its name said 3v3
+  assert.strictEqual(ui.matchSize({ rlcEvent: { owner: "tournaments", name: "Duo Masters 2028", teamSize: 2 } }, "Duo Masters 2028"), 2);
+  assert.strictEqual(ui.matchSize({ rlcEvent: { owner: "tournaments", teamSize: 1 } }, ""), 1);
+  assert.strictEqual(ui.matchSize({ rlcEvent: { owner: "tournaments", teamSize: 3 } }, "The 2v2 friends' cup"), 3);
+  assert.strictEqual(ui.matchSize({ rlcEvent: { owner: "ewc" } }, "Esports World Cup"), 3);
+  assert.strictEqual(ui.matchSize({ duelId: 4, mode: 1 }, "RLCS"), 1);
+  assert.strictEqual(ui.matchSize({ kickoff: true, teamSize: 2 }, ""), 2);
+  assert.strictEqual(ui.matchSize({ eventId: 3 }, "RLCS 2v2 Open"), 2);
+  assert.strictEqual(ui.matchSize({ eventId: 3 }, "RLCS Open 1"), 3);
+  assert.strictEqual(ui.matchSize(null, ""), 3);
+  // the pitch gets its size before the cards are drawn (squad-cards draws its own pitch in the same hook)
+  assert.match(src, /hub:previewPitchHtml[^]*?matchSize\(previewed\)[^]*?priority: 1000/);
+});

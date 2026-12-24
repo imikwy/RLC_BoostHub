@@ -73,7 +73,20 @@ std::string hostCommand(const Order& o) {
 	       "?NumOpenPublicConnections=" + count + "?Lan?Password=" + password(o) + "?GamePassword=" + password(o) + "?Listen";
 }
 
-std::string joinCommand(const Order& o) { return "start 127.0.0.1:" + std::to_string(o.port) + "/?Lan?Password=" + password(o); }
+// "BoostHub=...": nothing but room, the host may have to put a longer password in its place (loginOptions)
+std::string joinCommand(const Order& o) { return "start 127.0.0.1:" + std::to_string(o.port) + "/?Lan?Password=" + password(o) + "?BoostHub=" + std::string(64, '0'); }
+
+std::wstring loginOptions(const std::wstring& options, const std::wstring& ours, const std::wstring& wanted) {
+	const std::wstring key = L"?Password=", room = L"?BoostHub=";
+	const size_t at = options.find(key);
+	if (at == std::wstring::npos || ours.empty() || wanted.empty() || wanted.find(L'?') != std::wstring::npos) return L"";
+	const size_t from = at + key.size(), end = std::min(options.find(L'?', from), options.size());
+	if (options.compare(from, end - from, ours) != 0 || ours == wanted) return L"";
+	std::wstring t = options.substr(0, from) + wanted + options.substr(end);
+	const size_t pad = t.find(room);
+	if (pad != std::wstring::npos) t.erase(pad, std::min(t.find(L'?', pad + 1), t.size()) - pad);
+	return t;
+}
 
 bool canTravel(const std::string& where) { return where == "menu" || where == "freeplay"; }
 

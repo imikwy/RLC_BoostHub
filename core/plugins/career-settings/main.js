@@ -158,6 +158,7 @@ module.exports = function activate(ctx) {
     if (seconds !== lastClock || seconds > 0) sendClock(seconds, id);
     lastClock = seconds;
     if (fx && (minutes !== 5)) log.info(`match length for fixture ${fx.id} (${kindOf(fx)}): ${minutes} min`);
+    return seconds;
   }
 
   // ---------------------------------------------------------------- forfeits (forfeits.js)
@@ -319,6 +320,9 @@ module.exports = function activate(ctx) {
 
   // ---- the career setup (career-setup plugin): a new career's own settings, and its start money once
   ctx.services.provide("career-settings", {
+    /** before a game together (co-op): it goes around the locker, which tells the length for every game else. Returns
+     *  the seconds of a match under 5 minutes (0: the game's own length): co-op sets the clock itself at its kickoff */
+    beforeGame: (fixtureId) => lengthFor(ctx.game.state(), fixtureId),
     configureNew: (state, o) => {
       if (!state || !o) return false;
       if (typeof o.firstSplitLock === "boolean") ctx.settings.set("firstSplitLock", o.firstSplitLock, state);

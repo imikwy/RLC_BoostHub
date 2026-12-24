@@ -9,14 +9,93 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**End screen, December 23** *(planned for the next version; all Node, Python and plugin self tests pass; seen right in Rocket League in the build of the menu inside the game)*
-- **Fix: after a second match in a row, the end screen in Rocket League showed the first one's score and players.** Every match now starts its end screen empty and fills it with its own numbers.
+**The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
+- **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.
+- **Fix: Ranked could hang for good.** When a match broke off or did not get started, the screen stayed on "Live in Rocket League" or "Loading the match", over everything, and no other match could be started. Now it says why and offers "Start again" and "Simulate". The same in 6Mans. (Reported by quindub: a ranked game would not start.)
+- **Fix: with a Rocket League that BoostHub had not opened, no match started from the menu in it.** It is opened again the right way by itself, and the match goes on.
+- **A 1v1, 2v2 or 3v3 that still waits says so** when you search another mode.
+- **Fix: a 1v1 or 2v2 cup was announced as 3v3** in the match preview, with an empty third place ("Nobody fit"). (Reported by mafe.)
+- **Fix: whoever was not entered in a 1v1 or 2v2 cup lost morale** as if he had been benched, wrote to you and to the board. Only those who play feel the result. (Reported by mafe.)
+- **Fix: pictures were missing in the garage again,** for a third of the cars, wheels and decals: Rocket League had read them, but the hub only looked in its own cache.
+- **Why a match did not start stands in the log** (`logs\core.log`).
 
-**Co-op: series and clubs, after v0.3.0-beta.1** *(not released yet; all Node tests pass; the club moves tried with RL Career Hub's own engine on copies of real careers, nothing of it in Rocket League yet; only the host needs it)*
-- **Fix: a co-op series could go on in a wrong match** (ale: "game 5 we got into a match on one of the Rocket Labs maps"). When no friend was left for the next game (they left the party, their hub restarted), RL Career Hub was asked to continue a match of its own that did not exist: it took the bots of an older match, or started nothing. The next game is now started afresh, on the series' own arena against the right opponents, and the series score stays.
-- **Between two games of a series the finished lobby is left after 45 seconds.** After about 70 seconds Rocket League loads a next match in it by itself, which could pass for the series' next game. Only matters with "Stay on the end screen" or a long wait for a friend.
-- **The Co-op tab says who really plays with you.** It listed every friend of the party as part of your line-up, also those at another club of your career. They are marked now, with a button "To my club", and the host gets a notice when a match starts without them.
-- **Bringing a friend into a full club** lets its weakest other player go (never you or a friend) and says who, instead of going over the squad limit. During a match or a series the message now says why it is not possible.
+**Testers' reports, December 24** *(released in v0.3.0-beta.7; tests pass (1457); checked in Rocket League and in the hub's own window: the areas of the training with the mouse and with 1 and 3, a team-mate's 1v1 MMR set in the editor and his new rank shown, the button in the window's main menu and on the access card, and the switch from the window to the menu in Rocket League. Not checked: a controller; how the hand-set MMR feels over a season (the days are played through in the tests only))*
+- **Fix: from the hub's own window there was no way back to the menu in Rocket League.** Since 0.3.0-beta.4 the window no longer knew that you are a supporter or tester (a question it asks failed without a word), so "Menu in Rocket League" was missing behind your picture. It is back, and it is now also a button in the window's main menu and on the card where "Your code is active" stands. On an older version: Settings (F10) → General → Rocket League & bots → "Menu in the game (supporters)" → Menu → "In Rocket League". (Reported by Super Shad.)
+- **Training: inside an area the bar at the top stays.** In Mechanics, Shooting, Defense or Teamplay it lists the four areas, and 1 and 3 (LB and RB) go to the next one. Before, the bar was gone there and you had to go back first. (Reported by Wingzxyy.)
+- **Editor: the ranked MMR of every other player,** in 1v1, 2v2 and 3v3, on the player's page (in the window in his card). He plays ranked at that strength from then on: the ladder does not pull him back to what his rating says. His rating in the team stays as it is. (Asked for by Wingzxyy: a friend made as a player who is Champion 3.)
+
+**The garage inside Rocket League works** *(released in v0.3.0-beta.6; tests pass, the plugin's self test 1047; checked in the game, in the menu inside Rocket League: bodies, decals, wheels, paints of single parts and both colours picked one after another, each on the car at once, every change measured (longest picture 18 to 29 ms, once 159 ms when a car's files were read from disk for the first time; the car's parts counted after each); 2676 pictures read by the game and seen in the lists; a pro's look taken, made active and driven in a match the game hosts itself, with the preset's car. Not checked: a match against RLBot bots started by the hub (it did not come up in the test hub), a controller, other screen sizes than 1920x1080, a graphics card of another maker)*
+- **Fix: after two changes the game stuttered, the car glowed and boosted twice as hard.** Every look was put on the car that stood there, and Rocket League gave that car all its parts once more each time: six more effect actors a change, twice the boost and twice the force in the air. Now the look goes to you as the player, and one fresh car comes in the same place, built the way Rocket League builds every car.
+- **Fix: decals did not show.** They go on the car now, also the ones that move, and with their paint.
+- **Paints of single parts show on the car:** a crimson body, white wheels, a lime decal. Before, a part was always shown unpainted.
+- **Fix: the car's two colours did nothing.** BakkesMod paints every car in free play grey unless you switched that off there, and it painted over ours. While you look at a car in the garage its colours are the ones you picked, or your own of the team you are editing. When you leave, free play is as you had it.
+- **Every item has its picture.** About a third were missing: every newer car, wheel and decal, such as the Aston Martin DB5 or the Nissan Skyline. Rocket League keeps their picture files closed, so it now reads them itself and hands them over (about three minutes, once, while Rocket League is in its menu or in free play). Half of the others were in a format the hub did not read; it does now.
+- **A decal list shows the decals of your car,** and no longer those of other cars. Rocket League names the car for a third of its decals only; the rest say it in their name. Cars that share their decals (the Dominus and its twins) get them all.
+- **Fix: in a career match your preset's car did not come along.** Decal, wheels and paints did, the car itself stayed your own: a Fennec preset drove as your Octane, and a decal made for the Fennec was gone with it. BakkesMod's item mod no longer swaps the car; the preset now also goes on through BoostHub's own plugin, car included. (Reported by champ.)
+- **"Take this look" on a pro's design wears it at once.** It became a preset that was "not active yet", and the next match was played in the old car.
+- **Paints are only offered for parts Rocket League can paint.** Picking one for a Dodge Charger changed nothing.
+- **The platform fits the car that stands on it,** also after you picked a bigger or smaller one.
+
+**A career together** *(released in v0.3.0-beta.2; only with the menu inside Rocket League, so for supporters and testers first; checked with two hubs and two Rocket Leagues on one PC, joining and chat also over the public relays without a direct connection; not yet with many people)*
+- **One world everybody lives in, up to 100 people:** a friend who joins gets a save of their own with their own player, contract, manager, mail, money and path. Before, a friend was a guest in the host's matches.
+- **Everybody plays their own club's matches,** at the same club, at another one or against each other. The result goes into the one world, also in the middle of a tournament day.
+- **One calendar:** "End the day", or "To the match" and your days end by themselves until something waits for you. The day passes when everybody is done.
+- **Clubhouse** in the menu: who is here and what they do, team training everybody is called to, the squad and how well you know each other, and what you went through together. It works alone with the club's players too.
+- **Locker room after a match:** marks, a vote for the player of the match, a word to a mate.
+- **Somebody whose PC cannot be reached does not stop the match:** you see it before the kickoff, the match waits a moment for the connection and then goes on with a bot for them. Before, the start was given up for everybody.
+- **Ready check on match day,** and with more than three friends at a club they take turns.
+- **One code for the whole career** instead of one per friend, and "With friends" in the main menu. Newcomers choose their first club.
+- **How it goes for the others:** the last result of friends at other clubs in the clubhouse, and a short word when they have just won or lost.
+- **Home-made crests and player photos come along** to everybody in the career.
+- **Setup inside Rocket League is one page of the menu** and only shows by itself when something is missing.
+- **Fix: with many people or after a long break, messages between two hubs could get lost** without a word (too big for one packet).
+- **Fix: after a restart of the hub, a co-op lobby that still waited for friends stayed open** in Rocket League.
+- **Two full reviews of it, everything found is fixed:** a move or a new contract is never lost when the host is away, a day that did not pass keeps who was done, broken data from another hub never gets into your save, a ranked party is left alone, the countdowns run evenly, and joining can be cancelled with Back.
+- **You see whom the day waits for,** and who still has a match. The host's own 1v1 or 2v2 match counts too.
+- **Days that go by together stay calm:** no cards over the page and no countdown flashing up; the last ones come when you stop.
+- **A real chat:** write to a friend in the career, or to everybody at your club. Whoever is not here gets it the next time. Before, a friend's player was answered by the game.
+- **Training on the pitch:** the squad plays three minutes against itself in Rocket League, with everybody who came.
+- **Back after a break:** a short card says how many days have passed and how your club did. Or go on alone with a copy of the career.
+- **Fix: a match length under 5 minutes did nothing in a match with friends:** the kickoff put the clock back to 5:00. It counts now, also when you change it in the middle of a series.
+- **Fix: in a match with friends the bots could have the names of the last career opponents,** and the host the Epic name instead of the career's.
+- **Fix: a friend was missing from their club's squad list.** They belonged to the club, but the squad page and the game's own rules did not know it.
+
+**The menu inside Rocket League, for supporters and testers** *(released in v0.3.0-beta.2; off for everybody else; looked at page by page in Rocket League at 1920×1080; ranked and Kick Off matches played from it and back; a real controller in the hands, other screen sizes, a career series and a real co-op match from it not yet)*
+- **A menu of its own, right in the game** (plugin "Hub in the game", Settings → Rocket League & bots): Rocket League's menu goes away and ours shows over a lit arena with your car on a platform. It is not the hub's window drawn into the game: every screen is new, glass panels left and right with the car between them.
+- **Two clicks to a match:** "Play" slides the menu away and shows what you can play: the next match, ranked, training, with friends. "Quick match" is one key.
+- **Free play while you search:** press "Free play" (Square / X) during a ranked search and drive in the arena you stand in. The search runs along on the screen and takes its time for it, the match found brings you back by itself, a key held does it earlier.
+- **Small sounds for every step:** moving, selecting, going back, with controller, keyboard and mouse, and a calm one while you search. Volume and both switches are in the settings.
+- **Moving around:** no tab lists. Back leads to the menu; holding L2 (Q) brings the whole menu in from the left on any page, R2 (E) the friends from the right, Options (F10) the settings. The key hints follow what you hold: keyboard, Xbox or PlayStation. A controller connected later works in the menu at once, without starting the game again.
+- **The car drives, it does not slide:** Press "Play" and your car drives off with its boost and drives in at the kickoff spot; the same when a career opens, a match starts, ranked finds a match or you win. Every menu (career, team, garage ...) has one place of its own in the arena, with its own angle and light; it stays still while you go through the buttons and pages, and between two menus the picture blinks for a moment. The arena changes every time one is loaded, or stays the one you choose. The title screen can be skipped with one key or switched off.
+- **The friends' panel has three tabs instead of seven:** Friends (real people first), Chats (every conversation) and News (what waits for you, mail, Y). Co-op and commentary only show when something waits there.
+- **Everything is there:** main menu, saved games, new career, club choice, Kick Off, worlds and their editor, setup; career, team, transfers, training, staff, academy, life, socials, tournaments, season, ranked, stats, awards, garage, settings, plugins and system; match preview, simulated series, full time and the ranked result.
+- **Settings in eight groups with a search,** the rest by feature one step deeper. "Rocket League's own settings" opens Rocket League's menu over the arena; close it and you are back, nothing is shut down.
+- **The garage shows every part on your real car** while you move through the list, and the camera goes to the wheels, the boost or the topper. Paints of single parts are not shown.
+- **For supporters and testers, for now:** Settings → Rocket League & bots → "Menu in the game" takes your code. From then on it is the menu; the setting "Menu" (in the game too, it is kept) goes back to the old one in its own window. Without a code nothing changes for anybody.
+- **Rocket League opens for the menu even when the community bots are not installed yet;** the setup page says how to get them.
+- **One switch between both:** the menu behind your avatar and the game menu change between them too. Nothing else shows on the desktop, and the hub ends when you close Rocket League. Only when Rocket League does not come up, a small window says so and offers the old menu.
+- **Road to Pro has its own pages** there: the way, 6Mans with its match screen, your team, cups, the career, and choosing the region at the start.
+- **The rest of the hub's windows are pages there now:** backups, World plus, My world with its forms, your ranked matches and seasons, the season's rewards, the ranked party and its invites, scrims, and what a co-op friend sees of the host's search and match.
+- **The editor there changes clubs too:** name, tag, colours, logo, transfers, new, deleted and brought back. A logo is picked from your newest pictures without leaving the game.
+- **From the menu into the match without a break:** the "match found" screen with both sides stays until the arena is there; the old card over the loading screen is gone. Kick Off and career matches have the same screen. After the match the winners have their moment, then the menu comes back by itself with the result. The match report is behind a button there.
+- **Made for a controller:** a keyboard on the screen for every text field, every button reachable with the d-pad (right always goes from a list to its panel, left back), a light vibration and quiet sounds (both can be switched off).
+- **Y and Discord keep their own look** in it, like YouTube and Twitch.
+- **Fix: on the day of your own 1v1 or 2v2 match the menu named no opponent,** or the next one of your club.
+- **Fix: L1/R1 did nothing on some pages, or only sometimes** (Socials): the hub's page under the menu still listened and took the buttons. A page of the menu now hears them first, and a press while it still loads counts.
+- **Fix: the right stick scrolls every page of the menu**, and lists with nothing to select (all transactions) scroll with the d-pad and the left stick too.
+- **Opening a career takes about a second** (measured 1.3 s instead of 9.3 s with a big save): the game held every stored text against 28,000 text patterns of all languages; now each text only meets the ones that can fit. The result is the same. This helps the hub's own window too.
+- **The car stands on its platform to the pixel:** the platform guessed the car's outline from its hitbox and cut into low cars. It now asks the game's own depth picture what stands in front of it. Car and platform stand a little above the pitch, so no grass covers the tyres.
+- **Fix: after a change of arena the car was back in Rocket League's own look** instead of your preset.
+- **BoostHub's title shows from the first moment** while Rocket League opens, and Rocket League's own menu is left about four seconds sooner. For the last seconds Rocket League's own title still shows.
+- **"Quit game" closes Rocket League and the hub** (it did nothing in this menu). The title says BoostHub, with RL Career above it.
+- A match, a drill, a co-op game and your own free play keep the game to themselves; the menu comes back afterwards. Offline only, with BakkesMod, like everything of ours in the game.
+- **Fix: the car editor's live look did nothing on the car** (also in the hub's own garage). It went through BakkesMod's item mod, which Rocket League did not take in our tests; now it goes through the game's own functions, at once and without a respawn. Your own car comes back when you leave the editor.
+
+**Fixes, December 23** *(released in v0.3.0-beta.2; Node tests pass)*
+- **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.** The hub swapped its BakkesMod plugin in the running game, and BakkesMod went on reading a table of letters that had gone with the old one. The plugin now goes in before the game opens, the table stays, and what an older version left behind is repaired (checked in Rocket League with the old plugin and the match that crashed).
+- **Fix: generated player names could spell something rude.** Ranked and Road to Pro's Discord put gamer tags together from syllables, and a few came out as words nobody should meet in the queue. They are no longer made, and players in existing careers who have one get another name.
+- **Fix: after a second match in a row, the end screen in Rocket League showed the first one's score and players.**
+**Co-op: series and clubs, after v0.3.0-beta.1** *(released in v0.3.0-beta.2; all Node tests pass; the club moves tried with RL Career Hub's own engine on copies of real careers, nothing of it in Rocket League yet; only the host needs it)*
 
 **The season calendar: fuller, with other teams and other formats** *(all new tests pass; seasons played through in the tests as player and manager; not yet tried in RL Career Hub or Rocket League; the plan: [docs/plans/calendar.md](docs/plans/calendar.md) section 8)*
 - **New page: Competitions → Season calendar.** The whole season on one screen in five acts (Opening, Split 1, Split 2, Summer, Worlds): every event with its date and your place, today's line, and on top the event that counts now, with a countdown and the buttons to accept, draft or view.
@@ -994,6 +1073,171 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.8] – The menu inside Rocket League, for everybody (2026-12-24)
+
+The new BoostHub opens right inside Rocket League. Until now it was for supporters with a code; from this version on everybody has it. This list is what is new since 0.3.0-beta.2, the last version for everybody. The details of each step are under 0.3.0-beta.3 to 0.3.0-beta.7 below.
+
+**Before you start:** the menu needs **BakkesMod**. After the update BoostHub opens Rocket League by itself and shows up in it; the first time takes about a minute. You prefer the window? Settings → Rocket League & bots → **Menu** → "Own window (old)". Without BakkesMod you get the window as before.
+
+**The menu inside Rocket League**
+- **Your car in the arena, the whole career around it.** Made for controller, keyboard and mouse, two clicks to a match.
+- **Every page is there:** career, team, transfers, competitions, Road to Pro, stats, money, Y, mail, settings.
+- **Free play while you search a ranked match,** and free play from Training in the arena you choose.
+
+**The garage works like in Rocket League**
+- **Every car, decal, wheel, paint and colour is on your car at once,** and it drives like it should.
+- **Every item has its picture,** and a decal list shows only the decals of your car.
+- **Your preset comes along into career matches,** car included.
+
+**A career together**
+- **One world for you and your friends:** everybody with their own player, contract and path, at the same club or against each other, with one calendar.
+- **Clubhouse, team training, team meeting before a match, a goal you choose together, training camps** and a real chat.
+- **Road to Pro with a friend:** cups, 6Mans, trials and the first contract together.
+
+**New**
+- **A fuller season:** 1v1 and 2v2 cups, drafted teams and other formats, on one Events page.
+- **World plus with 212 clubs** and drawn portraits.
+- **Editor: the ranked MMR of every player,** not only yours.
+- **PR campaigns** for new followers, and Y in a new look.
+
+**Fixes of this version**
+- **Ranked could hang for good** (quindub). When a match broke off or did not get started, the screen stayed on "Live in Rocket League" or "Loading the match" and nothing else could be started. Now it says why and offers "Start again" and "Simulate". The same in 6Mans.
+- **With a Rocket League that BoostHub had not opened, no match started from the menu in it.** It is opened again the right way by itself, and the match goes on.
+- **1v1 and 2v2 cups in the manager career** (mafe): the match preview said 3v3 and showed an empty third place, and the player who was not entered lost morale as if he had been benched.
+- **Pictures were missing in the garage** for a third of the cars, wheels and decals.
+
+**Fixes since 0.3.0-beta.2**
+- Rocket League could crash at the start of the first match after an update of BoostHub.
+- After a second match in a row the end screen showed the first one's score and players.
+- A friend could not get into a co-op match: "Password does not match".
+- A match length under 5 minutes did nothing in a match with friends.
+- In a career match your preset's car stayed at home.
+
+**Good to know**
+- It is a beta. Not tried yet: a Steam PC, screens other than 1920×1080, many people in one career.
+- Something is wrong? Send us `logs\core.log` from the folder "RL Career Core" in your Documents: it now also says why a match did not start.
+
+## [0.3.0-beta.7] – Back to the menu in Rocket League, the training's bar, every player's ranked MMR (2026-12-24)
+
+For supporters and testers, like 0.3.0-beta.6: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**Fixes**
+- **From the hub's own window there was no way back to the menu in Rocket League** (Super Shad). Since 0.3.0-beta.4 the window no longer knew that you are a supporter or tester, so "Menu in Rocket League" was missing behind your picture. It is back, and it is now also a button in the window's main menu and on the card where "Your code is active" stands. If you are stuck on an older version: F10 → General → Rocket League & bots → "Menu in the game (supporters)" → Menu → "In Rocket League", then start BoostHub again.
+- **Training: inside an area the bar at the top stays** (Wingzxyy). In Mechanics, Shooting, Defense or Teamplay it lists the four areas, and 1 and 3 (LB and RB) go to the next one. Before, the bar was gone there and you had to go back first.
+
+**New**
+- **Editor: the ranked MMR of every other player** (Wingzxyy), in 1v1, 2v2 and 3v3, on the player's page. He plays ranked at that strength from then on: the ladder does not pull him back to what his rating says. His rating in the team stays as it is. Good for a friend you made as a player who is Champion 3 in real life.
+
+## [0.3.0-beta.6] – A garage that works, the whole season and the Road to Pro for two, in the menu inside Rocket League (2026-12-24)
+
+For supporters and testers, like 0.3.0-beta.5: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**The garage inside Rocket League works**
+- **Pick a car, a decal, wheels, a paint or a colour, and it is on the car at once.** Before, decals did not show at all, the two colours did nothing, and after two changes the game stuttered, the car glowed and boosted twice as hard. A look now goes to you as the player and one fresh car comes in the same place, built the way Rocket League builds every car. It handles exactly like in Rocket League.
+- **Paints of single parts show:** a crimson body, white wheels, a lime decal. They are only offered for parts Rocket League can paint.
+- **Every item has its picture,** also every newer car, wheel and decal such as the Aston Martin DB5 or the Nissan Skyline: about a third were missing. Rocket League reads them itself and hands them over, once, in about three minutes while it is in its menu or in free play.
+- **A decal list shows the decals of your car,** no longer those of other cars.
+- **In a career match your preset's car comes along** (champ). Decal, wheels and paints did, the car itself stayed your own: a Fennec preset drove as your Octane.
+- **"Take this look" on a pro's design wears it at once;** before, the next match was played in the old car.
+- **The platform fits the car that stands on it.**
+
+**New**
+- **Everything of December 23 is in:** the fuller season calendar with drafted teams and other formats, Road to Pro with a friend, World plus with 212 clubs and drawn portraits. The details are under "In Progress" above.
+- **The season calendar is part of the Season page.** Competitions → Season → Events lists the whole season in its five acts, with every special event. The selected event says what it is and has its buttons: accept, decline, open the tournament, the Midweek Series table (Square / X). No extra tab, no page in another look.
+- **The draft of an event with drafted teams** is a part of the tournament's page: the players left on the left, the teams so far on the right, the big button drafts.
+- **Road to Pro together has its pages in the menu:** "Together" with what you play next, the team's chat, your numbers and your series; the friend's part on the overview, cups, 6Mans, team and career pages; the friend's own view of the road. The career setup has "With friends" for it.
+- **On the Road to Pro friends walk in your own team; a career together begins with the first contract.** Until then there is no clubhouse, and your friend is offered the road, not a life at a club of their own.
+- **Socials open on Y**, where there is always something to read, and a post of today no longer says "today" in every line.
+
+**Fixes**
+- **Joining a friend's career could load without end** (champ). When the friend had another career open than the one you share, the menu still offered to go in, and their hub never answered: the loading screen stayed for 90 seconds. The door is closed now and says why, a hub that cannot let you in says so at once, and after 20 seconds of silence you get a clear message. Only tried between stand-in hubs so far.
+- **A hub that was closing could open its co-op connection once more and leave it open.**
+- Tournaments in the gauntlet, lives and region against region formats showed an empty bracket page before their draw; a drafted team appeared under the name of the club that carries it.
+- With the co-op plugins off, a message in the menu could stop later messages from showing.
+
+## [0.3.0-beta.5] – A career you decide together, and a clearer menu (2026-12-23)
+
+For supporters and testers, like 0.3.0-beta.4: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**A career together: you decide things together now** (host and friends need this version)
+- **Team meeting before every match:** everybody says how to play it, press high, keep the ball or counter-attack. Every club has its own way of playing: the right answer makes the whole team stronger, and a team that agrees plays even better. The locker room says whether the plan worked.
+- **One goal for all of you:** choose it together (wins, a streak or trainings), see how far you are, and everybody gets a bonus and new followers for it. The next one is bigger.
+- **Moving clubs together:** when one of you signs somewhere else, the other one is asked whether they come along.
+- **You and your friend:** matches, wins, goals and assists side by side. Round numbers make the news and Y.
+- **Training camp:** at the club, by the sea or overseas. Everybody chips in, the squad comes back closer and stronger. If the money does not come together, everybody gets theirs back.
+- **Your day together on the home screen:** who is here, what they are doing, and what is still to do today.
+- **The career with a friend is always in the main menu:** first when they are in it right now, and with the reason when you cannot go in yet. Before, it was left out without a word, and all you saw was your own career. In a career of your own you are told when a friend is waiting in the shared one.
+- **A team-mate's stream chat** shows in your Rocket League while you play together, when you are not live yourself.
+- All of it works with the club's other players too when you are on your own.
+
+**New**
+- **PR campaigns** (Wealth → Luxury → PR): an agency brings you new followers for some weeks, in three sizes.
+- **Y is rebuilt in the menu's own look:** a timeline like on Twitter. Your places on the left, the posts in the middle, search, rivals and open 1v1s on the right.
+- **Free play from Training works inside Rocket League:** choose an arena, the menu makes room and you drive. Hold the key and you are back.
+- **Every message in one place,** bottom right, in one look.
+- **Your own team is taken at once:** make it, and you are on the last step with it.
+- **Road to Pro: the start in ranked has a page of its own,** so nothing scrolls out of sight any more.
+
+**Better**
+- **You always see what is selected:** one red light, and "Back" leads to the button you pressed.
+- **Lists, sliders and colours are the menu's own:** they close when you press beside them, and a slider follows the mouse however fast it is.
+- **The keyboard on the screen is off:** you type on your own keyboard. Settings → Rocket League & bots → "Keyboard on the screen" brings it back.
+- The window for your own team fits on the screen, the live sign looks like one, and texts stay inside their buttons.
+
+**Fixes**
+- **A friend could not get into the match: "Password does not match".** Rocket League asked for the password of a private match the host had made some time before. The host lets a friend of the match in now, whatever Rocket League has saved.
+- **After a friend had restarted BoostHub, they stood alone in the shared career:** the host kept talking to their old address, and the next match did not start. The host follows them now, and what got lost on the way is sent again.
+- **With a controller, lists to choose from opened behind the menu:** the settings of a new career could not be changed.
+- **"Your own team" and a club looked selected at the same time.**
+- **The question before the kickoff lay over the old preview;** now Back leads to the match preview.
+- **A 1v1 or 2v2 cup showed the whole team** in the match preview.
+- **An RL Career Hub that is too old for 1v1 and 2v2:** the message says what to do, and once RL Career Hub is updated, BoostHub offers to move to it right in the menu. "Waiting for BakkesMod and the career plugin" no longer stays on the screen.
+- **A friend who joins your career earns what others of their strength earn.** On their first day they had a star's wage, more than the best players of the club.
+- **The day waits until everybody has left the locker room.** When all were done already, it went on right after the final whistle and the match was missing from your story.
+- **The money at the top** is right at once after you pay for something together.
+- **Messages no longer cover the buttons** on the screen before a match, and a rank's emblem stays beside its name.
+- **Your own worlds** are a list when you choose a club; before, they ran out of the screen.
+- **Steam:** BakkesMod starts together with Rocket League when BoostHub opens it, not 20 seconds later (not tried on a Steam PC yet).
+
+## [0.3.0-beta.4] – Fix: the first start inside Rocket League (2026-12-23)
+
+For supporters and testers, like 0.3.0-beta.3: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**Fixes**
+- **Rocket League was open when BoostHub restarted into its new menu:** nothing appeared, only the music played. Rocket League now starts once more by itself when it is in its menu or in free play. When you could be in a match, BoostHub asks first.
+- **The same when Rocket League was opened without BoostHub** (BakkesMod is not in it then): it says so and offers the restart.
+- **The music waits** until the menu can be seen in the game.
+
+## [0.3.0-beta.3] – The menu inside Rocket League and a career together, for supporters first (2026-12-23)
+
+This version is for supporters and testers first: enter your access code under Settings → Updates → **Enter a code** (needs 0.3.0-beta.2 or newer), it is then downloaded and goes in at the next start. Friends in co-op need this version too.
+
+**New** (the menu needs BakkesMod; Settings → Rocket League & bots → "Menu" goes back to the window)
+- **The menu inside Rocket League:** your car in the arena, the whole career around it, made for a controller. BoostHub opens right in the game.
+- **A career together:** one world, everybody with their own player, contract and path, up to 100 people. At the same club or at different ones, with one calendar for all.
+- **Clubhouse, team training, locker room:** call the squad to training, play it out on the pitch, get ready on match day, vote for the best after the match.
+- **One code for the whole career**, and "With friends" in the main menu to join.
+- **A real chat** with the people of your career and with everybody at your club.
+- **Friends, Chats, News:** three clear tabs instead of seven.
+- **Free play while you search a ranked match,** and small clicks for every step in the menu.
+- **One menu, one design:** player and club profiles, mail, talks, offers, the interview, the match report, scrim and showmatch results and the update logs are pages of the new menu too, and two screens never lie over each other.
+
+**Fixes**
+- **Fix: Rocket League could crash at the start of the first match after an update of BoostHub.**
+- **Fix: after a second match in a row, the end screen showed the first one's score and players.**
+- **Fix: a match length under 5 minutes did nothing in a match with friends.**
+- **Fix: a friend whose PC cannot be reached no longer stops the match for everybody:** it goes on with a bot, and both read why.
+- **Fix: in a match with friends the bots could have the names of the last opponents,** and a series could go on in the wrong match.
+- **Fix: a friend no longer drops out of a series** when the relays between the two hubs are away for a while: the direct link counts too.
+- **Fix: a ranked match that waits no longer opens over what you are doing:** it says so and stays under Ranked.
+- **Fix: a new player in the starting line-up of a career together** was shown on the bench before the match.
+- **Fix: generated player names could spell something rude.**
+- **Polish, Portuguese and Russian are complete again:** about 2,300 texts each.
+
+**Good to know**
+- The career together was played with two hubs and two Rocket Leagues on one PC, and joining, chat and calendar over the internet relays. Many people at once are only simulated so far. Tell us what you see.
+- The world of a career together goes on while its host is there. The host's own 1v1 and 2v2 cups are the host's to play.
 
 ## [0.3.0-beta.2] – Early versions with an access code (2026-12-23)
 

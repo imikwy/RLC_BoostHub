@@ -68,7 +68,7 @@ module.exports = function activate(ctx) {
 .rlc-setup-slot { font-weight: 800; color: var(--rlc-gold-2, #f2cf83); font-size: 13px; }
 .rlc-setup-player b { text-align: right; }
 .rlc-setup-player input[type=range] { width: 100%; accent-color: #e5b453; }
-.rlc-setup-team .rlc-input { width: 100%; }
+.rlc-setup-team .rlc-input { width: 100%; box-sizing: border-box; min-width: 0; }
 `);
 
   // the choices of the start step (sent to main.js with the game's start button)
@@ -283,15 +283,20 @@ module.exports = function activate(ctx) {
     const load = get("loadPreClubs");
     if (typeof load === "function") await load();
     const regions = get("preRegions") || [];
+    let at = null;
     for (let ri = 0; ri < regions.length; ri++) {
       const ci = (regions[ri].clubs || []).findIndex((c) => c && String(c.name).toLowerCase() === team.name.toLowerCase());
       if (ci >= 0) {
         ctx.game.set("preRegion", ri);
         ctx.game.set("preClub", ci);
+        at = [ri, ci];
         break;
       }
     }
     ctx.game.render();
+    // the menu inside Rocket League goes on with it at once
+    const inside = typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.teamMade;
+    if (at && inside) inside(at[0], at[1]);
     ctx.ui.toast(tx(`«${team.name}» ist bereit.`, `"${team.name}" is ready.`));
   }
 

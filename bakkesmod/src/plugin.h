@@ -48,6 +48,9 @@
 #include "stage.h"
 #include "stream.h"
 #include "caster.h"
+#include "depth.h"
+#include "ingame.h"
+#include "scene.h"
 #include "coop.h"
 
 class ImageWrapper;
@@ -83,7 +86,8 @@ public:
 	void SetImGuiContext(uintptr_t ctx) override;
 	bool ShouldBlockInput() override;
 	void forwardMenuKeys();  // F2/F6 & co. while the editor holds the keys (render thread)
-	bool IsActiveOverlay() override { return ed_.open; }  // a notice alone (forfeit) takes no mouse
+	// a notice alone (forfeit) takes no mouse; without this the game holds the mouse in the middle of the screen
+	bool IsActiveOverlay() override { return ed_.open || igOn_; }
 	void OnOpen() override;
 	void OnClose() override;
 
@@ -115,6 +119,9 @@ private:
 	bool canPreview(std::string* why);
 	bool applyLive(const Preset& p, bool orange, std::string* why);  // game thread
 	void stopLive(const std::string& reason);                        // game thread
+	void liveWorn(const LiveRequest& r);
+	void liveAgain();                                                // game thread, every tick
+	void liveWatch();                                                // game thread, every tick: is the player still the one we know?
 	void recoverAfterCrash();
 	CodeTeam ownLook(bool orange, int* drivenBody);
 	void refreshCar();
@@ -123,7 +130,10 @@ private:
 	// ------------------------------------------------------------ showroom.cpp: the stage (game thread)
 	void showroomTick();                         // every frame while it is on
 	void writeCameraCache();                     // after the game's camera update: our view where the renderer reads it
-	stage::V3 stageTarget() const;               // the point the camera looks at
+	stage::V3 stageTarget() const;  // the point the camera looks at
+	float stageLift() const;
+	float stiffWheels(CarWrapper& car, bool loose);  // game thread
+	std::map<uintptr_t, float> wheelTravel_;         // game thread: a wheel's own spring travel, before the scene took it away
 	void setShowroom(bool on);
 	void toggleShowroom();                       // the editor's Showroom button (any thread, under mx_)
 	void setShowroomWanted(bool on);             // console / core: on or off, and stays so while the editor is open
@@ -132,6 +142,7 @@ private:
 	void updateInputHook();                      // hooked only while needed
 	void drawStageCanvas(CanvasWrapper canvas);  // projects the stage for the render thread
 	float carYaw() const;
+	stage::V3 spot() const;  // where the car stands
 
 	// ------------------------------------------------------------ showroom_ui.cpp: the stage (render thread)
 	void renderStage();     // dim and platform, behind every window
@@ -178,7 +189,46 @@ private:
 
 	// live preview (game thread, read by the editor under mx_)
 	bool liveOn_ = false;
+	std::optional<LiveRequest> liveLast_;  // what the menu's car wears, for the next car
+	uintptr_t livePri_ = 0;                // the player that wears it: every car of theirs comes in that look
+	int64_t liveLastAt_ = 0;
 	std::string liveMethod_;
+	/** the loadouts the game had for the player before the look went on (direct) */
+	struct OwnLoadout {
+		uintptr_t pri = 0;                    // of this player object: the next arena has another one
+		std::vector<int32_t> products[2];
+		uint8_t rest[2][48] = {};             // the team paint behind the product list
+		std::vector<int32_t> client[2];       // the lists a new car is built from
+		std::map<int, int> paint[2];          // slot -> the paint of the own part
+	} liveOwn_;
+	struct Tint {                             // the colour override of the car's mesh while a look is on
+		bool on = false;                      // the look has colours of its own (else: no override at all)
+		float team[4] = {0.f, 0.f, 0.f, 1.f}, custom[4] = {0.f, 0.f, 0.f, 1.f};
+		uintptr_t car = 0;                    // the car we look at
+		int tries = 0;                        // how often it was set on that car
+		bool cleared = false;
+		float none[8] = {};                   // what the mesh holds with no override
+	} liveTint_;
+	void tintCar();
+	std::string liveAttrs_[2];                // which attributes the player's lists hold now ("" = the game's own)
+	std::string liveSig_;                     // everything the player wears now, to see when nothing changes ("" = their own)
+	void* paintMaker_ = nullptr;              // the game's object that makes paint attributes
+	bool paintMakerSought_ = false;
+	bool directReady();                       // the game's own lists for it are there
+	bool keepOwnLoadout();
+	bool putDirect(const CodeTeam* look, bool orange, std::string* why, bool keepRest = false);  // nullptr: the own one back
+	PriWrapper localPri();
+	struct MatchLook {                        // the preset for a career match (the hub's item mod code)
+		std::string code;
+		int64_t at = 0;                       // when the hub sent it
+		uintptr_t pri = 0;                    // the player that wears it
+		bool applied = false;
+	};
+	std::optional<MatchLook> matchLook_;
+	void matchLook(const Json& c);            // game thread
+	void matchLookTick(int64_t now);          // game thread, every tick
+	void* paintAttribute(int paint);
+	bool putAttributes(int team, const std::vector<int32_t>* ids, const std::map<int, int>& paints);  // nullptr: the own ones back
 	std::string savedEnabled_, savedCode_, setCode_;  // item mod values before the preview, and ours
 	std::optional<LiveRequest> pending_;           // from the editor or a command, applied by tick()
 	std::string liveWhy_;                          // why the car does not show the look now ("" = it does)
@@ -186,6 +236,23 @@ private:
 	int drivenBody_ = 0;              // the body of your car now (game thread writes, the editor reads)
 	std::string liveMethodSetting_ = "itemmod";
 	bool recovered_ = false;
+
+	// ------------------------------------------------------------ pictures_game.cpp: item pictures out of the game itself
+	struct PicJob {
+		int id = 0;          // the product
+		std::string pkg;     // the name the hub keeps its picture under
+		int64_t askedAt = 0;
+	};
+	std::deque<PicJob> picQueue_, picBatch_;   // waiting, and asked of the game
+	std::vector<std::string> picMade_, picNone_;
+	void *picLoader_ = nullptr, *picObjectClass_ = nullptr, *picAnyObject_ = nullptr;
+	bool picSought_ = false;
+	int picCount_ = 0;
+	int64_t picLastAt_ = 0;
+	void picturesWanted(const Json& c);        // game thread
+	bool picturesReady();
+	void picturesTick(int64_t now);            // game thread, every tick
+	void picturesStop();
 
 	// ------------------------------------------------------------ forfeit_game.cpp: bots give up (game thread)
 	void handleForfeitProfile(const Json& c);
@@ -414,6 +481,72 @@ private:
 	bool streamShow_ = false;                 // under mx_
 
 	// the casters (caster_game.cpp): captions in the hub's offline match, its moments back to the core
+	// the hub inside Rocket League (ingame_game.cpp)
+	void handleIngame(const Json& c);         // the core's "ingame" command (game thread)
+	void ingameTick(int64_t now, bool ready); // game thread
+	void ingameUnload();                      // game thread
+	void renderIngame();                      // render thread, under mx_
+	bool ingameCurtain(int64_t now);          // a match of the hub is loading: our page stays over it
+	void hubMatchCard(bool hide);             // the hub's own card over a loading match (rlcareer_match_card)
+	void ingameInput();                       // render thread
+	void ingameTakeKey(void* params);         // game thread, before the game sees a key
+	void rlInterface(bool shown);             // Rocket League's own menus and HUD
+	ingame::View igView_;
+	depth::Mask igMask_;                      // render thread: what stands in front of the platform
+	std::atomic<bool> igWant_{false};         // the core wants the hub in the game
+	std::atomic<int64_t> igRumbleTill_{0};    // the Xbox controller shakes until then
+	std::atomic<int> igRumblePad_{0};         // the one that is read
+	void ingameRumble(float big, float small, int ms);
+	bool igMatch_ = false;                    // the hub plays a match (or a series) here
+	bool igStands_ = false;                   // its game stands: the user's car is in it (stays so until another map)
+	int64_t igOfflineAt_ = 0;                 // in its map since
+	bool cardHidden_ = false, cardChecked_ = false;
+	std::string cardWas_;                     // rlcareer_match_card before we switched it off
+	std::atomic<bool> igOn_{false};           // it is shown right now (not in a match, not in someone's own free play)
+	int64_t igLoadAt_ = 0;                    // our arena was asked for (0: the next free play is not ours)
+	bool igMine_ = false;                     // the free play we are in is our arena
+	uintptr_t igEvent_ = 0;                   // its game event
+	float igArrowMax_ = 0.f;                  // the ball arrow's own distance, put back at the end
+	void showIngame(bool on);
+	void ingameAside(bool aside);             // Rocket League's own menu over the scene, the hub waits (game thread)
+	int64_t igAsideAt_ = 0;                   // since when (0: the hub is in front)
+	int64_t igAsideShutAt_ = 0;               // Rocket League's menu is closed since
+	bool igAsideSeen_ = false;                // its menu came up
+	// free play while the hub searches a match: the stage goes, the arena is the player's, the search runs in a notice
+	void ingameFree(bool on, bool byPlayer = false);  // game thread
+	void searchKeyNames();                    // searchKeys_ / freeKeys_ from the player's keys (nextmatch_game.cpp)
+	std::atomic<bool> igFree_{false};
+	int igFreeAsk_ = -1;                      // asked for by the hub (1 on, 0 off): done in ingameTick, never inside the stage's own tick
+	int64_t igFreeHold_ = 0;                  // the key that brings the menu back is held since
+	bool igFreeDrive_ = false;                // under mx_: free play from Training: nothing is searched, the arena is the line
+	std::string igFreeBack_;                  // under mx_: "Hold {keys} for the menu", in the hub's language
+	std::atomic<bool> igSettle_{false};       // back in front: what is still held down belongs to the menu just closed
+	void hideBallArrow(CarWrapper& car, bool hidden);
+	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
+	scene::Pose igPose_;                      // game thread: the scene as it is now (scene.h)
+	scene::Director igDirector_;
+	stage::V3 igEye_{}, igFwd_{};              // game thread: the view that was written last
+	scene::Move igMove_;                      // game thread: the car on its way (standing: all zero)
+	std::atomic<float> igDip_{0.f};           // the blink between two places (render thread draws it)
+	float igOrbit_ = 0.f, igLift_ = 0.f;      // game thread: the camera's own turn and lift (the car stands still)
+	int64_t igBoostTill_ = 0;
+	float igWide_ = 1.f;                      // the screen really shows this much of the angle asked for (measured)
+	std::atomic<uint32_t> igGlow_{0x59c8ff}, igInk_{0x0a1236};  // the render thread's colours
+	std::atomic<float> igTint_{0.3f};
+	void ingameCommands(int64_t now);         // game thread: what the menu asked of the scene
+	void sceneTick(int64_t now, float dt);    // game thread, every frame: flies
+	float camYawNow() const;
+	std::atomic<float> igCarZ_{0.f};
+	std::atomic<bool> igGround_{false};
+	int64_t igSceneAt_ = 0;
+	std::string igMap_;
+	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
+	std::atomic<uint32_t> igDrawn_{0};
+	float igMx_ = -1.f, igMy_ = -1.f;
+	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadHeld_ = false;
+	int igPadMode_ = -1;  // what the hub was told last (ingameInput), -1: nothing yet
+	unsigned long igPadPacket_ = 0;
+	int igSize_ = 0;
 	void handleCaster(const Json& c);         // the core's "caster" command (game thread)
 	void casterTick(int64_t now);             // from tick(): the match's moments, the captions' time (game thread)
 	void casterStat(void* params);            // a stat of a player (PRI_TA.EventStatEvent, game thread)
@@ -477,6 +610,8 @@ private:
 	std::string coopRole_;                               // "" none, "host", "join"
 	void coopPassword(const std::string& pw);            // another plugin's LAN password (LanMod's sv_password) for the match
 	void coopPasswordBack();                             // ... and its own value again after
+	void coopLogins(bool on);                             // game thread: friends get into our lobby whatever password the game has saved
+	bool coopLoginHook_ = false;
 	bool coopPwSaved_ = false;
 	bool coopHadCar_ = false;                            // our game had a car in this co-op match (no team menu any more)
 	int coopBlueTries_ = 0;                              // "ChangeTeam 0" sent while the team menu was up
@@ -649,6 +784,9 @@ private:
 	stage::V3 half_{59.f, 42.1f, 18.1f}, offset_{13.9f, 0.f, 20.8f};  // the car's hitbox
 	float radius_ = 95.f;        // the platform's
 	std::vector<stage::Wheel> wheels_;  // the car's wheels (its outline over the platform)
+	uintptr_t stageCar_ = 0;     // the car the stage was fitted to
+	Vector stageExtent_{0.f, 0.f, 0.f};
+	void fitStage(CarWrapper& car);
 	int64_t showroomLast_ = 0;
 	bool cameraHooked_ = false, inputHooked_ = false;
 	uintptr_t camWho_ = 0;       // the camera object whose CameraCache was found
@@ -746,6 +884,7 @@ private:
 	ImFont* fontBig_ = nullptr;
 	ImFont* fontSmall_ = nullptr;
 	bool fontsQueued_ = false;
+	bool fontsHealed_ = false;  // fonts.h: once per load, before the first font of ours
 	struct Pad {
 		bool connected = false;
 		unsigned short buttons = 0, prev = 0;

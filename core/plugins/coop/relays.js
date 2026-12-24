@@ -43,6 +43,9 @@ function valid(e) {
   }
 }
 
+/** topics in one subscription */
+const TOPICS = 40;
+
 class Pool extends EventEmitter {
   /**
    * @param {{ relays?: string[], log?: any, connect?: typeof ws.connect, retryMs?: number }} [o]
@@ -76,6 +79,7 @@ class Pool extends EventEmitter {
   stop() {
     this.stopped = true;
     clearInterval(this.ping);
+    clearTimeout(this.grouping);
     for (const c of this.conns.values()) {
       clearTimeout(c.timer);
       try {
@@ -114,7 +118,7 @@ class Pool extends EventEmitter {
       if (was) this.emit("status", this.connected);
       if (this.stopped || this.conns.get(url) !== c) return;
       c.tries++;
-      const wait = Math.min(5 * 60 * 1000, this.retryMs * 2 ** Math.min(8, c.tries - 1));
+      const wait = Math.min(60 * 1000, this.retryMs * 2 ** Math.min(8, c.tries - 1));
       this.log.debug(`relay ${url}: ${why}; again in ${Math.round(wait / 1000)} s`);
       c.timer = setTimeout(() => this.dial(url), wait);
       c.timer.unref && c.timer.unref();
@@ -139,6 +143,39 @@ class Pool extends EventEmitter {
     } else if (m[0] === "NOTICE") {
       this.log.debug(`relay ${url}: ${String(m[1]).slice(0, 200)}`);
     }
+  }
+  /**
+   * Listen to a topic. Many topics (a career with a hundred friends) share a few subscriptions: relays allow only some
+   * for each connection. @param {string} topic @param {number[]} states kinds the relays keep @param {number[]} live kinds they only pass on
+   */
+  listen(topic, states, live) {
+    this.topics = this.topics || new Map();
+    this.topics.set(topic, { states, live, since: Math.floor(Date.now() / 1000) - 120 });
+    this.group();
+  }
+  unlisten(topic) {
+    if (this.topics && this.topics.delete(topic)) this.group();
+  }
+  group() {
+    if (this.grouping) return;
+    this.grouping = setTimeout(() => {
+      this.grouping = null;
+      if (this.stopped) return;
+      const all = [...this.topics];
+      const n = Math.ceil(all.length / TOPICS);
+      for (let i = 0; i < Math.max(n, this.groups || 0); i++) {
+        const part = all.slice(i * TOPICS, (i + 1) * TOPICS);
+        const sid = "t" + i;
+        if (!part.length) {
+          this.unsubscribe(sid);
+          continue;
+        }
+        const ids = part.map(([t]) => t);
+        const filters = [{ kinds: part[0][1].states, "#d": ids }, { kinds: part[0][1].live, "#d": ids, since: Math.min(...part.map(([, x]) => x.since)) }];
+        if (JSON.stringify(this.subs.get(sid)) !== JSON.stringify(filters)) this.subscribe(filters, sid);
+      }
+      this.groups = n;
+    }, 60);
   }
   /** keep a subscription on every relay; returns its id */
   subscribe(filters, sid = "s" + Math.random().toString(36).slice(2, 10)) {

@@ -1,0 +1,72 @@
+/* before a career: title, main menu, saves, the way to a new career. Cards left, a panel right, the car between. */
+.ig-logo { position: absolute; left: 71px; top: 62px; line-height: 1; }
+.ig-logo small { display: block; font-size: 21px; font-weight: 550; letter-spacing: .3em; text-transform: uppercase; color: var(--amber); }
+.ig-logo b { display: block; margin: 8px 0 0 -4px; font-size: 96px; font-weight: 600; font-stretch: 78%; text-transform: uppercase; text-shadow: 0 6px 40px rgba(3, 7, 20, .55); }
+.ig-screen.title { cursor: pointer; pointer-events: auto; }
+.ig-screen.title::before { background: linear-gradient(0deg, rgba(7, 11, 24, .86), rgba(7, 11, 24, .28) 38%, rgba(7, 11, 24, 0) 60%, rgba(7, 11, 24, .4)); }
+.ig-screen.title .ig-logo { top: auto; bottom: 206px; } .ig-screen.title .ig-logo b { font-size: 226px; } .ig-screen.title .ig-logo small { font-size: 30px; margin-left: 6px; }
+.ig-press { position: absolute; left: 77px; bottom: 112px; display: flex !important; align-items: center; gap: 12px; white-space: pre; font-size: 29px !important; font-weight: 500 !important; animation: ig-breathe 2.6s ease-in-out infinite !important; }
+.ig-press .ig-key svg { transform: scale(1.15); margin: 0 4px; }
+@keyframes ig-breathe { 50% { opacity: .42; } }
+.ig-screen.title.go .ig-press { animation: ig-flash .36s steps(3) both !important; } .ig-screen.title.go .ig-logo { transform: translateX(24px); transition: transform .4s var(--out); }
+@keyframes ig-flash { 0%, 60% { opacity: 0; } 30%, 100% { opacity: 1; } }
+.ig-screen[data-screen="door"] .ig-list { top: 268px; }
+
+.ig-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; background: radial-gradient(circle, rgba(23, 33, 48, .86), rgba(7, 11, 22, .97)); animation: ig-fade .25s both; z-index: 9; pointer-events: auto; }
+.ig-loading.out { opacity: 0; transition: opacity .4s; } .ig-loading .ig-crest { width: 190px; height: 190px; animation: ig-land .7s cubic-bezier(.2, 1.3, .4, 1) both; } .ig-loading .ig-crest b { font-size: 60px !important; }
+.ig-loading > b { font-size: 46px; font-weight: 500; text-transform: uppercase; } .ig-loading > i { width: 260px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, transparent, #ff7a5c, transparent) 0 0 / 50% 100% no-repeat, rgba(140, 162, 188, .28); animation: ig-run 1.1s ease-in-out infinite; }
+@keyframes ig-land { from { transform: scale(1.5); opacity: 0; } } @keyframes ig-run { from { background-position: -100% 0, 0 0; } to { background-position: 200% 0, 0 0; } }
+
+/* the way to a new career: a quiet line of steps, top right */
+html.rlc-ingame .rlc-setup-steps { left: auto !important; right: 52px !important; top: 52px !important; transform: none !important; height: 62px; padding: 0 22px !important; border-radius: 9px !important; background: linear-gradient(180deg, rgba(40, 54, 73, .78), rgba(23, 33, 48, .84)) !important; border: 1.5px solid rgba(146, 178, 208, .34) !important; box-shadow: 0 8px 26px rgba(0, 0, 0, .34) !important; }
+
+/* right panels before a career */
+.s-r { width: 600px; }
+.s-club { display: flex; align-items: center; gap: 24px; } .s-club .ig-crest { width: 128px; height: 128px; } .s-club b { display: block; font-size: 34px; line-height: 1.1; font-weight: 600; } .s-club span:not(.ig-crest) { display: block; margin-top: 5px; font-size: 19px; color: var(--dim); }
+.g-inset .g-thumb .ig-crest { width: 62px; height: 62px; } .g-scroll { max-height: 700px; margin: -8px -14px; padding: 8px 14px; overflow: auto; pointer-events: auto; }
+.ig-screen.saves .g-side { width: 124px; }
+html.ig-holding .ig-screen.saves .g-card.rlc-gp-focus .g-side::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--coral); transform-origin: left; animation: ig-hold var(--ig-hold) linear both; } @keyframes ig-hold { from { transform: scaleX(0); } }
+
+/* which career */
+.s-mode { display: grid; justify-items: center; text-align: center; padding: 26px 34px 32px !important; } .s-mode > b { margin-top: 20px; font-size: 34px; font-weight: 600; text-transform: uppercase; } .s-mode > p { margin-top: 10px !important; font-size: 19.5px; line-height: 1.45; color: #d3dce7; }
+.s-art { position: relative; width: 100%; height: 250px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: radial-gradient(70% 80% at 50% 45%, rgba(90, 150, 220, .32), transparent); } .s-art.a2 { background: radial-gradient(70% 80% at 50% 45%, rgba(240, 182, 83, .28), transparent); } .s-art > * { animation: ig-in .4s var(--out) both; --from: 40px; }
+.ig-fan { display: flex; } .ig-fan .ig-crest { width: 112px; height: 112px; margin: 0 -8px; } .ig-fan .ig-crest:nth-child(odd):not(:nth-child(3)) { transform: translateY(26px) scale(.74); } .ig-fan .ig-crest:nth-child(even) { transform: translateY(6px) scale(.92); } .ig-fan .ig-crest:nth-child(3) { transform: scale(1.28); z-index: 1; }
+.ig-faces { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ig-faces span { background-size: cover; border-radius: 7px; }
+.ig-climb { position: relative; width: 420px; height: 240px; } .ig-climb img { position: absolute; width: 74px; height: 74px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(3, 7, 20, .5)); }
+.ig-climb img:nth-child(1) { left: 0; bottom: 0; } .ig-climb img:nth-child(2) { left: 72px; bottom: 26px; } .ig-climb img:nth-child(3) { left: 148px; bottom: 56px; width: 82px; height: 82px; } .ig-climb img:nth-child(4) { left: 226px; bottom: 88px; width: 92px; height: 92px; } .ig-climb img:nth-child(5) { left: 300px; bottom: 112px; width: 126px; height: 126px; }
+
+/* the club */
+.ig-bar { position: absolute; left: 73px; right: 73px; top: 226px; display: flex; align-items: center; gap: 12px; } .ig-bar > .ig-key { zoom: .86; } .g-two:is(.clubs, .form) .g-head .g-chip { margin-top: 14px; }
+.ig-seg { display: flex; gap: 3px; padding: 4px; border-radius: 9px; background: var(--glass); border: 1.5px solid var(--edge); } .ig-seg button { height: 40px; padding: 0 17px !important; border-radius: 6px; font-size: 19px !important; font-weight: 500 !important; color: var(--dim) !important; white-space: nowrap; }
+.ig-seg button.on { color: #fff !important; background: rgba(255, 110, 84, .3) !important; box-shadow: inset 0 0 0 1.5px var(--coral); } .ig-seg.small { margin-left: auto; } .ig-seg button:not(.on):hover { color: #fff !important; background: var(--glass-2) !important; }
+.ig-in.ig-world { flex: none; width: 232px; height: 52px; font-size: 19px; } .ig-seg:not(.small) + .ig-key + .ig-world { margin-left: auto; }
+.ig-club-scroll { position: absolute; left: 61px; top: 290px; bottom: 60px; width: 800px; padding: 12px; overflow: auto; pointer-events: auto; }
+.ig-club-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+.ig-tile { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 9px; height: 166px; padding: 12px 8px !important; transition: transform .2s var(--out), box-shadow .15s, border-color .15s; }
+.ig-tile .ig-crest { width: 76px; height: 76px; } .ig-tile > b { max-width: 100%; font-size: 19px; line-height: 1.15; font-weight: 550; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ig-tile.on { transform: translateY(-3px); border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral), 0 0 30px rgba(255, 112, 84, .42), inset 0 0 40px rgba(255, 112, 84, .12); } .ig-tile.own { color: var(--amber) !important; }
+.ig-stars { display: inline-flex; gap: 2px; font-size: 14px; } .ig-stars i { font-style: normal; color: rgba(150, 182, 212, .3); } .ig-stars i.on { color: var(--amber); }
+.ig-club { position: absolute; right: 73px; top: 302px; bottom: 72px; width: 560px; display: flex; flex-direction: column; gap: 12px; padding: 22px 26px 24px; overflow: hidden; }
+.ig-club::before { content: ""; position: absolute; inset: 0; background: radial-gradient(110% 46% at 100% 0, color-mix(in srgb, var(--c1) 55%, transparent), transparent 72%); } .ig-club > * { position: relative; }
+.ig-club-head { display: flex; align-items: center; gap: 22px; } .ig-club-head .ig-crest { width: 104px; height: 104px; } .ig-club h2 { font-size: 39px; line-height: 1.02; font-weight: 550; text-transform: uppercase; margin-bottom: 9px; } .ig-club-head .ig-stars { font-size: 24px; }
+.ig-k { margin-top: 5px; font-size: 18px; text-transform: uppercase; color: var(--dim); }
+.ig-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .ig-trio > div { min-width: 0; } .ig-trio b { display: block; margin-top: 8px; font-size: 20px; font-weight: 550; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ig-trio small { font-size: 15.5px; color: var(--dim); }
+.ig-photo { display: grid; place-items: center; height: 136px; border-radius: 7px; background: rgba(130, 160, 192, .22) center / cover; color: var(--faint); border: 1.5px solid var(--edge-2); }
+.ig-exp { display: grid; gap: 7px; } .ig-exp > div { display: grid; grid-template-columns: 200px 1fr 108px; align-items: center; gap: 14px; font-size: 18px; } .ig-exp i { height: 9px; border-radius: 5px; background: linear-gradient(90deg, #4d86dd, #63c5f0) 0 0 / calc(var(--n) * 20%) 100% no-repeat, rgba(140, 162, 188, .28); } .ig-exp b { font-size: 17px; font-weight: 500; text-align: right; }
+.ig-club-head .ig-crest > svg { color: var(--amber); } .ig-own-line { display: flex; align-items: flex-start; gap: 18px; margin-top: 14px; } .ig-own-line svg { flex: none; color: var(--amber); } .ig-own-line b { display: block; font-size: 22px; font-weight: 550; } .ig-own-line small { display: block; margin-top: 4px; font-size: 18px; line-height: 1.4; color: #d3dce7; }
+.ig-club > .g-cta { margin-top: auto; width: 100%; flex: none; height: 74px; }
+
+/* the details */
+.ig-form { position: absolute; left: 63px; right: 63px; top: 292px; bottom: 172px; padding: 10px; overflow: auto; pointer-events: auto; }
+.ig-form-cols { display: grid; grid-template-columns: 760px 560px; justify-content: space-between; align-items: start; } .ig-form-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; align-content: start; padding: 22px 26px 26px !important; }
+.ig-form-col > .wide, .ig-form-col > .ig-note, .ig-form-col > .ig-coop { grid-column: 1 / -1; } .ig-form-col:last-child { grid-template-columns: 1fr; }
+.ig-form-cols > .ig-form-col { margin: 0; } .ig-form-cols.ranks { grid-template-columns: 780px 560px; } .ig-form-cols.ranks > .ig-form-col { grid-template-columns: 1fr; } .ig-form-cols.ranks .ig-range output.wide { min-width: 340px; font-size: 22px; }
+.ig-form-more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 24px; padding: 26px 30px 30px !important; animation: ig-in .36s var(--out) both; --from: 40px; }
+.ig-field { display: block; min-width: 0; } .ig-field > span { display: block; margin-bottom: 7px; font-size: 18px; text-transform: uppercase; color: var(--dim); } .ig-field > small { display: block; margin-top: 7px; font-size: 16px; line-height: 1.35; color: var(--faint); }
+.ig-in { width: 100%; height: 54px; padding: 0 16px; border: 1.5px solid var(--edge-2); border-radius: 8px; font: 500 21px Bahnschrift, sans-serif; font-stretch: 88%; color: #fff; background: rgba(9, 15, 25, .42); outline: none; pointer-events: auto; } .ig-in::placeholder { color: var(--faint); } .ig-in option { background: #1c2838; }
+.ig-in:is(:focus, .rlc-gp-focus), .ig-pap:is(:hover, .rlc-gp-focus) { border-color: var(--coral) !important; box-shadow: 0 0 0 1px var(--coral), 0 0 22px rgba(255, 112, 84, .4) !important; }
+.ig-range { display: flex; align-items: center; gap: 22px; height: 54px; } .ig-range input { flex: 1; } .ig-range output { min-width: 58px; font-size: 44px; font-weight: 550; text-align: right; }
+.ig-paps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .ig-pap { padding: 0 0 10px !important; border-radius: 8px !important; overflow: hidden; background: var(--glass-2) !important; border: 1.5px solid var(--edge-2) !important; } .ig-pap.on { border-color: var(--coral) !important; box-shadow: 0 0 22px rgba(255, 112, 84, .35); } .ig-pap .ig-photo { height: 104px; border-radius: 0; border: 0; } .ig-pap b { display: block; margin: 8px 12px 0; font-size: 19px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ig-pap small { display: block; margin: 0 12px; font-size: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ig-note { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; font-size: 18px; background: rgba(116, 220, 236, .12); border: 1.5px solid rgba(116, 220, 236, .32); } .ig-note svg { flex: none; }
+.ig-coop { display: grid; gap: 14px; justify-items: start; } .ig-coop b { display: block; font-size: 20px; font-weight: 550; } .ig-coop small { font-size: 16px; color: var(--dim); } .ig-coop .g-btn2 { flex: none; padding: 0 18px !important; font-size: 18px !important; }
+.ig-range output.wide { width: auto; min-width: 210px; font-size: 19px; text-align: right; }

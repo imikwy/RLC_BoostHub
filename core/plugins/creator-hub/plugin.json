@@ -2,7 +2,7 @@
   "id": "creator-hub",
   "name": "Social Hub",
   "title": { "de": "Social Hub", "en": "Social Hub" },
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": {
     "de": "Alle Kanäle an einem Ort: Y, YouTube und Twitch mit eigenen Zahlen, deine Profilkarte und eine Rangliste der Spieler, Clubs und Creator mit der grössten Reichweite. Auf YouTube lädst du Videos zu dem hoch, was in deiner Karriere passiert. Ersetzt die Socials-Seite des Spiels.",
     "en": "All channels in one place: Y, YouTube and Twitch with their own numbers, your profile card and a ranking of the players, clubs and creators with the biggest reach. On YouTube you upload videos about what happens in your career. Replaces the game's Socials page."
@@ -411,6 +411,16 @@
       "description": {
         "de": "Aus: nur LIVE und die Zuschauer.",
         "en": "Off: only LIVE and the viewers."
+      }
+    },
+    {
+      "key": "overlayMates",
+      "type": "boolean",
+      "default": true,
+      "label": { "de": "Chat von Mitspielern zeigen", "en": "Show a team-mate's chat" },
+      "description": {
+        "de": "Bist du selbst nicht live, siehst du in Rocket League den Stream-Chat von dem, mit dem du gerade zusammen spielst.",
+        "en": "When you are not live yourself, you see the stream chat of the friend you are playing with in Rocket League."
       }
     },
     {

@@ -2441,6 +2441,30 @@ module.exports = function activate(ctx) {
     if (close) close.click();
     requestAnimationFrame(() => open(id));
   });
+  // for another menu (the "ingame" plugin draws its own page): the data, the actions and every name
+  if (typeof RLC !== "undefined") RLC.tournaments = {
+    view,
+    call: (/** @type {string} */ action, /** @type {any} */ args) => ctx.invoke(action, args),
+    /** the tournament a mail or the calendar wants to show (once) */
+    take: () => {
+      const id = mode === "detail" ? openId : null;
+      if (id) {
+        mode = "list";
+        openId = null;
+      }
+      return id;
+    },
+    /** the view of that tournament it was opened on ("teams": the draft) */
+    tab: () => sub,
+    /** the season calendar's names and lines (season-ui.js); null without it */
+    season: seasonUi ? { text: seasonUi.text, formatText: seasonUi.formatText, rosterText: seasonUi.rosterText, aboutText: seasonUi.aboutText, where: seasonUi.where } : null,
+    stages: formatStages,
+    stars: prestigeStars,
+    circuitKicker,
+    stageText,
+    text: { STATUS, PRESET_TROPHY, RLCS_NOTE, FORMAT, FORMAT_HINT, FORMAT_SHORT, STAGE_KEY, STAGE_TYPE, SLOT_STAGE, INVITE, INVITE_HINT, SEEDING, SEEDING_HINT, TEAM_HINT, VENUE, PRODUCTION, DIST, COST, INCOME, LINE, ASK_STATUS, INV_STATUS, WHY, TIER, SP_STATUS },
+  };
+
 };
 
 // ------------------------------------------------------------------ pure helpers (also used by the tests)

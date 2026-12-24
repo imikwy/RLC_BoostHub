@@ -46,6 +46,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Save backups.** The game's own backups, one at every season start and your own, in one list; restoring makes a new save, also for a deleted career.
 
 ## 🎮 Menu & Controls
+- 🛠️ **The menu inside Rocket League** (needs BakkesMod): BoostHub opens right in the game, your car in the arena and every page of the career around it, for controller, keyboard and mouse. The hub's own window stays a choice in the settings and opens by itself without BakkesMod.
 - ✅ **New menu** in the graphite-and-gold look:
   - player badge on the left, date, money and profile picture on the right;
   - no blue, no bar backgrounds.
@@ -368,7 +369,9 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - New editor: the car in 3D on the left, the parts on the right, preview as you move onto them.
   - Club stickers, colours, paint finish and rims right on the car.
   - 2D pictures of the parts in the list, on the tiles and next to the car, from your Rocket League's files. With the BakkesMod plugin, 4621 parts get their exact picture; without it, about every ninth.
-  - Editor right in Rocket League (BakkesMod plugin), with a live look on the real car in freeplay. *(live look in game not tested yet)*
+  - Editor right in Rocket League (BakkesMod plugin), with a live look on the real car in freeplay: every car, decal, wheel, paint and colour is on the car at once, built the way Rocket League builds every car. *(checked in the game at 1920x1080 with keyboard and mouse)*
+  - Every item has its picture: the ones Rocket League keeps closed are read by the game itself, once, in about three minutes.
+  - In a career match the active preset goes on with its car body, through BoostHub's own plugin.
   - "Your car" on the home screen, in the match preview and in Kick Off.
   - The garage shows the car you really drive: it opens on the active preset, the Octane in 3D, any other body with its picture from your Rocket League (a placeholder in your colours when there is none). Under the car, every part the car wears in a match (the preset's, else your own), with picture, paint, the orange team's differences and the colours; a preset switched anywhere shows at once. *(not tested in the game yet)*
   - "All presets": every preset with every setting at a glance (parts with picture and paint, the orange team, the colours); the home card lists every part you drive.
@@ -379,6 +382,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Forfeits in every match.** The same in career series, tournaments, showmatches and Kick Off: weak and shaky players give up sooner, pros rarely, everybody at 10:0. The game ends with its score and counts as normal. Both sides can be switched off.
 - 🛠️ **Team names on the Tab scoreboard, as in Rocket League:** your club and the opponent when club mates play together (league, tournaments, Majors, national team, Kick Off), otherwise Blue and Orange.
 - 🛠️ **Keys in Rocket League:** search again, search in free play, forfeit and the quick replies on keys you choose (controller and keyboard); the hints name them. The queue bar at a spot of its own, also above the training tracker.
+- 🛠️ **A career together (with the menu in the game):** one world for up to 100 people, each with a save, club, contract and path of their own, in one calendar; own matches at every club, team training, locker room, bonds, one code for everybody. The clubhouse works alone too.
 - 🛠️ **Co-op ranked, one shared queue:** everybody in a co-op career searches on their own; who searches the same mode near your MMR lands in your match, as your mate or your opponent, at random.
 - 🛠️ **Co-op streams:** see when a friend is live on Twitch and write in their stream's chat (in the hub and in Rocket League); every player sees their own stream's chat in a match together.
 - 🛠️ **A career with friends from day one:** pick paired friends or make a code in the new career's start step.

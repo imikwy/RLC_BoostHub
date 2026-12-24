@@ -111,6 +111,7 @@ module.exports = function activate(ctx) {
   }
 
   async function open() {
+    if (RLC.ingame && RLC.ingame.worldPacks) return RLC.ingame.worldPacks();
     let o;
     try {
       o = await ctx.invoke("overview");
@@ -207,7 +208,11 @@ module.exports = function activate(ctx) {
 .wp-warn { color: var(--rlc-gold); }
 `);
 
+  // the menu inside Rocket League draws its own pages from these
+  RLC.worldPlus = { invoke: (action, q) => ctx.invoke(action, q), CAT, REGION, ROLE, foldName };
+
   async function openMine() {
+    if (RLC.ingame && RLC.ingame.myWorld) return RLC.ingame.myWorld();
     let v;
     try {
       v = await ctx.invoke("mine.get");

@@ -24,6 +24,7 @@
 
 const C = require("./crypto");
 const CODE = require("./code");
+const DOOR = require("./door");
 const R = require("./relays");
 const { Channel } = require("./channel");
 const { Link } = require("./link");
@@ -33,7 +34,11 @@ const { makeGame } = require("./game");
 const CAREER = require("./career");
 const ROAD = require("./road");
 
-const MAX_FRIENDS = 20;
+const MAX_FRIENDS = 99;
+/** a club's squad (the game's ROSTER_MAX) */
+const ROSTER = 7;
+/** with this many pairings their states go out less often (the relays count) */
+const MANY = 15;
 /** friends in a career party: a 3v3 holds six people, the host and five (friends at the host's club fill its line-up,
  *  the line-up's size still rules; friends at other clubs play when their club meets the host's) */
 const CAREER_PARTY = 5;
@@ -83,6 +88,9 @@ module.exports = function activate(ctx) {
     }
     if (!Array.isArray(d.hosting)) d.hosting = [];
     if (!Array.isArray(d.joined)) d.joined = [];
+    // the code of a whole career (door.js): ours, and the ones we knocked at
+    if (!Array.isArray(d.doors)) d.doors = [];
+    if (!Array.isArray(d.knocks)) d.knocks = [];
     return d;
   }
   const save = () => ctx.data.save();
@@ -171,7 +179,7 @@ module.exports = function activate(ctx) {
   async function startNet() {
     if (closing || pool || setting("enabled") === false) return;
     const d = data();
-    if (!d.hosting.length && !d.joined.length) return;
+    if (!d.hosting.length && !d.joined.length && !d.doors.length && !d.knocks.length) return;
     const relays = String(setting("relays") || "")
       .split(/[\s,]+/)
       .filter((u) => /^wss?:\/\//.test(u));
@@ -207,8 +215,18 @@ module.exports = function activate(ctx) {
     await refreshAddrs();
     addrTimer = setInterval(() => refreshAddrs(), ADDR_REFRESH_MS);
     addrTimer.unref && addrTimer.unref();
-    for (const e of d.hosting) open(e, "host");
-    for (const e of d.joined) open(e, "friend");
+    // the ones we live with first; many of them with a breath between
+    const all = [...d.joined.map((e) => [e, "friend"]), ...d.hosting.map((e) => [e, "host"])];
+    for (const [e, role] of all.splice(0, 8)) open(e, role);
+    const more = () => {
+      const x = all.shift();
+      if (!x || !pool) return;
+      safe("a line", () => open(x[0], x[1]));
+      setTimeout(more, 15);
+    };
+    more();
+    for (const x of d.doors) openDoor(x);
+    for (const x of d.knocks) knock(x);
     log.info(`co-op: ${d.hosting.length} hosted, ${d.joined.length} joined; link on port ${link.port}`);
   }
 
@@ -217,12 +235,15 @@ module.exports = function activate(ctx) {
     const stunOn = setting("stun") !== false;
     myAddrs = stunOn ? await link.addresses({ upnp: setting("upnp") !== false }).catch(() => []) : await require("./net").candidates(link.port, []).catch(() => []);
     if (setting("localhost")) myAddrs = [`127.0.0.1:${link.port}`]; // tests: both hubs on one PC
-    for (const l of lines.values()) publish(l);
+    if (process.env.BOOSTHUB_NOLINK) myAddrs = []; // tests: two who cannot reach each other, everything over the relays
+    publishAll();
   }
 
   function stopNet() {
     for (const l of lines.values()) safe("close", () => l.ch.stop(true));
     lines.clear();
+    for (const x of doors.values()) x.stop();
+    doors.clear();
     clearInterval(addrTimer);
     if (link) link.stop();
     link = null;
@@ -232,12 +253,93 @@ module.exports = function activate(ctx) {
     if (p) setTimeout(() => p.stop(), 300);
   }
 
+  // ---- one code for the whole career (door.js)
+  /** @type {Map<string, any>} the open doors and knocks, by the code's id */ const doors = new Map();
+  const nameNow = () => {
+    const s = state();
+    const u = isCareer(s) ? userOf(s) : null;
+    return (u && u.name) || data().name || "";
+  };
+  /** ours: whoever knocks gets a pairing of their own */
+  function openDoor(x) {
+    if (!pool || doors.has(x.id)) return;
+    const secret = Buffer.from(x.secret, "hex");
+    const door = new DOOR.Door({ pool, secret, key: keyBuf() }).start();
+    doors.set(x.id, door);
+    door.on("card", (pub, card) =>
+      safe("a knock", () => {
+        const d = data();
+        if (d.hosting.some((e) => e.friend && e.friend.pub === pub && e.door === x.id)) return;
+        // somebody we ended it with stays out; who left themself may knock again
+        const out = x.out && x.out[pub];
+        if (out != null && (out < 0 || card.at <= out)) return;
+        if (d.hosting.filter((e) => e.careerId === x.careerId).length >= MAX_FRIENDS) return log.warn("co-op: the career is full, a knock was not answered");
+        const own = DOOR.pairSecret(keyBuf(), pub, secret);
+        const entry = { id: CODE.derive(own).id, secret: own.toString("hex"), code: "", door: x.id, created: new Date().toISOString(), careerId: x.careerId, careerName: x.careerName, friend: { pub, name: card.name } };
+        d.hosting.push(entry);
+        ctx.data.saveNow();
+        open(entry, "host");
+        log.info(`co-op: ${card.name || "somebody"} came in with the career's code (${entry.id})`);
+        ctx.ui.push("party", { kind: "code", name: card.name });
+        pushView();
+      })
+    );
+    door.leave({ name: nameNow() });
+  }
+  /** a friend's: until their card is there (the relays keep it) */
+  function knock(x) {
+    if (!pool || doors.has(x.id)) return;
+    const secret = Buffer.from(x.secret, "hex");
+    const k = new DOOR.Knock({ pool, secret, key: keyBuf() }).start();
+    doors.set(x.id, k);
+    k.leave({ name: nameNow() });
+    k.on("card", (pub, card) =>
+      safe("a door", () => {
+        const d = data();
+        if (d.joined.some((e) => e.door === x.id)) return;
+        const own = DOOR.pairSecret(keyBuf(), pub, secret);
+        const entry = { id: CODE.derive(own).id, secret: own.toString("hex"), door: x.id, created: new Date().toISOString(), host: { pub, name: card.name } };
+        d.joined.push(entry);
+        ctx.data.saveNow();
+        open(entry, "friend");
+        log.info(`co-op: ${card.name || "the host"}'s door is open (${entry.id})`);
+        pushView();
+      })
+    );
+  }
+  /** the code of the career that is open (or about to start: careerId null) */
+  function doorOf(cid, name) {
+    const d = data();
+    let x = d.doors.find((y) => y.careerId === cid);
+    if (!x) {
+      const { code, secret } = CODE.create(true);
+      x = { id: CODE.derive(secret).id, secret: secret.toString("hex"), code, created: new Date().toISOString(), careerId: cid, careerName: name, out: {} };
+      d.doors.push(x);
+      ctx.data.saveNow();
+      log.info(`co-op: a code for everybody of ${name || "the career about to start"} (${x.id})`);
+    }
+    startNet().then(() => openDoor(x));
+    return x;
+  }
+  /** a pairing that came through a door ended: who ended it decides whether they may come back with the same code */
+  function shut(e, forGood) {
+    const x = e && e.door && data().doors.find((y) => y.id === e.door);
+    if (x && e.friend && e.friend.pub) x.out = { ...(x.out || {}), [e.friend.pub]: forGood ? -1 : Date.now() };
+    if (e && e.door && !isMine(e)) {
+      const d = data();
+      d.knocks = d.knocks.filter((y) => y.id !== e.door);
+      const k = doors.get(e.door);
+      if (k) k.stop(), doors.delete(e.door);
+    }
+  }
+
   /** one pairing on the relays (and the link once both know where the other is) */
   function open(entry, role) {
     if (!pool || lines.has(entry.id)) return;
     const secret = Buffer.from(entry.secret, "hex");
     const peer = role === "host" ? (entry.friend && entry.friend.pub) || null : (entry.host && entry.host.pub) || null;
-    const ch = new Channel({ pool, secret, key: keyBuf(), role, peer }).start();
+    const ch = new Channel({ pool, secret, key: keyBuf(), role, peer, heartbeatMs: allEntries().length > MANY ? 170 * 1000 : undefined }).start();
+    ch.direct = () => !!(link && link.linked(entry.id.slice(0, 12)));
     const l = { ch, role, entry };
     lines.set(entry.id, l);
     ch.on("bound", (pub) => {
@@ -248,6 +350,7 @@ module.exports = function activate(ctx) {
     ch.on("state", (st) => onState(l, st));
     ch.on("online", (on) => {
       pushView();
+      ctx.events.emit("coop:peer", { id: entry.id, online: !!on });
       if (pidHere(entry) != null) ctx.events.emit("coop:friend-online", { id: entry.id, playerId: pidHere(entry), online: !!on });
       // host: a friend of the party went offline or came back (ranked calls off a match that is not on yet)
       if (host.members.has(entry.id)) ctx.events.emit("coop:party", { kind: "online", id: entry.id, playerId: pidHere(entry), online: !!on });
@@ -288,6 +391,23 @@ module.exports = function activate(ctx) {
     return isCareer(s) ? pidOf(e, careerId(s)) : null;
   };
 
+  /** everybody hears about us again. Signing takes some milliseconds each: with many friends one after the other, with
+   *  a breath between them, so the hub never stands still (their heartbeats stay spread out by it too) */
+  let round = 0;
+  function publishAll() {
+    const mine = ++round;
+    const list = [...lines.values()];
+    if (list.length <= 8) return list.forEach((l) => publish(l));
+    const next = () => {
+      if (mine !== round) return; // a newer round says it all again
+      const l = list.shift();
+      if (!l) return;
+      if (lines.get(l.entry.id) === l) safe("publish", () => publish(l));
+      setTimeout(next, 15);
+    };
+    next();
+  }
+
   /** what we tell the other side about us (the same both ways): our name and rating, the career we have open, and
    *  their player in it */
   function publish(l) {
@@ -310,7 +430,13 @@ module.exports = function activate(ctx) {
       ranks: open ? ranksNow() : undefined,
       // what this hub can do (an older one sends none): "career-match" = career matches together (match:prepare,
       // the career kind of a result, a team in match:join)
-      caps: ["career-match"],
+      // "together" = a career lived in together (only with the menu that has its pages)
+      caps: ["career-match", ...(ctx.services.has("together") && ctx.services.get("together").active() ? ["together"] : [])],
+      // the career they can live in (together): its club and day, for the screen that offers it
+      // is the career open here the one this code belongs to? Only there the other side can live (an older hub says
+      // nothing: taken as yes). A player of theirs in another career of ours is a guest of the old kind
+      life: open && l.role === "host" ? l.entry.careerId === careerId(s) && !(teamOf(s, s.userTeamId) || {}).rlcFreeAgent : undefined,
+      home: open && l.role === "host" ? { club: String((teamOf(s, s.userTeamId) || {}).name || "").slice(0, 40), date: String(s.currentDate || ""), season: Number(s.season) || 1 } : null,
       // Road to Pro: is the career open here one their player walks with us? (else their road is of another career)
       road: open ? roadHost(pid) : undefined,
     });
@@ -329,7 +455,7 @@ module.exports = function activate(ctx) {
     if (!myRanks || !isCareer(state())) return;
     const before = ranksSent;
     ranksNow();
-    if (ranksSent !== before) for (const l of lines.values()) publish(l);
+    if (ranksSent !== before) publishAll();
   }
 
   /** the other sides' addresses as they last said them (for a match link between two friends, made by the host) */
@@ -339,7 +465,17 @@ module.exports = function activate(ctx) {
     const was = peerOf(l.entry) || {};
     const caps = Array.isArray(st.caps) ? st.caps.filter((c) => typeof c === "string").map((c) => c.slice(0, 24)).slice(0, 16) : [];
     const peer = setPeer(l.entry, { name: String(st.name || "").slice(0, 32) || was.name || "", career: String(st.career || ""), careerOpen: !!st.careerOpen, you: st.you || null, caps });
+    // they are here: no need to knock any more
+    if (l.entry.door && !isMine(l.entry) && doors.has(l.entry.door)) {
+      doors.get(l.entry.door).stop();
+      doors.delete(l.entry.door);
+      data().knocks = data().knocks.filter((x) => x.id !== l.entry.door);
+    }
     if (st.rating) peer.rating = Number(st.rating);
+    const h = st.home && typeof st.home === "object" ? st.home : null;
+    peer.home = h ? { club: String(h.club || "").slice(0, 40), date: /^\d{4}-\d\d-\d\d$/.test(h.date) ? h.date : "", season: Math.max(1, Math.min(999, Number(h.season) || 1)) } : null;
+    peer.life = typeof st.life === "boolean" ? st.life : null;
+    ctx.events.emit("coop:peer", { id: l.entry.id, online: !!st.online });
     if (st.careerOpen && typeof st.road === "boolean") peer.roadOn = st.road;
     const ranks = P.cleanRanks(st.ranks);
     if (ranks) peer.ranks = ranks;
@@ -368,7 +504,7 @@ module.exports = function activate(ctx) {
       seenMsgs.set(mid, Date.now());
       if (seenMsgs.size > 500) for (const [k, t] of seenMsgs) if (Date.now() - t > 10 * 60 * 1000) seenMsgs.delete(k);
     }
-    if (type === "live:state" || type === "live:chat") {
+    if (type === "live:state" || type === "live:chat" || type === "live:lines") {
       // a stream: the other side went live (or ended it), or writes in ours (either side may stream)
       const b = P.clean(type, body);
       if (b) safe(type, () => liveGot(l, type, b));
@@ -602,8 +738,9 @@ module.exports = function activate(ctx) {
       if (was !== b.on) pushView();
       return;
     }
-    // live:chat: a friend writes in our stream
     const c = creatorSvc();
+    if (type === "live:lines") return void (c && typeof c.mateStream === "function" && c.mateStream(peerName(l.entry) || "Friend", b));
+    // live:chat: a friend writes in our stream
     if (c && typeof c.guestChat === "function" && c.guestChat(peerName(l.entry) || "Friend", b.text)) log.info(`co-op: ${peerName(l.entry) || "a friend"} wrote in the stream's chat`);
   }
   let liveSent = "";
@@ -625,6 +762,14 @@ module.exports = function activate(ctx) {
       if (l && l.ch.online) tell(e.id, "live:state", body);
     }
   }
+  /** who plays with us sees our stream's chat in their Rocket League too (over the direct link only: it is a lot of small talk) */
+  const linesTimer = setInterval(() => safe("live lines", () => {
+    const with4 = [...host.members, ...(friend.party ? [friend.party] : [])];
+    const c = with4.length && link ? creatorSvc() : null;
+    const x = c && typeof c.lines === "function" ? c.lines(4) : null;
+    if (x) for (const id of with4) link.sendMsg(id.slice(0, 12), "live:lines", x);
+  }), 4000);
+  if (linesTimer && typeof linesTimer.unref === "function") linesTimer.unref();
   const liveTimer = setInterval(() => safe("live tick", () => liveTick(false)), 10000);
   if (liveTimer && typeof liveTimer.unref === "function") liveTimer.unref();
   ctx.actions.register("liveChat", (q) => {
@@ -671,6 +816,7 @@ module.exports = function activate(ctx) {
     waitTold: new Map(), // pairing id -> when that friend last heard "the host wants to go on"
     invited: new Map(), // pairing id -> { mode, at }
     members: new Set(), // pairing ids in the party (they said yes)
+    seated: new Set(), // of these, the ones a career together put there (seat)
     game: new Map(), // pairing id -> { state, why }
     phase: "idle",
     mode: 2,
@@ -682,6 +828,7 @@ module.exports = function activate(ctx) {
   const friend = {
     invites: new Map(), // pairing id -> { mode, host, career, at }
     party: null, // pairing id of the host whose party we are in
+    seat: null, // the last one whose party we are in because we live in one career (never asked for)
     q: null, // our own search in that host's career (shared queue): { host, mode, since, phase, view }
     qRun: null, // our own match from that queue, hosted here: { id, num, host, names, ... }
     qJoin: null, // a friends' match from that queue that another friend's game hosts: { match, num, link, team }
@@ -875,7 +1022,7 @@ module.exports = function activate(ctx) {
     // the names with clan tags (clan-tag plugin) when the match brought them; the queue's own matches bring none
     const clans = menuOn && !career && !!match && !!match.playerName && ctx.services.has("clan-tag");
     const clan = clans ? { playerName: match.playerName, clanNames: match.clanNames, clanScored: match.clanScored, clanChat: ctx.services.get("clan-tag").chatEnabled() } : null;
-    const cmd = M.menuCommand({ on: menuOn, mode, career, label, canSearch: canSearch && nextOn, quick, clan, lang: de ? "de" : "en" });
+    const cmd = M.menuCommand({ on: menuOn, mode, career, label, canSearch: canSearch && nextOn, quick, clan, lang: de ? "de" : "en", me: nameNow(), end: /** @type {any} */ (globalThis).__rlcIngameHost ? false : undefined });
     if (!cmd) return;
     if (clans) bmSend({cmd:"team-names",blue:match.blueName || (de?"Blau":"Blue"),orange:match.orangeName || "Orange"});
     bmSend(cmd);
@@ -921,19 +1068,23 @@ module.exports = function activate(ctx) {
         if (!b.yes) ctx.ui.push("party", { kind: "declined", name });
         return;
       }
+      if (inv.living && elsewhere()) return void partyTo(id, { closed: true });
       // we host now: out of a party we were in as a friend (one party at a time)
       if (friend.party && friend.party !== id) leaveFriendParty();
       host.members.add(id);
       host.mode = inv.mode;
       if (inv.kind) host.kind = inv.kind;
-      if (inv.kind === "career") remember(id, true);
+      if (inv.kind === "career" && !inv.living) remember(id, true);
       ctx.events.emit("coop:party", { kind: "join", id, playerId: pid, mode: inv.mode, for: inv.kind || "ranked" });
       sendYou(l.entry);
-      ctx.ui.push("party", { kind: "join", name });
+      if (!inv.living) ctx.ui.push("party", { kind: "join", name });
       partyToAll();
     } else if (type === "party:leave") {
       // on purpose: forgotten; the friend's hub restarted: kept, and they are invited back in a moment
-      if (b.why === "restart") setTimeout(() => safe("rejoin", () => rejoin(id)), 2000);
+      if (b.why === "restart") {
+        host.invited.delete(id); // the invite of before their restart: a new one can go out at once
+        setTimeout(() => safe("rejoin", () => rejoin(id)), 2000);
+      }
       else remember(id, false);
       if (!host.members.delete(id)) return;
       host.game.delete(id);
@@ -992,6 +1143,17 @@ module.exports = function activate(ctx) {
       // in it already: the host asks again (it lost us, e.g. its hub restarted): yes again, so both sides agree
       if (friend.party === id) {
         tell(id, "party:answer", { yes: true });
+        return;
+      }
+      // a match of the career we live in (together): in at once, nobody is asked again
+      const tg = b.living && b.kind === "career" && ctx.services.has("together") ? ctx.services.get("together") : null;
+      // not there yet (their world is on its way): the host asks again in a moment
+      if (b.living && !(tg && tg.livesWith(id))) return;
+      if (tg) {
+        if (friend.match || host.match || elsewhere()) return;
+        joinParty(id, { mode: b.mode, kind: "career", host: b.host || hostName, career: b.career });
+        friend.seat = id;
+        pushView();
         return;
       }
       // the career party we were in, back (the host's career is open again, or a hub restarted): in at once
@@ -1404,6 +1566,12 @@ module.exports = function activate(ctx) {
     pushView();
   }
 
+  /** in a party we chose ourselves (ranked, a friend's own career): a career lived in together never takes us out of it */
+  function elsewhere() {
+    if (friend.party && friend.party !== friend.seat) return true;
+    return host.members.size > 0 && (host.kind !== "career" || [...host.members].some((m) => !host.seated.has(m)));
+  }
+
   /** as a friend: into a host's party (our answer yes); a career party is remembered, to come back to it */
   function joinParty(id, inv) {
     tell(id, "party:answer", { yes: true });
@@ -1563,6 +1731,11 @@ module.exports = function activate(ctx) {
       ctx.events.emit("coop:stage", { match: run.id, stage: st, msg: (info && info.msg) || "" });
     };
     await freshPlugin();
+    // the bots of this match by their names: our plugin still holds the ones of the last career match for a while, and
+    // put them on these (a training match had the last opponents in it)
+    const named = (team) => run.cars.filter((c) => Number(c.team) === team).map((c) => String(c.name || "").replace(/[;"]/g, " ").trim()).filter(Boolean);
+    bmSend({ cmd: "bot-names", match: run.num, mine: named(0), theirs: named(1) });
+    if (run.blueName && run.orangeName) bmSend({ cmd: "team-names", blue: run.blueName, orange: run.orangeName });
     coopMenu(run.mode, true, run.kind, run.label, run, true);
     // the link: these friends' game data goes to our Rocket League (we host this one, whoever made the code)
     if (link) for (const f of run.friends) link.openHost(String(f.id).slice(0, 12));
@@ -1738,6 +1911,10 @@ module.exports = function activate(ctx) {
         const hold = safe(
           "calendar",
           () => {
+            // a career lived in together has one calendar for everybody (the "together" plugin)
+            const tg = ctx.services.has("together") ? ctx.services.get("together") : null;
+            // (friends with the hub's own window do not live in it: they are waited for as always)
+            if (tg && tg.role() && [...host.members].every((id) => tg.lives(id) || tg.livesWith(id))) return null;
             if (setting("calendarTogether") === false || !isCareer(s) || host.kind !== "career" || !host.members.size || Date.now() < host.forceUntil) return null;
             const list = LIFE.waiting(
               [...host.members].map((id) => {
@@ -1816,7 +1993,7 @@ module.exports = function activate(ctx) {
           if (!e) return null;
           const l = lineOf(id);
           const caps = (peerOf(e) || {}).caps || [];
-          return { id, entry: e, pid: pidHere(e), name: peerName(e), online: !!(l && l.ch.online), game: (host.game.get(id) || {}).state || "off", canCareer: caps.includes("career-match") };
+          return { id, entry: e, pid: pidHere(e), name: peerName(e), online: !!(l && l.ch.online), game: (host.game.get(id) || {}).state || "off", canCareer: caps.includes("career-match"), direct: !!(link && link.linked(id.slice(0, 12))) };
         })
         .filter(Boolean),
     tell,
@@ -1826,6 +2003,7 @@ module.exports = function activate(ctx) {
     eventName: (s, f) => eventLabel(s, f),
     gameStatus: () => game.pluginStatus(),
     elsewhere: (names) => ctx.ui.push("party", { kind: "elsewhere", names }),
+    far: (names) => ctx.ui.push("party", { kind: "far", names }),
     setPhase: (ph) => {
       if (P.PHASES.includes(ph)) host.phase = ph;
       partyToAll();
@@ -1863,10 +2041,38 @@ module.exports = function activate(ctx) {
     })
   );
 
+  // the hub restarted while its lobby still waited for friends: nobody starts that match any more, so the game leaves it
+  const leftover = setTimeout(
+    () =>
+      safe("an old lobby", () => {
+        const st = game.pluginStatus();
+        const c = st && st.alive && st.coop;
+        if (!c || c.role !== "host" || c.phase !== "listening" || host.match) return;
+        log.info(`co-op: the lobby of before the restart is closed (plugin match ${c.match})`);
+        bmSend({ cmd: "coop", action: "stop", match: c.match });
+      }),
+    8000
+  );
+  leftover.unref && leftover.unref();
+  ctx.events.on("core:stopping", () => clearTimeout(leftover));
   ctx.events.on("core:stopping", () => clearInterval(gameWatch));
 
   // ------------------------------------------------------------------ the friend in the host's career
 
+  /** their club's list has them too: the squad page, the line-up and the game's own rules go by it, not by the player's
+   *  club alone (friends were missing there until 0.3.0) */
+  function inSquad(s, p) {
+    const t = teamOf(s, p.teamId);
+    if (t && Array.isArray(t.playerIds) && !p.retired && !t.playerIds.includes(p.id)) t.playerIds.push(p.id);
+    return p;
+  }
+  /** what somebody new earns: like others of their strength, like the host when both are as strong. makePlayer pays a
+   *  star's wage whatever the rating (9000 a week at 60, where the club's stars had 3000) */
+  function firstWage(s, host, rating) {
+    const others = s.players.filter((p) => p && !p.retired && !p.rlcCoop && Number(p.wage) > 0 && p.id !== host.id && Math.abs(Number(p.rating) - rating) <= 2).map((p) => Number(p.wage)).sort((a, b) => a - b);
+    const usual = others.length ? others[Math.floor(others.length / 2)] : 100;
+    return Math.max(100, usual, Math.abs(Number(host.rating) - rating) <= 3 ? Number(host.wage) || 0 : 0);
+  }
   /** the friend as a player of the host's career, on the host's team (once; again if the career lost them). Without
    *  `any`: only the career the code was made in (at once, as always); with it: the career open now (the first invite) */
   function ensureFriendPlayer(entry, any) {
@@ -1877,7 +2083,9 @@ module.exports = function activate(ctx) {
     if (!any && !(isMine(entry) && entry.careerId === cid)) return null;
     const known = pidOf(entry, cid);
     const have = known != null ? playerOf(s, known) : null;
-    if (have && have.rlcCoop === entry.id) return have;
+    // somebody we met in a career we live in: their player is there already
+    if (entry.met) return have;
+    if (have && have.rlcCoop === entry.id) return inSquad(s, have);
     const make = league("makePlayer");
     const host = userOf(s);
     if (!make || !host) return null;
@@ -1891,9 +2099,18 @@ module.exports = function activate(ctx) {
     p.name = peer.name; // their own name, never one the game made up
     p.teamId = host.teamId;
     p.rlcCoop = entry.id;
+    p.wage = Math.min(Number(p.wage) || 0, firstWage(s, host, rating));
+    if (host.econ) p.econ = host.econ; // the wage is on the career's scale already: the game would count it down once more
     s.players.push(p);
+    inSquad(s, p);
     setPid(entry, cid, p.id);
     save();
+    // the host's squad is full: they start at the club of the region with the most room (and choose for themselves)
+    const club = teamOf(s, host.teamId);
+    if (club && (club.playerIds || []).length > ROSTER) {
+      const room = clubChoices(s).slice(1).map((c) => teamOf(s, c.id)).filter((t) => t && t.playerIds.length < ROSTER).sort((a, b) => a.playerIds.length - b.playerIds.length)[0];
+      if (room) moveFriend(s, entry, p, room);
+    }
     ctx.career.remember({ type: "coop.joined", text: `${p.name} joined ${host.name}'s career (co-op)`, players: [host.id, p.id], teams: [host.teamId] });
     log.info(`co-op: ${p.name} is now a player of the career (id ${p.id}, team ${host.teamId})`);
     ctx.events.emit("coop:friend-player", { id: entry.id, playerId: p.id, name: p.name, state: s });
@@ -1918,12 +2135,12 @@ module.exports = function activate(ctx) {
       // a career started with friends picked in its setup: theirs from day one
       if (plan) takePlan(s);
       for (const e of data().hosting) ensureFriendPlayer(e);
-      for (const l of lines.values()) publish(l);
+      publishAll();
       // the career party comes back: its friends who are online now are invited back
       setTimeout(() => safe("rejoin", () => rejoinAll()), 3000);
     });
   });
-  ctx.events.on("game:career-closed", () => safe("career closed", () => lines.forEach((l) => publish(l))));
+  ctx.events.on("game:career-closed", () => safe("career closed", () => publishAll()));
 
   // ------------------------------------------------------------------ a career together: each friend's own path
 
@@ -2130,6 +2347,8 @@ module.exports = function activate(ctx) {
       // (on the Road to Pro the friend is in the user's own team: road-to-pro/duo.js)
       clubs: cid && !(teamOf(s, s.userTeamId) || {}).rlcFreeAgent ? clubChoices(s) : [],
       max: MAX_FRIENDS,
+      /** the career's code, once it was made */
+      door: cid ? (d.doors.find((x) => x.careerId === cid) || {}).code || null : null,
       // everyone we are paired with, whoever made the code: each can be invited and can invite us
       mates: allEntries().map((e) => {
         const l = lineOf(e.id);
@@ -2196,7 +2415,7 @@ module.exports = function activate(ctx) {
 
   ctx.actions.register("view", () => view(), { duringMatch: true });
   /** your name in your friends' careers (a friend without a career of their own has none) */
-  ctx.actions.register("setName", (q) => {
+  const setName = (q) => {
     const name = String((q && q.name) || "")
       .replace(/[\u0000-\u001f"\\]/g, " ")
       .replace(/\s+/g, " ")
@@ -2207,9 +2426,40 @@ module.exports = function activate(ctx) {
     d.name = name;
     d.nameChosen = true;
     save();
-    for (const l of lines.values()) publish(l);
+    publishAll();
+    for (const x of doors.values()) x.leave({ name: nameNow() });
     pushView();
     return { ok: true, name };
+  };
+  ctx.actions.register("setName", setName);
+
+  /** the career's code: the same one for everybody, as often as it is asked for */
+  /** what the career together (its pages) asks of us, the same as our own window: careerCode, careerCodeNew, redeem, setName */
+  /** @type {Record<string, Function>} */ const calls = {};
+  const action = (/** @type {string} */ id, /** @type {Function} */ fn) => {
+    calls[id] = fn;
+    ctx.actions.register(id, fn);
+  };
+  action("careerCode", () => {
+    const s = state();
+    if (!isCareer(s)) return { ok: false, error: "career" };
+    const x = doorOf(careerId(s), careerName(s));
+    safe("the career's id", () => ctx.game.save());
+    return { ok: true, code: x.code, id: x.id };
+  });
+  /** a new one: the old code opens nothing any more (who is in stays in) */
+  action("careerCodeNew", () => {
+    const s = state();
+    if (!isCareer(s)) return { ok: false, error: "career" };
+    const cid = careerId(s);
+    const d = data();
+    for (const x of d.doors.filter((y) => y.careerId === cid)) {
+      const o = doors.get(x.id);
+      if (o) o.stop(), doors.delete(x.id);
+    }
+    d.doors = d.doors.filter((y) => y.careerId !== cid);
+    const x = doorOf(cid, careerName(s));
+    return { ok: true, code: x.code, id: x.id };
   });
 
   ctx.actions.register("invite", () => {
@@ -2249,25 +2499,21 @@ module.exports = function activate(ctx) {
         return { id: e.id, name: peerName(e), online: !!(l && l.ch.online) };
       });
     const fresh = d.hosting.find((e) => e.careerId == null && !(e.friend && e.friend.pub));
-    return { ok: true, list, code: fresh ? fresh.code : null, max: MAX_FRIENDS };
+    const door = d.doors.find((x) => x.careerId == null);
+    return { ok: true, list, code: fresh ? fresh.code : door ? door.code : null, max: MAX_FRIENDS };
   });
   /** a code in the start step: for the career about to start (it takes the career when it loads) */
   ctx.actions.register("setupCode", () => {
     const d = data();
     const fresh = d.hosting.find((e) => e.careerId == null && !(e.friend && e.friend.pub));
     if (fresh) return { ok: true, code: fresh.code, id: fresh.id };
-    const { code, secret } = CODE.create();
-    const entry = { id: CODE.derive(secret).id, secret: secret.toString("hex"), code, created: new Date().toISOString(), careerId: null, careerName: "", friend: null };
-    d.hosting.push(entry);
-    ctx.data.saveNow();
-    startNet().then(() => open(entry, "host"));
-    log.info(`co-op: new invite ${entry.id} for the career about to start`);
-    return { ok: true, code, id: entry.id };
+    const x = doorOf(null, "");
+    return { ok: true, code: x.code, id: x.id };
   });
   /** the start button: these friends play the new career with us from its first day */
   ctx.actions.register("planCareer", (q) => {
     const ids = Array.isArray(q && q.ids) ? q.ids.filter((x) => typeof x === "string" && entryById(x)).slice(0, MAX_FRIENDS) : [];
-    const pending = data().hosting.some((e) => e.careerId == null);
+    const pending = [...data().hosting, ...data().doors].some((e) => e.careerId == null);
     plan = ids.length || pending ? { ids, at: Date.now() } : null;
     return { ok: true };
   });
@@ -2279,7 +2525,7 @@ module.exports = function activate(ctx) {
     if (!p || Date.now() - p.at > PLAN_MS || !isCareer(s)) return;
     const cid = careerId(s);
     const d = data();
-    for (const e of d.hosting) {
+    for (const e of [...d.doors, ...d.hosting]) {
       if (e.careerId != null) continue;
       e.careerId = cid;
       e.careerName = careerName(s);
@@ -2305,11 +2551,21 @@ module.exports = function activate(ctx) {
     pushView();
   }
 
-  ctx.actions.register("redeem", (q) => {
+  action("redeem", (q) => {
     const r = CODE.decode(q && q.code);
     if (r.error) return { ok: false, error: r.error };
     const id = CODE.derive(r.secret).id;
     const d = data();
+    if (r.door) {
+      if (d.doors.some((x) => x.id === id)) return { ok: false, error: "own" };
+      if (d.joined.some((e) => e.door === id) || d.knocks.some((x) => x.id === id)) return { ok: true, id, already: true };
+      const x = { id, secret: r.secret.toString("hex"), created: new Date().toISOString() };
+      d.knocks.push(x);
+      ctx.data.saveNow();
+      startNet().then(() => knock(x));
+      log.info(`co-op: knocking at ${id}`);
+      return { ok: true, id };
+    }
     if (d.hosting.some((e) => e.id === id)) return { ok: false, error: "own" };
     if (d.joined.some((e) => e.id === id)) return { ok: true, id, already: true };
     const entry = { id, secret: r.secret.toString("hex"), created: new Date().toISOString(), host: null };
@@ -2326,6 +2582,7 @@ module.exports = function activate(ctx) {
     const i = d.hosting.findIndex((e) => e.id === (q && q.id));
     if (i < 0) return { ok: false };
     const [e] = d.hosting.splice(i, 1);
+    shut(e, true);
     // out of the ranked party too
     host.invited.delete(e.id);
     host.game.delete(e.id);
@@ -2356,6 +2613,7 @@ module.exports = function activate(ctx) {
     const i = d.joined.findIndex((e) => e.id === (q && q.id));
     if (i < 0) return { ok: false };
     const [e] = d.joined.splice(i, 1);
+    shut(e, false);
     friend.invites.delete(e.id);
     if (friend.party === e.id) leaveFriendParty();
     host.invited.delete(e.id);
@@ -2387,6 +2645,7 @@ module.exports = function activate(ctx) {
     if (!e) return;
     const list = isMine(e) ? d.hosting : d.joined;
     list.splice(list.indexOf(e), 1);
+    shut(e, false);
     friend.invites.delete(id);
     if (friend.party === id) {
       friend.party = null;
@@ -2651,6 +2910,97 @@ module.exports = function activate(ctx) {
       if (e) tell(e.id, "match:result", body);
     },
     view: () => view(),
+    /**
+     * everybody at the other end of a pairing, for a career together: { id, mine, name, online, linked, together, pid, careerId, career, home, face }
+     * mine: we made the code (they live in our career), else theirs; pid: their player in the career open now
+     */
+    peers: () => {
+      const s = state();
+      const cid = isCareer(s) ? careerId(s) : null;
+      return allEntries().map((e) => {
+        const l = lineOf(e.id);
+        const p = peerOf(e) || {};
+        return { id: e.id, mine: isMine(e), met: !!e.met, who: p.pub || "", name: p.name || "", online: !!(l && l.ch.online), linked: !!(link && link.linked(e.id.slice(0, 12))), together: (p.caps || []).includes("together"), pid: cid ? pidOf(e, cid) : null, here: isMine(e) && e.careerId === cid, career: p.career || "", open: !!p.careerOpen, you: !!p.you, life: p.life !== false, road: p.roadOn === true, home: p.home || null, face: p.face || null };
+      });
+    },
+    /**
+     * host: these friends play the next career match with us. They live in this career, so they are in its party
+     * without being asked; who was in it this way and is not needed any more goes out of it
+     */
+    seat: (want) => {
+      const s = state();
+      if (!isCareer(s) || host.match || friend.match || (friend.party && friend.party !== friend.seat) || (host.members.size && host.kind !== "career")) return false;
+      const u = userOf(s);
+      for (const m of [...host.members]) {
+        if (!host.seated.has(m) || want.includes(m)) continue;
+        host.seated.delete(m);
+        host.members.delete(m);
+        host.game.delete(m);
+        host.ready.delete(m);
+        partyTo(m, { closed: true });
+        ctx.events.emit("coop:party", { kind: "leave", id: m, playerId: pidHere(entryById(m)) });
+      }
+      for (const id of want) {
+        const inv = host.invited.get(id);
+        const l = lineOf(id);
+        if (host.members.has(id) || !entryById(id) || !l || !l.ch.online || host.members.size >= CAREER_PARTY || (inv && Date.now() - inv.at < 20000)) continue;
+        host.seated.add(id);
+        host.invited.set(id, { mode: 3, kind: "career", at: Date.now(), living: true });
+        tell(id, "party:invite", { mode: 3, kind: "career", host: (u && u.name) || "", career: careerName(s), living: true });
+      }
+      return true;
+    },
+    /**
+     * host: a friend has just come (back) into our career. A hub that started again has forgotten the party: asked now,
+     * it says so and gets its seat back in a moment. Before, that came out when the next match started, and stopped it
+     */
+    reseat: (id) => {
+      if (!host.members.has(id) || host.match) return false;
+      partyTo(id);
+      return true;
+    },
+    /** a secret for two friends of ours who play in one career and do not know each other yet */
+    introduction: () => CODE.create().secret.toString("hex"),
+    /**
+     * The other end of an introduction: a pairing with somebody who lives in the same career, as if one had given the
+     * other a code. first: we are the one who "made" it; pid: their player in the career that is open
+     */
+    meet: ({ secret, first, name, pid, from }) => {
+      const s = state();
+      if (!isCareer(s) || !/^[0-9a-f]{32}$/.test(String(secret)) || !playerOf(s, pid)) return false;
+      const id = CODE.derive(Buffer.from(secret, "hex")).id;
+      const cid = careerId(s);
+      const d = data();
+      const had = allEntries().find((e) => e.id === id || (e.met && e.players && e.players[cid] === Number(pid)));
+      if (had && had.id === id) return true;
+      // a pairing with them from an earlier introduction: the new one takes its place
+      if (had && had.met) {
+        if (friend.party === had.id || host.members.has(had.id)) return false;
+        const list = isMine(had) ? d.hosting : d.joined;
+        list.splice(list.indexOf(had), 1);
+        shut(had, false);
+        friend.invites.delete(had.id);
+        host.invited.delete(had.id);
+        const old = lines.get(had.id);
+        if (old) old.ch.stop(false);
+        lines.delete(had.id);
+        if (link) link.forget(had.id.slice(0, 12));
+      }
+      const e = { id, secret: String(secret), created: new Date().toISOString(), met: String(from || "friend").slice(0, 40), players: { [cid]: Number(pid) } };
+      const peer = { name: String(name || "").slice(0, 32) };
+      if (first) d.hosting.push({ ...e, code: "", careerId: cid, careerName: careerName(s), friend: peer });
+      else d.joined.push({ ...e, host: peer });
+      ctx.data.saveNow();
+      const made = entryById(id);
+      startNet().then(() => open(made, first ? "host" : "friend"));
+      log.info(`co-op: met ${peer.name || "somebody"} in a career together (${id})`);
+      return true;
+    },
+    ask: (what, q) => (what === "setName" ? setName(q) : calls[what] ? calls[what](q) : { ok: false }),
+    /** our name for others, and how many knocks wait for a host */
+    me: () => ({ name: nameNow(), waiting: data().knocks.length }),
+    /** a short message over the direct link only: false when there is none (or it does not fit) */
+    fast: (id, type, body) => !!(link && safe("fast", () => link.sendMsg(id.slice(0, 12), type, body), false)),
     /** send a message to the other side of a pairing; resolves true once delivered */
     send: (id, type, body) => {
       const l = lines.get(id);

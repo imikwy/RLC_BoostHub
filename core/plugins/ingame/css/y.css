@@ -1,0 +1,72 @@
+/* Y inside Rocket League: a timeline like on Twitter, in the menu's own glass over the arena. The site under it is the
+   game's own with everything it can do (plugins/y-social); only its dress and its places are new. Loaded after select.css. */
+html.rlc-ingame:root #office-root .xs.xs.xs, html.rlc-ingame:root .xm-wrap.xm-wrap.xm-wrap {
+  --ground: transparent !important; --navy-0: #0e1624 !important; --navy-1: #131d2d !important; --navy-2: #182335 !important; --navy-3: #1e2b40 !important;
+  --panel: #17212f !important; --panel-2: #17212f !important; --card: rgba(34, 47, 66, .9) !important; --card-hover: rgba(70, 92, 120, .42) !important; --raise: rgba(70, 92, 120, .42) !important; --raise-line: rgba(150, 185, 215, .5) !important; --raise-ink: #fff !important;
+  --blue: #22314a !important; --blue-ink: #eef3f9 !important; --text: #eef3f9 !important; --text-dim: #a3b3c5 !important; --rule: rgba(146, 178, 208, .22) !important; --link: #7cc4f7 !important;
+  --accent: #ff8f73 !important; --accent-ink: #2b1210 !important; --neon: #74dcec !important; --neon-ink: #06181a !important;
+  --red: #ff8468 !important; --red-fill: #ff7a5c !important; --red-ink: #2b1210 !important; --red-deep: #e8604a !important; --red-deep-ink: #fff !important; --green: #5fd6a0 !important; --green-ink: #06170d !important; --teal: #74dcec !important; --gold: #ffc163 !important; --gold-ink: #2b1a04 !important; --line: #ff8468 !important; --head: #ff8468 !important;
+  --f-label: 15px !important; --f-small: 16px !important; --f-body: 17.5px !important; --f-lg: 20px !important; --f-sub: 19px !important; --f-title: 23px !important; --f-screen: 31px !important; --f-hero: 44px !important;
+  font-family: "BH Emoji", Bahnschrift, "Segoe UI", sans-serif !important; font-stretch: 90%; color-scheme: dark; }
+html.rlc-ingame:root #office-root .xs.xs *, html.rlc-ingame:root .xm-wrap.xm-wrap * { font-family: inherit !important; }
+
+/* the window is only its three columns: the arena stands behind them, nothing of the old pages does */
+html.rlc-ingame #office-root .office-window.ow-x { padding: 0 !important; background: linear-gradient(90deg, rgba(7, 11, 22, .82), rgba(7, 11, 22, .56) 60%, rgba(7, 11, 22, .72)) !important; }
+html.rlc-ingame #office-root .ow-x .ow-panel { background: none !important; border: 0 !important; }
+html.rlc-ingame.ig-y :is(#app, #rlc-core-root) { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
+html.ig-window.ig-y .ig-hints { display: flex !important; } html.ig-window.ig-y #ig { z-index: 95 !important; pointer-events: none; } html.ig-window.ig-y .ig-hints { pointer-events: auto; }
+html.rlc-ingame #office-root .xs.xs:not(.chatting) { box-sizing: border-box; padding: 52px 73px 58px; gap: 36px; grid-template-columns: 330px minmax(0, 1fr) 420px !important; background: none !important; }
+html.rlc-ingame #office-root .xs.xs.chatting { background: rgba(23, 33, 47, .94) !important; }
+html.rlc-ingame #office-root .xs-close.xs-close { top: 52px; right: 73px; width: 47px; height: 47px; border-radius: 8px; border: 1.5px solid var(--edge); background: var(--glass); color: #fff; z-index: 6; }
+
+/* left: where you are, like the menu's own list */
+html.rlc-ingame #office-root .xs.xs > .xs-rail { justify-self: stretch; width: auto; padding: 0; gap: 9px; overflow: visible; }
+html.rlc-ingame #office-root .xs-logo.xs-logo { height: 74px; padding: 0 0 18px; display: flex; align-items: center; } html.rlc-ingame #office-root .xs-logo svg { width: 58px; height: 58px; fill: #fff; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .5)); }
+html.rlc-ingame #office-root .xs-rail .xs-nav.xs-nav { height: 57px; padding: 0 20px; gap: 14px; border-radius: 8px; border: 1.5px solid var(--edge) !important; background: var(--glass) !important; color: #fff; font-size: 21.5px !important; font-weight: 550 !important; text-transform: uppercase; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+html.rlc-ingame #office-root .xs-rail .xs-nav.on { border-color: rgba(255, 150, 124, .75) !important; background: linear-gradient(90deg, rgba(255, 112, 84, .34), rgba(255, 112, 84, .08)), var(--glass) !important; }
+html.rlc-ingame #office-root .xs-badge { min-width: 27px; height: 27px; border-radius: 6px; background: #f0634f; color: #fff; }
+html.rlc-ingame #office-root .xs-rail .xs-post { height: 70px; margin: 9px 0; padding: 0; border-radius: 9px; border: 1.5px solid #ffc0a4 !important; background: var(--cta) !important; color: #2b1210 !important; font-size: 26px !important; font-weight: 600; text-transform: uppercase; box-shadow: 0 0 30px rgba(255, 112, 84, .4); }
+html.rlc-ingame #office-root .ys-rail-more.ys-rail-more { margin: 0; padding: 0; border: 0; gap: 9px; }
+
+/* the middle: the timeline */
+html.rlc-ingame #office-root .xs.xs > .xs-mid { justify-self: center; width: 100%; max-width: 820px; border: 1.5px solid var(--edge); border-radius: 12px; background: linear-gradient(180deg, rgba(34, 47, 66, .93), rgba(18, 27, 41, .95)); box-shadow: 0 20px 60px rgba(0, 0, 0, .45); scrollbar-width: thin; scrollbar-color: rgba(150, 185, 215, .4) transparent; }
+html.rlc-ingame #office-root .xs-head.xs-head { min-height: 68px; padding: 8px 24px; background: rgba(28, 39, 56, .97); backdrop-filter: none; } html.rlc-ingame #office-root .xs-head-title { font-size: 27px; font-weight: 600; text-transform: uppercase; }
+html.rlc-ingame #office-root .xs-tabs.xs-tabs { position: sticky; top: 0; z-index: 4; background: rgba(28, 39, 56, .98); } html.rlc-ingame #office-root .xs-tab { padding: 18px 0; font-size: 20px; font-weight: 550; text-transform: uppercase; } html.rlc-ingame #office-root .xs-tab.on::after { width: 90px; background: var(--coral); }
+html.rlc-ingame #office-root .xs-feed .x-post { padding: 20px 26px 16px; gap: 17px; border-bottom: 1.5px solid var(--rule) !important; }
+html.rlc-ingame #office-root .xs-feed :is(.x-avatar, .x-avatar-img, .chat-face) { width: 56px !important; height: 56px !important; }
+html.rlc-ingame #office-root .xs-feed .x-head { font-size: 20.5px; } html.rlc-ingame #office-root .xs-feed .x-text { margin: 5px 0 12px; font-size: 21.5px; line-height: 1.42; border-radius: 6px; }
+html.rlc-ingame #office-root .xs-feed .x-actions { gap: 46px; font-size: 18.5px; color: var(--text-dim); }
+
+/* the right: search, rivals, open 1v1, who to follow. The ranking by followers has its own page under Socials */
+html.rlc-ingame #office-root .xs.xs > .xs-side { justify-self: stretch; width: auto; padding: 0; gap: 16px; margin-top: 68px; scrollbar-width: none; }
+html.rlc-ingame #office-root .xs-search.xs-search { height: 56px; border-radius: 8px; border: 1.5px solid var(--edge); background: var(--glass); }
+html.rlc-ingame #office-root .xs-box.xs-box { border-radius: 10px; border: 1.5px solid var(--edge); background: var(--glass); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+html.rlc-ingame #office-root .xs-box-h.xs-box-h { padding: 14px 18px 6px; font-size: 19px; font-weight: 500; text-transform: uppercase; color: var(--dim); }
+html.rlc-ingame #office-root .xs-side > .xs-box:has(.xs-rank) { display: none; }
+html.rlc-ingame #office-root .xs-row { padding: 11px 18px; } html.rlc-ingame #office-root .xs-row-name { font-size: 20px; font-weight: 550; }
+html.rlc-ingame #office-root :is(.xs-follow, .x-reply-btn) { border-radius: 8px; font-weight: 550; } html.rlc-ingame #office-root .xs-follow:not(.ghost, .on) { background: #eef3f9; color: #131d2d; }
+html.rlc-ingame #office-root .xs-box-more { font-size: 18px; font-weight: 550; }
+
+/* answers to a post: one under the other, each with what it does */
+html.rlc-ingame #office-root .x-reply-box { margin-top: 14px; padding: 14px; border-radius: 10px; border: 1.5px solid var(--edge); background: rgba(12, 19, 31, .55); }
+html.rlc-ingame #office-root .x-reply-opt { min-height: 58px; margin-top: 8px; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--edge-2) !important; background: var(--glass-2) !important; font-size: 19px; line-height: 1.35; color: var(--text); text-align: left; }
+html.rlc-ingame #office-root .ys-chip { font-size: 15px; border-radius: 6px; }
+
+/* one light, the same as everywhere */
+html.rlc-ingame #office-root .xs :is(.xs-nav, .xs-tab, .xs-row, .xs-follow, .xs-box-more, .x-reply-opt, .xs-back, .xs-close, .x-reply-btn, .xs-search, .xs-pick).rlc-gp-focus { background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; border-color: #ffc0a4 !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .85), 0 0 30px rgba(255, 98, 76, .55) !important; }
+html.rlc-ingame #office-root .xs :is(.xs-nav, .xs-row, .x-reply-opt).rlc-gp-focus * { color: #fff !important; }
+html.rlc-ingame #office-root .xs-post.rlc-gp-focus { box-shadow: 0 0 0 4px #fff, 0 0 50px rgba(255, 112, 84, .85) !important; }
+/* a post is lit as a whole, not only its name or its text */
+html.rlc-ingame #office-root .xs .x-post:is(.rlc-gp-focus, :has(> .x-body .rlc-gp-focus)):not(:has(.x-reply-box)) { background: linear-gradient(90deg, rgba(255, 112, 84, .3), rgba(255, 112, 84, .08)) !important; box-shadow: inset 6px 0 0 var(--coral) !important; }
+html.rlc-ingame #office-root .xs .x-post :is(.x-text, .x-name).rlc-gp-focus { box-shadow: none !important; } html.rlc-ingame #office-root .xs .x-post .x-name.rlc-gp-focus { color: #ffb8a4 !important; text-decoration: underline; text-underline-offset: 4px; }
+
+html.rlc-ingame:root #office-root .xs .x-post .x-text.x-text { outline: 0 !important; border-color: transparent !important; scroll-margin: 170px 0 120px; } html.rlc-ingame:root #office-root .xs .x-post .x-translate button.rlc-gp-focus { color: #ffb8a4 !important; text-decoration: underline; text-underline-offset: 4px; box-shadow: none !important; outline: 0 !important; }
+html.rlc-ingame:root #office-root .xs.xs :is(.x-check, .xs-check, .x-verified, [class*="check"]) { font-family: "Segoe UI Symbol", sans-serif !important; color: #6fbdf3 !important; opacity: 1; }
+
+/* writing a post */
+html.rlc-ingame .xm-wrap.xm-wrap { padding: 10vh 16px 16px; } html.rlc-ingame .xm-wrap .xm-back.xm-back { background: rgba(5, 9, 18, .74); }
+html.rlc-ingame .xm-wrap .xm.xm { width: min(820px, 100%); border-radius: 12px; border: 1.5px solid var(--edge); background: linear-gradient(180deg, rgb(38, 52, 71), rgb(20, 29, 43)); box-shadow: 0 26px 80px rgba(0, 0, 0, .6) !important; }
+html.rlc-ingame .xm-wrap .xm-bar.xm-bar { min-height: 70px; padding: 10px 22px; background: rgb(38, 52, 71); } html.rlc-ingame .xm-wrap .xm-title { font-size: 28px; font-weight: 550; text-transform: uppercase; }
+html.rlc-ingame .xm-wrap :is(.xm-post, .xm-save, .xm-gif-btn) { border-radius: 8px; font-weight: 600; } html.rlc-ingame .xm-wrap .xm-post { height: 58px; padding: 0 30px; border: 1.5px solid #ffc0a4; background: var(--cta); color: #2b1210; text-transform: uppercase; }
+html.rlc-ingame .xm-wrap :is(button, [tabindex], input, textarea).rlc-gp-focus:not(.xm-post) { background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .85), 0 0 30px rgba(255, 98, 76, .55) !important; } html.rlc-ingame .xm-wrap .xm-post.rlc-gp-focus { box-shadow: 0 0 0 4px #fff !important; }
+html.rlc-ingame .xm-wrap .ys-list .xs-row { padding: 14px 24px; } html.rlc-ingame .xm-wrap .ys-list .xs-row-name { font-size: 22px; font-weight: 550; } html.rlc-ingame .xm-wrap .ys-list .xs-row-handle { margin-top: 2px; font-size: 18px; } html.rlc-ingame .xm-wrap .xs-row.rlc-gp-focus * { color: #fff !important; }

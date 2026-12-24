@@ -109,6 +109,17 @@ function exactFile(idx, pkg) {
   return null;
 }
 
+/**
+ * The name a picture is kept under in the hub's own cache: the cooked file's name without its ending; for a package
+ * Rocket League has under another file name (the newest licensed cars), the package's own name.
+ */
+function cacheName(idx, pkg) {
+  const file = exactFile(idx, pkg);
+  if (file) return file.replace(SUFFIX, "") + ".png";
+  const base = String(pkg || "").trim().replace(/\.upk$/i, "").replace(/_SF$/i, "").replace(/_T$/i, "");
+  return /^[A-Za-z0-9_\-]+$/.test(base) ? base + ".png" : null;
+}
+
 /** the folded spellings an item name may have in a file name, most exact first */
 function spellings(name) {
   const { base, tag } = nameParts(name);
@@ -286,15 +297,8 @@ function readPackage(file, key) {
   const dec = crypto.createDecipheriv("aes-256-ecb", key, null);
   dec.setAutoPadding(false);
   const plain = Buffer.concat([dec.update(b.subarray(h.nameOffset, h.nameOffset + size)), dec.final()]);
-  let q = chunkInfo;
-  const count = plain.readInt32LE(q);
-  q += 4;
-  if (count < 0 || count > 64) throw new Error("the tables do not decrypt");
-  const list = [];
-  for (let k = 0; k < count; k++) {
-    list.push({ uo: Number(plain.readBigInt64LE(q)), us: plain.readInt32LE(q + 8), co: Number(plain.readBigInt64LE(q + 12)), cs: plain.readInt32LE(q + 20) });
-    q += 24;
-  }
+  const list = chunkList(plain, chunkInfo, b.length);
+  if (!list) throw new Error("the tables do not decrypt");
   const total = Math.max(h.headerSize, ...list.map((c) => c.uo + c.us));
   if (total > 64 * 1024 * 1024) throw new Error("too big");
   const data = Buffer.alloc(total);
@@ -324,6 +328,23 @@ function readPackage(file, key) {
   return { h, data };
 }
 
+/** the package's chunks from its decrypted tables; null when this is not what the right key gives */
+function chunkList(plain, at, fileSize) {
+  if (at < 0 || at + 4 > plain.length) return null;
+  let q = at;
+  const count = plain.readInt32LE(q);
+  q += 4;
+  if (count < 0 || count > 64 || q + count * 24 > plain.length) return null;
+  const list = [];
+  for (let k = 0; k < count; k++) {
+    const c = { uo: Number(plain.readBigInt64LE(q)), us: plain.readInt32LE(q + 8), co: Number(plain.readBigInt64LE(q + 12)), cs: plain.readInt32LE(q + 20) };
+    if (c.uo < 0 || c.us <= 0 || c.co < 0 || c.cs <= 0 || c.co + c.cs > fileSize) return null;
+    list.push(c);
+    q += 24;
+  }
+  return list;
+}
+
 function namesOf(d, h) {
   let o = h.nameOffset;
   const out = [];
@@ -348,25 +369,81 @@ function exportsOf(d, h, names) {
   return out;
 }
 
-/** the uncompressed 32-bit pictures (B, G, R, A) in one export: a size, the pixels, then width and height */
-function picturesIn(d, e) {
+/** a 5:6:5 colour as [b, g, r] */
+const c565 = (v) => [((v & 31) * 527 + 23) >> 6, (((v >> 5) & 63) * 259 + 33) >> 6, (((v >> 11) & 31) * 527 + 23) >> 6];
+
+/**
+ * A block-compressed picture (DXT1 / BC1, DXT5 / BC3) as 32-bit pixels (B, G, R, A): half of Rocket League's item
+ * pictures are kept this way. 4 x 4 pixels per block: two colours and a 2-bit choice per pixel; DXT5 has eight
+ * more bytes of alpha in front.
+ */
+function unblock(src, w, h, dxt5) {
+  const out = Buffer.alloc(w * h * 4);
+  const dxt3 = dxt5 === "dxt3"; // sixteen 4-bit alphas in front instead of DXT5's two and a choice
+  const step = dxt5 ? 16 : 8;
+  let p = 0;
+  for (let by = 0; by < h; by += 4)
+    for (let bx = 0; bx < w; bx += 4, p += step) {
+      const alpha = new Array(16).fill(255);
+      if (dxt3) for (let k = 0; k < 16; k++) alpha[k] = ((src[p + (k >> 1)] >> ((k & 1) * 4)) & 15) * 17;
+      else if (dxt5) {
+        const a0 = src[p];
+        const a1 = src[p + 1];
+        const table = [a0, a1];
+        for (let k = 1; k < (a0 > a1 ? 7 : 5); k++) table.push(Math.round(a0 > a1 ? ((7 - k) * a0 + k * a1) / 7 : ((5 - k) * a0 + k * a1) / 5));
+        if (a0 <= a1) table.push(0, 255);
+        let bits = 0n;
+        for (let k = 0; k < 6; k++) bits |= BigInt(src[p + 2 + k]) << BigInt(8 * k);
+        for (let k = 0; k < 16; k++) alpha[k] = table[Number((bits >> BigInt(3 * k)) & 7n)];
+      }
+      const q = p + (dxt5 ? 8 : 0);
+      const v0 = src.readUInt16LE(q);
+      const v1 = src.readUInt16LE(q + 2);
+      const a = c565(v0);
+      const b = c565(v1);
+      const four = dxt5 || v0 > v1;
+      const cols = [a, b, four ? a.map((x, i) => Math.round((2 * x + b[i]) / 3)) : a.map((x, i) => (x + b[i]) >> 1), four ? a.map((x, i) => Math.round((x + 2 * b[i]) / 3)) : [0, 0, 0]];
+      const choice = src.readUInt32LE(q + 4);
+      for (let k = 0; k < 16; k++) {
+        const x = bx + (k & 3);
+        const y = by + (k >> 2);
+        if (x >= w || y >= h) continue;
+        const pick = (choice >>> (2 * k)) & 3;
+        const o = (y * w + x) * 4;
+        out[o] = cols[pick][0];
+        out[o + 1] = cols[pick][1];
+        out[o + 2] = cols[pick][2];
+        out[o + 3] = !four && pick === 3 ? 0 : alpha[k];
+      }
+    }
+  return out;
+}
+
+/**
+ * The pictures in one export as 32-bit pixels (B, G, R, A), the biggest first: a size, the pixels, then width and
+ * height. Plain pixels (four bytes each) or blocks (`dxt5`: the package names that format, else DXT1).
+ */
+function picturesIn(d, e, dxt5) {
   const out = [];
   const end = Math.min(d.length, e.off + e.size);
   for (let p = e.off; p + 24 < end; p++) {
     const n = d.readInt32LE(p + 4);
-    if (n < 1024 || n !== d.readInt32LE(p + 8)) continue;
+    if (n < 512 || n !== d.readInt32LE(p + 8)) continue;
     for (const hd of [12, 16, 20]) {
       if (p + hd + n + 8 > end) continue;
       const w = d.readInt32LE(p + hd + n);
       const hh = d.readInt32LE(p + hd + n + 4);
-      if (w > 0 && hh > 0 && w <= 2048 && hh <= 2048 && w * hh * 4 === n) {
-        out.push({ w, h: hh, px: d.subarray(p + hd, p + hd + n) });
-        p += hd + n;
-        break;
-      }
+      if (!(w > 0 && hh > 0 && w <= 2048 && hh <= 2048)) continue;
+      const px = d.subarray(p + hd, p + hd + n);
+      const blocks = Math.ceil(w / 4) * Math.ceil(hh / 4);
+      if (w * hh * 4 === n && n >= 1024) out.push({ w, h: hh, px });
+      else if (w >= 32 && hh >= 32 && blocks * (dxt5 ? 16 : 8) === n) out.push({ w, h: hh, px: unblock(px, w, hh, dxt5) });
+      else continue;
+      p += hd + n;
+      break;
     }
   }
-  return out;
+  return out.sort((a, b) => b.w * b.h - a.w * a.h);
 }
 
 /**
@@ -378,10 +455,11 @@ function readPicture(file, key, size = 128) {
   const { h, data } = readPackage(file, key);
   const names = namesOf(data, h);
   const exps = exportsOf(data, h, names).filter((e) => e.size > 1024);
+  const dxt5 = names.includes("PF_DXT5");
   const rank = (e) => (/mask|background|painted/i.test(e.name) ? 2 : /thumbnail$/i.test(e.name) ? 0 : 1);
   exps.sort((a, b) => rank(a) - rank(b));
   for (const e of exps) {
-    for (const pic of picturesIn(data, e)) {
+    for (const pic of picturesIn(data, e, dxt5)) {
       let seen = 0;
       for (let i = 3; i < pic.px.length; i += 4 * 7) if (pic.px[i] > 8) seen++;
       if (seen < 20) continue; // empty
@@ -423,6 +501,54 @@ function scale(pic, size) {
   return { w, h: hh, rgba };
 }
 
+/**
+ * A picture Rocket League read itself (our BakkesMod plugin, pictures_game.cpp, for the packages nobody else can
+ * open): "RLT1", width, height, kind (0 BGRA, 1 DXT1, 2 RGBA, 3 DXT3, 5 DXT5), then the pixels as the graphics
+ * card had them.
+ * @returns {{ w: number, h: number, px: Buffer } | null}  32-bit pixels (B, G, R, A)
+ */
+function readRaw(buf) {
+  if (!buf || buf.length < 16 + 16 || buf.toString("latin1", 0, 4) !== "RLT1") return null;
+  const w = buf.readUInt32LE(4);
+  const h = buf.readUInt32LE(8);
+  const kind = buf.readUInt32LE(12);
+  if (!(w >= 4 && h >= 4 && w <= 2048 && h <= 2048)) return null;
+  const data = buf.subarray(16);
+  const blocks = Math.ceil(w / 4) * Math.ceil(h / 4);
+  if (kind === 0 || kind === 2) {
+    if (data.length < w * h * 4) return null;
+    const px = Buffer.from(data.subarray(0, w * h * 4));
+    if (kind === 2) for (let i = 0; i < px.length; i += 4) [px[i], px[i + 2]] = [px[i + 2], px[i]];
+    return { w, h, px };
+  }
+  if (kind === 1 || kind === 3 || kind === 5) {
+    if (data.length < blocks * (kind === 1 ? 8 : 16)) return null;
+    return { w, h, px: unblock(data, w, h, kind === 5 ? true : kind === 3 ? "dxt3" : false) };
+  }
+  return null;
+}
+
+/**
+ * A raw picture from the game as PNG files (the folder the in-game editor reads, the hub's own cache): scaled like
+ * the pictures read from packages. Returns "made" or "none" (nothing to see in it).
+ */
+function writeRawPicture(rawFile, outFiles, size = 128) {
+  const pic = readRaw(fs.readFileSync(rawFile));
+  if (!pic) return "none";
+  let seen = 0;
+  for (let i = 3; i < pic.px.length; i += 4 * 7) if (pic.px[i] > 8) seen++;
+  if (seen < 20) return "none";
+  const small = scale(pic, size);
+  const data = png(small.w, small.h, small.rgba);
+  for (const out of outFiles) {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const tmp = out + ".tmp";
+    fs.writeFileSync(tmp, data);
+    fs.renameSync(tmp, out);
+  }
+  return "made";
+}
+
 // ------------------------------------------------------------------ PNG
 
 const CRC = (() => {
@@ -461,9 +587,11 @@ function png(w, hh, rgba) {
 /**
  * The reader with its caches: pictures are made once and kept as PNG files (cacheDir), and what has no
  * picture is remembered for the session.
- * @param {{ cookedDir: string, key: Buffer, cacheDir?: string|null, decals?: any[], log?: any,
+ * @param {{ cookedDir: string, key: Buffer, cacheDir?: string|null, gameDir?: () => string|null, decals?: any[], log?: any,
  *           exact?: (list: string, item: any[]) => string|null }} opts
  *   exact: the item's own picture package from the game's item list (bm-items.js), tried before any guess
+ *   gameDir: the folder of the pictures the editor in Rocket League shows (bm-link.js thumbs): every picture the game
+ *     read itself lies there, also when this hub's own cache is new or was made before (a new install, an update)
  */
 function create(opts) {
   let idx = null;
@@ -475,23 +603,42 @@ function create(opts) {
     idx.codes = learnCodes(idx, opts.decals || []);
     return idx;
   };
+  /** the picture as the editor in Rocket League has it, or null */
+  function fromGame(named, file) {
+    const dir = opts.gameDir ? opts.gameDir() : null;
+    if (!dir) return null;
+    const names = [named && String(named).trim().replace(/\.upk$/i, ""), file && file.replace(/_SF\.upk$/i, "")];
+    for (const n of names) {
+      if (!n || !/^[A-Za-z0-9_\-]+$/.test(n)) continue;
+      try {
+        return fs.readFileSync(path.join(dir, n + ".png"));
+      } catch (e) {
+        /* not there */
+      }
+    }
+    return null;
+  }
   /** a data: URL of the item's picture, or null */
   function picture(list, item) {
     if (!item) return null;
     const id = `${list}-${item[0]}`;
     if (mem.has(id)) return mem.get(id);
     if (none.has(id)) return null;
-    const file = (opts.exact && exactFile(index(), opts.exact(list, item))) || fileFor(index(), list, item);
-    if (!file) {
-      none.add(id);
-      return null;
-    }
-    const cached = opts.cacheDir ? path.join(opts.cacheDir, file.replace(SUFFIX, "") + ".png") : null;
+    const named = opts.exact ? opts.exact(list, item) : null;
+    const file = (named && exactFile(index(), named)) || fileFor(index(), list, item);
+    // without a file of its own the picture may still be there: Rocket League read it itself (writeRawPicture)
+    const kept = file ? file.replace(SUFFIX, "") + ".png" : named ? cacheName(index(), named) : null;
+    const cached = opts.cacheDir && kept ? path.join(opts.cacheDir, kept) : null;
     let buf = null;
     try {
       if (cached && fs.existsSync(cached)) buf = fs.readFileSync(cached);
     } catch (e) {
       buf = null;
+    }
+    if (!buf) buf = fromGame(named, file);
+    if (!buf && !file) {
+      none.add(id);
+      return null;
     }
     if (!buf) {
       let pic = null;
@@ -552,4 +699,4 @@ function writePictureFile(cookedDir, key, pkg, outFile, size = 128) {
   return "made";
 }
 
-module.exports = { create, indexFiles, exactFile, learnCodes, fileFor, spellings, decalKeys, nameParts, readPicture, png, writePictureFile, PREFIX };
+module.exports = { create, unblock, indexFiles, exactFile, learnCodes, fileFor, spellings, decalKeys, nameParts, readPicture, readRaw, writeRawPicture, cacheName, png, writePictureFile, PREFIX, SUFFIX };

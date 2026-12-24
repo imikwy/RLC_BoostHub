@@ -1,0 +1,10 @@
+/* Road to Pro (ui/p-road.js) */
+.rd-pic { flex: none; width: var(--s); height: var(--s); display: grid; place-items: center; } .g-table .rd-pic { display: inline-grid; vertical-align: middle; margin-right: 8px; }
+.rtp-av { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: #232732; } .rtp-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; } .rtp-av svg { width: 62%; height: 62%; } .rtp-av-init { font-size: 17px; font-weight: 600; color: #c7d0e0; } .rtp-av .rtp-dot { display: none; }
+.rtp-av.official { overflow: hidden; background: #12151e; } .rtp-av.official.rlcs img { object-fit: contain; padding: 3px; box-sizing: border-box; }
+.rtp-logo-svg, .rtp-logo-svg svg { display: block; } #ig .g-row .rtp-logo-svg svg { width: 100%; height: 100%; }
+.rd-rank { width: var(--s); height: var(--s); object-fit: contain; }
+.rd-six { display: flex; align-items: center; gap: 24px; margin-bottom: 14px; } .rd-six small { display: block; font-size: 18px; color: var(--dim); } .rd-pts { display: block; font-size: 52px; line-height: 1.1; font-weight: 550; font-variant-numeric: tabular-nums; }
+.rd-crest, .rd-crest svg { display: block; } .rd-mid { display: grid; place-items: center; }
+.rd-pick { position: absolute; left: 73px; bottom: 62px; } .rd-pick small { display: block; margin-bottom: 10px; font-size: 18px; text-transform: uppercase; color: var(--dim); } .rd-pick > div { display: flex; gap: 12px; }
+#ig .ig-screen[data-screen^="tab/road-to-pro."] .g-rows > .g-hd { margin: 12px 4px 2px; font-size: 18px; text-transform: uppercase; color: var(--dim); }

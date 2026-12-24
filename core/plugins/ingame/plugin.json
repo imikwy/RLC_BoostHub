@@ -1,0 +1,273 @@
+{
+  "id": "ingame",
+  "name": "Menü im Spiel",
+  "title": {
+    "de": "Menü im Spiel",
+    "en": "Menu in the game"
+  },
+  "version": "0.2.0",
+  "description": {
+    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Mit Controller, Tastatur und Maus. Braucht BakkesMod.",
+    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. With controller, keyboard and mouse. Needs BakkesMod."
+  },
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": [
+    "ui/switch.js",
+    "ui/base.js",
+    "ui/page.js",
+    "ui/frame.js",
+    "ui/home.js",
+    "ui/start.js",
+    "ui/ranked.js",
+    "ui/versus.js",
+    "ui/result.js",
+    "ui/own.js",
+    "ui/match.js",
+    "ui/pre.js",
+    "ui/p-team.js",
+    "ui/p-career.js",
+    "ui/p-life.js",
+    "ui/p-road.js",
+    "ui/p-comp.js",
+    "ui/p-stats.js",
+    "ui/p-tools.js",
+    "ui/p-garage.js",
+    "ui/p-settings.js",
+    "ui/p-system.js",
+    "ui/p-saves.js",
+    "ui/p-world.js",
+    "ui/p-ranked.js",
+    "ui/p-together.js",
+    "ui/p-plans.js",
+    "ui/p-setup.js",
+    "ui/windows.js",
+    "ui/after.js",
+    "ui/p-log.js",
+    "ui/pad.js",
+    "ui/fields.js",
+    "ui/free.js",
+    "ui/notes.js"
+  ],
+  "styles": [
+    "css/look.css",
+    "css/frame.css",
+    "css/home.css",
+    "css/versus.css",
+    "css/result.css",
+    "css/own.css",
+    "css/match.css",
+    "css/windows.css",
+    "css/after.css",
+    "css/p-log.css",
+    "css/pre.css",
+    "css/p-team.css",
+    "css/p-career.css",
+    "css/p-life.css",
+    "css/p-road.css",
+    "css/p-comp.css",
+    "css/p-stats.css",
+    "css/p-tools.css",
+    "css/p-garage.css",
+    "css/p-settings.css",
+    "css/p-together.css",
+    "css/p-plans.css",
+    "css/dialogs.css",
+    "css/start.css",
+    "css/fields.css",
+    "css/pages.css",
+    "css/select.css",
+    "css/y.css"
+  ],
+  "defaultEnabled": true,
+  "settings": [
+    {
+      "key": "menu",
+      "type": "select",
+      "default": "ingame",
+      "label": {
+        "de": "Menü",
+        "en": "Menu"
+      },
+      "description": {
+        "de": "Direkt in Rocket League (braucht BakkesMod) oder das alte Menü in einem eigenen Fenster. Deine Wahl bleibt gespeichert.",
+        "en": "Right inside Rocket League (needs BakkesMod), or the old menu in a window of its own. Your choice is kept."
+      },
+      "options": [
+        {
+          "value": "ingame",
+          "label": {
+            "de": "In Rocket League",
+            "en": "In Rocket League"
+          }
+        },
+        {
+          "value": "window",
+          "label": {
+            "de": "Eigenes Fenster (alt)",
+            "en": "Own window (old)"
+          }
+        }
+      ],
+      "requiresRestart": true
+    },
+    {
+      "key": "titleScreen",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Startbildschirm zeigen",
+        "en": "Show the title screen"
+      },
+      "description": {
+        "de": "«Drücken zum Starten», wenn der Hub aufgeht. Aus: direkt ins Hauptmenü.",
+        "en": "\"Press to start\" when the hub opens. Off: straight to the main menu."
+      }
+    },
+    {
+      "key": "screenKeys",
+      "type": "boolean",
+      "default": false,
+      "label": {
+        "de": "Tastatur auf dem Bildschirm",
+        "en": "Keyboard on the screen"
+      },
+      "description": {
+        "de": "Mit dem Controller in Textfeldern: eine Tastatur auf dem Bildschirm. Aus: du tippst mit deiner Tastatur.",
+        "en": "With a controller in text fields: a keyboard on the screen. Off: you type on your own keyboard."
+      }
+    },
+    {
+      "key": "rumble",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Vibration im Menü",
+        "en": "Vibration in the menu"
+      },
+      "description": {
+        "de": "Der Controller gibt beim Drücken einen kurzen, leichten Impuls und meldet sich, wenn ein Match gefunden ist.",
+        "en": "The controller answers a press with a short, light knock and lets you know when a match is found."
+      }
+    },
+    {
+      "key": "sounds",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Töne im Menü",
+        "en": "Sounds in the menu"
+      },
+      "description": {
+        "de": "Kurze Klicks beim Wechseln, Auswählen und Zurückgehen, mit Controller, Tastatur und Maus.",
+        "en": "Short clicks when you move, select and go back, with controller, keyboard and mouse."
+      }
+    },
+    {
+      "key": "soundLevel",
+      "showIf": { "key": "sounds" },
+      "type": "select",
+      "default": "normal",
+      "options": [
+        { "value": "low", "label": { "de": "Leise", "en": "Quiet" } },
+        { "value": "normal", "label": { "de": "Normal", "en": "Normal" } },
+        { "value": "high", "label": { "de": "Laut", "en": "Loud" } }
+      ],
+      "label": {
+        "de": "Lautstärke der Töne",
+        "en": "Volume of the sounds"
+      }
+    },
+    {
+      "key": "searchSound",
+      "showIf": { "key": "sounds" },
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "de": "Klang während der Suche",
+        "en": "Sound during the search"
+      },
+      "description": {
+        "de": "Ein ruhiger Klang, solange ein Gegner gesucht wird.",
+        "en": "A calm sound while an opponent is searched."
+      }
+    },
+    {
+      "key": "arena",
+      "type": "select",
+      "default": "auto",
+      "label": {
+        "de": "Arena im Hintergrund",
+        "en": "Arena in the background"
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "de": "Wechselnd (jedes Mal eine andere)",
+            "en": "Changing (another one every time)"
+          }
+        },
+        {
+          "value": "Paname_Dusk_P",
+          "label": {
+            "de": "Parc de Paris (Abend)",
+            "en": "Parc de Paris (dusk)"
+          }
+        },
+        {
+          "value": "NeoTokyo_Standard_P",
+          "label": {
+            "de": "Neo Tokyo",
+            "en": "Neo Tokyo"
+          }
+        },
+        {
+          "value": "EuroStadium_Dusk_P",
+          "label": {
+            "de": "Mannfield (Abend)",
+            "en": "Mannfield (dusk)"
+          }
+        },
+        {
+          "value": "UtopiaStadium_Dusk_P",
+          "label": {
+            "de": "Utopia Coliseum (Abend)",
+            "en": "Utopia Coliseum (dusk)"
+          }
+        },
+        {
+          "value": "UF_Night_P",
+          "label": {
+            "de": "Futura Garden (Nacht)",
+            "en": "Futura Garden (night)"
+          }
+        },
+        {
+          "value": "Beach_Night_P",
+          "label": {
+            "de": "Salty Shores (Nacht)",
+            "en": "Salty Shores (night)"
+          }
+        },
+        {
+          "value": "FF_Dusk_P",
+          "label": {
+            "de": "Estadio Vida (Abend)",
+            "en": "Estadio Vida (dusk)"
+          }
+        },
+        {
+          "value": "Stadium_Foggy_P",
+          "label": {
+            "de": "DFH Stadium (Nebel)",
+            "en": "DFH Stadium (fog)"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -47,20 +47,28 @@ class Channel extends EventEmitter {
     this.theirs = null; // the other side's last state
     this.pending = new Map(); // msg id -> { e, tries, timer }
     this.got = new Map(); // msg ids already handed on
-    this.sub = null;
     this.beat = null;
     this.watch = null;
     this.wasOnline = false;
+    /** the direct link's word, when there is one: () => the other PC answers there right now @type {null | (() => boolean)} */
+    this.direct = null;
   }
 
   start() {
-    const since = Math.floor(this.now() / 1000) - 120;
-    this.sub = this.pool.subscribe([
-      { kinds: [KIND_STATE], "#d": [this.d.topic] },
-      { kinds: [KIND_MSG], "#d": [this.d.topic], since },
-    ]);
+    this.pool.listen(this.d.topic, [KIND_STATE], [KIND_MSG]);
     this.onEvent = (e) => this.handle(e);
     this.pool.on("event", this.onEvent);
+    // the relays were away and are back: the other side hears from us now, not with the next heartbeat
+    let up = this.pool.connected;
+    this.onStatus = (/** @type {any} */ on) => {
+      // not everybody's line in the same moment: a host may have a hundred
+      if (on && !up) {
+        const again = setTimeout(() => this.onEvent && this.mine && this.mine.online !== false && this.beat && this.setState(this.mine), Math.random() * 2000);
+        again.unref && again.unref();
+      }
+      up = on;
+    };
+    this.pool.on("status", this.onStatus);
     this.watch = setInterval(() => this.checkOnline(), 15000);
     this.watch.unref && this.watch.unref();
     return this;
@@ -69,11 +77,13 @@ class Channel extends EventEmitter {
   stop(offline = true) {
     if (offline && this.mine) this.setState({ ...this.mine, online: false });
     clearInterval(this.beat);
+    this.beat = null;
     clearInterval(this.watch);
     for (const p of this.pending.values()) clearTimeout(p.timer);
     this.pending.clear();
-    if (this.sub) this.pool.unsubscribe(this.sub);
+    this.pool.unlisten(this.d.topic);
     if (this.onEvent) this.pool.off("event", this.onEvent);
+    if (this.onStatus) this.pool.off("status", this.onStatus);
   }
 
   seal(obj, kind) {
@@ -171,10 +181,11 @@ class Channel extends EventEmitter {
     this.emit("bound", pub);
   }
 
-  /** is the other side online now (a fresh state that says so) */
+  /** is the other side online now: a fresh state that says so, or the direct link answers (the relays may be away for a while) */
   get online() {
     const s = this.theirs;
-    return !!s && s.online !== false && this.now() - Number(s.at || 0) < OFFLINE_MS;
+    if (!s || s.online === false) return false;
+    return this.now() - Number(s.at || 0) < OFFLINE_MS || !!(this.direct && this.direct());
   }
   checkOnline() {
     const on = this.online;

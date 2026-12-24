@@ -210,4 +210,15 @@ function open(key, sealed, ad) {
   }
 }
 
-module.exports = { publicKey, sign, verify, newSecret, deriveKey, seal, open, sha256, taggedHash, hex, fromHex };
+/**
+ * What two keys have in common (ECDH): the x of secret * the other one's point. Both sides get the same, whichever of
+ * the two points with this x is meant. Our own curve: Electron's crypto has no secp256k1.
+ * @param {Buffer} secret @param {string} pub hex, x only @returns {Buffer}
+ */
+function shared(secret, pub) {
+  const p = liftX(toBig(fromHex(pub)));
+  if (!p) throw new Error("not a public key");
+  return toBuf32(mul(p, toBig(secret)).x);
+}
+
+module.exports = { shared, publicKey, sign, verify, newSecret, deriveKey, seal, open, sha256, taggedHash, hex, fromHex };

@@ -241,11 +241,13 @@ function readResult(ev, names) {
  * The "game-menu" command of a co-op match for our BakkesMod plugin: our pause and end menu, and in ranked the quick
  * chat of the PC that hosts (quick: ranked's settings with a token). null: nothing to send (menu off, no quick chat).
  */
-function menuCommand({ on, mode, career, label, canSearch, quick, clan, lang }) {
+function menuCommand({ on, mode, career, label, canSearch, quick, clan, lang, me, end }) {
   if (!on && !quick) return null;
   const kind = career ? "career" : "ranked";
   return {
     cmd: "game-menu",
+    // the player goes by their career name, not by their Epic one
+    ...(me ? { playerName: String(me).slice(0, 32) } : {}),
     ...(clan || {}),
     // nothing reads a co-op match's quick chat file: none is written
     ...(quick && !career ? { quick: { ...quick, file: false } } : {}),
@@ -255,6 +257,8 @@ function menuCommand({ on, mode, career, label, canSearch, quick, clan, lang }) 
     matchKind: kind,
     canSearch: !career && !!canSearch,
     lang,
+    // the menu inside Rocket League shows the result on a page of its own: no end screen over the podium
+    ...(end === false ? { endMenu: false } : {}),
   };
 }
 

@@ -12,7 +12,7 @@ const makeCoop = require("../core/plugins/ranked/coop");
 test("party messages: only known types, fixed fields, bounded values", () => {
   assert.equal(P.clean("party:dance", {}), null);
   assert.equal(P.clean("party:invite", { mode: 1 }), null, "no 1v1 party");
-  assert.deepEqual(P.clean("party:invite", { mode: 3, host: "ikwy\u0000\n", career: "x".repeat(99), evil: 1 }), { mode: 3, host: "ikwy", career: "x".repeat(48), kind: "ranked", rejoin: false }, "an invite without a kind is for ranked (older hubs)");
+  assert.deepEqual(P.clean("party:invite", { mode: 3, host: "ikwy\u0000\n", career: "x".repeat(99), evil: 1 }), { mode: 3, host: "ikwy", career: "x".repeat(48), kind: "ranked", rejoin: false, living: false }, "an invite without a kind is for ranked (older hubs)");
   assert.equal(P.clean("party:invite", { mode: 3, kind: "career", rejoin: true }).rejoin, true, "the host invites a friend of its career party back");
   assert.equal(P.clean("party:invite", { mode: 3, rejoin: "yes" }).rejoin, false);
   assert.deepEqual(P.clean("party:leave", {}), { why: "left" }, "an older hub's leave is on purpose");

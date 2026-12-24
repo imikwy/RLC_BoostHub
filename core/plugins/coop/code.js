@@ -6,6 +6,8 @@
  * and a check byte against typos); everything else (where the host is, who it is) the two hubs learn from each other,
  * encrypted with keys derived from that secret.
  *
+ * Version 2 is the code of a whole career (door.js): everybody who gets it can use it.
+ *
  *   bytes: version (1) | secret (16) | check (1) = sha256(version | secret)[0]
  *   text:  "BH-" + base32 (RFC 4648, no padding), in groups of four: BH-ABCD-EFGH-…  (29 characters of base32)
  *
@@ -16,6 +18,7 @@ const nodeCrypto = require("crypto");
 const C = require("./crypto");
 
 const VERSION = 1;
+const DOOR = 2;
 const PREFIX = "BH-";
 const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -53,14 +56,14 @@ function unbase32(text) {
 
 const check = (body) => C.sha256(body)[0];
 
-/** a new code for a new pairing: { code, secret } */
-function create() {
+/** a new code: { code, secret }; door: for everybody of a career, else for one pairing @param {boolean} [door] */
+function create(door = false) {
   const secret = nodeCrypto.randomBytes(16);
-  return { code: encode(secret), secret };
+  return { code: encode(secret, door ? DOOR : VERSION), secret };
 }
 
-function encode(secret) {
-  const body = Buffer.concat([Buffer.from([VERSION]), Buffer.from(secret)]);
+function encode(secret, version = VERSION) {
+  const body = Buffer.concat([Buffer.from([version]), Buffer.from(secret)]);
   const text = base32(Buffer.concat([body, Buffer.from([check(body)])]));
   return PREFIX + text.match(/.{1,4}/g).join("-");
 }
@@ -76,9 +79,9 @@ function decode(input) {
   const b = unbase32(s);
   if (!b) return { error: "chars" };
   if (b.length !== 18) return { error: "length" };
-  if (b[0] !== VERSION) return { error: "version" };
+  if (b[0] !== VERSION && b[0] !== DOOR) return { error: "version" };
   if (check(b.subarray(0, 17)) !== b[17]) return { error: "typo" };
-  return { secret: b.subarray(1, 17) };
+  return b[0] === DOOR ? { secret: b.subarray(1, 17), door: true } : { secret: b.subarray(1, 17) };
 }
 
 /**

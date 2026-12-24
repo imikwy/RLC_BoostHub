@@ -80,13 +80,25 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the interview
 
   function openInterview(p) {
+    const title = p.title ? t("{event}: auf der Bühne", "{event}: on stage", { event: p.title }) : t("Nach dem Spiel gegen {opp}", "After the game against {opp}", { opp: p.opp });
+    const redrawn = (x) => (host && host.isConnected && void draw(host), x);
+    if (typeof RLC !== "undefined" && RLC.ingame && RLC.ingame.interview)
+      return RLC.ingame.interview({
+        title,
+        intro: p.intro,
+        questions: p.questions,
+        tone: (x) => t(TONE[x].de, TONE[x].en),
+        send: (tones) => ctx.invoke("answer", { id: p.id, tones }).then(redrawn),
+        skip: () => void ctx.invoke("skip", { id: p.id }).then(redrawn),
+        rows: (r) => rowsOf(r.effects || {}),
+      });
     const tones = [];
     let result = null;
     let busy = false;
     const o = ui.overlay({
       kind: "wide",
       kicker: t("Interview", "Interview"),
-      title: p.title ? t("{event}: auf der Bühne", "{event}: on stage", { event: p.title }) : t("Nach dem Spiel gegen {opp}", "After the game against {opp}", { opp: p.opp }),
+      title,
       render(body) {
         body.textContent = "";
         body.append(h("p", { class: "cmt-dim" }, p.intro));
@@ -145,14 +157,17 @@ module.exports = function activate(ctx) {
   }
 
   /** what the interview did, in plain words */
-  function resultEl(r) {
-    const fx = r.effects || {};
+  function rowsOf(fx) {
     const word = (n) => (n > 0 ? t("besser", "better") : t("schlechter", "worse"));
     const rows = [];
     if (fx.fans) rows.push([L("Fans", "Fans"), `${fx.fans > 0 ? "+" : ""}${fx.fans} (${word(fx.fans)})`]);
     if (fx.team) rows.push([L("Team-Stimmung", "Team mood"), `${fx.team > 0 ? "+" : ""}${fx.team}`]);
     if (fx.coach) rows.push([L("Coach / Vorstand", "Coach / board"), `${fx.coach > 0 ? "+" : ""}${fx.coach}`]);
     if (fx.rival) rows.push([L("Gegner", "Opponents"), `${fx.rival > 0 ? "+" : ""}${fx.rival}`]);
+    return rows;
+  }
+  function resultEl(r) {
+    const rows = rowsOf(r.effects || {});
     return h(
       "div",
       { class: "cmt-result" },
@@ -183,6 +198,8 @@ module.exports = function activate(ctx) {
     icon: "chat",
     title: L("Kommentar", "Commentary"),
     subtitle: L("Die Caster live und das Interview nach dem Spiel", "The casters live and the post-match interview"),
+    // in the menu inside Rocket League only while an interview waits
+    visible: () => !(RLC.ingame && RLC.ingame.club) || !!snap().pending || ui.sideTab === TAB,
     badge: () => (snap().pending ? 1 : 0),
     render: (el) => void draw(el),
   };

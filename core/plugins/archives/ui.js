@@ -922,6 +922,9 @@ module.exports = function activate(ctx) {
     },
   });
 
+  // for the menu inside Rocket League (ingame/ui/p-stats.js)
+  if (typeof RLC !== "undefined") RLC.archives = { lib, shaped, seasonList, setting, duelsOn, kindLabel, regionShort, regionName, evName, roundLabel, day, range, STAGE };
+
   ctx.ui.addStyle(CSS);
 };
 

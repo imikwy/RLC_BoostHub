@@ -49,6 +49,21 @@ void RLCareerCore::nextMatchKey(int key, bool down) {
 	if (nm_.stage == nextmatch::Stage::Offer) nmKeyDown_ = down;
 }
 
+/** the player's keys (keys.h): by default Square (X) / F, in free play Touchpad/View / Tab (Square is powerslide) */
+void RLCareerCore::searchKeyNames() {
+	if (searchKeys_[0] < 0 || freeKeys_[0] < 0) {
+		keys::Config k;
+		{
+			Lock lk(mx_);
+			k = keys_;
+		}
+		searchKeys_[0] = gameWrapper->GetFNameIndexByString(k.pad[keys::Search]);
+		searchKeys_[1] = gameWrapper->GetFNameIndexByString(k.kb[keys::Search]);
+		freeKeys_[0] = gameWrapper->GetFNameIndexByString(k.pad[keys::SearchFree]);
+		freeKeys_[1] = gameWrapper->GetFNameIndexByString(k.kb[keys::SearchFree]);
+	}
+}
+
 void RLCareerCore::nextMatchTick(int64_t now) {
 	bool ask = false, back = false;
 	int mode = 0;
@@ -71,18 +86,7 @@ void RLCareerCore::nextMatchTick(int64_t now) {
 			}
 		}
 	}
-	// the player's keys (keys.h): by default Square (X) / F, in free play Touchpad/View / Tab (Square is powerslide)
-	if (searchKeys_[0] < 0 || freeKeys_[0] < 0) {
-		keys::Config k;
-		{
-			Lock lk(mx_);
-			k = keys_;
-		}
-		searchKeys_[0] = gameWrapper->GetFNameIndexByString(k.pad[keys::Search]);
-		searchKeys_[1] = gameWrapper->GetFNameIndexByString(k.kb[keys::Search]);
-		freeKeys_[0] = gameWrapper->GetFNameIndexByString(k.pad[keys::SearchFree]);
-		freeKeys_[1] = gameWrapper->GetFNameIndexByString(k.kb[keys::SearchFree]);
-	}
+	searchKeyNames();
 	bool held = false;
 	for (int k : where_ == Where::Freeplay ? freeKeys_ : searchKeys_)
 		if (k > 0 && gameWrapper->IsKeyPressed(k)) held = true;
@@ -144,10 +148,22 @@ void RLCareerCore::renderNextMatch() {
 		}
 		break;
 	case nextmatch::Stage::Search: {
-		b.headline((de ? "Suche läuft  " : "Searching  ") + nextmatch::clock(now - nmAt_), rgb(kText));
-		if (!nm_.sub.empty()) {
+		const bool drive = igFree_ && igFreeDrive_;
+		b.headline(drive ? nm_.sub : (de ? "Suche läuft  " : "Searching  ") + nextmatch::clock(now - nmAt_), rgb(kText));
+		if (!drive && !nm_.sub.empty()) {
 			b.gap(6.f);
 			b.sub(nm_.sub, rgb(kText, 0.85f));
+		}
+		if (igFree_) {
+			// free play meanwhile: how the menu comes back, and the key as it is held
+			std::string back = igFreeBack_;
+			const size_t at = back.find("{keys}");
+			if (at != std::string::npos) back.replace(at, 6, keys::label(keys_, keys::SearchFree, de));
+			b.gap(8.f);
+			b.sub(back, rgb(kGold2));
+			b.gap(10.f);
+			b.bar(nextmatch::holdFrac(igFreeHold_, now), rgb(kGold));
+			break;
 		}
 		b.gap(10.f);
 		const float frac = nm_.waitMs > 0 ? std::min(1.f, static_cast<float>(now - nmAt_) / static_cast<float>(nm_.waitMs)) : 0.f;

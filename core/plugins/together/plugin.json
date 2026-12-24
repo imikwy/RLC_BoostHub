@@ -1,0 +1,37 @@
+{
+  "id": "together",
+  "name": "Career together",
+  "title": { "de": "Gemeinsame Karriere", "en": "Career together" },
+  "version": "0.1.0",
+  "description": {
+    "de": "Eine Welt, in der alle leben: jeder mit seiner eigenen Karriere, im selben Kalender, im selben Verein oder gegeneinander. Training mit der Mannschaft, Kabine nach dem Spiel und Mitspieler, die sich kennenlernen, auch allein.",
+    "en": "One world everybody lives in: each with a career of their own, in the same calendar, at the same club or against each other. Training with the squad, the locker room after a match and team-mates who get to know each other, alone too."
+  },
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.3.0-beta.1",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": ["ui.js"],
+  "careers": ["player"],
+  "defaultEnabled": true,
+  "provides": ["together"],
+  "settings": [
+    {
+      "key": "countdown",
+      "type": "select",
+      "default": "90",
+      "label": { "de": "Der Tag endet für alle", "en": "The day ends for everybody" },
+      "description": {
+        "de": "Wenn die meisten fertig sind, läuft für den Rest ein Countdown. Wer gerade spielt oder trainiert, wird immer abgewartet. Es zählt die Einstellung von dem, dessen Karriere es ist.",
+        "en": "Once most are done, a countdown runs for the rest. Whoever is playing or training is always waited for. The setting of the one whose career it is counts."
+      },
+      "options": [
+        { "value": "0", "label": { "de": "Erst wenn alle fertig sind", "en": "Only when everybody is done" } },
+        { "value": "30", "label": { "de": "30 Sekunden Countdown", "en": "30 second countdown" } },
+        { "value": "90", "label": { "de": "90 Sekunden Countdown", "en": "90 second countdown" } },
+        { "value": "300", "label": { "de": "5 Minuten Countdown", "en": "5 minute countdown" } }
+      ]
+    }
+  ]
+}

@@ -63,6 +63,8 @@ std::string password(const Order& o);
 std::string hostCommand(const Order& o);
 /** the Unreal command that joins the match through the hub's tunnel on this PC */
 std::string joinCommand(const Order& o);
+/** a login's options with the password the game wants in place of ours; "" when the login does not have ours (or needs nothing) */
+std::wstring loginOptions(const std::wstring& options, const std::wstring& ours, const std::wstring& wanted);
 
 /** may the host or join command run now? only in the menu or free play (never in a match or online) */
 bool canTravel(const std::string& where);

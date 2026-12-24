@@ -780,4 +780,18 @@ ${FX_CSS}
     ctx.log && ctx.log.warn && ctx.log.warn("the Objectives page was not found: the title challenges show nowhere");
   }
 
+  // for another menu (the "ingame" plugin draws its own page): the data and the names, nothing of this page's look
+  if (typeof RLC !== "undefined") RLC.titles = {
+    ready: inCareer,
+    call: (/** @type {string} */ action, /** @type {any} */ args) => ctx.invoke(action, args),
+    challenges: () => (ctx.snapshot() || {}).fx || [],
+    shown: shownTitle,
+    FX,
+    GROUP_NAME,
+    tone,
+    look,
+    trophyOf,
+    kindLabel,
+  };
+
 };

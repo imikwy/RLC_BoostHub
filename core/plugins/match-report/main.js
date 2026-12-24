@@ -51,6 +51,12 @@ module.exports = function activate(ctx) {
   ctx.events.on("bm:match-report", (r) => {
     try {
       const rep = { ...r, career: careerSide(r), id: `mr${Date.now()}` };
+      // Rocket League did not say which player is the user: the one person with the career's name (a clan tag in front or not)
+      const list = Array.isArray(rep.players) ? rep.players : [];
+      if (rep.career.name && !list.some((p) => p && p.you)) {
+        const own = list.filter((p) => p && !p.bot && String(p.name || "").replace(/^\[[^\]]*\]\s*/, "") === rep.career.name);
+        if (own.length === 1) (own[0].you = true), (rep.career = careerSide(rep));
+      }
       const d = data();
       d.reports.unshift(rep);
       d.reports = d.reports.slice(0, KEEP);

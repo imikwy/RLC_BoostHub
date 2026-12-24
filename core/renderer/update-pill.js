@@ -31,6 +31,8 @@ const CSS = `
   background: linear-gradient(180deg, #f0c773, #dca947); color: var(--rlc-gold-ink, #1b1406); cursor: pointer; }
 .rlc-upd-btn.ghost { background: rgba(255,255,255,.07); color: var(--rlc-text, #eef0f4); }
 .rlc-upd-btn:hover { filter: brightness(1.08); }
+/* the menu inside Rocket League says it with its own messages (plugins/ingame/ui/notes.js) */
+:host-context(html.rlc-ingame) .rlc-upd { display: none; }
 .rlc-lite .rlc-upd { transition: none; }
 .rlc-lite .rlc-upd-ico.spin { animation: none; }
 `;

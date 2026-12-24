@@ -165,7 +165,32 @@ module.exports = function activate(ctx) {
 
   // ---------------------------------------------------------------- open / close
 
-  function open() {
+  /** the same questions and answers for another look at them (the menu inside Rocket League has a page of its own) */
+  const facts = async () => ({ plugins: await pluginList(), restartNeeded: restartNeeded(), updates: await updates() });
+  if (core)
+    core.setup = {
+      look: async (refresh) => ctx.invoke("look", { refresh: !!refresh, ...(await facts()) }),
+      /** @returns {Promise<{ ok: boolean, text?: any, why?: any, errors?: string[] } | null>} */
+      fix: async (step) => {
+        if (step.fix.id === "plugins") {
+          const off = ((await pluginList()) || []).filter((p) => p.source === "builtin" && !p.enabled);
+          for (const p of off) await core.invoke("core", "plugins.setEnabled", { id: p.id, enabled: true });
+          if (off.length) core.state.restartNeeded = true;
+          return { ok: true, text: L("Eingeschaltet. Sie starten nach dem nächsten Neustart.", "Turned on. They start after the next restart.") };
+        }
+        if (step.fix.enable) await core.settings.set("car-presets", "inGame", true);
+        const r = await ctx.invoke("fix", { id: step.fix.id, ...(await facts()) });
+        return r.result || null;
+      },
+      action: (a) => action(a),
+      set: (key, on) => core.settings.set("core", key, on),
+      restartNeeded,
+      done: () => ctx.invoke("finish"),
+    };
+
+  /** @param {boolean} [first] the first start, nobody asked for it */
+  function open(first) {
+    if (core && core.ingame && core.ingame.setup) return core.ingame.setup(!!first);
     if (wiz) return;
     wiz = { o: null, root: null, page: 0, view: null, busy: null, working: null, results: {}, error: null, offAction: null, focusTop: false };
     const w = wiz;
@@ -479,7 +504,7 @@ module.exports = function activate(ctx) {
     ctx
       .invoke("status")
       .then((s) => {
-        if (s && !s.done) open();
+        if (s && !s.done) open(true);
       })
       .catch((e) => ctx.log.warn("setup status:", errText(e)));
   });

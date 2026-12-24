@@ -191,4 +191,7 @@ module.exports = function roadToPro(ctx) {
     loadView().then(() => (rename(), resume(), refresh()));
   });
   loadView().then(() => (rename(), resume(), refresh()));
+
+  // the menu inside Rocket League draws these pages its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.road = road;
 };

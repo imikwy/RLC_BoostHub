@@ -18,7 +18,7 @@ function lineOf(s, why) {
   if (s.phase === "checking") return ["ok", L("Code stimmt. Suche die Version …", "The code is right. Looking for the version …")];
   if (s.phase === "available" || s.phase === "downloading") return ["ok", fill(L("Code stimmt. BoostHub {v} wird geladen …", "The code is right. Downloading BoostHub {v} …"), v)];
   if (s.phase === "ready") return ["ok", fill(L("BoostHub {v} ist geladen und kommt beim nächsten Start.", "BoostHub {v} is downloaded and goes in at the next start."), v)];
-  if (s.phase === "error") return ["bad", L(`Laden ging nicht: ${s.error || ""}`, `The download failed: ${s.error || ""}`)];
+  if (s.phase === "error") return ["bad", fill(L("Laden ging nicht: {e}", "The download failed: {e}"), { e: s.error || "" })];
   return ["ok", fill(L("Dein Code ist aktiv. Du hast die neuste Version ({c}).", "Your code is active. You have the newest version ({c})."), { c: s.current })];
 }
 const fill = (/** @type {any} */ x, /** @type {any} */ v) => Object.fromEntries(Object.entries(x).map(([k, s]) => [k, String(s).replace(/\{(\w)\}/g, (m, n) => (v[n] == null ? m : v[n]))]));
@@ -66,11 +66,15 @@ function openAccessCard(RLC) {
         a ? null : button("go", L("Code prüfen", "Check the code"), "primary", go),
         a && state.phase === "ready" ? button("restart", L("Jetzt neu starten", "Restart now"), "primary", () => RLC.invoke("core", "selfUpdate.restart").catch(fail)) : null,
         a && state.phase === "error" ? button("again", L("Nochmals versuchen", "Try again"), "primary", () => RLC.invoke("core", "selfUpdate.check").then(() => RLC.invoke("core", "selfUpdate.download")).catch(() => {})) : null,
+        // the code is active and the hub shows in its own window: the way to the menu inside Rocket League is here too
+        a && state.phase !== "ready" && toMenu() ? button("menu", toMenu().title, state.phase === "error" ? "ghost" : "primary", () => (box.close(null), toMenu().toGame())) : null,
         a ? button("forget", L("Code entfernen", "Remove the code"), "ghost", forget) : null,
         button("close", L("Schliessen", "Close"), "ghost", () => box.close(null)),
       ].filter(Boolean)
     );
   };
+  /** the in-game menu's plugin, in the hub's own window (plugins/ingame/ui/switch.js); else null */
+  const toMenu = () => RLC.ingameMenu || null;
   const fail = (/** @type {any} */ e) => RLC.ui.toast(t("core.error", { msg: String((e && e.message) || e).replace(/^locked:\s*/, "") }), "error");
   async function go() {
     if (busy) return;

@@ -2,7 +2,7 @@
   "id": "save-backups",
   "name": "Spielstand-Backups",
   "title": { "de": "Spielstand-Backups", "en": "Save backups" },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": {
     "de": "Alle Sicherungen deiner Karrieren an einem Ort: die des Spiels, eine zu jedem Saisonstart und deine eigenen. Zurückholen legt immer einen neuen Spielstand an, nichts wird überschrieben.",
     "en": "Every backup of your careers in one place: the game's own, one at every season start and those you make. Restoring always creates a new save, nothing is overwritten."

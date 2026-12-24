@@ -268,7 +268,7 @@ module.exports = function activate(ctx) {
             "div",
             { class: "sx-card hot" },
             h("span", { class: "sx-kicker" }, t("Einladung", "Invite")),
-            h("b", null, t("Schick diesen Code deinem Freund", "Send this code to your friend")),
+            h("b", null, t("Ein Code für alle: schick ihn deinen Freunden", "One code for everybody: send it to your friends")),
             h("span", { class: "coop-code" }, shownCode.code),
             h(
               "div",
@@ -276,7 +276,7 @@ module.exports = function activate(ctx) {
               h("button", { class: "sx-btn gold", "data-focus-key": "coop/copy", "data-focus-default": "", onclick: () => copy(shownCode.code) }, icon("check"), t("Kopieren", "Copy")),
               h("button", { class: "sx-btn", "data-focus-key": "coop/done", onclick: () => ((shownCode = null), api.refresh()) }, t("Fertig", "Done"))
             ),
-            h("span", { class: "sx-tip" }, t("Dein Freund gibt den Code einmal im eigenen Hub ein (Social → Co-op). Ab dann seht ihr euch, wenn ihr online seid, und jeder kann den anderen in seine Party holen, egal wer den Code gemacht hat. Der Code gilt nur für eine Person.", "Your friend enters it once in their hub (Social → Co-op). From then on you see each other when you are online, and either of you can bring the other into a party, whoever made the code. The code is for one person only."))
+            h("span", { class: "sx-tip" }, t("Dein Freund gibt den Code einmal im eigenen Hub ein (Social → Co-op). Ab dann seht ihr euch, wenn ihr online seid, und jeder kann den anderen in seine Party holen, egal wer den Code gemacht hat. Der Code gilt für alle, bis zu 100 Leute in einer Karriere.", "Your friend enters it once in their hub (Social → Co-op). From then on you see each other when you are online, and either of you can bring the other into a party, whoever made the code. The code works for everybody, up to 100 people in one career."))
           )
         );
       } else {
@@ -290,7 +290,7 @@ module.exports = function activate(ctx) {
               disabled: busy || null,
               onclick: async () => {
                 busy = true;
-                const r = await ctx.invoke("invite").catch(() => null);
+                const r = await ctx.invoke("careerCode").catch(() => null);
                 busy = false;
                 if (r && r.ok) {
                   shownCode = { id: r.id, code: r.code };
@@ -768,7 +768,11 @@ module.exports = function activate(ctx) {
     icon: "globe",
     title: L("Co-op", "Co-op"),
     subtitle: L("Deine Karriere mit Freunden spielen", "Play your career with friends"),
-    visible: () => true,
+    visible: () => {
+      if (!(RLC.ingame && RLC.ingame.club && RLC.together && RLC.together.v && RLC.together.v.on)) return true;
+      const x = v || {};
+      return ui.sideTab === TAB || Date.now() - asked < 1500 || !!((x.invites || []).length || (x.party && x.party.kind !== "career"));
+    },
     render: (el, api) => {
       draw(el, api);
       return () => {};
@@ -918,7 +922,10 @@ module.exports = function activate(ctx) {
   });
 
   // ---- news for the friend, wherever they are in the hub
+  // in the menu inside Rocket League the friends have their own pages: this tab is only there while it is needed
+  let asked = 0;
   const openTab = () => {
+    asked = Date.now();
     if (ui.openSide && ui.openSide(TAB)) return;
     if (!ui.sideOpen) openDialog();
   };
@@ -946,8 +953,11 @@ module.exports = function activate(ctx) {
     });
     load();
   });
+  /** we live in this career together (plugin "together"): its locker room and clubhouse tell this, no card of the guest's view */
+  const living = () => !!(RLC.together && RLC.together.v && RLC.together.v.on && RLC.together.v.role);
   ctx.on("result", (r) => {
     if (!r) return;
+    if (r.kind === "career" && living()) return void load();
     ui.notify({
       kicker: r.kind === "career" ? L("Co-op · Karriere", "Co-op · Career") : L("Co-op · Ranked", "Co-op · Ranked"),
       icon: icon("medal", 16),
@@ -961,6 +971,7 @@ module.exports = function activate(ctx) {
   // the friend: a new result in the host's career
   ctx.on("career", (m) => {
     if (!m || !m.last) return;
+    if (living()) return void load();
     const r = m.last;
     ui.notify({
       kicker: L("Co-op · Karriere", "Co-op · Career"),
@@ -1036,6 +1047,7 @@ module.exports = function activate(ctx) {
     }
     // host: a career match starts, a friend of the party plays for another club of the career
     if (m && m.kind === "elsewhere") {
+      if (living() && RLC.together.company()) return;
       ui.notify({
         kicker: L("Co-op · Karriere", "Co-op · Career"),
         icon: icon("users", 16),
@@ -1046,8 +1058,37 @@ module.exports = function activate(ctx) {
       });
       return;
     }
+    // no direct connection between the two PCs: the match goes on without (its data cannot go over the relays)
+    const far = m && (m.kind === "far" || (m.kind === "over" && m.why === "no link"));
+    if (far) {
+      ui.notify({
+        kicker: L("Co-op · Verbindung", "Co-op · Connection"),
+        icon: icon("alert", 16),
+        kind: "bad",
+        title: m.kind === "far" ? t("Keine direkte Verbindung zu {names}", "No direct connection to {names}", { names: (m.names || []).join(", ") }) : t("Keine direkte Verbindung zum Host", "No direct connection to the host"),
+        text: t("Das Match läuft, ein Bot springt ein. Oft hilft: VPN aus, BoostHub in der Firewall erlauben, UPnP im Router an.", "The match goes on, a bot steps in. This often helps: VPN off, allow BoostHub in the firewall, UPnP on in the router."),
+        timeout: 20000,
+      });
+      return void load();
+    }
     const n = m && PARTY_NEWS[m.kind];
     if (n) ui.toast(t(n[0], n[1], { name: (m && m.name) || "?" }), m.kind === "join" ? "ok" : m.kind === "declined" || m.kind === "leave" ? "error" : "");
     load();
   });
+
+  // the menu inside Rocket League draws the road of a friend's career as a page of its own (ingame/ui/p-road.js): the
+  // view as it was last loaded, and what a friend can say to the host (road.js has the messages)
+  if (typeof RLC !== "undefined")
+    RLC.coop = {
+      get v() {
+        return v;
+      },
+      view: () => ctx.invoke("view").then((r) => (r ? (v = r) : v)),
+      roadOpen: (pair, seen) => ctx.invoke("roadOpen", { pair, seen: !!seen }),
+      roadAsk: (pair, what, extra) => ctx.invoke("roadAsk", { pair, what, ...(extra || {}) }),
+      roadVote: (pair, key, yes) => ctx.invoke("roadVote", { pair, key, yes }),
+      roadChat: (pair, text) => ctx.invoke("roadChat", { pair, text }),
+      /** the answer to a host's invite into their party */
+      answer: (id, yes) => ctx.invoke("answer", { id, yes: !!yes }),
+    };
 };

@@ -17,6 +17,7 @@
  */
 
 const path = require("path");
+const { fits } = require("./link");
 const { EventEmitter } = require("events");
 
 const STATE_MS = 400;
@@ -139,9 +140,10 @@ class LinkThread extends EventEmitter {
     this.call("forget", id).catch(() => {});
     delete this.linkedNow[id];
   }
-  /** sent when linked (the worker checks it again); false when not linked now: the caller uses the relays too */
+  /** sent when linked (the worker checks it again); false when not linked now, or too big for one packet: the caller
+   *  uses the relays then (the worker only said so to itself, and the message was lost without a word) */
   sendMsg(id, type, body) {
-    if (!this.linked(id)) return false;
+    if (!this.linked(id) || !fits(type, body)) return false;
     this.call("sendMsg", id, type, body).catch(() => {});
     return true;
   }

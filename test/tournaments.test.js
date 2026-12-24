@@ -1193,6 +1193,10 @@ function bootGame(state) {
     function teamStrength(state, ids, f) { return 80 - (SHORT_HANDED[Math.min(3, ids.length)] || 0); }
     function strengthOf(state, team, f) { return teamStrength(state, lineupFor(state, team, f), f); }
     function progressEvents(state) { return null; }
+    function applyMatchMorale(state, team, ids, won) { for (const id of team.playerIds) { const p = state.players.find((x) => x.id === id); p.benchedRun = ids.includes(id) ? 0 : (p.benchedRun || 0) + 1; } }
+    function finishSimulatedSeries(state, f, home, away, a, b) { applyMatchMorale(state, home, a, true); applyMatchMorale(state, away, b, false); }
+    function seriesAfterGame(state, f, mine, theirs, opp) { applyMatchMorale(state, state.teams[0], mine, true); applyMatchMorale(state, opp, theirs, false); return { seriesOver: true }; }
+    function forfeitUserSeries(state, f) { applyMatchMorale(state, state.teams[0], lineupFor(state, state.teams[0], f), false); return true; }
     function fmtMoney(v) { return "$" + v; }
     function realMoney() { return true; }
     var ev = {
@@ -1290,6 +1294,21 @@ test("tournaments: in the game: setup, preview, announce, days, 1v1 hooks, snaps
   assert.equal(runLeague("teamStrength(__v.s, [1], __v.f)", { s: state, f: {} }), 48);
   assert.deepEqual(runLeague("lineupFor(__v.s, __v.t, __v.f)", { s: state, t: state.teams[1], f: f1 }), [5]);
   assert.equal(runLeague("strengthOf(__v.s, __v.t, __v.f)", { s: state, t: state.teams[0], f: f1 }), 80);
+
+  // the morale after a series: who was not entered in a 1v1 or 2v2 is not benched (in 3v3 he is, as in the game)
+  const [t1, t2] = state.teams;
+  const runs = (t) => t.playerIds.map((id) => state.players.find((p) => p.id === id).benchedRun || 0);
+  const two = (t) => t.playerIds.slice(0, 2);
+  const f2 = { homeId: t1.id, awayId: t2.id, rlcEvent: { owner: "tournaments", event: "T9", teamSize: 2, lineups: {} } };
+  const v = { s: state, f: f2, a: t1, b: t2, ia: two(t1), ib: two(t2) };
+  const none = t1.playerIds.map(() => 0);
+  runLeague("finishSimulatedSeries(__v.s, __v.f, __v.a, __v.b, __v.ia, __v.ib)", v);
+  assert.deepEqual(runs(t1), none);
+  assert.equal(runLeague("seriesAfterGame(__v.s, __v.f, __v.ia, __v.ib, __v.b)", v).seriesOver, true);
+  assert.equal(runLeague("forfeitUserSeries(__v.s, __v.f)", v), true);
+  assert.deepEqual(runs(t1), none);
+  runLeague("finishSimulatedSeries(__v.s, __v.f, __v.a, __v.b, __v.ia, __v.ib)", Object.assign({}, v, { f: { homeId: t1.id, awayId: t2.id } }));
+  assert.deepEqual(runs(t1), t1.playerIds.map((_, i) => (i < 2 ? 0 : 1)));
 
   // templates across careers, in real dollars
   const saved = await kernel.invoke("tournaments", "saveTemplate", { name: "My cup", cfg });

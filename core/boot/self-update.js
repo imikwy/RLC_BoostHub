@@ -127,6 +127,8 @@ class SelfUpdater {
       this.schedule(3000);
     });
     this.schedule(FIRST_CHECK_MS);
+    // the plugins are up by then
+    if (this.hasAccess()) this.timers.setTimeout(() => this.kernel.events.emit("core:access", { ok: this.hasAccess() }), 3000);
   }
 
   stop() {

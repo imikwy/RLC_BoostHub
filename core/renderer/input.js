@@ -26,8 +26,9 @@ const REPEAT_DELAY = 360;
  * does the other thing. While it is held the core draws a ring that fills (event "hold": start, end, fire).
  *   L2 (the 1 key)  short: one tab back     held: the quick navigation
  *   △               short: its usual action  held: the side panel (only when there is one, see `canHold`)
+ *   □               only where a screen asks for it (`canHold`): "are you sure" by holding (delete a save)
  */
-const HOLDS = { prevTab: { ms: 320, fire: "quick" }, aux2: { ms: 420, fire: "social" } };
+const HOLDS = { prevTab: { ms: 320, fire: "quick" }, aux2: { ms: 420, fire: "social" }, aux: { ms: 900, fire: "auxHold" } };
 const REPEAT_EVERY = 95;
 const STICK = 0.5;
 const MOVES = new Set(["up", "down", "left", "right"]);

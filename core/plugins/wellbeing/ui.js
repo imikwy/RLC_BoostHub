@@ -698,6 +698,12 @@ module.exports = function activate(ctx) {
     .catch(() => {});
 
   ctx.ui.addStyle(CSS);
+
+  // the menu inside Rocket League draws this page its own way: data, words and steps come from here
+  if (typeof RLC !== "undefined") RLC.wellbeing = {
+    view: () => ctx.invoke("view"),
+    PART, FOCUS, MOD, HELP, FROM, word, critical, good, why, chemWord, helpStatus, askHelp, day, signed, isPlayer,
+  };
 };
 
 const CSS = `

@@ -98,12 +98,62 @@ void RLCareerCore::coopPassword(const std::string& pw) {
 	logLine("coop: sv_password (another plugin's LAN password) set to the match's");
 }
 void RLCareerCore::coopPasswordBack() {
+	coopLogins(false);
 	if (!coopPwSaved_) return;
 	CVarWrapper cv = cvarManager->getCvar("sv_password");
 	if (!cv.IsNull()) cv.setValue(coopPwWas_);
 	coopPwSaved_ = false;
 	coopPwWas_.clear();
 	logLine("coop: sv_password back to its own value");
+}
+
+namespace {
+const char* kLogin = "Function TAGame.ListenServer_TA.AllowPlayerLogin";
+struct GameString {  // Unreal's FString
+	wchar_t* text;
+	int32_t count, max;
+};
+/** the text of a string of the game's, "" when it is none (its last character is always a zero) */
+std::wstring textOf(const GameString& s) {
+	if (!s.text || s.count < 2 || s.count > 1024 || s.max < s.count) return L"";
+	std::wstring t(static_cast<size_t>(s.count), L'\1');
+	if (!uobj::read(s.text, &t[0], t.size() * sizeof(wchar_t)) || t.find(L'\0') != t.size() - 1) return L"";
+	t.pop_back();
+	return t;
+}
+}  // namespace
+
+// The password a friend is asked for is none of the URL's: Rocket League takes the one of the player's own private match
+// settings, and whoever once typed one there has it in every lobby (the game's log: "AllowPlayerLogin password mismatch.
+// Expected=... Given=..."). So the host looks at a login first: with this match's password it goes on with the one the
+// game wants to see, any other one is left for the game to refuse. The saved password stays on this PC.
+// The text is changed where it is, never made longer than the game's own memory for it (joinCommand leaves room).
+void RLCareerCore::coopLogins(bool on) {
+	if (on == coopLoginHook_) return;
+	coopLoginHook_ = on;
+	if (!on) return gameWrapper->UnhookEvent(kLogin);
+	gameWrapper->HookEventWithCaller<ActorWrapper>(kLogin, [this](ActorWrapper, void* params, std::string) {
+		ServerWrapper sw = gameWrapper->GetGameEventAsServer();
+		if (!params || coopRole_ != "host" || sw.IsNull() || !uobjReady()) return;
+		uint8_t* game = reinterpret_cast<uint8_t*>(sw.memory_address);
+		const int at = reflect_->property(game, "MatchSettings");
+		constexpr size_t kPassword = 48;  // CustomMatchSettings: tags, map, mode and players, name, password
+		GameString s{};
+		if (at < 0 || !uobj::get(game, static_cast<size_t>(at) + kPassword, &s)) return;
+		const std::wstring wanted = textOf(s);
+		if (wanted.empty()) return;  // nothing saved: the game asks for none
+		for (size_t off = 0; off < 0x100; off += 8) {
+			GameString o{};
+			if (!uobj::get(params, off, &o)) return;
+			const std::wstring now = textOf(o), then = coop::loginOptions(now, fromUtf8(coop::password(coop_)), wanted);
+			if (then.empty()) continue;
+			if (then.size() + 1 > static_cast<size_t>(o.max)) return logLine("coop: a friend's login: no room for the lobby's own password");
+			const int32_t n = static_cast<int32_t>(then.size() + 1);
+			if (uobj::write(o.text, then.c_str(), static_cast<size_t>(n) * sizeof(wchar_t)) && uobj::write(static_cast<uint8_t*>(params) + off + sizeof(wchar_t*), &n, sizeof n))
+				logLine("coop: a friend's login: right password, passed on as the one this game has saved");
+			return;
+		}
+	});
 }
 
 void RLCareerCore::handleCoop(const Json& c) {
@@ -316,6 +366,8 @@ void RLCareerCore::coopTick() {
 	// our own name, only in a match and only through our own car: in the menu the player controller's PRI is no valid
 	// object, and reading its name there closed Rocket League (beta.36)
 	if (where_ == Where::Online || where_ == Where::Offline) {
+		// the host goes by the career's name from the lobby on (a match without our scoreboard kept the Epic one)
+		if (coopRole_ == "host" && where_ == Where::Offline) applyCareerName();
 		CarWrapper car = gameWrapper->GetLocalCar();
 		PriWrapper pri = car.IsNull() ? PriWrapper(0) : car.GetPRI();
 		if (!pri.IsNull()) {
@@ -421,6 +473,7 @@ void RLCareerCore::coopTick() {
 		if (addr && addr != coopPrev_) {
 			coopServer_ = addr;
 			sw.SetbFillWithAI(0);
+			coopLogins(true);
 			// nobody drives around alone in the lobby: the cars stand at kickoff until everyone is in (coopHoldLobby)
 			coopDeadline_ = now + static_cast<int64_t>(coop_.timeoutS) * 1000;
 			coopPhase("listening", "");

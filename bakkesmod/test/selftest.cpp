@@ -33,9 +33,12 @@
 #include "local-portrait.h"
 #include "keys.h"
 #include "caster.h"
+#include "ingame.h"
 #include "preset.h"
 #include "protocol.h"
+#include "scene.h"
 #include "stage.h"
+#include "depth.h"
 #include "util.h"
 
 using namespace rlcc;
@@ -173,6 +176,40 @@ static void testPreset() {
 	CodeTeam t4 = teamLook(p, false, full, 0, nullptr);
 	CHECK(t4.items.size() == 15 && t4.items[0].id == 23 && t4.items[2].id == 376);
 	CHECK(!encodeLoadout(LoadoutCode{4, t4, std::nullopt}).empty());
+}
+
+static void testDecalBodies() {
+	auto body = [](size_t i, int id, const char* label, const char* asset) {
+		DecalBodyInput x;
+		x.index = i, x.id = id, x.label = label, x.asset = asset;
+		return x;
+	};
+	auto decal = [](size_t i, int id, const char* label, const char* asset, std::vector<int> bodies = {}) {
+		DecalBodyInput x;
+		x.index = i, x.id = id, x.decal = true, x.label = label, x.asset = asset, x.bodies = std::move(bodies);
+		return x;
+	};
+	std::vector<DecalBodyInput> all = {
+	    body(0, 23, "Octane", "Body_Octane"),
+	    body(1, 403, "Dominus", "Body_MuscleCar"),
+	    body(2, 4770, "Dominus", "Body_MuscleCar"),
+	    body(3, 11336, "Dominus: Neon", "body_musclecar_neon"),
+	    body(4, 402, "Takumi", "Body_Import"),
+	    decal(5, 302, "Octane: Flammen", "Skin_Octane_Flames"),                // the name and the package
+	    decal(6, 1047, "Takumi: Anubis", "body_import_premium_skins"),         // the name alone
+	    decal(7, 7860, "Sweat Vet", "skin_musclecar_gamez"),                   // the package alone
+	    decal(8, 6287, "Dominus: Green Bay Packers", "skin_musclecar_gb", {403, 4770, 11336}),  // the game says it
+	    decal(9, 1684, "20XX", "skin_quantize"),                               // every car
+	    decal(10, 9760, "Fire God: Multichrom", "skin_charred"),               // a colon, but no car of that name
+	    decal(11, 504, "Dominus: Flammen", "Skin_MuscleCar_Flames"),
+	};
+	auto got = decalBodies(all);
+	CHECK(got.size() == 4);
+	CHECK(got[5] == std::vector<int>{23});
+	CHECK(got[6] == std::vector<int>{402});
+	CHECK((got[7] == std::vector<int>{403, 4770, 11336}));   // the twins that share the Dominus' decals
+	CHECK((got[11] == std::vector<int>{403, 4770, 11336}));
+	CHECK(!got.count(8) && !got.count(9) && !got.count(10));
 }
 
 static void testProtocol() {
@@ -379,6 +416,36 @@ static void testStage() {
 	// the dim: clear in the middle, full strength outside, soft between
 	CHECK(vignetteAlpha(0.f, 0.5f) == 0.f && approx(vignetteAlpha(1.f, 0.5f), 0.5f) && vignetteAlpha(0.5f, 0.5f) > 0.f && vignetteAlpha(0.5f, 0.5f) < 0.5f);
 	CHECK(vignetteAlpha(2.f, 0.5f) == vignetteAlpha(1.f, 0.5f) && vignetteAlpha(1.f, 3.f) == 1.f);
+}
+
+// what stands in front of the platform: the floor's plane, the game's depth numbers found among other things
+static void testDepth() {
+	using namespace depth;
+	const Point three[3] = {{100, 700, .001f}, {1500, 720, .0011f}, {800, 1000, .004f}};
+	const Floor fl = floorOf(three, 150.f);
+	CHECK(fl.ok);
+	for (const Point& p : three) CHECK(std::fabs(invAt(fl, p.x, p.y) - p.inv) < 1e-6f);
+	const Point line[3] = {{0, 0, .001f}, {100, 100, .002f}, {200, 200, .003f}};
+	CHECK(!floorOf(line, 150.f).ok);
+	CHECK(!floorOf(three, 0.f).ok);
+	// Rocket League's own: 0.999 - 9.99 / distance
+	auto deep = [](float inv) { return .999f - 9.99f * inv; };
+	auto at = [&](float inv, float high) { return deep(inv / (1.f - high / 150.f)); };  // the same ray meets something `high` above the floor
+	std::vector<Sample> flat, grass, none;
+	for (int i = 0; i < 400; i++) {
+		const float inv = .0009f + .000012f * i;
+		flat.push_back({inv, at(inv, i % 5 == 0 ? 20.f + i % 60 : 0.f)});  // every fifth: the car
+		grass.push_back({inv, at(inv, i % 7 == 0 ? 30.f : (i * 37 % 100) / 100.f * 6.f)});
+		none.push_back({inv, 1.f});
+	}
+	const Scale s = fit(flat, 150.f);
+	CHECK(s.ok && std::fabs(s.zFar - .999f) < 1e-4f && std::fabs(s.zNear + 9.99f) < .05f && s.share > .75f);
+	CHECK(std::fabs(heightOf(s, at(.003f, 12.f), .003f, 150.f) - 12.f) < .3f);
+	CHECK(heightOf(s, 1.f, .003f, 150.f) < 0.f);  // the sky
+	const Scale g = fit(grass, 150.f);  // blades everywhere: still the same numbers
+	CHECK(!g.ok || (g.zFar == .999f && g.zNear == -9.99f));
+	CHECK(!fit(none, 150.f).ok);  // an emptied buffer
+	CHECK(!fit({}, 150.f).ok);
 }
 
 static void testForfeit() {
@@ -893,7 +960,13 @@ static void testCoop() {
 	CHECK(parse(Json::parse(R"({"action":"host"})"), &o, &why) && o.freeplayS == 0);
 	CHECK(safeMapName("Stadium_P") && !safeMapName("Stadium_P?Game=x") && !safeMapName(""));
 	CHECK(!parse(Json::parse(R"({"action":"dance"})"), &o, &why) && why == "unknown action");
-	CHECK(parse(Json::parse(R"({"action":"join","port":7777})"), &o, &why) && joinCommand(o) == "start 127.0.0.1:7777/?Lan?Password=boosthub0");
+	CHECK(parse(Json::parse(R"({"action":"join","port":7777})"), &o, &why) && joinCommand(o).rfind("start 127.0.0.1:7777/?Lan?Password=boosthub0?BoostHub=", 0) == 0);
+	// the game wants the password it has saved: ours is exchanged for it, a wrong one never is
+	CHECK(loginOptions(L"?Lan?Password=boosthub42?BoostHub=0000?Name=Player", L"boosthub42", L"my own one") == L"?Lan?Password=my own one?Name=Player");
+	CHECK(loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"abc") == L"?Lan?Password=abc");
+	CHECK(loginOptions(L"?Lan?Password=boosthub421?Name=P", L"boosthub42", L"abc").empty());
+	CHECK(loginOptions(L"?Lan?Name=P", L"boosthub42", L"abc").empty() && loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"").empty());
+	CHECK(loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"a?b").empty());
 	{
 		// host and friend: the same password from the same match
 		Order h, j;
@@ -1360,6 +1433,7 @@ int main(int argc, char** argv) {
 	testCode();
 	testJson();
 	testPreset();
+	testDecalBodies();
 	testProtocol();
 	testCatalog();
 	testStage();
@@ -1432,6 +1506,85 @@ int main(int argc, char** argv) {
 	testUObj();
 	testGameMenu();
 	testTitleFx();
+	{  // the scene behind the menu: the car stands, drives off or drives in, and never slides
+		using namespace scene;
+		Pose a, side = a, b;
+		side.yaw -= 40, side.front += 40;  // the camera goes around the same car
+		b.x = 0, b.y = 1500;
+		CHECK(sameSpot(a, side) && !sameSpot(a, b));
+		Director d;
+		d.start(a);
+		CHECK(d.at(1000).move.along == 0 && d.at(1000).dip == 0);
+		d.shot(side, 1000, 1000, false);
+		auto f = d.at(1500);
+		CHECK(!f.cut && f.dip == 0 && f.move.along == 0 && f.pose.yaw < a.yaw && f.pose.yaw > side.yaw);
+		// another place: not one step of the way between them, and only seen in the dark
+		d.shot(b, 3000, 1000, false);
+		bool cut = false, between = false;
+		for (int t = 3000; t < 3700; t += 7) {
+			f = d.at(t);
+			if (f.cut) {
+				cut = true;
+				CHECK(f.dip > .9f);
+			}
+			between = between || !(f.pose.y == a.y || f.pose.y == b.y) || f.move.along != 0;
+		}
+		CHECK(cut && !between && f.dip == 0 && f.pose.y == b.y);
+		// Play: off with the boost, in at the next place, there without a jump
+		d.go(5000);
+		d.shot(a, 5010, 1000, false);
+		float along = 0;
+		bool jump = false, boost = false;
+		cut = false;
+		for (int t = 5000; t < 7300; t += 8) {
+			f = d.at(t);
+			if (f.cut) {
+				cut = true, along = f.move.along;
+				CHECK(along < -400 && f.dip > .9f);
+			}
+			jump = jump || f.move.along < along - .01f || f.move.along - along > 30;
+			boost = boost || f.move.boost;
+			along = f.move.along;
+		}
+		CHECK(cut && boost && !jump && f.move.along == 0 && f.move.speed == 0 && !f.move.boost && f.dip == 0 && f.pose.y == a.y);
+		// off and nothing follows: it comes back on its own
+		d.go(9000);
+		CHECK(d.at(9500).move.along > 100 && d.at(10500).move.along > 900 && d.at(10500).dip == 0);
+		for (int t = 10500; t < 16000; t += 50) f = d.at(t);
+		CHECK(f.move.along == 0 && f.dip == 0 && f.pose.y == a.y);
+		// a second wish in the dark counts, the first is forgotten
+		d.shot(b, 20000, 1000, true);
+		d.shot(side, 20050, 1000, false);
+		for (int t = 20050; t < 21000; t += 10) f = d.at(t);
+		CHECK(f.pose.y == side.y && f.move.along == 0);
+		Pose wall;
+		wall.x = 0, wall.y = -4200, wall.yaw = 0, wall.front = 0;  // nose to the middle, its back to the goal
+		const std::vector<stage::V3> bar{{-50, -10, 0}, {-50, 10, 0}, {150, -10, 0}, {150, 10, 0}};
+		const auto seen = stage::inFront(bar, {0, 0, 0}, {1, 0, 0}, 10);
+		bool front = seen.size() > 3;
+		for (auto& p : seen) front = front && p.x > 9.99f && p.x < 150.01f;
+		CHECK(front && stage::inFront(bar, {200, 0, 0}, {1, 0, 0}, 10).empty() && stage::inFront(bar, {-99, 0, 0}, {1, 0, 0}, 10).size() == 4);
+		CHECK(runUp(wall) > 300 && runUp(wall) < 500 && runUp(a) <= 1000);
+	}
+	{  // the hub inside Rocket League: a picture part that does not fit its page is never taken
+		ingame::FrameHead f{ingame::kMagic, 0, 0, 1920, 1080, 1920, 1080, 1, 0.0};
+		CHECK(sizeof f == 40 && ingame::validHead(f));
+		auto bad = [&](auto change) {
+			ingame::FrameHead g = f;
+			change(g);
+			return !ingame::validHead(g);
+		};
+		CHECK(bad([](auto& g) { g.magic = 1; }));
+		CHECK(bad([](auto& g) { g.x = 1; }));
+		CHECK(bad([](auto& g) { g.h = 0; }));
+		CHECK(bad([](auto& g) { g.w = g.pageW = 5000; }));
+		CHECK(bad([](auto& g) { g.w = 10, g.x = 0xFFFFFFFFu; }));
+		const uint8_t in[12] = {64, 32, 0, 128, 10, 20, 30, 255, 0, 0, 0, 0};
+		uint8_t out[12];
+		ingame::plainAlpha(in, out, 3);
+		CHECK(out[0] == 128 && out[1] == 64 && out[2] == 0 && out[3] == 128);
+		CHECK(out[4] == 10 && out[7] == 255 && out[11] == 0);
+	}
 	{
 		auto b = parseMenuBinds("bind F2 \"togglemenu settings\"\n  bind F6 \"togglemenu console2; \"\r\nbind W \"togglemenu x\"\nbind F3 \"say hi\"\nbind F13 \"togglemenu y\"\n");
 		CHECK(b.size() == 2 && b[0].vk == 0x71 && b[0].command == "togglemenu settings" && b[1].vk == 0x75 && b[1].command == "togglemenu console2");
@@ -1459,6 +1612,7 @@ int main(int argc, char** argv) {
 		fill(b.x, b.y, b.x + b.side, b.y + b.side, 0xFF806040);  // the picture is drawn: the frame is still found there
 		CHECK(find().x == b.x && find().y == b.y);
 	}
+	testDepth();
 	std::printf("rlcc_selftest: %d passed, %d failed\n", passed, failed);
 	return failed ? 1 : 0;
 }

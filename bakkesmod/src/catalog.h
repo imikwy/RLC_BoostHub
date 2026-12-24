@@ -51,6 +51,23 @@ private:
 	std::string build_;
 };
 
+/** a body or a decal of the game's list, for decalBodies */
+struct DecalBodyInput {
+	size_t index = 0;         // where the caller keeps it
+	int id = 0;
+	bool decal = false;       // else a body
+	std::string label;        // "Octane", "Octane: Flames"
+	std::string asset;        // "Body_Octane", "Skin_Octane_Flames"
+	std::vector<int> bodies;  // decals: the bodies Rocket League itself names (its newer decals only)
+};
+
+/**
+ * The bodies of the decals Rocket League names none for, by `index`. An older decal says its car in its name
+ * ("Octane: Flames") and in its package (Skin_Octane_Flames); cars that share their decals (Dominus and its
+ * twins) are known from the decals that do name them. A decal for every car is not in the answer.
+ */
+std::map<size_t, std::vector<int>> decalBodies(const std::vector<DecalBodyInput>& items);
+
 /** RL's item quality as a colour for the editor's tiles, 0xAABBGGRR as ImGui wants it */
 unsigned int qualityColor(int quality);
 

@@ -32,12 +32,17 @@ const REPORT_MS = 30 * 1000;
 const GAP_MS = 120;
 /** a message over the link must fit one packet (bigger ones go over the relays only) */
 const MSG_MAX = 1100;
+/** does a message fit one packet? (what sealing it adds: a time, nonce, tag, the packet's head) */
+const fits = (type, body) => Buffer.byteLength(JSON.stringify({ at: 1e13, type, body }) || "", "utf8") + 64 <= MSG_MAX;
 const PUNCH_MS = 300;
 const PUNCH_FOR_MS = 120 * 1000;
 const PING_MS = 2000;
 const GONE_MS = 20 * 1000;
 /** the friend moves to the host's other path only when nothing came on the current one for this long */
 const PATH_QUIET_MS = 4000;
+/** the host waits longer, so that never both move at once; a greeting tells sooner that the friend has started again */
+const HOST_QUIET_MS = 10 * 1000;
+const RESTART_MS = 3000;
 const FRESH_MS = 60 * 1000;
 const GAME_PORT = 7777;
 
@@ -268,6 +273,12 @@ class Link extends EventEmitter {
       this.log.info(`link ${p.id}: now via ${NET.fmtAddr(from.ip, from.port)} (the host's path)`);
       p.addr = from;
       p.addrAt = this.now();
+    } else if (p.role === "host" && this.now() - (p.addrAt || 0) > (type === T.HELLO ? RESTART_MS : HOST_QUIET_MS)) {
+      // the friend has a new address: their hub started again, or their router gave them another port. Everything they
+      // sent was heard, so the link never went "gone", and all we said went to the old one for the rest of the evening
+      this.log.info(`link ${p.id}: now via ${NET.fmtAddr(from.ip, from.port)} (the friend's new address)`);
+      p.addr = from;
+      p.addrAt = this.now();
     }
     p.heard = this.now();
     if (type === T.HELLO) this.sendTo(this.sealed(p, T.ACK, { at: this.now() }), from);
@@ -298,6 +309,8 @@ class Link extends EventEmitter {
 
   /** friend: open 127.0.0.1:<gamePort> for the friend's Rocket League to join */
   openJoin(id) {
+    // both games on this PC (a test with two of them, bakkesmod/src/twin.h): the host's own port is right here
+    if (process.env.BOOSTHUB_TWIN) return true;
     const p = this.peers.get(id);
     if (p && this.gameRoleOf(p) !== "friend") {
       this.closeGame(p);
@@ -385,4 +398,4 @@ class Link extends EventEmitter {
   }
 }
 
-module.exports = { Link, T, GAME_PORT, PUNCH_FOR_MS, GONE_MS, GAP_MS };
+module.exports = { Link, T, GAME_PORT, PUNCH_FOR_MS, GONE_MS, GAP_MS, fits };

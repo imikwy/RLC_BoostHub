@@ -95,27 +95,30 @@ function create({ ctx, st, reload }) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error("could not read the file"));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error("not a picture"));
-        img.onload = () => {
-          const w = img.naturalWidth || SIDE;
-          const hh = img.naturalHeight || SIDE;
-          for (const side of [SIDE, 192, 128]) {
-            const scale = side / Math.max(w, hh);
-            const canvas = document.createElement("canvas");
-            canvas.width = canvas.height = side;
-            const g = canvas.getContext("2d");
-            g.imageSmoothingQuality = "high";
-            g.drawImage(img, (side - w * scale) / 2, (side - hh * scale) / 2, w * scale, hh * scale);
-            const url = canvas.toDataURL("image/png");
-            if (url.length <= MAX_URL) return resolve(url);
-          }
-          reject(new Error("too large"));
-        };
-        img.src = String(reader.result);
-      };
+      reader.onload = () => resolve(String(reader.result));
       reader.readAsDataURL(file);
+    }).then(shrinkUrl);
+  }
+  function shrinkUrl(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("not a picture"));
+      img.onload = () => {
+        const w = img.naturalWidth || SIDE;
+        const hh = img.naturalHeight || SIDE;
+        for (const side of [SIDE, 192, 128]) {
+          const scale = side / Math.max(w, hh);
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = side;
+          const g = canvas.getContext("2d");
+          g.imageSmoothingQuality = "high";
+          g.drawImage(img, (side - w * scale) / 2, (side - hh * scale) / 2, w * scale, hh * scale);
+          const url = canvas.toDataURL("image/png");
+          if (url.length <= MAX_URL) return resolve(url);
+        }
+        reject(new Error("too large"));
+      };
+      img.src = url;
     });
   }
   /** pick a picture file, then use(url) */
@@ -392,7 +395,7 @@ function create({ ctx, st, reload }) {
     .ed-roster { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 6px 10px; }
   `);
 
-  return { teamCard, closedCard, transferRows, openNew };
+  return { teamCard, closedCard, transferRows, openNew, pickPicture, shrinkUrl };
 }
 
 module.exports = { create };

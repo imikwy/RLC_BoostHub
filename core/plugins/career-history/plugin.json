@@ -2,7 +2,7 @@
   "id": "career-history",
   "name": "Meine Karriere",
   "title": { "de": "Meine Karriere", "en": "My career" },
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": {
     "de": "Jeder Club deiner Karriere als Spieler oder Manager: Zeitraum, warum du gegangen bist, Titel, RLCS-Rang und deine Statistiken Saison für Saison.",
     "en": "Every club of your career (player or manager): dates, why you left, titles won there, the RLCS ranking and your stats season by season."

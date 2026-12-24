@@ -12,6 +12,7 @@
 #include "imgui_internal.h"
 
 #include "plugin.h"
+#include "fonts.h"
 #include "board.h"
 #include "notice_ui.h"
 #include "ui_kit.h"
@@ -349,7 +350,7 @@ void RLCareerCore::loadBoardFonts(float s) {
 		fs::path src = fs::path(win) / L"Fonts" / f, dst = dir / f;
 		if (!fs::exists(dst, ec) && fs::exists(src, ec)) fs::copy_file(src, dst, ec);
 	}
-	static const ImWchar ranges[] = {0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x205E, 0};
+	static const ImWchar* const ranges = keepRanges({0x0020, 0x00FF, 0x0100, 0x017F, 0x2010, 0x205E});
 	GuiManagerWrapper gui = gameWrapper->GetGUIManager();
 	if (!gui.memory_address) return;
 	const char* names[3] = {"rlcc_board_italic", "rlcc_board_black", "rlcc_board_din"};

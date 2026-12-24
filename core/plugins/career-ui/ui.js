@@ -786,6 +786,29 @@ module.exports = function activate(ctx) {
     watchQuick(el);
   }
 
+  /**
+   * The career home for another menu (the "ingame" plugin draws its own over Rocket League): what the home shows and
+   * the same buttons behind it.
+   */
+  if (typeof RLC !== "undefined") RLC.career = {
+    home: readHome,
+    ident: readIdent,
+    date: topDate,
+    /** the match buttons of today: 0 = play, 1 = simulate */
+    play: (/** @type {number} */ index) => press(".grid-home .match-choice [data-action]", index),
+    advance: () => pressAdvance(),
+    next: () => pressNext(),
+    nextSeason: () => pressNextSeason(),
+    seasonOver: isSeasonOver,
+    seasonEnd: seasonEndInfo,
+    state: () => ({ next: !!nextRun, running: !!((readAdvance() || {}).running || advPending), note: advNote, season: seasonPending }),
+    nextLabel,
+    seasonLabel: nextSeasonLabel,
+    menu: careerMenu,
+    training: openTraining,
+    goTab,
+  };
+
   // ------------------------------------------------------------------ quick icons (other plugins' home cards)
 
   // ctx.ui.addHomeCard: the home does not scroll, so a plugin's card is a small round button above the table card;
@@ -1466,7 +1489,7 @@ module.exports = function activate(ctx) {
       );
     const ev = ctx.game.has("eventById") ? safeCall(() => ctx.game.get("eventById")(f.eventId)) : null;
     const evName = (ev && ev.name) || "";
-    const mode = /1v1/i.test(evName) ? "1v1" : /2v2/i.test(evName) ? "2v2" : "3v3";
+    const mode = `${matchSize(f, evName)}v${matchSize(f, evName)}`;
     const date = ctx.game.has("fmtDate") ? safeCall(() => ctx.game.get("fmtDate")(f.date)) : f.date;
     const fact = (iconName, label, value) => (value ? h("div", { class: "cu-fact" }, icon(iconName, 18), h("span", null, label), h("b", null, value)) : null);
     const where = text($(".mh-where", board));
@@ -1965,6 +1988,11 @@ module.exports = function activate(ctx) {
       "</div></div>"
     );
   }
+  /** the month as data (weeks, days, event bars) for another menu; offset counts from the current month */
+  if (typeof RLC !== "undefined") RLC.career.month = (/** @type {number} */ offset, /** @type {number} */ lanes) => {
+    const input = KAL ? calendarInput(offset || 0) : null;
+    return input ? Object.assign({ year: input.year, month: input.month }, KAL.monthModel(Object.assign(input, { lanes: lanes || 3 }))) : null;
+  };
   // the big calendar (the game's "Select event" window): the same month, larger, the game's clicks on every day
   function calendarBig(next, args) {
     const g = (n) => (ctx.game.has(n) ? ctx.game.get(n) : null);
@@ -2008,6 +2036,38 @@ module.exports = function activate(ctx) {
       },
       cell
     );
+  }
+  // The match preview shows the club's starting three, whatever the match is: in a 1v1 or 2v2 cup and in a showmatch the
+  // match itself says who was entered for each side (ikwy's Solo Showdown: all three stood there against zen alone).
+  // The pitch has as many places as the match has players a side (a third one said "Nobody fit" in a 2v2).
+  // Only while the preview is drawn: the squad page keeps the club's own line-up.
+  try {
+    let previewed = null;
+    ctx.hooks.around("hub:matchPreviewHtml", (next, ...args) => {
+      const get = ctx.game.get("previewFixture");
+      try {
+        previewed = typeof get === "function" ? get() : null;
+      } catch (e) {
+        previewed = null;
+      }
+      try {
+        return next(...args);
+      } finally {
+        previewed = null;
+      }
+    });
+    ctx.hooks.around("hub:squadStartingIds", (next, team, ...rest) => {
+      const f = previewed;
+      const sides = f && team ? (f.rlcEvent && f.rlcEvent.lineups) || f.lineups : null;
+      const ids = sides && sides[team.id];
+      return Array.isArray(ids) && ids.length ? ids.slice(0, 3) : next(team, ...rest);
+    }, { priority: 1000 });
+    ctx.hooks.around("hub:previewPitchHtml", (next, ids, places, ...rest) => {
+      const size = previewed ? matchSize(previewed) : 3;
+      return size < 3 && Array.isArray(ids) ? next(ids.slice(0, size), size, ...rest) : next(ids, places, ...rest);
+    }, { priority: 1000 });
+  } catch (e) {
+    ctx.log.warn("the preview of a 1v1 or 2v2 match keeps the club's line-up:", e);
   }
   try {
     ctx.hooks.around("hub:calBigGridHtml", (next, ...args) => {
@@ -2177,6 +2237,17 @@ function koSizeNote(n) {
   if (n === 2) return "Two cars a side. Needs the community bots.";
   return null;
 }
+/**
+ * The players a side of a match: what the fixture itself says (a hosted or a circuit tournament, a showmatch or Kick Off,
+ * the game's own RLCS 1v1 and 2v2); only a match that says nothing goes by its event's name.
+ * @param {any} f @param {string} [name]
+ */
+function matchSize(f, name) {
+  const said = f && (f.rlcEvent && f.rlcEvent.teamSize != null ? f.rlcEvent.teamSize : f.kickoff ? f.teamSize : f.duelId != null ? f.mode : null);
+  if ([1, 2, 3].includes(Number(said))) return Number(said);
+  return /1v1/i.test(name || "") ? 1 : /2v2/i.test(name || "") ? 2 : 3;
+}
+module.exports.matchSize = matchSize;
 module.exports.koModeLine = koModeLine;
 module.exports.koSizeNote = koSizeNote;
 

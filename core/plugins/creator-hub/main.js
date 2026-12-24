@@ -1418,11 +1418,26 @@ module.exports = function activate(ctx) {
   let overlaySentOn = false;
   let overlayLast = "";
   let overlayAt = 0;
+  /** the stream of a friend we play with, as their hub told us a moment ago: { name, title, viewers, lines, at } */
+  /** @type {any} */ let mate = null;
   /** the "stream" command for our BakkesMod plugin; only while Rocket League runs (else nothing piles up) */
   function overlayPayload(state) {
     const me = owner(state);
     const stream = me && channels(state).twitch.live;
-    if (!stream || setting("overlay", state) === false) return { on: false };
+    if (setting("overlay", state) === false) return { on: false };
+    const theirs = !stream && setting("overlayMates", state) !== false && mate && Date.now() - mate.at < 15000 ? mate : null;
+    if (!stream && !theirs) return { on: false };
+    const look = {
+      position: setting("overlayPosition", state) || "top-left",
+      size: setting("overlaySize", state) || "medium",
+      where: setting("overlayWhere", state) || "all",
+      viewers: setting("overlayViewers", state) !== false,
+      title: setting("overlayTitle", state) === true,
+      chat: setting("overlayChat", state) !== false,
+      lines: Number(setting("overlayLines", state)) || 5,
+      seconds: Number(setting("overlaySeconds", state)) || 15,
+    };
+    if (theirs) return { on: true, lang: lang(), title: plain(`${theirs.name}: ${theirs.title}`), viewers: Math.max(1, theirs.viewers), lines: theirs.lines.map((/** @type {any} */ l) => ({ id: l.id, name: l.name, text: plain(l.text), kind: "chat" })).filter((/** @type {any} */ l) => l.text), overlay: look };
     const c = chatOf(stream);
     const marks = setting("overlayBadges", state) !== false;
     return {
@@ -1434,16 +1449,7 @@ module.exports = function activate(ctx) {
         .slice(-12)
         .map((l) => ({ id: l.id, name: badgeName(l, marks), text: plain(l.text), kind: l.kind || "chat" }))
         .filter((l) => l.text),
-      overlay: {
-        position: setting("overlayPosition", state) || "top-left",
-        size: setting("overlaySize", state) || "medium",
-        where: setting("overlayWhere", state) || "all",
-        viewers: setting("overlayViewers", state) !== false,
-        title: setting("overlayTitle", state) === true,
-        chat: setting("overlayChat", state) !== false,
-        lines: Number(setting("overlayLines", state)) || 5,
-        seconds: Number(setting("overlaySeconds", state)) || 15,
-      },
+      overlay: look,
     };
   }
   function pushOverlay(force) {
@@ -1774,6 +1780,29 @@ module.exports = function activate(ctx) {
           return s ? { title: s.title, viewers: Math.round(s.viewers), since: s.date } : null;
         },
         null
+      ),
+    /** the last lines of the running stream, for a friend we play with; null when nobody is live */
+    lines: (/** @type {number} */ n) =>
+      safe(
+        "lines",
+        () => {
+          const p = overlayPayload(ctx.game.state());
+          return p.on && !(mate && p.title.startsWith(mate.name + ": ")) ? { title: p.title, viewers: p.viewers, lines: p.lines.slice(-n).map((/** @type {any} */ l) => ({ id: l.id, name: l.name, text: l.text })) } : null;
+        },
+        null
+      ),
+    /** a friend we play with is live: their chat shows in our Rocket League while we are not live ourselves */
+    mateStream: (/** @type {string} */ name, /** @type {any} */ x) =>
+      safe(
+        "mateStream",
+        () => {
+          const had = mate && mate.name === name ? mate.lines : [];
+          const last = had.length ? had[had.length - 1].id : 0;
+          mate = { name, title: x.title, viewers: x.viewers, at: Date.now(), lines: [...had, ...x.lines.filter((/** @type {any} */ l) => l.id > last)].slice(-12) };
+          pushOverlay(false);
+          return true;
+        },
+        false
       ),
     /** a real person writes in the running stream's chat (a co-op friend, from their hub): the hub's chat and the one
      *  in Rocket League; false when nobody is live */

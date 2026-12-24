@@ -1035,7 +1035,7 @@ function fakeWindow(kernel, assets) {
     on: (n, fn) => (handlers[n] = handlers[n] || []).push(fn),
     events: { on() {} },
     hooks: { around() {} },
-    game: { snapshot: () => ({ matchStatus: win.status }), get: () => undefined, set() {}, render() {}, refresh: async () => {} },
+    game: { snapshot: () => ({ matchStatus: win.status, career: win.career }), get: () => undefined, set() {}, render() {}, refresh: async () => {} },
     ui: {
       addSection() {},
       addTab: (d) => tabs.push(d),
@@ -1265,17 +1265,26 @@ test("ranked: the window after a reload and a failed launch: a found match waits
     };
     require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
     await wait(1350);
-    assert.match(win.text(), /Match found/);
-    assert.deepEqual(win.keys(), ["ranked/ms/go"]);
-    assert.doesNotMatch(win.text(), /starts by itself/, "after a reload Rocket League waits for the button");
-    assert.equal(win.pics(win.top().body), "", "a core without pictures: none asked for");
-    assert.ok(win.find(win.top().body, (n) => /viewBox="0 0 64 64"/.test(n.innerHTML || "")).length > 0, "the drawn crest instead");
-    assert.equal(win.top().def.dismiss, false);
-    // the play page meanwhile: only the way back to the screen
+    assert.equal(win.text(), "", "a waiting match never opens over what the player is doing");
+    // the play page: only the way to the screen
     const host = win.mk("div");
     win.tabs.find((d) => d.id === "ranked.play").render(host);
     await wait(60);
     assert.deepEqual(win.buttons(host).map((b) => b.attrs["data-focus-key"]), ["ranked/match/open"]);
+    // while a match of the career runs it stays away
+    win.career = { pendingMatch: 999999, fixtures: [] };
+    await win.click(host, "ranked/match/open");
+    await wait(60);
+    assert.equal(win.text(), "", "not over a match of the career");
+    win.career = null;
+    await win.click(host, "ranked/match/open");
+    await wait(60);
+    assert.match(win.text(), /Match found/);
+    assert.deepEqual(win.keys(), ["ranked/ms/go"]);
+    assert.doesNotMatch(win.text(), /starts by itself/, "Rocket League waits for the button");
+    assert.equal(win.pics(win.top().body), "", "a core without pictures: none asked for");
+    assert.ok(win.find(win.top().body, (n) => /viewBox="0 0 64 64"/.test(n.innerHTML || "")).length > 0, "the drawn crest instead");
+    assert.equal(win.top().def.dismiss, false);
     // start now; the launch fails in the game
     await win.click(win.top().body, "ranked/ms/go");
     await wait(100);
@@ -3135,6 +3144,19 @@ test("ranked: the editor sets your MMR per mode; the wins per reward level are a
   assert.equal(svc.userMmrs().modes[2].tier, R.SSL);
   assert.equal(svc.setUserMmr(7, 100), null, "no such mode");
   assert.equal(svc.setUserMmr(1, 99999).mmr, R.RULES.maxMmr, "bounded");
+  // another player's MMR (Wingzxyy: a friend made as a bot who is Champion 3 in real life)
+  const st = game.state();
+  const other = st.players.find((p) => !p.isUser && p.id !== st.userPlayerId && !p.retired);
+  const was = svc.playerMmrs(other.id);
+  assert.ok(was && was[2].mmr > 0 && was[2].tier >= 0, "every player of the career has a rank in every mode");
+  const set = svc.setPlayerMmr(other.id, 2, 1255);
+  assert.equal(set.mmr, 1255);
+  assert.deepEqual(svc.playerMmrs(other.id)[2], set, "read back as it was set");
+  assert.equal(svc.playerMmrs(other.id)[3].mmr, was[3].mmr, "the other modes stay");
+  assert.equal(svc.setPlayerMmr(st.userPlayerId, 2, 1255), null, "your own MMR is setUserMmr's");
+  assert.equal(svc.playerMmrs(st.userPlayerId), null);
+  assert.equal(svc.setPlayerMmr(other.id, 9, 1255), null, "no such mode");
+  assert.equal(svc.setPlayerMmr(987654, 2, 1255), null, "nobody of this career");
   kernel.stop();
   // the wins per reward level
   const u = { reward: { level: -1, wins: 0 } };
@@ -3256,7 +3278,11 @@ test("ranked: Leave Match pauses tracking and Start again keeps the same queue w
     };
     try {
       require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
+      const host = win.mk("div");
+      win.tabs.find((d) => d.id === "ranked.play").render(host);
       await new Promise((resolve) => setTimeout(resolve, 1350));
+      await win.click(host, "ranked/match/open");
+      await new Promise((resolve) => setTimeout(resolve, 60));
       assert.deepEqual(win.keys(), ["ranked/ms/go"]);
       assert.doesNotMatch(win.text(), /No result recorded/);
       await win.click(win.top().body, "ranked/ms/go");

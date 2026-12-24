@@ -8,6 +8,7 @@
 //   to-game\*.json      core -> game   commands, one per file, done in name order, then deleted
 //   to-core\*.json      game -> core   events (a preset saved in game ...), deleted by the core
 //   thumbs\<pkg>.png    core -> game   item pictures, named after the item's thumbnail package
+//   thumbs-raw\<pkg>.raw game -> core  a picture the game read itself (pictures_game.cpp), made a PNG by the core
 #pragma once
 
 #include <string>
@@ -38,6 +39,7 @@ public:
 	fs::path inbox() const { return dir_ / L"to-game"; }
 	fs::path outbox() const { return dir_ / L"to-core"; }
 	fs::path thumbs() const { return dir_ / L"thumbs"; }
+	fs::path thumbsRaw() const { return dir_ / L"thumbs-raw"; }
 
 	/** the commands waiting, oldest first; each file is deleted once read (a bad one too, with `bad` told why) */
 	std::vector<Json> takeCommands(std::vector<std::string>* bad = nullptr);

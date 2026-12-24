@@ -78,11 +78,15 @@ test("the code: short, round trip, forgiving typing, typos caught", () => {
   assert.deepEqual(CODE.decode(code.slice(3)).secret, secret, "without the BH- prefix");
   const look = code.slice(3).replace(/O/g, "0").replace(/I/g, "1").replace(/B/g, "8");
   assert.deepEqual(CODE.decode(look).secret, secret, "0/O, 1/I, 8/B");
-  // one wrong letter
-  const chars = code.split("");
-  const at = code.lastIndexOf("-") - 2;
-  chars[at] = chars[at] === "A" ? "C" : "A";
-  assert.ok(CODE.decode(chars.join("")).error);
+  // one wrong letter: the check is one byte, so about one in 256 slips through. Counted over many codes, not on one
+  let caught = 0;
+  for (let i = 0; i < 2000; i++) {
+    const chars = CODE.create().code.split("");
+    const at = code.lastIndexOf("-") - 2;
+    chars[at] = chars[at] === "A" ? "C" : "A";
+    if (CODE.decode(chars.join("")).error) caught++;
+  }
+  assert.ok(caught > 1960, `${caught} of 2000 caught`);
   assert.equal(CODE.decode("").error, "empty");
   assert.equal(CODE.decode("BH-ABCD").error, "length");
   const d = CODE.derive(secret);
@@ -215,6 +219,11 @@ test("channel: one code binds host and friend, states and messages sealed, offli
   friend.ch.checkOnline();
   await off;
   assert.equal(friend.ch.online, false);
+  // the relays are away, but the other PC still answers on the direct link: here (nobody drops out of a series for that)
+  friend.ch.direct = () => true;
+  assert.equal(friend.ch.online, true);
+  friend.ch.theirs = { ...friend.ch.theirs, online: false };
+  assert.equal(friend.ch.online, false, "who said goodbye is gone");
 
   friend.ch.stop(false);
   host.pool.stop();
@@ -349,7 +358,7 @@ function fakeGame(state) {
      function isPlayerCareer(s) { return s.mode === "player"; }
      function saveState() { return true; }
      function usedNamesSet(s) { return new Set(s.players.map(function (p) { return p.name; })); }
-     function makePlayer(rand, used, o) { return { id: o.id, name: "Made Up", teamId: o.teamId, rating: o.rating, age: o.age, nation: o.nation, season: {}, career: {} }; }
+     function makePlayer(rand, used, o) { return { id: o.id, name: "Made Up", teamId: o.teamId, rating: o.rating, age: o.age, nation: o.nation, wage: 9000, season: {}, career: {} }; }
      function advance(s, rand, how) { s.advanced = (s.advanced || 0) + 1; return { stopped: "day" }; }
      function xpBar(s) { var p = s.players.find(function (x) { return x.id === s.userPlayerId; }); return { rating: p.rating, of: 100, max: 90 }; }`,
     sandbox
@@ -438,6 +447,7 @@ test("co-op end to end: invite, the friend enters the code, both online, the fri
     assert.equal(fv.joined[0].linked, true);
     // the friend is a real player of the host's career, on the host's team, with their own name and rating
     const mate = hostGame.state().players.find((p) => p.rlcCoop);
+    assert.equal(mate.wage, 100, "a newcomer earns what others of their strength earn, not the star's wage the game makes them with");
     assert.ok(mate);
     assert.equal(mate.name, "quindub");
     assert.equal(mate.teamId, 10);
@@ -789,6 +799,36 @@ test("link: a party message over the link arrives sealed and fast; a stranger's 
   } finally {
     a.stop();
     b.stop();
+  }
+});
+
+test("link: the friend's hub starts again and has a new address: the host's messages reach it there", async () => {
+  const id = crypto.randomBytes(6).toString("hex");
+  const key = C.deriveKey(crypto.randomBytes(16), "link");
+  const a = new Link({ port: 0, gamePort: await freePort() });
+  const b = new Link({ port: 0, gamePort: await freePort() });
+  const again = new Link({ port: 0, gamePort: await freePort() });
+  try {
+    const ap = await a.start();
+    const bp = await b.start();
+    a.connect(id, key, "host", [`127.0.0.1:${bp}`]);
+    b.connect(id, key, "friend", [`127.0.0.1:${ap}`]);
+    await until(() => a.linked(id) && b.linked(id));
+    b.stop();
+    await new Promise((r) => setTimeout(r, 3300)); // sooner than the host calls the link gone
+    assert.equal(a.linked(id), true);
+    const got = [];
+    again.on("message", (_id, type) => got.push(type));
+    await again.start();
+    again.connect(id, key, "friend", [`127.0.0.1:${ap}`]);
+    await until(() => again.linked(id));
+    a.sendMsg(id, "party:invite", { mode: 2 });
+    await until(() => got.length === 1, 2000);
+    assert.deepEqual(got, ["party:invite"]);
+  } finally {
+    a.stop();
+    b.stop();
+    again.stop();
   }
 });
 

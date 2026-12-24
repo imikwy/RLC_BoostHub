@@ -203,6 +203,12 @@ module.exports = function activate(ctx) {
       log.warn("no car code for this game:", e);
       code = "";
     }
+    // our own plugin in Rocket League gets the same code (bm.js matchLook): it also brings the car's body
+    try {
+      if (bm) bm.matchLook(code);
+    } catch (e) {
+      log.warn("the preset did not go to our plugin in Rocket League:", e);
+    }
     if (!code) return; // the game already wrote its empty file
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, code + "\n", "utf8");
@@ -316,7 +322,8 @@ module.exports = function activate(ctx) {
     const all = bm ? bm.lists(lk.items() || {}) : lk.items() || {};
     const lists = {};
     for (const s of c.slots) if (!lists[s.list]) lists[s.list] = all[s.list] || [];
-    return { ok: true, slots: c.slots, lists, paints: Array.isArray(lk.PAINTS) ? lk.PAINTS : [], max: model.MAX_PRESETS, ...artLists(lists.decal || []) };
+    // plain: the items the game has no paints for (a paint picked for them would change nothing on the car)
+    return { ok: true, slots: c.slots, lists, paints: Array.isArray(lk.PAINTS) ? lk.PAINTS : [], plain: bm ? bm.unpaintable() : [], max: model.MAX_PRESETS, ...artLists(lists.decal || []) };
   }, { duringMatch: true });
 
   // ---------------------------------------------------------------- decal pictures for the 3D car
@@ -519,6 +526,7 @@ module.exports = function activate(ctx) {
         cookedDir: dir,
         key,
         cacheDir: base ? path.join(base, "car-presets-items") : null,
+        gameDir: () => (bm ? bm.thumbsDir() : null),
         decals: (lk.items() || {}).decal || [],
         // the item's own picture package, when the game's list (our BakkesMod plugin) is there
         exact: (list, item) => (bm && item ? bm.thumbOf(item[0]) : null),
@@ -719,6 +727,15 @@ module.exports = function activate(ctx) {
     cat,
     // the game's list arrived or changed: pictures are looked for again, with the exact names now
     onItems: () => {
+      if (thumbReader) thumbReader.reset();
+    },
+    // pictures Rocket League read itself (bm.js): where they are kept, and what had none is looked for again
+    pictureCache: () => {
+      const app = game("app");
+      const base = app && typeof app.getPath === "function" ? app.getPath("userData") : null;
+      return base ? path.join(base, "car-presets-items") : null;
+    },
+    onGamePictures: () => {
       if (thumbReader) thumbReader.reset();
     },
   });

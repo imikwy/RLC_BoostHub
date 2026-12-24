@@ -61,6 +61,7 @@ struct Profile {
 	std::string title;        // "RANKED 2V2", "RLCS OPEN 4 · GRAND FINAL"
 	std::string kind;         // "ranked", "career", "tournament", "kickoff"
 	bool canSearch = false;   // after the match: "Search again" (ranked)
+	bool post = true;         // our end screen after the match (off: the menu inside the game shows the result itself)
 	bool canForfeit = false;  // the user may give up (forfeit profile "you")
 	std::string sub;          // the user's card after the match: "CHAMPION II · 1214 MMR", "SEASON 2 · TEAM VITALITY"
 	Report report;

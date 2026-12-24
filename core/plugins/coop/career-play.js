@@ -36,6 +36,8 @@
 
 /** how long the host waits for the friends' Rocket League before the match goes on without the missing ones */
 const PREPARE_MS = 3 * 60 * 1000;
+/** a direct connection to a friend gets this long; the match itself cannot go over the relays */
+const LINK_MS = 15 * 1000;
 const POLL_MS = 1000;
 /** between two games of a series: the finished lobby is left after this. Rocket League's own next match came 68 to 71 s
  *  after the end in our tests, on whatever arena it likes: it would pass for the series' next game */
@@ -400,6 +402,7 @@ function makeCareerPlay(api) {
     const ids = new Set(friendsFor(state(), fx).map((f) => f.id));
     for (const id of ids) api.tell(id, "match:prepare", { label });
     const end = Date.now() + prepareMs;
+    const linkEnd = Date.now() + (api.linkMs == null ? LINK_MS : api.linkMs);
     let ready = [];
     for (;;) {
       if (!live(fx)) {
@@ -408,9 +411,18 @@ function makeCareerPlay(api) {
         return null;
       }
       const now = friendsFor(state(), fx).filter((f) => ids.has(f.id));
-      ready = now.filter((f) => f.online && f.game === "ready");
-      const missing = now.filter((f) => !(f.online && f.game === "ready"));
-      if (!missing.length) return ready;
+      ready = now.filter((f) => f.online && f.game === "ready" && f.direct !== false);
+      // here, but the two PCs do not reach each other: one of them must not keep everybody from playing
+      const far = Date.now() > linkEnd ? now.filter((f) => f.online && f.direct === false) : [];
+      const missing = now.filter((f) => !ready.includes(f) && !far.includes(f));
+      if (!missing.length) {
+        for (const f of far) {
+          api.tell(f.id, "match:over", { match: `c${fx.id}`, why: "no link" });
+          log.warn(`co-op career: no direct connection to ${f.name}: their player plays as a bot`);
+        }
+        if (far.length && typeof api.far === "function") api.far(far.map((f) => f.name));
+        return ready;
+      }
       if (Date.now() > end) {
         for (const f of missing) {
           api.tell(f.id, "match:over", { match: `c${fx.id}`, why: "not ready" });
@@ -471,6 +483,13 @@ function makeCareerPlay(api) {
         const bm = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
         if (bm && typeof bm.sendBoard === "function") bm.sendBoard(fx.id);
       });
+      // the same for its length: "from the next game on" also in the middle of a series. A match under 5 minutes is
+      // no setting of the game: our own kickoff has to start with that clock, or it puts it back to 5:00
+      let short = 0;
+      safe("match length", () => {
+        const cs = ctx.services.has("career-settings") ? ctx.services.get("career-settings") : null;
+        if (cs && typeof cs.beforeGame === "function") short = Number(cs.beforeGame(fx.id)) || 0;
+      });
       const done = waitFor(run);
       clearTimeout(lobbyTimer);
       api.setPhase("starting");
@@ -480,7 +499,7 @@ function makeCareerPlay(api) {
         mode: Math.max(2, Math.min(3, size || ready.length + 1)),
         friends: ready.map((f) => ({ id: f.id, name: f.name, team: f.team === 1 ? 1 : 0 })),
         cars,
-        seconds: secondsOf(fx.matchLength),
+        seconds: short || secondsOf(fx.matchLength),
         pids,
         kind: "career",
         label,

@@ -261,6 +261,12 @@ other on one screen, every event a row with its date, kind and the user's place.
 decision that waits, then what runs, then what comes next) with a countdown, what is special about it, and the buttons:
 accept, draft, view. A row puts its event in focus, a second press opens it.
 
+In the menu inside Rocket League there is no such page: the same events are the part "Events" of Competitions →
+**Season** (`core/plugins/ingame/ui/p-comp.js`), in the rows that page always had, under the five acts as section
+heads. The panel on the right says what the event is and holds the buttons (accept, decline, to the draft, view, the
+Midweek Series table, host in a free week); the draft is a part of the tournament's page. Whatever opens
+`tournaments.season` there lands on that part.
+
 ### 8.6 Limits
 
 - Drafted line-ups and the new formats were tested with simulated games of a stand-in for the hub, not in RL Career Hub

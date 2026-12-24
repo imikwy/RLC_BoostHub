@@ -1,0 +1,16 @@
+/* what the people of a club decide together (ui/p-plans.js) */
+.pn-said { display: inline-flex; align-items: center; } .pn-said .tg-face + .tg-face { margin-left: -10px; }
+.pn-lead .g-line + .g-line { margin-top: 8px !important; }
+.pn-opp { display: flex; align-items: center; gap: 20px; padding: 6px 0 14px; } .pn-opp .ig-crest { width: 84px; height: 84px; } .pn-opp b { display: block; font-size: 27px; font-weight: 550; line-height: 1.15; } .pn-opp span:not(.ig-crest) { display: block; margin-top: 5px; font-size: 20px; color: var(--amber); }
+.pn-now { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 4px 0 12px; } .pn-now svg { flex: none; color: var(--coral); } .pn-now b { font-size: 28px; font-weight: 550; } .pn-now > span:not(.pn-said) { font-size: 20px; color: var(--dim); } .pn-now .pn-said { margin-left: auto; }
+.g-line.good { color: #9ff0bf; }
+.pn-goal { display: grid; justify-items: center; gap: 6px; } .pn-goal > svg { color: var(--amber); } .pn-big { font-size: 34px; font-weight: 550; } .pn-goal .g-track { width: 100%; margin-top: 14px; } .pn-lead .g-track { display: block; width: 100%; margin-bottom: 14px; }
+.g-card .g-side > .g-track { width: 110px; }
+/* on match day, beside who plays */
+.pn-chip { display: flex !important; align-items: center; gap: 16px; width: 100%; margin-bottom: 22px; padding: 14px 20px !important; } .pn-chip > svg { flex: none; color: var(--coral); } .pn-chip small { display: block; font-size: 16px; color: var(--dim); } .pn-chip b { display: block; font-size: 22px; font-weight: 550; } .pn-chip .pn-said { margin-left: auto; }
+.pn-chip:is(:hover, .rlc-gp-focus) { border-color: #ffc0a4 !important; background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; } .pn-chip.rlc-gp-focus :is(small, b, svg) { color: #fff; }
+/* the club's day on the home */
+.pn-home { position: absolute; right: 52px; bottom: 214px; width: 536px; padding: 18px 20px 14px !important; --from: 70px; }
+.pn-who { display: flex !important; gap: 22px; width: 100%; padding: 0 2px 15px !important; border-bottom: 1.5px solid rgba(146, 178, 208, .18) !important; } .pn-who > span { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; min-width: 0; } .pn-who .tg-face { grid-row: 1 / span 2; } .pn-who b { align-self: end; font-size: 20px; font-weight: 550; line-height: 1.1; white-space: nowrap; } .pn-who small { align-self: start; font-size: 16px; color: var(--dim); white-space: nowrap; }
+.pn-who > span:nth-child(n+3):nth-last-child(n+1) small { display: none; }
+.pn-todo { display: grid; margin-top: 8px; } .pn-todo button { display: grid !important; grid-template-columns: 26px 1fr auto; align-items: center; gap: 14px; min-height: 42px; padding: 0 6px !important; border-radius: 7px; font-size: 19px !important; } .pn-todo svg { color: var(--dim); } .pn-todo em { font-style: normal; color: var(--dim); } .pn-todo .ok { color: var(--dim); } .pn-todo .ok svg { color: var(--green); } .pn-todo button:hover { background: var(--glass-2) !important; }
