@@ -213,7 +213,29 @@ module.exports = function activate(ctx) {
     if (typeof host.showCover !== "function" || !rl || typeof rl.running !== "function" || needs()) return;
     if ((await rl.running()) !== false) return void restartFirst(rl); // open already: the menu is there in a moment, or it cannot be
     showCover();
+    sayUpdate();
   }, 150);
+  // an update of BoostHub goes in before Rocket League opens (core/boot/self-update.js): the title says how far it is
+  const update = () => {
+    const u = ctx.services.has("start-update") ? ctx.services.get("start-update") : null;
+    return u && typeof u.view === "function" ? u : null;
+  };
+  const updating = () => !!(update() && update().view().waiting);
+  /** @type {any} */ let saying = null;
+  function sayUpdate() {
+    if (!update() || typeof host.coverSay !== "function") return;
+    const say = () => {
+      const u = update().view();
+      const v = { v: u.version || "", p: u.bytes ? Math.min(100, Math.round((u.done / u.bytes) * 100)) : 0 };
+      const skip = ctx.t({ de: "Ohne Update starten", en: "Start without the update" });
+      if (u.waiting && u.phase === "downloading") host.coverSay({ text: ctx.t({ de: "Update {v} wird geladen · {p} %", en: "Downloading update {v} · {p}%" }, v), share: v.p / 100, skip });
+      else if (u.waiting && u.phase === "ready") host.coverSay({ text: ctx.t({ de: "Update {v} wird eingespielt, BoostHub startet kurz neu", en: "Update {v} is put in place, BoostHub restarts for a moment" }, v), share: 1 });
+      else host.coverSay(null);
+      if (!u.waiting) clearInterval(saying);
+    };
+    saying = setInterval(say, 250);
+  }
+  host.on.skip = () => update() && update().skip();
 
   // Rocket League is open, but this menu cannot be seen in it: it still has the plugin of the BoostHub before this one
   // (the file is locked while the game runs), or it was started without BakkesMod. The hub would be running with nobody
@@ -284,6 +306,12 @@ module.exports = function activate(ctx) {
     const s = (link && typeof link.status === "function" && link.status()) || {};
     const rl = rlWindow();
     const closed = !s.alive && !!rl && typeof rl.closed === "function" && rl.closed();
+    if (updating() && !s.alive) {
+      // Rocket League waits for the update: nothing is late yet
+      quietSince = now;
+      if (coverSince) coverSince = now;
+      return;
+    }
     if (s.alive) (seen = true), (quietSince = 0);
     else if (!quietSince) quietSince = now;
     closedSince = closed ? closedSince || now : 0;
@@ -373,7 +401,8 @@ module.exports = function activate(ctx) {
     clearInterval(timer);
     clearTimeout(opening);
     if (typeof offArena === "function") offArena();
-    host.on.show = host.on.open = host.on.window = host.on.free = host.on.restart = host.on.again = null;
+    host.on.show = host.on.open = host.on.window = host.on.free = host.on.restart = host.on.again = host.on.skip = null;
+    clearInterval(saying);
     clearTimeout(covering);
     if (coverSince) uncover();
     const link = bm();

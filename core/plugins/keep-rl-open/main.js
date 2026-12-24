@@ -219,6 +219,10 @@ module.exports = function activate(ctx) {
   async function openWithHub(force = false) {
     if (testRun() || opening) return;
     if (!force && (!setting("enabled") || setting("withHub") === false)) return;
+    // an update of BoostHub goes in first, while the game is closed (core/boot/self-update.js)
+    const update = ctx.services && ctx.services.has("start-update") ? ctx.services.get("start-update") : null;
+    if (update && typeof update.first === "function" && (await update.first()) === "restart") return;
+    if (opening) return;
     const machine = ctx.game.get("main", "machine");
     const open = mainFn("openGameInMenu");
     if (!machine || !machine.rl || !open) return;

@@ -9,8 +9,11 @@
  *   download  fetches only the packages with changes (a plugin, the pictures, the system ...), checks each one
  *             and each file in it (SHA-256 from the manifest), and stages them in <data>/rlc-core/updates/staged
  *   apply     at the next start, before anything is loaded (apply-update.js); "Restart now" starts it at once
+ *   first     at every start, before Rocket League is opened: is there an update, it is loaded and put in place at once
+ *             (BoostHub starts once more by itself). So nobody is in the game already when it comes. Without an answer
+ *             from GitHub, or when the player does not want to wait, Rocket League opens and the update goes in later
  *
- * With "Automatic updates" on (core setting autoUpdate) it checks a little after the start and every few hours,
+ * With "Automatic updates" on (core setting autoUpdate) it checks at the start and every few hours,
  * and downloads by itself. Off: nothing goes to the network unless the player presses "Check now".
  * The setup wizard holds the first check until it is closed, so the player decides before anything is fetched.
  * Never on a developer install (updates come from git there).
@@ -33,6 +36,9 @@ const REPO = "imikwy/RLC_BoostHub";
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 const FIRST_CHECK_MS = 20 * 1000;
 const EVERY_MS = 6 * 60 * 60 * 1000;
+/** Rocket League waits this long for GitHub's answer, and for the next piece of a download that stands still */
+const ANSWER_MS = 8 * 1000;
+const STALL_MS = 20 * 1000;
 
 /**
  * @typedef {{
@@ -62,6 +68,10 @@ class SelfUpdater {
     this.dev = devInstall(this.installRoot);
     /** the setup wizard is open: no automatic check until it closes */
     this.held = false;
+    /** Rocket League waits for the updater (first) */
+    this.waiting = false;
+    this.skipped = false;
+    /** @type {Promise<"go" | "restart"> | null} */ this.firstRun = null;
     this.timer = null;
     this.busy = null;
     /** the release the last check found: { release, manifest, plan, key }; key: only for a sealed one */
@@ -129,6 +139,73 @@ class SelfUpdater {
     this.schedule(FIRST_CHECK_MS);
     // the plugins are up by then
     if (this.hasAccess()) this.timers.setTimeout(() => this.kernel.events.emit("core:access", { ok: this.hasAccess() }), 3000);
+  }
+
+  /**
+   * Before Rocket League opens. "go": it may; "restart": an update goes in, BoostHub starts once more and this run opens
+   * nothing. Always the same answer for everybody who asks in this run.
+   * @param {{ open?: () => Promise<boolean | null>, setUp?: () => Promise<boolean>, free?: () => boolean, now?: () => number, sleep?: (ms: number) => Promise<any> }} [o]
+   *   open: Rocket League runs already; setUp: the wizard of the first start is through; free: nothing would be lost by a restart
+   * @returns {Promise<"go" | "restart">}
+   */
+  first(o = {}) {
+    if (!this.firstRun)
+      this.firstRun = this.runFirst(o)
+        .catch((e) => {
+          this.log.warn("updates: before Rocket League:", e);
+          return /** @type {"go"} */ ("go");
+        })
+        .then((r) => {
+          this.waiting = false;
+          return r;
+        });
+    return this.firstRun;
+  }
+
+  /** the player does not want to wait: Rocket League opens, the update goes in at the next start */
+  skip() {
+    this.skipped = true;
+  }
+
+  /** @param {any} o @returns {Promise<"go" | "restart">} */
+  async runFirst(o) {
+    const now = o.now || Date.now;
+    const sleep = o.sleep || ((/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)));
+    if (this.dev || !this.auto() || this.state.phase === "ready") return "go";
+    this.waiting = true;
+    // the first start of all: the player decides in the wizard before anything is fetched
+    if (o.setUp && !(await o.setUp().catch(() => true))) return "go";
+    if (o.open && (await o.open().catch(() => null)) === true) return "go";
+    if (this.held) return "go";
+    this.stop();
+    let over = false;
+    const run = this.check({ manual: false }).catch(() => {}).finally(() => (over = true));
+    let moved = now();
+    let done = -1;
+    while (!over && !this.skipped && !this.held) {
+      await Promise.race([run, sleep(200)]);
+      if (this.state.phase === "downloading" && this.state.done !== done) (done = this.state.done), (moved = now());
+      if (!over && now() - moved > (this.state.phase === "downloading" ? STALL_MS : ANSWER_MS)) {
+        this.log.info("updates: no answer for a while: Rocket League opens without waiting");
+        break;
+      }
+    }
+    // no answer (offline): once more a little later, as before
+    run.then(() => this.schedule(this.state.phase === "error" ? FIRST_CHECK_MS : EVERY_MS));
+    if (!over || this.skipped || this.held || this.state.phase !== "ready") return "go";
+    if (o.free && !o.free()) return "go";
+    // once for each version: an update that cannot be put in place must not start BoostHub again and again
+    const file = path.join(this.dir, "first.json");
+    const was = readJson(file);
+    if (was && was.version === this.state.version && was.from === this.kernel.version) {
+      this.log.warn(`updates: BoostHub ${this.state.version} did not go in at the last start: Rocket League opens without it`);
+      return "go";
+    }
+    fs.writeFileSync(file, JSON.stringify({ version: this.state.version, from: this.kernel.version, at: new Date().toISOString() }));
+    this.log.info(`updates: BoostHub ${this.state.version} goes in now, before Rocket League opens`);
+    await sleep(900); // "is put in place" can be read
+    this.restartApp();
+    return "restart";
   }
 
   stop() {

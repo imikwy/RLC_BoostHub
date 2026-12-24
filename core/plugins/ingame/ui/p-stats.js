@@ -460,7 +460,7 @@ module.exports = function activate(ctx) {
   };
   function find() {
     const f = ig.root.querySelector(".ig-screen:not(.out) .st-find");
-    if (!f) return;
+    if (!f || document.activeElement === f) return;
     f.focus();
     f.setSelectionRange(f.value.length, f.value.length);
   }

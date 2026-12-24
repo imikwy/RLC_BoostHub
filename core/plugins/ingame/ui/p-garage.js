@@ -369,9 +369,7 @@ module.exports = function activate(ctx) {
         st.shown = 0;
         clearTimeout(typing);
         typing = setTimeout(() => {
-          page.draw();
-          const f = searchBox();
-          if (f) f.focus(), f.setSelectionRange(f.value.length, f.value.length);
+          page.draw(); // (the cursor stays where it is: redraw in frame.js)
         }, 220);
       },
     });

@@ -180,6 +180,7 @@ class Ingame {
     this.language = o.language || (() => "en");
     /** @type {any} */ this.panel = null;
     /** @type {any} */ this.cover = null;
+    this.coverSaid = "null";
     /** the "ingame" plugin listens: the hub wants to be seen (the game's own show / focus, a second start), a button of the panel */
     /** @type {{ show: Function | null, open: Function | null, window: Function | null, free: Function | null }} */ this.on = { show: null, open: null, window: null, free: null };
     /** @type {any} */ this.win = null;
@@ -238,7 +239,7 @@ class Ingame {
     this.log.info("the hub is drawn inside Rocket League");
   }
 
-  /** @param {"show"|"open"|"window"|"restart"|"again"} what */
+  /** @param {"show"|"open"|"window"|"restart"|"again"|"skip"} what */
   call(what) {
     const f = this.on[what];
     if (f) f();
@@ -282,8 +283,10 @@ class Ingame {
     const b = screen.getPrimaryDisplay().bounds;
     const c = new BrowserWindow({ ...b, show: false, frame: false, focusable: false, skipTaskbar: true, resizable: false, movable: false, fullscreenable: false, hasShadow: false, roundedCorners: false, backgroundColor: "#070b18", title: "BoostHub", webPreferences: { javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
     this.cover = c;
-    c.webContents.on("will-navigate", (/** @type {any} */ e) => {
+    this.coverSaid = "null";
+    c.webContents.on("will-navigate", (/** @type {any} */ e, /** @type {string} */ url) => {
       e.preventDefault();
+      if (/skip$/.test(String(url))) return this.call("skip");
       this.log.info("the title over Rocket League: put away by the player");
       this.dropCover();
     });
@@ -295,6 +298,21 @@ class Ingame {
       c.showInactive();
     });
     c.loadFile(path.join(__dirname, "cover.html"), { hash: this.language() === "de" ? "de" : "en" }).catch(() => {});
+  }
+
+  /**
+   * What the title says while an update goes in before Rocket League opens; null: nothing any more.
+   * @param {{ text: string, share?: number | null, skip?: string } | null} o share: 0 to 1, how much is loaded
+   */
+  coverSay(o) {
+    const c = this.cover;
+    if (!c || c.isDestroyed()) return;
+    const said = JSON.stringify(o || null);
+    if (said === this.coverSaid) return;
+    const js = `(() => { const d = ${said}; const $ = (s) => document.querySelector(s); if (!$(".say")) return false;
+      document.body.classList.toggle("up", !!d); $(".say").textContent = d ? d.text : ""; $(".skip").textContent = (d && d.skip) || "";
+      $(".line").classList.toggle("full", !!d && d.share != null); $(".line i").style.width = d && d.share != null ? Math.round(d.share * 100) + "%" : ""; return true; })()`;
+    c.webContents.executeJavaScript(js).then((/** @type {any} */ ok) => ok && (this.coverSaid = said), () => {});
   }
 
   /** the menu is there (or the player wants to see the desktop): away softly */

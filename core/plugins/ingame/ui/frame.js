@@ -358,7 +358,10 @@ module.exports = function activate(ctx) {
     if (!s || !state.el) return;
     state.sig = s.sig ? String(safe(() => s.sig(), "")) : "";
     const el = state.el;
-    const was = document.activeElement && el.contains(document.activeElement) ? document.activeElement.getAttribute("data-focus-key") : null;
+    const on = /** @type {any} */ (document.activeElement && el.contains(document.activeElement) ? document.activeElement : null);
+    const was = on ? on.getAttribute("data-focus-key") : null;
+    // somebody is writing: the new field takes over the text as it stands there and the place of the cursor
+    const typed = on && /^(INPUT|TEXTAREA)$/.test(on.tagName) ? { text: on.value, from: on.selectionStart, to: on.selectionEnd, dir: on.selectionDirection } : null;
     const tops = new Map([...el.querySelectorAll("[data-scroll]")].map((x) => [x.getAttribute("data-scroll"), x.scrollTop]));
     el.classList.add("still");
     el.replaceChildren();
@@ -367,7 +370,19 @@ module.exports = function activate(ctx) {
     const again = was && el.querySelector(`[data-focus-key="${CSS.escape(was)}"]`);
     if (again) ctx.focus.mark(again, true, true);
     else if (!ctx.input.pointer) ctx.focus.ensure();
+    if (again && typed) keepTyping(again, typed);
   }
+  /** @param {any} field @param {{ text: string, from: number | null, to: number | null, dir: any }} was */
+  function keepTyping(field, was) {
+    // (a page keeps its search without the space at the end; any other text was changed on purpose: a chat line that is sent)
+    if (field.value !== was.text && field.value.trim() === was.text.trim()) field.value = was.text;
+    if (document.activeElement !== field) field.focus({ preventScroll: true });
+    if (was.from == null) return; // a number field has no cursor to set
+    const end = field.value.length;
+    field.setSelectionRange(Math.min(was.from, end), Math.min(was.to == null ? was.from : was.to, end), was.dir || "none");
+  }
+  // names and handles are no spelling mistakes: no red lines under them
+  document.documentElement.setAttribute("spellcheck", "false");
 
   // ------------------------------------------------------------------ title and way back
 

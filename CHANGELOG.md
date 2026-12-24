@@ -9,6 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Updates before the game, not in the middle of it** *(released in v0.3.0-beta.11; a separate install updated itself from GitHub in 7 seconds, not yet with Rocket League behind it)*
+- **An update goes in before Rocket League opens.** BoostHub looks for a new version when it starts, loads it and restarts by itself; the title shows how far it is. Before, Rocket League was open already when the update came, and both had to start again. No internet, a slow download or no patience ("Start without the update"): the game opens and the update goes in at the next start.
+- **Fix: the cursor jumped while you were writing** in the search of the settings, the market, the world stats, the garage and the editor: "Update" became "ateUpd". It stays where it is now, also in the middle of a word, and a space at the end stays too. No red lines under names any more.
+
 **The World editor works in Rocket League, with every club** *(released in v0.3.0-beta.10; every button used in the hub with mouse and controller, not yet in Rocket League itself)*
 - **Fix: "Upload a logo" and "Import a world" did nothing.** Windows' file window opened behind Rocket League, where nobody saw it. The menu now shows the newest pictures and files from Downloads, Desktop, Documents and Pictures itself. The same for profile pictures, player photos and logos in the career editor. An export goes to Downloads.
 - **Fix: with a controller the World editor could hardly be used.** The selection jumped between the two columns, the regions and "Your players" could not be reached. "Your worlds" and the World editor are pages like all the others now: L1/R1 for the regions, a search for clubs and players, and a list to choose from for every swap.
@@ -1168,6 +1172,19 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.11] – Updates come before the game (2026-12-24)
+
+**Updates**
+- **An update goes in before Rocket League opens.** BoostHub looks for a new version when it starts, loads it and restarts by itself. The title shows how far it is. Before, the update came when you were in the game already, and everything had to start again.
+- **You never have to wait for it:** "Start without the update" opens the game at once. Without internet, or when a download stands still, it opens by itself after a moment. The update goes in at the next start.
+- This version itself still comes the old way. The one after it is the first that goes in before the game.
+
+**Fix**
+- **The cursor no longer jumps while you write** in the search of the settings, the market, the world stats, the garage and the editor. "Update" became "ateUpd". No red lines under names any more.
+
+**Good to know**
+- It is a beta. If Rocket League is open already when you start BoostHub, updates work as before.
 
 ## [0.3.0-beta.10] – Editors that can do everything, and the World editor with every club (2026-12-24)
 

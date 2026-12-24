@@ -302,7 +302,7 @@ module.exports = function activate(ctx) {
   }
   function typeOn() {
     const f = ig.root.querySelector(".ig-screen:not(.out) .tl-find");
-    if (!f) return;
+    if (!f || document.activeElement === f) return;
     f.focus();
     f.setSelectionRange(f.value.length, f.value.length);
   }

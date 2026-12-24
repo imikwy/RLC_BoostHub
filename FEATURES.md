@@ -39,7 +39,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Russian, Polish and Portuguese built in.** Russian and Polish for the whole game and BoostHub, Portuguese (Brazil) for BoostHub's menus and plugins on top of the game's own Portuguese. Pick them in the game's settings under Language.
 - 📋 **Italian and Polish.** Complete and translated by people, no machine translation.
 - ✅ **BoostHub updates** from inside the game.
-- ✅ **Automatic updates.** New versions from GitHub, only the changed parts (system, pictures, single plugins), checked file by file, put in at the next start; notice bottom left. Can be switched off.
+- ✅ **Automatic updates.** New versions from GitHub, only the changed parts (system, pictures, single plugins), checked file by file, put in at the start before Rocket League opens (with its progress, and a button to start without it). Can be switched off.
 - ✅ **Settings search.** Find any setting by name, description, plugin or choice, in German or English.
 - ✅ **A clear word when RL Career Hub is too old.** On a game older than BoostHub is made for (0.2.0-beta.38), a notice at every start says what is missing and what to do (update RL Career Hub, then "Repair or update RLC BoostHub"); features that need the newer game say so instead of failing quietly.
 - 📋 **Plugin browser.** Find, install and update plugins right in the game.

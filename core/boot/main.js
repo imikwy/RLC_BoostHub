@@ -110,8 +110,6 @@ function boot(hostArgs) {
 
   require("./updates").setupGameUpdates({ kernel, installRoot, logger: logger.child("update") });
 
-  kernel.start();
-
   // BoostHub's own updates from the GitHub releases (put in place at the start, see applyUpdate below)
   const { SelfUpdater } = require("./self-update");
   const updater = new SelfUpdater({
@@ -124,8 +122,30 @@ function boot(hostArgs) {
       app.quit();
     },
   });
+  // whoever opens Rocket League waits for this first: an update goes in before the game is there, not while it runs
+  kernel.services.provide("start-update", "core", {
+    first: () =>
+      updater.first({
+        setUp: async () => {
+          const s = await kernel.invoke("setup", "status");
+          return !s || s.done !== false;
+        },
+        open: async () => {
+          const rl = kernel.services.get("rl-window");
+          return rl && rl.running ? rl.running() : null;
+        },
+        free: () => !kernel.matchRunning() && !kernel.currentState(),
+      }),
+    view: () => ({ ...updater.view(), waiting: updater.waiting }),
+    skip: () => updater.skip(),
+  });
+
+  kernel.start();
+
   try {
     updater.start();
+    // (a moment later: the plugins are all up by then)
+    setTimeout(() => kernel.services.get("start-update").first(), 100);
   } catch (e) {
     log.error("the updater could not start:", e);
   }
