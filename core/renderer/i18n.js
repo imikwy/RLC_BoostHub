@@ -1,6 +1,7 @@
 "use strict";
 
 const { fill } = require("../kernel/fill");
+const { createPatterns } = require("../kernel/patterns");
 
 /**
  * Text in the BoostHub menus (the core). A text is either a key of the dictionaries below, or an object
@@ -218,11 +219,18 @@ function createI18n(initial, opts) {
   const extra = { de: {}, en: {} };
   /** translations added by language packs, keyed by English: { pl: { "Back": "Wstecz" } } */
   const byEnglish = {};
+  /** sentences with values in them, by language (kernel/patterns.js) */
+  const patterns = {};
 
   /** an English text in the current language, or null */
   function fromEnglish(en) {
     if (lang === "en" || typeof en !== "string") return null;
-    return (byEnglish[lang] && byEnglish[lang][en]) || (TABLES[lang] && TABLES[lang][en]) || gameText(en, lang) || null;
+    const own = (byEnglish[lang] && byEnglish[lang][en]) || (TABLES[lang] && TABLES[lang][en]);
+    if (own) return own;
+    const game = gameText(en, lang);
+    if (game && game !== en) return game;
+    if (!patterns[lang]) patterns[lang] = createPatterns(byEnglish[lang]);
+    return patterns[lang](en) || game || null;
   }
 
   function t(text, vars) {
@@ -252,6 +260,7 @@ function createI18n(initial, opts) {
     /** a language pack's "core" part: { "<English>": "<translation>" } */
     addEnglish(code, words) {
       byEnglish[code] = Object.assign(byEnglish[code] || {}, words);
+      delete patterns[code];
     },
   };
 }

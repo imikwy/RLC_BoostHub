@@ -4,6 +4,7 @@ const { EventBus } = require("../kernel/events");
 const { HookRegistry } = require("../kernel/hooks");
 const { createBridge } = require("./bridge");
 const { createPast } = require("./past");
+const { createSettings } = require("./window-settings");
 const { createI18n } = require("./i18n");
 const { setupLanguages, gameText } = require("./languages");
 const dom = require("./dom");
@@ -100,19 +101,7 @@ function start(boot, globals, plugins) {
   }
 
   // ---- settings (cached here, the main process is the source of truth) ------------------------
-  let described = boot.settings || [];
-  const settings = {
-    async describe() {
-      described = await bridge.invoke("core", "settings.describe");
-      return described;
-    },
-    get(owner, key) {
-      const g = described.find((x) => x.owner === owner);
-      const s = g && g.settings.find((x) => x.key === key);
-      return s ? s.value : undefined;
-    },
-    set: (owner, key, value) => bridge.invoke("core", "settings.set", { owner, key, value }),
-  };
+  const settings = createSettings({ invoke: bridge.invoke, first: boot.settings });
 
   shell.version = boot.version;
   shell.mount();
@@ -523,7 +512,7 @@ function handleAction(RLC, shell, focus, action, source, event) {
     shell.closeMenu();
     return true;
   }
-  if ((action === "aux" || action === "aux2") && !shell.menuOpen && shell.runContextHint(action)) return true;
+  if ((action === "aux" || action === "aux2") && !shell.menuOpen && shell.runContextHint(action, source === "keyboard" && action === "aux")) return true;
   switch (action) {
     case "social": {
       if (shell.sideOpen) {

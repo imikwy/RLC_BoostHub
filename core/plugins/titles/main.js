@@ -704,13 +704,13 @@ module.exports = function activate(ctx) {
     const { rec } = fxData();
     const t = ownTitle();
     // what Rocket League gets now: the user's title as it shows there and its effect (the page says so too)
-    return { ok: true, effects: FX.view(rec, lang()), inGame: on("fxInGame"), shown: t ? t.text : null, shownFx: shownFx(t) };
+    return { ok: true, effects: FX.view(rec, lang(), typeof ctx.t === "function" ? (o) => ctx.t(o) : null), inGame: on("fxInGame"), shown: t ? t.text : null, shownFx: shownFx(t) };
   });
   // the Objectives page (the game's own screen) shows the challenges as one group: synchronous, so in the snapshot
   ctx.ui.snapshot(() => {
     try {
       const { rec } = fxData();
-      return { fx: FX.view(rec, lang()) };
+      return { fx: FX.view(rec, lang(), typeof ctx.t === "function" ? (o) => ctx.t(o) : null) };
     } catch (e) {
       return null;
     }

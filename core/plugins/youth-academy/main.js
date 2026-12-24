@@ -304,7 +304,7 @@ module.exports = function activate(ctx) {
     const names = found.map((p) => p.name).join(", ");
     mail(
       state,
-      L(`Talentsuche: ${found.length} ${found.length === 1 ? "Talent" : "Talente"} gefunden`, `Talent search: ${found.length} prospect${found.length === 1 ? "" : "s"} found`),
+      L(`Talentsuche: ${found.length} gefunden`, `Talent search: ${found.length} found`),
       L(
         `Sichtungstag: ${entry.scoutName} ist zurück und empfiehlt: ${names}. Du findest den Bericht unter Team → Akademie.`,
         `Intake day: ${entry.scoutName} is back and recommends: ${names}. The report is under Team → Academy.`

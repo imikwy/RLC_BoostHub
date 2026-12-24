@@ -421,3 +421,34 @@ test("load career: it starts on a career, not on its Edit button", () => {
   assert.deepEqual(first(all, "b"), ["b"]);
   assert.deepEqual(first(all, "deleted"), ["a"]);
 });
+
+test("settings: what was just set is what the window reads, a refused value changes nothing", async () => {
+  const { createSettings } = require("../core/renderer/window-settings");
+  const main = { a: 1 };
+  const invoke = async (_t, action, p) => {
+    if (action === "settings.describe") return [{ owner: "x", settings: [{ key: "a", value: main.a }] }];
+    if (typeof p.value !== "number") throw new Error("expected a number");
+    return (main.a = p.value);
+  };
+  const s = createSettings({ invoke, first: [{ owner: "x", settings: [{ key: "a", value: 1 }] }] });
+  await s.set("x", "a", 2);
+  assert.equal(s.get("x", "a"), 2);
+  await assert.rejects(s.set("x", "a", "no"));
+  assert.equal(s.get("x", "a"), 2);
+  assert.equal(s.get("x", "nope"), undefined);
+  await s.describe();
+  assert.equal(s.get("x", "a"), 2);
+});
+
+test("a message's button: Space runs it where the menu says Space, not in the window where it says V", () => {
+  const { Shell } = require("../core/renderer/shell");
+  let ran = 0;
+  const shell = (ingame) => ({ ingame, contextHints: new Map([["rlc.note", [{ action: "aux", key: "V", run: () => ran++ }]]]) });
+  const run = (o, space) => Shell.prototype.runContextHint.call(o, "aux", space);
+  assert.equal(run(shell(true), true), true);
+  assert.equal(run(shell(false), true), false);
+  assert.equal(run(shell(false), false), true, "the controller's button");
+  assert.equal(ran, 2);
+  const page = { ingame: false, contextHints: new Map([["page", [{ action: "aux", run: () => ran++ }]]]) };
+  assert.equal(run(page, true), true, "what a page offers with Space");
+});
