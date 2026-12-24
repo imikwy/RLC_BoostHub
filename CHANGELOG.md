@@ -9,14 +9,14 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**The menu in Rocket League no longer makes the game slow**
+**The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
 - **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
 - **The menu takes far less of your processor.** Its pictures now stay on the graphics card instead of being copied through the processor: about a third of a core instead of almost two. BoostHub tries it by itself and uses it from the second start on. Where it does not work, everything stays as it was.
 - **More power for the match.** While you play, the menu behind it is hardly drawn any more. Before, it went on at full speed all the time.
 - **No more small hitch five times a second:** files are read and written beside the game, and pictures for the garage are fetched in small bites.
 - **When the menu is slow all the same, the log says why** (`logs/core.log`: "the menu in Rocket League is slow"). Please send it along when you report it.
 
-**Crash test of the whole app** *(in progress; every page is walked through from the start, block by block)*
+**Crash test of the whole app** *(released in v0.3.0-beta.9; every page walked through from the start in a test hub, not yet inside Rocket League)*
 - **Fix: the settings were empty in the main menu.** F10 before a career was open showed a title and nothing below it, so nobody without a career could go back to the hub's own window.
 - **Languages have their plain names** in the menu inside Rocket League ("Polski", not "PLPolski").
 - **"Menu in Rocket League" in the window's main menu looks like its neighbours,** no longer bright white.
@@ -1147,6 +1147,40 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.9] – Rocket League runs smoothly behind the menu, and 83 fixes (2026-12-24)
+
+The menu inside Rocket League no longer slows the game down, and the whole app went through a test from the first page to the last: 83 things are fixed.
+
+**Rocket League runs smoothly behind the menu**
+- **Fix: Rocket League could drop to 3 to 15 frames a second while the menu was open.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. The game waited for it every time. It never waits now.
+- **Far less load on your processor:** about a third of a core for the menu instead of almost two. BoostHub tries the faster way by itself and uses it from the second start on.
+- **More power for your match.** The menu went on at full speed behind it; now it hardly draws at all while you play.
+- **A small hitch five times a second is gone.**
+
+**Careers and saves**
+- **A damaged save no longer keeps BoostHub closed.** The career comes back from its copy or a backup, and Setup names the one that is damaged. A career that cannot be saved says so.
+- **Staff, academy, titles and settings are saved at once,** not only with the next day.
+- **Earlier seasons are back** in the archive and the world stats.
+- **A closed club no longer stops the career.**
+- **Players can accept sponsors,** and your transactions show all of your money.
+- **"Ask for more" shows the real chance** of the sum you set.
+
+**The menu**
+- **"Days" works,** the awards ceremony can be skipped, and Space and Tab do what stands next to them.
+- **"Back" leads to where you came from.**
+- **A drill that did not start says why** instead of leaving the menu half empty.
+- **16:10, 4:3 and 5:4 screens:** squad, settings, changelog and match report no longer lie on top of each other.
+- **No page gives away a rating you have not scouted.**
+- **Many sentences were still English** in Polish, Portuguese and Russian. They are translated.
+
+**Garage and playing together**
+- **Paint finishes have their pictures,** and only cars and parts that your Rocket League has can be picked.
+- **Friends see the crests of your own clubs at once,** a friend whose BoostHub crashed is noticed soon, and "With friends" says when it is your internet.
+
+**Good to know**
+- It is a beta. The slow game was rebuilt here with a slowed-down controller driver, not on the PC it was reported from. Not tried yet: AMD and Intel graphics.
+- **Still slow for you?** Send us `logs\core.log` from the folder "RL Career Core" in your Documents: it now says which part takes the time.
 
 ## [0.3.0-beta.8] – The menu inside Rocket League, for everybody (2026-12-24)
 
