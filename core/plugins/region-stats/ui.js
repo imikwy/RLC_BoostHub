@@ -60,16 +60,30 @@ module.exports = function activate(ctx) {
     wildcard_contender: L("Wildcard-Teilnahme", "Wildcard Contender"),
     contender: L("RLCS-Teilnahme", "RLCS Contender"),
     challenger: L("Challenger", "Challenger"),
+    // the kinds our own plugins add: 1v1 and 2v2 (titles) and the golden awards (awards)
+    rlc1v1_worlds: L("1v1-Weltmeister", "1v1 World Champion"),
+    rlc2v2_worlds: L("2v2-Weltmeister", "2v2 World Champion"),
+    rlc1v1_open: L("1v1-Regionalmeister", "1v1 Regional Champion"),
+    rlc2v2_open: L("2v2-Regionalmeister", "2v2 Regional Champion"),
+    awards_superwheel: L("Super Wheel d'Or", "Super Wheel d'Or"),
+    awards_wheel: L("Wheel d'Or", "Wheel d'Or"),
+    awards_striker: L("Golden Striker", "Golden Striker"),
+    awards_playmaker: L("Golden Playmaker", "Golden Playmaker"),
+    awards_savior: L("Golden Savior", "Golden Savior"),
+    awards_regional: L("Regional MVP", "Regional MVP"),
+    awards_ascent: L("Golden Ascent", "Golden Ascent"),
+    awards_rookie: L("Rookie der Saison", "Rookie of the Year"),
   };
   const titleLabel = (k) => (TITLE_LABEL[k] ? t(TITLE_LABEL[k]) : String(k).replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
-  const GOLD_TITLES = new Set(["worlds_champion", "major_champion", "season_champion", "regional_champion", "solo_champion"]);
+  const GOLD_TITLES = new Set(["worlds_champion", "major_champion", "season_champion", "regional_champion", "solo_champion", "rlc1v1_worlds", "rlc2v2_worlds", "awards_superwheel", "awards_wheel"]);
 
   // ------------------------------------------------------------------ data (cached per career day)
 
   const snap = () => ctx.game.snapshot() || {};
   const career = () => {
     const s = ctx.game.snapshot();
-    return s && s.career && s.career.teams && s.career.players ? s.career : null;
+    if (!(s && s.career && s.career.teams && s.career.players)) return null;
+    return typeof ctx.game.history === "function" ? ctx.game.history() : s.career;
   };
   const estimateOn = () => ctx.settings.get("estimate") !== false;
 
@@ -716,6 +730,9 @@ module.exports = function activate(ctx) {
 
   ctx.events.on("settings:changed", () => {
     cache = null;
+    if (ctx.ui.page === TAB) ctx.ui.refresh();
+  });
+  ctx.events.on("game:history", () => {
     if (ctx.ui.page === TAB) ctx.ui.refresh();
   });
   ctx.events.on("game:career-loaded", () => {

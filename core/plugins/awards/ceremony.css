@@ -414,3 +414,6 @@ html.rlc-lite .awc-name.shine { color: var(--awc-text); background: none; }
   15% { opacity: 1; }
   100% { opacity: 0; transform: rotate(var(--a, 0deg)) translateX(var(--d, 140px)) scale(0.3); }
 }
+
+/* a black crest has an edge on the dark stage */
+.awc-crest-img { filter: drop-shadow(0 0 .7px rgba(226, 236, 255, .95)) drop-shadow(0 0 1.6px rgba(214, 228, 255, .6)); }

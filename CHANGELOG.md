@@ -56,6 +56,11 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Friends, chats and news: Q and E turn the tabs,** as the panel says beside them. E closed the panel instead. The dates in the news are in your language.
 - **Y: a statement "To everyone" is the first choice,** Enter on the finished text posts it (it went back a step), and you no longer follow yourself.
 - **Y handles are right from the first moment** after loading a career, fans without a picture have a proper initial, and black club logos are visible on Y.
+- **Fix: earlier seasons were missing from the archive and the world stats.** From the second season on, the RLCS events, rankings and clubs of the seasons before were empty and "Season by season" said "No games yet". They are all back, also in careers that are running already.
+- **Fix: Space does what the page says it does** ("Space  Season", "Search", "Quick match", "Switch player"). On the keyboard it only pressed the selected button, everywhere.
+- **Your titles have their real names** ("1v1 World Champion", "Golden Striker"), not "Rlc1v1 Worlds" and "Awards Striker".
+- **Archive: an event only counts as running from its first day,** the last cups of a season stay in it, and a record from a cup says which cup it was.
+- **Stats: a page no longer starts in its search field,** a search shows the player of exactly that name first, and dates read "19 Aug" everywhere in English.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

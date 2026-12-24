@@ -84,7 +84,7 @@ module.exports = function roadUi(ctx) {
   const ingame = () => (typeof RLC !== "undefined" && RLC.ingame) || {};
   const lang = () => (t("de", "en") === "de" ? "de-DE" : "en-US");
   const fmt = (n) => Math.round(Number(n) || 0).toLocaleString(lang());
-  const date = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString(lang(), { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+  const date = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString(lang() === "en-US" ? "en-GB" : lang(), { day: "numeric", month: "short", timeZone: "UTC" }) : "");
   const days = (from, to) => (from && to ? Math.round((new Date(to) - new Date(from)) / 864e5) : null);
   const inDays = (n) => (n == null ? "" : n <= 0 ? t("heute", "today") : n === 1 ? t("morgen", "tomorrow") : t("in {n} Tagen", "in {n} days", { n }));
   const TIER = { G: L("Community-Turnier", "Community Tournament"), D: L("Stufe D", "D-Tier"), C: L("Stufe C", "C-Tier"), B: L("Stufe B", "B-Tier"), A: L("RLCS", "RLCS"), S: L("Stufe S", "S-Tier") };

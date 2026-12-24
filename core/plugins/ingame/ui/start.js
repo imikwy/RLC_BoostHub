@@ -235,8 +235,9 @@ module.exports = function activate(ctx) {
       show(all.find((s) => s.id === at) || all[0]);
     },
     holdAux: () => true,
-    action(a) {
-      if (a === "aux") return true;
+    action(a, source) {
+      // the controller holds the button, the keyboard is asked
+      if (a === "aux") return source === "keyboard" && ask(at), true;
       if (a === "aux2") {
         act({ action: "pre-edit", id: at });
         ig.sync();

@@ -62,3 +62,26 @@ test("holds: △ only has its second meaning when the core says so; a short △ 
   t.mock.timers.tick(HOLDS.aux2.ms * 2);
   assert.deepEqual(actions, []);
 });
+
+test("Space: the keyboard's button for what the screen offers; else it presses the selected button as always", () => {
+  const { i } = input();
+  let offered = true;
+  const heard = [];
+  i.onAction((a, source) => (heard.push(`${a}:${source}`), a === "aux" && offered));
+  i.setMode = i.setPointer = () => {};
+  const press = (o = {}) => {
+    const e = { key: " ", isTrusted: true, target: { tagName: "BUTTON" }, stopped: 0, preventDefault: () => e.stopped++, stopPropagation() {}, ...o };
+    i.onKey(e);
+    return e.stopped;
+  };
+  assert.equal(press(), 1, "used: the browser presses nothing");
+  assert.deepEqual(heard, ["aux:keyboard"]);
+  assert.equal(press({ repeat: true }), 1);
+  assert.equal(heard.length, 1, "held down: once");
+  offered = false;
+  assert.equal(press(), 0, "nothing offered: a press on the button");
+  heard.length = 0;
+  assert.equal(press({ target: { tagName: "INPUT", type: "text" } }), 0);
+  assert.equal(press({ ctrlKey: true }), 0);
+  assert.deepEqual(heard, [], "typing a text stays typing");
+});

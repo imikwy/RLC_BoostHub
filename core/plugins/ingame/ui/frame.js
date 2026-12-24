@@ -633,7 +633,7 @@ module.exports = function activate(ctx) {
       const b = map[/** @type {keyof typeof map} */ (action)] || action;
       if (w.action && w.action(b, source)) return true;
       if (b === "back") w.back();
-      return !["up", "down", "left", "right", "confirm"].includes(b);
+      return !["up", "down", "left", "right", "confirm", "aux"].includes(b);
     }
     if (state.drawer) {
       if (a === "back" || a === "menuL") drawer(false);

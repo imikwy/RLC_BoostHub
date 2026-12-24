@@ -27,13 +27,13 @@ module.exports = function activate(ctx) {
 
   const career = () => {
     const s = ctx.game.snapshot();
-    return s && s.career && s.career.teams ? s.career : null;
+    return s && s.career && s.career.teams ? (typeof ctx.game.history === "function" ? ctx.game.history() : s.career) : null;
   };
   let cacheKey = "";
   let cache = new Map();
   function sig(c) {
     const tv = tours();
-    return [c.season, c.currentDate, (c.seasonHistory || []).length, c.userTeamId, (c.events || []).filter((e) => e && e.stage === "done").length, tv ? tv.list.map((x) => x.id + x.status).join() + tv.archive.length : ""].join("|");
+    return [c.season, c.currentDate, (c.seasonHistory || []).length, (c.seasonHistory || []).filter((h) => h && h.teams).length, c.userTeamId, (c.events || []).filter((e) => e && e.stage === "done").length, tv ? tv.list.map((x) => x.id + x.status).join() + tv.archive.length : ""].join("|");
   }
   function shaped(n) {
     const c = career();
@@ -270,6 +270,7 @@ module.exports = function activate(ctx) {
   let host = null; // the tab's element
   let api = null; // the page's api (render's 2nd argument): title, state line, switch and Back go into the page head
   let viewPills = null; // the view switch in the head
+  ctx.events.on("game:history", () => draw());
   function draw() {
     if (!host || !host.isConnected) return;
     keepFocus(host, () => {

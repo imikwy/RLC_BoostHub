@@ -74,6 +74,7 @@ function source(state, n) {
       end: currentEnd(state),
       regions: list(state.regions),
       userRegion: state.userRegion,
+      today: state.currentDate,
       userTeamId: state.userTeamId,
       userPlayerId: state.userPlayerId,
       teams: list(state.teams),
@@ -200,9 +201,11 @@ function seriesOf(src, ev, fixtures) {
   return out.sort((x, y) => ROUND_ORDER[x.round] - ROUND_ORDER[y.round] || cmp(x.group, y.group) || x.i - y.i);
 }
 
-function stageOf(ev) {
+function stageOf(ev, today) {
   if (ev.skipped) return "skipped";
   if (ev.stage === "done") return "done";
+  // the game draws the groups weeks before the first day: drawn is not running
+  if (today && ev.startDate && ev.startDate > today && !list(ev.slots).some((s) => s && s.winner != null)) return "pending";
   if (ev.stage === "pending" || !ev.stage) return list(ev.slots).some((s) => s && s.winner != null) ? "live" : "pending";
   return "live";
 }
@@ -213,7 +216,7 @@ function gameEvent(src, ev, region, fixtures) {
     .filter((s) => s && s.teamId != null)
     .sort((a, b) => num(a.placement) - num(b.placement))
     .map((s) => ({ teamId: s.teamId, place: num(s.placement), points: s.points != null ? s.points : null, prize: s.prize != null ? s.prize : null }));
-  const stage = stageOf(ev);
+  const stage = stageOf(ev, src.today);
   const standings = stage === "done" ? sharePlaces(ev, rows) : [];
   const champion = ev.championId != null ? ev.championId : standings[0] ? standings[0].teamId : null;
   return {
@@ -241,7 +244,7 @@ function duelEvent(src, ev, fixtures) {
     .filter(Boolean)
     .sort((a, b) => num(a.place) - num(b.place))
     .map((p) => ({ teamId: p.teamId != null ? p.teamId : null, place: num(p.place), points: null, prize: p.prize != null ? p.prize : null, name: p.name || "", playerIds: list(p.playerIds) }));
-  const stage = stageOf(ev);
+  const stage = stageOf(ev, src.today);
   const standings = stage === "done" ? sharePlaces(ev, rows) : [];
   return {
     key: "d" + ev.id,
@@ -320,7 +323,9 @@ function tourEventsOf(src, tours) {
       out.push(tourEvent(src, t));
     }
   }
-  for (const t of list(tours.archive)) {
+  // the last cups of a season stay among the running ones for a while after it, finished
+  const past = src.current ? [] : list(tours.list).filter((t) => t && t.status === "done");
+  for (const t of [...past, ...list(tours.archive)]) {
     if (!t || seen.has(t.id) || t.status === "cancelled" || !t.startDate) continue;
     const inSeason = t.season != null ? t.season === src.season : (!src.start || cmp(t.startDate, src.start) >= 0) && (!src.end || cmp(t.startDate, src.end) <= 0);
     if (!inSeason) continue;

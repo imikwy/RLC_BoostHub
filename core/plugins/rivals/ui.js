@@ -91,7 +91,7 @@ module.exports = function activate(ctx) {
     }
     const [, m, d] = String(date).split("-");
     if (de()) return `${Number(d)}.${Number(m)}.`;
-    return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]} ${Number(d)}`;
+    return `${Number(d)} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]}`;
   }
   /** +3, −0,5 (a decimal comma in German) */
   const signed = (v) => {
@@ -143,7 +143,18 @@ module.exports = function activate(ctx) {
     after();
   }
 
+  // the list takes a moment to come: a second press meanwhile would lay a second one over it
+  let challenging = false;
   async function challengeFlow(preset) {
+    if (challenging) return;
+    challenging = true;
+    try {
+      return await challengeAsk(preset);
+    } finally {
+      challenging = false;
+    }
+  }
+  async function challengeAsk(preset) {
     let pid = preset;
     if (pid == null) {
       const list = await call("candidates");

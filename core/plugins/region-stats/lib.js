@@ -477,10 +477,16 @@ function placesOf(data, pid, period, perGame) {
 /** the game's title kinds, most important first; unknown kinds go last */
 const TITLE_ORDER = [
   "worlds_champion",
+  "awards_superwheel",
+  "rlc2v2_worlds",
+  "rlc1v1_worlds",
   "major_champion",
+  "awards_wheel",
   "season_champion",
   "regional_champion",
   "solo_champion",
+  "rlc2v2_open",
+  "rlc1v1_open",
   "worlds_finalist",
   "major_finalist",
   "season_finalist",

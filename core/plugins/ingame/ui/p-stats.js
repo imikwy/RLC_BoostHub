@@ -279,7 +279,8 @@ module.exports = function activate(ctx) {
     const x = extrasOf(p.id, page) || {};
     const items = [];
     const head = (title) => items.push({ kind: "head", id: "h" + items.length, title });
-    const ach = RS() ? RS().lib.achievements(p.titles) : [];
+    // the golden awards stand under "Awards" below, with their season: not a second time among the titles
+    const ach = RS() ? RS().lib.achievements(p.titles).filter((a) => !(x.awards || []).length || !a.k.startsWith("awards_")) : [];
     if (ach.length) head(L("Titel", "Titles"));
     for (const a of ach) items.push({ kind: "title", id: "t/" + a.k, a, title: RS().titleLabel(a.k), art: (c) => cup(a.k, c) || ctx.icon("medal", 34), n: a.n, line: a.years.join(" · "), gold: RS().GOLD_TITLES.has(a.k) });
     const aw = (x.awards || []).map((a, i) => ({ kind: "award", id: "a/" + i, title: a.label ? t(a.label) : a.c, art: (c) => award(a.c, c), line: String(a.year || SEASON(a.season)), gold: true }));
@@ -384,7 +385,14 @@ module.exports = function activate(ctx) {
     const found = lib.search(b.rows, F.query, d.teams);
     const on = new Set(found.map((r) => r.p.id));
     const rest = d.players.filter((p) => !on.has(p.id) && (F.region === "all" || p.region === F.region)).map((p) => ({ p, games: p[F.period].games, value: lib.valueOf(p[F.period], stat, F.view === "pergame"), rank: null, est: 0 }));
-    return found.concat(lib.search(rest, F.query, d.teams).sort((x, y) => y.value - x.value || x.p.name.localeCompare(y.p.name)));
+    // whoever is called exactly that comes first, then the names that begin with it
+    const q = F.query.trim().toLowerCase();
+    const near = (r) => (r.p.name.toLowerCase() === q ? 0 : r.p.name.toLowerCase().startsWith(q) ? 1 : 2);
+    return found
+      .concat(lib.search(rest, F.query, d.teams).sort((x, y) => y.value - x.value || x.p.name.localeCompare(y.p.name)))
+      .map((r, i) => ({ r, i }))
+      .sort((x, y) => near(x.r) - near(y.r) || x.i - y.i)
+      .map((x) => x.r);
   }
   let typing = 0;
   const world = deep(
@@ -908,7 +916,7 @@ module.exports = function activate(ctx) {
           line(x),
           h("div", { class: "st-award" }, award(x.c.key, "lg"), x.c.key === "squad" ? crest(x.w.t) : face(x.w.p, x.w.u, "xl")),
           who(x.w.t != null ? crest(x.w.t) : ctx.icon("user", 30), x.w.n, [x.c.key === "squad" ? t(x.c.desc) : x.w.tm || ""], x.w.u ? you() : null, "flat"),
-          h("p", { class: "g-line dim" }, x.c.key === "squad" ? "" : t(x.c.desc), s.imported ? " · First Touch Awards" : "")
+          h("p", { class: "g-line dim" }, x.c.key === "squad" ? "" : x.c.key === "rookie" && !s.imported && !v.seasons.some((q) => q.season < s.season) ? t(L("Erste Saison der Karriere: Spieler bis 21 Jahre", "First season of the career: players up to 21")) : t(x.c.desc), s.imported ? " · First Touch Awards" : "")
         ),
       ],
       run: (x) => (x.c.key === "squad" ? AR() && toTeam(page, x.w.t) : x.w.p != null && RS() && page.open({ kind: "player", id: x.w.p, name: x.w.n })),
@@ -972,6 +980,10 @@ module.exports = function activate(ctx) {
       }),
     })
   );
+  // an earlier season came from the game (it gives the window only its number first)
+  RLC.events.on("game:history", () => {
+    for (const p of [safe(() => mine), safe(() => world), safe(() => arc)]) if (p && ig.state.front === "tab/" + p.id) p.draw();
+  });
   const sumOf = (s, k) => (s.record || []).reduce((n, r) => n + (Number(r[k]) || 0), 0);
   function stints(v, page) {
     const ld = ig.listDetail({

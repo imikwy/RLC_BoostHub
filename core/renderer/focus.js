@@ -228,6 +228,9 @@ class FocusNav {
     const active = pool.find((el) => el.classList && (el.classList.contains("active") || el.classList.contains("picked"))) || null;
     if (active) return active;
     return pool.slice().sort((x, y) => {
+      // a field to type in only when there is nothing else: the keys for the next section would be typed into it
+      const f = Number(typesIn(x)) - Number(typesIn(y));
+      if (f) return f;
       const a = x.getBoundingClientRect();
       const b = y.getBoundingClientRect();
       return a.top - b.top || a.left - b.left;
@@ -301,6 +304,11 @@ class FocusNav {
   isIn(area) {
     return !!(this.current && area && area.contains(this.current));
   }
+}
+
+/** does this element take letters? @param {any} el */
+function typesIn(el) {
+  return el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|color)$/i.test(el.type));
 }
 
 function safeMatches(el, sel) {
