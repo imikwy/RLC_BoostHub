@@ -1,7 +1,9 @@
 // A preset on your own car, live, in freeplay; and your own car back afterwards.
 //
 // Ways to put a look on the car (cvar rlcc_live_method, so it can be switched without a new build):
-//   direct           the game's own functions (PRI_TA.SetTestLoadout, Car_TA.SetLoadout): at once, no respawn
+//   direct           the look goes to the player (the lists Rocket League builds every car of theirs from), then one
+//                    fresh car in the same place. Never Car_TA.SetLoadout on a car that is there: it gives the car all
+//                    its parts once more (boost, air control, their effects), which is twice the force and a glowing car.
 //   itemmod          BakkesMod's item mod (Rocket League does not take it any more, 2026-12): our code into cl_itemmod_code, cl_itemmod_enabled on. BakkesMod puts
 //                    the item mod on the car when it changes in freeplay.
 //   itemmod_respawn  the same, then the car is respawned in place, for when the item mod waits for a respawn
@@ -45,6 +47,17 @@ int nearestSwatch(const std::vector<pluginsdk::PaintFinishColor>& set, const std
 	return best;
 }
 
+/** a swatch's colour as the game's own numbers (0..1); false when the set has no such swatch */
+bool swatchColor(const std::vector<pluginsdk::PaintFinishColor>& set, int id, float* out) {
+	for (auto& c : set) {
+		if (c.index != id) continue;
+		const float s = (c.color.R > 1.01f || c.color.G > 1.01f || c.color.B > 1.01f) ? 1.f / 255.f : 1.f;
+		out[0] = c.color.R * s, out[1] = c.color.G * s, out[2] = c.color.B * s, out[3] = 1.f;
+		return true;
+	}
+	return false;
+}
+
 Json restoreJson(const std::string& enabled, const std::string& code, const std::string& set) {
 	Json j = envelope("rlcareercore-restore");
 	j.set("enabled", enabled);
@@ -83,22 +96,61 @@ bool RLCareerCore::directReady() {
 	PriWrapper pri = car.GetPRI();
 	if (pri.IsNull()) return false;
 	void* p = reinterpret_cast<void*>(pri.memory_address);
-	return reflect_->property(p, "FullLoadouts") > 0 && reflect_->function(p, "SetTestLoadout") && reflect_->function(reinterpret_cast<void*>(car.memory_address), "SetLoadout");
+	return reflect_->property(p, "FullLoadouts") > 0 && reflect_->property(p, "ClientLoadouts") > 0;
 }
 
 namespace {
 
-/** the game's LoadoutData: the product of every slot, then the team paint (team, two swatches, two finishes) */
-constexpr size_t kLoadoutSize = 64;
-constexpr int kMaxSlots = 64;
+/**
+ * The player's loadouts in the game (PRI_TA), one of each per team:
+ *   FullLoadouts          LoadoutData, 64 bytes: the product of every slot, then the team paint (team, two swatches,
+ *                         two finishes). The car takes its colours from here.
+ *   ClientLoadouts        the product of every slot once more, 16 bytes: what a new car is built from
+ *   ClientLoadoutsOnline  per slot the attributes of its part (paint ...), 16 bytes
+ *   FullLoadoutAttributes the same before the game filtered it; never written by us: what the own look is read from
+ */
+constexpr size_t kLoadoutSize = 64, kListSize = 16;
+constexpr int kMaxSlots = 64, kMaxAttrs = 16;
 struct IntArray {
 	int32_t* data = nullptr;
 	int32_t count = 0, max = 0;
 };
-constexpr size_t kPaintSwatch = 17, kPaintCustom = 18, kPaintFinish = 24, kPaintCustomFinish = 28;  // in LoadoutData
+struct AnyArray {
+	void* data = nullptr;
+	int32_t count = 0, max = 0;
+};
+constexpr size_t kPaint = 16, kPaintTeam = 16, kPaintSwatch = 17, kPaintCustom = 18, kPaintFinish = 24, kPaintCustomFinish = 28;  // in LoadoutData
 constexpr int kSlotFinish = 7, kSlotCustomFinish = 12;
+const char* kPainted = "ProductAttribute_Painted_TA";
+
+/** a list of product ids of the game, read */
+bool readIds(const uint8_t* at, std::vector<int32_t>* out) {
+	IntArray list;
+	if (!uobj::read(at, &list, sizeof list) || list.count < 1 || list.count > kMaxSlots || list.max < list.count) return false;
+	out->resize(static_cast<size_t>(list.count));
+	return uobj::read(list.data, out->data(), out->size() * sizeof(int32_t));
+}
+
+/** ids into a list of the game, in place: as many slots as the game's list has (what we do not name is empty) */
+bool writeIds(uint8_t* at, std::vector<int32_t> ids) {
+	IntArray list;
+	if (!uobj::read(at, &list, sizeof list) || list.count < 1 || list.count > kMaxSlots || list.max < list.count) return false;
+	ids.resize(static_cast<size_t>(list.count), 0);
+	return uobj::write(list.data, ids.data(), ids.size() * sizeof(int32_t));
+}
 
 }  // namespace
+
+/** the attribute objects of one slot in a list of attributes per slot (ClientLoadoutsOnline, FullLoadoutAttributes) */
+static std::vector<void*> slotAttributes(const uint8_t* list, int slot) {
+	std::vector<void*> out;
+	AnyArray slots, attrs;
+	if (!uobj::read(list, &slots, sizeof slots) || slot < 0 || slot >= slots.count || slots.count > kMaxSlots) return out;
+	if (!uobj::read(static_cast<const uint8_t*>(slots.data) + static_cast<size_t>(slot) * kListSize, &attrs, sizeof attrs) || attrs.count < 1 || attrs.count > kMaxAttrs) return out;
+	out.resize(static_cast<size_t>(attrs.count));
+	if (!uobj::read(attrs.data, out.data(), out.size() * sizeof(void*))) out.clear();
+	return out;
+}
 
 /** what the player drives now, before the first look of this arena goes on */
 bool RLCareerCore::keepOwnLoadout() {
@@ -108,85 +160,238 @@ bool RLCareerCore::keepOwnLoadout() {
 	if (pri.IsNull()) return false;
 	if (liveOwn_.pri == pri.memory_address) return true;
 	const uint8_t* p = reinterpret_cast<const uint8_t*>(pri.memory_address);
-	const int at = reflect_->property(p, "FullLoadouts");
-	if (at <= 0) return false;
+	const int full = reflect_->property(p, "FullLoadouts"), client = reflect_->property(p, "ClientLoadouts"), attrs = reflect_->property(p, "FullLoadoutAttributes");
+	if (full <= 0 || client <= 0) return false;
 	OwnLoadout own;
 	for (int t = 0; t < 2; t++) {
-		uint8_t raw[kLoadoutSize];
-		IntArray list;
-		if (!uobj::read(p + at + t * kLoadoutSize, raw, sizeof raw)) return false;
-		memcpy(&list, raw, sizeof list);
-		if (list.count < 1 || list.count > kMaxSlots || list.max < list.count) return false;
-		own.products[t].resize(static_cast<size_t>(list.count));
-		if (!uobj::read(list.data, own.products[t].data(), own.products[t].size() * sizeof(int32_t))) return false;
-		memcpy(own.rest[t], raw + sizeof list, sizeof own.rest[t]);
+		const uint8_t* at = p + full + t * kLoadoutSize;
+		if (!readIds(at, &own.products[t]) || !uobj::read(at + kPaint, own.rest[t], sizeof own.rest[t])) return false;
+		if (!readIds(p + client + t * kListSize, &own.client[t])) return false;
+		for (int slot = 0; attrs > 0 && slot < static_cast<int>(own.products[t].size()); slot++)
+			for (void* a : slotAttributes(p + attrs + t * kListSize, slot)) {
+				int32_t id = 0;
+				const int off = reflect_->isA(a, kPainted) ? reflect_->property(a, "PaintID") : -1;
+				if (off > 0 && uobj::get(a, static_cast<size_t>(off), &id) && id > 0) own.paint[t][slot] = id;
+			}
 	}
 	if (own.products[0][0] <= 0) return false;  // the loadout is not there yet
 	own.pri = pri.memory_address;
 	liveOwn_ = std::move(own);
+	liveAttrs_[0].clear(), liveAttrs_[1].clear();
+	liveSig_.clear();
+	return true;
+}
+
+/** a paint as the game's own attribute object (ProductAttribute_Painted_TA.CreateInstance); nullptr when it cannot be made */
+void* RLCareerCore::paintAttribute(int paint) {
+	if (!paintMakerSought_) {
+		// the function belongs to the class: any object of it can be asked, the class's own default object is always there
+		paintMakerSought_ = true;
+		CarWrapper car = gameWrapper->GetLocalCar();
+		PriWrapper pri = car.IsNull() ? PriWrapper(0) : car.GetPRI();
+		if (car.IsNull() || pri.IsNull()) {
+			paintMakerSought_ = false;
+			return nullptr;
+		}
+		const uobj::ObjectList all = uobj::findObjectList(reinterpret_cast<void*>(car.memory_address), reinterpret_cast<void*>(pri.memory_address));
+		for (void* o : reflect_->allOf(all, kPainted))
+			if (reflect_->name(o).rfind("Default__", 0) == 0) paintMaker_ = o;
+		if (!paintMaker_) logLine("BoostHub: this Rocket League gives no way to make a paint: painted parts show unpainted");
+	}
+	if (!paintMaker_ || paint <= 0) return nullptr;
+	uint8_t params[32] = {};  // int32 paint, then the object that comes back
+	memcpy(params, &paint, sizeof(int32_t));
+	if (!reflect_->call(paintMaker_, "CreateInstance", params, sizeof params)) return nullptr;
+	void* made = nullptr;
+	memcpy(&made, params + 8, sizeof made);
+	return made;
+}
+
+/**
+ * The attributes of every slot for one team. A part that stays the player's own keeps what it has (special edition,
+ * its own colour ...), a painted part of the look gets its paint. The list itself is built by the game
+ * (PRI_TA.InitClientLoadoutAttributes, the way it builds the player's own) and takes the place of the one before, which
+ * stays where it is: a few bytes, and only when the attributes really change.
+ */
+bool RLCareerCore::putAttributes(int team, const std::vector<int32_t>* ids, const std::map<int, int>& paints) {
+	uint8_t* p = reinterpret_cast<uint8_t*>(liveOwn_.pri);
+	const int online = reflect_->property(p, "ClientLoadoutsOnline"), full = reflect_->property(p, "FullLoadoutAttributes");
+	if (online <= 0 || full <= 0) return false;
+	uint8_t* place = p + online + team * kListSize;
+	AnyArray now;
+	if (!uobj::read(place, &now, sizeof now) || now.count < 1 || now.count > kMaxSlots) return false;
+	const int n = now.count;
+	std::vector<std::vector<void*>> keep(static_cast<size_t>(n));
+	std::string what = ids ? "look: " : "";
+	AnyArray fullList;
+	if (!ids && (!uobj::read(p + full + team * kListSize, &fullList, sizeof fullList) || fullList.count != n)) return false;  // nothing to go back to
+	for (int slot = 0; slot < n; slot++) {
+		const size_t k = static_cast<size_t>(slot);
+		const bool own = !ids || (k < ids->size() && k < liveOwn_.products[team].size() && (*ids)[k] == liveOwn_.products[team][k]);
+		if (own)
+			for (void* a : slotAttributes(p + full + team * kListSize, slot))
+				if (!ids || !reflect_->isA(a, kPainted)) keep[k].push_back(a);
+		const auto paint = paints.find(slot);
+		if (ids && paint != paints.end() && paint->second > 0) what += std::to_string(slot) + "=" + std::to_string(paint->second) + " ";
+		if (ids && own && !keep[k].empty()) what += std::to_string(slot) + "+ ";
+	}
+	if (what == liveAttrs_[team]) return true;  // the lists hold just that
+	std::vector<AnyArray> slots(static_cast<size_t>(n));
+	for (int slot = 0; slot < n; slot++) {
+		const size_t k = static_cast<size_t>(slot);
+		const auto paint = paints.find(slot);
+		if (ids && paint != paints.end() && paint->second > 0)
+			if (void* a = paintAttribute(paint->second)) keep[k].push_back(a);
+		if (keep[k].empty()) continue;
+		slots[k].data = keep[k].data();
+		slots[k].count = slots[k].max = static_cast<int32_t>(keep[k].size());
+	}
+	// in: our lists, read by the game for the length of the call. out: a list the game makes, ours to place.
+	uint8_t params[64] = {};
+	AnyArray in;
+	in.data = slots.data();
+	in.count = in.max = n;
+	memcpy(params, &in, sizeof in);
+	if (!reflect_->call(p, "InitClientLoadoutAttributes", params, sizeof params)) return false;
+	AnyArray out;
+	memcpy(&out, params + kListSize, sizeof out);
+	if (!out.data || out.count != n || !uobj::write(place, &out, sizeof out)) return false;
+	liveAttrs_[team] = what;
 	return true;
 }
 
 /**
- * The look through the game itself: SetTestLoadout keeps it for the player, SetLoadout puts it on the car, which loads
- * what is missing without a respawn. The lists are ours for the length of the call, the game copies them. Paints of
- * single parts are objects of the inventory: they are not shown.
+ * The look goes to the player, and one fresh car comes in the same place: Rocket League builds it from the player's
+ * lists the way it builds every car, so it has each part once and drives like any other. Both teams get the look
+ * (freeplay puts the player on either). With no look the player's own lists come back.
  */
 bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why) {
-	CarWrapper car = gameWrapper->GetLocalCar();
-	if (!keepOwnLoadout()) {
-		if (why) *why = tr("Das Auto ist noch nicht bereit", "The car is not ready yet");
+	auto no = [&](const char* de, const char* en) {
+		if (why) *why = tr(de, en);
 		return false;
-	}
-	std::vector<int32_t> ids = liveOwn_.products[look && orange ? 1 : 0];
-	uint8_t raw[kLoadoutSize] = {};
-	memcpy(raw + sizeof(IntArray), liveOwn_.rest[look && orange ? 1 : 0], sizeof liveOwn_.rest[0]);
-	if (look) {
+	};
+	CarWrapper car = gameWrapper->GetLocalCar();
+	if (!keepOwnLoadout()) return no("Das Auto ist noch nicht bereit", "The car is not ready yet");
+	uint8_t* p = reinterpret_cast<uint8_t*>(liveOwn_.pri);
+	const int full = reflect_->property(p, "FullLoadouts"), client = reflect_->property(p, "ClientLoadouts");
+	const int from = look && orange ? 1 : 0;
+
+	// what both teams get, and the car's two colours
+	std::vector<int32_t> ids[2];
+	uint8_t paint[2][16];
+	std::map<int, int> paints[2];
+	for (int t = 0; t < 2; t++) {
+		ids[t] = liveOwn_.products[look ? from : t];
+		memcpy(paint[t], liveOwn_.rest[t], sizeof paint[t]);  // a car takes its swatches from its own team's colours
+		if (!look) continue;
 		// a slot the look leaves out is empty (a decal that does not fit the body)
-		for (int slot = 0; slot < static_cast<int>(ids.size()); slot++) {
+		for (int slot = 0; slot < static_cast<int>(ids[t].size()); slot++) {
 			auto it = look->items.find(slot);
-			if (it != look->items.end()) ids[static_cast<size_t>(slot)] = it->second.id;
-			else if (slotByIndex(slot)) ids[static_cast<size_t>(slot)] = 0;
+			if (it != look->items.end()) {
+				ids[t][static_cast<size_t>(slot)] = it->second.id;
+				if (it->second.paint > 0) paints[t][slot] = it->second.paint;
+			} else if (slotByIndex(slot)) ids[t][static_cast<size_t>(slot)] = 0;
 		}
-		auto put = [&raw](size_t at, int32_t v) { memcpy(raw + at, &v, sizeof v); };
-		if (look->items.count(kSlotFinish)) put(kPaintFinish, look->items.at(kSlotFinish).id);
-		if (look->items.count(kSlotCustomFinish)) put(kPaintCustomFinish, look->items.at(kSlotCustomFinish).id);
+		auto put = [&](size_t at, int32_t v) { memcpy(paint[t] + at - kPaint, &v, sizeof v); };
+		if (ids[t].size() > static_cast<size_t>(kSlotFinish)) put(kPaintFinish, ids[t][kSlotFinish]);
+		if (ids[t].size() > static_cast<size_t>(kSlotCustomFinish)) put(kPaintCustomFinish, ids[t][kSlotCustomFinish]);
 		if (look->hasColors) {
-			raw[kPaintSwatch] = static_cast<uint8_t>(nearestSwatch(orange ? LoadoutUtilities::GetOrangeColorSet() : LoadoutUtilities::GetBlueColorSet(), look->primary));
-			raw[kPaintCustom] = static_cast<uint8_t>(nearestSwatch(LoadoutUtilities::GetCustomColorSet(), look->accent));
+			paint[t][kPaintSwatch - kPaint] = static_cast<uint8_t>(nearestSwatch(t == 1 ? LoadoutUtilities::GetOrangeColorSet() : LoadoutUtilities::GetBlueColorSet(), look->primary));
+			paint[t][kPaintCustom - kPaint] = static_cast<uint8_t>(nearestSwatch(LoadoutUtilities::GetCustomColorSet(), look->accent));
 		}
 	}
-	IntArray list;
-	list.data = ids.data();
-	list.count = list.max = static_cast<int32_t>(ids.size());
-	memcpy(raw, &list, sizeof list);
-	uint8_t again[kLoadoutSize];
-	memcpy(again, raw, sizeof raw);
-	const bool ok = reflect_->call(reinterpret_cast<void*>(car.GetPRI().memory_address), "SetTestLoadout", raw, sizeof raw) &&
-	                reflect_->call(reinterpret_cast<void*>(car.memory_address), "SetLoadout", again, sizeof again);
-	if (!ok && why) *why = tr("Rocket League hat das Auto nicht angenommen", "Rocket League did not take the car");
-	if (ok) dressedCar_ = car.memory_address;
-	return ok;
+	Tint tint;  // the fresh car gets its colours by tintCar()
+	if (look && look->hasColors) {
+		tint.on = true;
+		for (int k = 0; k < 3; k++) tint.team[k] = look->primary[static_cast<size_t>(k)] / 255.f, tint.custom[k] = look->accent[static_cast<size_t>(k)] / 255.f;
+	} else if (look) {
+		// no colours of its own: the player's, of the team being edited (the car may stand on the other one)
+		const uint8_t* own = liveOwn_.rest[from];
+		tint.on = swatchColor(from == 1 ? LoadoutUtilities::GetOrangeColorSet() : LoadoutUtilities::GetBlueColorSet(), own[kPaintSwatch - kPaint], tint.team) &&
+		          swatchColor(LoadoutUtilities::GetCustomColorSet(), own[kPaintCustom - kPaint], tint.custom);
+	}
+
+	// the same look as the player wears already: nothing to do, the car stays
+	std::string sig = look ? "look" : "";
+	for (int t = 0; look && t < 2; t++) {
+		sig += "|";
+		for (int32_t id : ids[t]) sig += std::to_string(id) + ",";
+		sig += "/" + std::string(reinterpret_cast<const char*>(paint[t]), sizeof paint[t]) + "/";
+		for (auto& kv : paints[t]) sig += std::to_string(kv.first) + "=" + std::to_string(kv.second) + ",";
+	}
+	if (tint.on) sig += "|" + std::string(reinterpret_cast<const char*>(tint.team), sizeof tint.team) + std::string(reinterpret_cast<const char*>(tint.custom), sizeof tint.custom);
+	if (sig == liveSig_ && !car.IsNull()) return true;
+
+	bool ok = true;
+	for (int t = 0; t < 2; t++) {
+		uint8_t* at = p + full + t * kLoadoutSize;
+		ok = writeIds(at, ids[t]) && uobj::write(at + kPaint, paint[t], sizeof paint[t]) && writeIds(p + client + t * kListSize, look ? ids[t] : liveOwn_.client[t]) && ok;
+		putAttributes(t, look ? &ids[t] : nullptr, paints[t]);  // without it the parts are there, unpainted
+	}
+	if (!ok) return no("Rocket League hat das Auto nicht angenommen", "Rocket League did not take the car");
+	liveSig_ = sig;
+	liveTint_ = tint;
+	if (!car.IsNull()) {
+		const uintptr_t old = car.memory_address;
+		car.RespawnInPlace();
+		// the stage puts back the car it took: that is the fresh one now
+		CarWrapper fresh = gameWrapper->GetLocalCar();
+		if (savedCar_.ok && savedCar_.who == old && !fresh.IsNull()) savedCar_.who = fresh.memory_address;
+	}
+	if (look) tintCar();  // the own car back: its colours are nobody's but the game's and BakkesMod's again
+	return true;
 }
 
 /**
- * Car_TA.SetLoadout gives a car that is there already all its parts once more: two boosts, two air controls, and with
- * them twice the force in the air (measured: 0.208 rad/s a step instead of 0.104). Behind the menu nobody drives it.
- * Whoever does gets a fresh car in the same place; the look comes with it, SetTestLoadout keeps it for the player.
+ * The car's two colours while a look is on. BakkesMod paints every car in freeplay in its own grey unless the player
+ * switched that off (cl_freeplay_carcolor), by a colour override on the car's mesh: a look would never show its
+ * colours. So the override is ours for as long as the look is on: the look's own colours, exactly (the swatches a car
+ * takes from its team's colours cannot show the other team's), or none at all, which leaves the car the colours of
+ * its loadout. Looked at every tick, set again only when somebody changed it; a car that keeps being changed is left
+ * alone after a while.
  */
-void RLCareerCore::liveDrive() {
-	if (!dressedCar_ || showroom_ || igScene_) return;
-	if (where_ != Where::Freeplay || !gameWrapper->IsInFreeplay()) {
-		dressedCar_ = 0;
-		return;
-	}
+void RLCareerCore::tintCar() {
+	if (!liveOn_ || liveMethod_ != "direct" || !liveOwn_.pri) return;
 	CarWrapper car = gameWrapper->GetLocalCar();
 	if (car.IsNull()) return;
-	if (car.memory_address == dressedCar_) {
-		car.RespawnInPlace();
-		logLine("BoostHub: a fresh car to drive, in the same look");
+	uint8_t* mesh = static_cast<uint8_t*>(reflect_->object(reinterpret_cast<void*>(car.memory_address), "CarMesh"));
+	if (!mesh) return;
+	if (car.memory_address != liveTint_.car) {
+		liveTint_.car = car.memory_address;
+		liveTint_.tries = 0;
+		liveTint_.cleared = false;
 	}
-	dressedCar_ = 0;
+	const int teamAt = reflect_->property(mesh, "TeamColorOverride"), customAt = reflect_->property(mesh, "CustomColorOverride");
+	float now[8] = {};
+	if (teamAt <= 0 || customAt <= 0 || !uobj::read(mesh + teamAt, now, 16) || !uobj::read(mesh + customAt, now + 4, 16)) return;
+	const bool right = liveTint_.on ? memcmp(now, liveTint_.team, 16) == 0 && memcmp(now + 4, liveTint_.custom, 16) == 0 : liveTint_.cleared && memcmp(now, liveTint_.none, sizeof now) == 0;
+	if (right || liveTint_.tries >= 40) return;
+	liveTint_.tries++;
+	if (liveTint_.on) {
+		uint8_t a[32] = {}, b[32] = {};  // a LinearColor each
+		memcpy(a, liveTint_.team, sizeof liveTint_.team);
+		memcpy(b, liveTint_.custom, sizeof liveTint_.custom);
+		reflect_->call(mesh, "SetTeamColorOverride", a, sizeof a);
+		reflect_->call(mesh, "SetCustomColorOverride", b, sizeof b);
+	} else {
+		uint8_t nothing[16] = {};
+		if (!reflect_->call(mesh, "ClearColorOverrides", nothing, sizeof nothing)) return;
+		// what "no override" looks like in the mesh, to see when somebody sets one again
+		liveTint_.cleared = uobj::read(mesh + teamAt, liveTint_.none, 16) && uobj::read(mesh + customAt, liveTint_.none + 4, 16);
+	}
+}
+
+/** the player object we read is gone (another arena): nothing of it is ours any more */
+void RLCareerCore::liveWatch() {
+	if (!liveOwn_.pri) return;
+	PlayerControllerWrapper pc = gameWrapper->GetPlayerController();
+	PriWrapper pri = pc.IsNull() ? PriWrapper(0) : pc.GetPRI();
+	if (!pri.IsNull() && pri.memory_address == liveOwn_.pri) return tintCar();
+	liveOwn_ = OwnLoadout{};
+	liveTint_ = Tint{};
+	liveAttrs_[0].clear(), liveAttrs_[1].clear();
+	livePri_ = 0;
+	if (liveOn_ && liveMethod_ == "direct") liveOn_ = false;
 }
 
 CodeTeam RLCareerCore::ownLook(bool orange, int* drivenBody) {
@@ -198,7 +403,10 @@ CodeTeam RLCareerCore::ownLook(bool orange, int* drivenBody) {
 		if (drivenBody) *drivenBody = liveOwn_.products[0][0];
 		const std::vector<int32_t>& ids = liveOwn_.products[orange ? 1 : 0];
 		for (int k = 0; k < static_cast<int>(ids.size()); k++)
-			if (ids[static_cast<size_t>(k)] > 0 && slotByIndex(k)) own.items[k] = CodeItem{ids[static_cast<size_t>(k)], 0};
+			if (ids[static_cast<size_t>(k)] > 0 && slotByIndex(k)) {
+				const auto paint = liveOwn_.paint[orange ? 1 : 0].find(k);
+				own.items[k] = CodeItem{ids[static_cast<size_t>(k)], paint == liveOwn_.paint[orange ? 1 : 0].end() ? 0 : paint->second};
+			}
 		return own;
 	}
 
@@ -335,17 +543,23 @@ void RLCareerCore::liveWorn(const LiveRequest& r) {
 	liveLast_ = r;
 	liveLastAt_ = nowMs();
 	CarWrapper car = gameWrapper->GetLocalCar();
-	liveCar_ = car.IsNull() ? 0 : car.memory_address;
+	PriWrapper pri = car.IsNull() ? PriWrapper(0) : car.GetPRI();
+	livePri_ = pri.IsNull() ? 0 : pri.memory_address;
 }
 
-/** behind the hub's menu the car keeps its look: Rocket League brings another car with every arena, in its own look */
+/**
+ * Behind the hub's menu the car keeps its look: Rocket League brings another player with every arena, in their own
+ * look. Within one arena the look is the player's: every car of theirs comes in it by itself.
+ */
 void RLCareerCore::liveAgain() {
 	if (!liveLast_ || !igScene_ || where_ != Where::Freeplay) return;
 	CarWrapper car = gameWrapper->GetLocalCar();
-	if (car.IsNull() || (car.memory_address == liveCar_ && freeplayAt_ <= liveLastAt_)) return;
+	if (car.IsNull()) return;
+	PriWrapper pri = car.GetPRI();
+	if (pri.IsNull() || (pri.memory_address == livePri_ && freeplayAt_ <= liveLastAt_)) return;
 	if (!directReady()) return;  // not complete yet: the next tick
-	if (liveOn_ && liveMethod_ == "direct") {
-		// what was kept to go back to belongs to the car that is gone
+	if (liveOn_ && liveMethod_ == "direct" && liveOwn_.pri != pri.memory_address) {
+		// what was kept to go back to belongs to the player that is gone
 		liveOn_ = false;
 		liveOwn_ = OwnLoadout{};
 	}
@@ -362,6 +576,8 @@ void RLCareerCore::stopLive(const std::string& reason) {
 		// only on the player it was read from: the next arena starts with the own car anyway
 		if (inFreeplay && !pri.IsNull() && pri.memory_address == liveOwn_.pri) putDirect(nullptr, false, nullptr);
 		liveOwn_ = OwnLoadout{};
+		liveTint_ = Tint{};
+		livePri_ = 0;
 	} else if (liveMethod_.rfind("itemmod", 0) == 0) {
 		CVarWrapper en = cvarManager->getCvar(kEnabled), cv = cvarManager->getCvar(kCode);
 		if (!cv.IsNull() && cv.getStringValue() == setCode_) {

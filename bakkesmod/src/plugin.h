@@ -121,8 +121,7 @@ private:
 	void stopLive(const std::string& reason);                        // game thread
 	void liveWorn(const LiveRequest& r);
 	void liveAgain();                                                // game thread, every tick
-	void liveDrive();                 // game thread: whoever drives a car we put a look on gets a fresh one
-	uintptr_t dressedCar_ = 0;        // game thread: the car SetLoadout was called on
+	void liveWatch();                                                // game thread, every tick: is the player still the one we know?
 	void recoverAfterCrash();
 	CodeTeam ownLook(bool orange, int* drivenBody);
 	void refreshCar();
@@ -191,7 +190,7 @@ private:
 	// live preview (game thread, read by the editor under mx_)
 	bool liveOn_ = false;
 	std::optional<LiveRequest> liveLast_;  // what the menu's car wears, for the next car
-	uintptr_t liveCar_ = 0;
+	uintptr_t livePri_ = 0;                // the player that wears it: every car of theirs comes in that look
 	int64_t liveLastAt_ = 0;
 	std::string liveMethod_;
 	/** the loadouts the game had for the player before the look went on (direct) */
@@ -199,10 +198,27 @@ private:
 		uintptr_t pri = 0;                    // of this player object: the next arena has another one
 		std::vector<int32_t> products[2];
 		uint8_t rest[2][48] = {};             // the team paint behind the product list
+		std::vector<int32_t> client[2];       // the lists a new car is built from
+		std::map<int, int> paint[2];          // slot -> the paint of the own part
 	} liveOwn_;
-	bool directReady();                       // the game's own functions for it are there
+	struct Tint {                             // the colour override of the car's mesh while a look is on
+		bool on = false;                      // the look has colours of its own (else: no override at all)
+		float team[4] = {0.f, 0.f, 0.f, 1.f}, custom[4] = {0.f, 0.f, 0.f, 1.f};
+		uintptr_t car = 0;                    // the car we look at
+		int tries = 0;                        // how often it was set on that car
+		bool cleared = false;
+		float none[8] = {};                   // what the mesh holds with no override
+	} liveTint_;
+	void tintCar();
+	std::string liveAttrs_[2];                // which attributes the player's lists hold now ("" = the game's own)
+	std::string liveSig_;                     // everything the player wears now, to see when nothing changes ("" = their own)
+	void* paintMaker_ = nullptr;              // the game's object that makes paint attributes
+	bool paintMakerSought_ = false;
+	bool directReady();                       // the game's own lists for it are there
 	bool keepOwnLoadout();
 	bool putDirect(const CodeTeam* look, bool orange, std::string* why);  // nullptr: the own one back
+	void* paintAttribute(int paint);
+	bool putAttributes(int team, const std::vector<int32_t>* ids, const std::map<int, int>& paints);  // nullptr: the own ones back
 	std::string savedEnabled_, savedCode_, setCode_;  // item mod values before the preview, and ours
 	std::optional<LiveRequest> pending_;           // from the editor or a command, applied by tick()
 	std::string liveWhy_;                          // why the car does not show the look now ("" = it does)
@@ -210,6 +226,23 @@ private:
 	int drivenBody_ = 0;              // the body of your car now (game thread writes, the editor reads)
 	std::string liveMethodSetting_ = "itemmod";
 	bool recovered_ = false;
+
+	// ------------------------------------------------------------ pictures_game.cpp: item pictures out of the game itself
+	struct PicJob {
+		int id = 0;          // the product
+		std::string pkg;     // the name the hub keeps its picture under
+		int64_t askedAt = 0;
+	};
+	std::deque<PicJob> picQueue_, picBatch_;   // waiting, and asked of the game
+	std::vector<std::string> picMade_, picNone_;
+	void *picLoader_ = nullptr, *picObjectClass_ = nullptr, *picAnyObject_ = nullptr;
+	bool picSought_ = false;
+	int picCount_ = 0;
+	int64_t picLastAt_ = 0;
+	void picturesWanted(const Json& c);        // game thread
+	bool picturesReady();
+	void picturesTick(int64_t now);            // game thread, every tick
+	void picturesStop();
 
 	// ------------------------------------------------------------ forfeit_game.cpp: bots give up (game thread)
 	void handleForfeitProfile(const Json& c);
@@ -741,6 +774,9 @@ private:
 	stage::V3 half_{59.f, 42.1f, 18.1f}, offset_{13.9f, 0.f, 20.8f};  // the car's hitbox
 	float radius_ = 95.f;        // the platform's
 	std::vector<stage::Wheel> wheels_;  // the car's wheels (its outline over the platform)
+	uintptr_t stageCar_ = 0;     // the car the stage was fitted to
+	Vector stageExtent_{0.f, 0.f, 0.f};
+	void fitStage(CarWrapper& car);
 	int64_t showroomLast_ = 0;
 	bool cameraHooked_ = false, inputHooked_ = false;
 	uintptr_t camWho_ = 0;       // the camera object whose CameraCache was found

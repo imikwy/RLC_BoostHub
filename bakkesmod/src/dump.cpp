@@ -3,6 +3,7 @@
 
 #include "plugin.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -41,7 +42,8 @@ bool RLCareerCore::dumpItems() {
 		return false;
 	}
 	int64_t t0 = nowMs();
-	Json products = Json::array();
+	std::vector<Json> found;
+	std::vector<DecalBodyInput> known;  // bodies and decals, for the decals Rocket League names no body for
 	ArrayWrapper<ProductWrapper> all = iw.GetAllProducts();
 	int n = all.Count();
 	for (int i = 0; i < n; i++) {
@@ -86,8 +88,28 @@ bool RLCareerCore::dumpItems() {
 				if (list.size()) x.set("bodies", list);
 			}
 		}
-		products.push(x);
+		if (si == 0 || si == 1) {
+			DecalBodyInput in;
+			in.index = found.size();
+			in.id = id;
+			in.decal = si == 1;
+			in.label = x["label"].str();
+			in.asset = x["asset"].str();
+			for (auto& b : x["bodies"].items()) in.bodies.push_back(b.asInt());
+			known.push_back(std::move(in));
+		}
+		found.push_back(std::move(x));
 	}
+	// Rocket League only names the bodies of its newer decals. The older ones say it in their name
+	// ("Octane: Flames") and their package (Skin_Octane_Flames): told here, so a decal is only offered for its car.
+	for (auto& kv : decalBodies(known)) {
+		Json list = Json::array();
+		for (int b : kv.second) list.push(b);
+		found[kv.first].set("bodies", list);
+		found[kv.first].set("bodiesFrom", "name");
+	}
+	Json products = Json::array();
+	for (auto& x : found) products.push(std::move(x));
 
 	Json slots = Json::array();
 	ArrayWrapper<ProductSlotWrapper> allSlots = iw.GetAllProductSlots();

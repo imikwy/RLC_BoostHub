@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The garage inside Rocket League works** *(not released yet; tests pass (1399), the plugin's self test 1047; checked in the game, in the menu inside Rocket League: bodies, decals, wheels, paints of single parts and both colours picked one after another, each on the car at once, every change measured (longest picture 18 to 29 ms, once 159 ms when a car's files were read from disk for the first time; the car's parts counted after each); 2676 pictures read by the game and seen in the lists. Not checked: a controller, other screen sizes than 1920x1080, a graphics card of another maker)*
+- **Fix: after two changes the game stuttered, the car glowed and boosted twice as hard.** Every look was put on the car that stood there, and Rocket League gave that car all its parts once more each time: six more effect actors a change, twice the boost and twice the force in the air. Now the look goes to you as the player, and one fresh car comes in the same place, built the way Rocket League builds every car. The fix of 0.3.0-beta.6 (a fresh car once you drive off) is no longer needed and is gone.
+- **Fix: decals did not show.** They go on the car now, also the ones that move, and with their paint.
+- **Paints of single parts show on the car:** a crimson body, white wheels, a lime decal. Before, a part was always shown unpainted.
+- **Fix: the car's two colours did nothing.** BakkesMod paints every car in free play grey unless you switched that off there, and it painted over ours. While you look at a car in the garage its colours are the ones you picked, or your own of the team you are editing. When you leave, free play is as you had it.
+- **Every item has its picture.** About a third were missing: every newer car, wheel and decal, such as the Aston Martin DB5 or the Nissan Skyline. Rocket League keeps their picture files closed, so it now reads them itself and hands them over (about three minutes, once, while Rocket League is in its menu or in free play). Half of the others were in a format the hub did not read; it does now.
+- **A decal list shows the decals of your car,** and no longer those of other cars. Rocket League names the car for a third of its decals only; the rest say it in their name. Cars that share their decals (the Dominus and its twins) get them all.
+- **Paints are only offered for parts Rocket League can paint.** Picking one for a Dodge Charger changed nothing.
+- **The platform fits the car that stands on it,** also after you picked a bigger or smaller one.
+
 **A career together** *(released in v0.3.0-beta.2; only with the menu inside Rocket League, so for supporters and testers first; checked with two hubs and two Rocket Leagues on one PC, joining and chat also over the public relays without a direct connection; not yet with many people)*
 - **One world everybody lives in, up to 100 people:** a friend who joins gets a save of their own with their own player, contract, manager, mail, money and path. Before, a friend was a guest in the host's matches.
 - **Everybody plays their own club's matches,** at the same club, at another one or against each other. The result goes into the one world, also in the middle of a tournament day.

@@ -111,25 +111,7 @@ void RLCareerCore::setShowroom(bool on) {
 				savedBall_.ang = ball.GetAngularVelocity();
 			}
 		}
-		// the car's size: the platform and the camera fit it
-		Vector e = car.GetLocalCollisionExtent(), o = car.GetLocalCollisionOffset();
-		half_ = stage::hitboxHalf({e.X, e.Y, e.Z});
-		offset_ = (std::fabs(o.X) + std::fabs(o.Z) > 0.5f) ? stage::V3{o.X, o.Y, o.Z} : stage::V3{13.9f, 0.f, 20.8f};
-		radius_ = stage::platformRadius(half_);
-		// the wheels (for the car's outline over the platform); an Octane's layout if the game gives none
-		wheels_.clear();
-		VehicleSimWrapper sim = car.GetVehicleSim();
-		if (!sim.IsNull()) {
-			ArrayWrapper<WheelWrapper> ws = sim.GetWheels();
-			for (int i = 0; i < ws.Count(); i++) {
-				WheelWrapper w = ws.Get(i);
-				if (w.IsNull()) continue;
-				Vector p = w.GetLocalRestPosition();
-				float r = w.GetWheelRadius();
-				if (r > 2.f && r < 60.f && std::fabs(p.X) < 200.f && std::fabs(p.Y) < 200.f) wheels_.push_back({p.X, p.Y, p.Z, igScene_ ? r * .92f : r});
-			}
-		}
-		if (wheels_.size() < 3) wheels_ = stage::defaultWheels(offset_, half_);
+		fitStage(car);
 		dist_ = 0.f;  // jump to the right distance at once
 		tanHalf_ = 0.f;
 		showroom_ = true;
@@ -183,6 +165,30 @@ void RLCareerCore::setShowroom(bool on) {
 		stageShot_.valid = false;
 	}
 	updateInputHook();
+}
+
+/** the car's size and wheels: the platform, the outline over it and the camera fit them */
+void RLCareerCore::fitStage(CarWrapper& car) {
+	Vector e = car.GetLocalCollisionExtent(), o = car.GetLocalCollisionOffset();
+	stageCar_ = car.memory_address;
+	stageExtent_ = e;
+	half_ = stage::hitboxHalf({e.X, e.Y, e.Z});
+	offset_ = (std::fabs(o.X) + std::fabs(o.Z) > 0.5f) ? stage::V3{o.X, o.Y, o.Z} : stage::V3{13.9f, 0.f, 20.8f};
+	radius_ = stage::platformRadius(half_);
+	// the wheels (for the car's outline over the platform); an Octane's layout if the game gives none
+	wheels_.clear();
+	VehicleSimWrapper sim = car.GetVehicleSim();
+	if (!sim.IsNull()) {
+		ArrayWrapper<WheelWrapper> ws = sim.GetWheels();
+		for (int i = 0; i < ws.Count(); i++) {
+			WheelWrapper w = ws.Get(i);
+			if (w.IsNull()) continue;
+			Vector p = w.GetLocalRestPosition();
+			float r = w.GetWheelRadius();
+			if (r > 2.f && r < 60.f && std::fabs(p.X) < 200.f && std::fabs(p.Y) < 200.f) wheels_.push_back({p.X, p.Y, p.Z, igScene_ ? r * .92f : r});
+		}
+	}
+	if (wheels_.size() < 3) wheels_ = stage::defaultWheels(offset_, half_);
 }
 
 void RLCareerCore::toggleShowroom() {
@@ -313,6 +319,12 @@ void RLCareerCore::showroomTick() {
 	float dt = std::max(0.f, std::min(0.1f, (now - showroomLast_) / 1000.f));
 	showroomLast_ = now;
 
+	// a look brings a fresh car, and its body a moment later: the stage fits the car that stands on it
+	{
+		const Vector e = car.GetLocalCollisionExtent();
+		const bool sized = e.X > 10.f && e.Y > 10.f;
+		if (sized && (car.memory_address != stageCar_ || std::fabs(e.X - stageExtent_.X) + std::fabs(e.Y - stageExtent_.Y) + std::fabs(e.Z - stageExtent_.Z) > .5f)) fitStage(car);
+	}
 	if (igScene_) sceneTick(now, dt);
 	// the view: turns by hand (mouse, controller), the turntable, zoom
 	auto take = [](std::atomic<float>& a) { return a.exchange(0.f); };

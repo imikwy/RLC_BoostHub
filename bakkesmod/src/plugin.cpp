@@ -145,6 +145,7 @@ void RLCareerCore::onLoad() {
 		gameMenuFrame();   // our pause and end menu: its actions and what it shows (gamemenu_game.cpp)
 		chatFrame(now);
 		titleFxFrame(now); // animated titles (titlefx_game.cpp)
+		if (liveOn_) tintCar();  // a look's colours stay on the car (live.cpp)
 		static int64_t last = 0;
 		if (now - last >= 200) {
 			last = now;
@@ -279,6 +280,7 @@ void RLCareerCore::onUnload() {
 	}
 	stopLive("plugin unloaded");
 	setShowroom(false);
+	picturesStop();
 	blockInputNow_ = false;
 	updateInputHook();
 	gameWrapper->UnregisterDrawables();
@@ -396,6 +398,7 @@ void RLCareerCore::tick() {
 	reportTick(now);
 	nextMatchTick(now);
 	workshopTick(now);
+	picturesTick(now);
 
 	// a look waiting (the editor waits until the pointer rests a moment, so moving across tiles stays smooth)
 	std::optional<LiveRequest> req;
@@ -406,6 +409,7 @@ void RLCareerCore::tick() {
 			pending_.reset();
 		}
 	}
+	liveWatch();
 	if (req) {
 		std::string why;
 		bool ok = applyLive(req->preset, req->orange, &why);
@@ -414,7 +418,6 @@ void RLCareerCore::tick() {
 		liveWhy_ = ok ? "" : why;
 	} else {
 		liveAgain();
-		liveDrive();
 	}
 
 	// a preview only lives in freeplay: anywhere else your own car comes back at once
@@ -480,6 +483,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 		Lock lk(mx_);
 		for (auto& kv : thumbs_)
 			if (kv.second.missing) kv.second.missing = false, kv.second.used = 0;  // look again
+	} else if (cmd == "game-thumbs") {
+		picturesWanted(c);
 	} else if (cmd == "forfeit-profile") {
 		handleForfeitProfile(c);
 	} else if (cmd == "hold-kickoff") {

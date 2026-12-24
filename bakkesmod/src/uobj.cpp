@@ -1,5 +1,6 @@
 #include "uobj.h"
 
+#include <cstddef>
 #include <cstring>
 
 #ifdef _WIN32
@@ -67,7 +68,81 @@ bool processEvent(void* obj, void* fn, void* params) {
 	return callGuarded(f, obj, fn, params);
 }
 
+// ------------------------------------------------------------------ the list of every object
+
+void* ObjectList::at(int32_t i) const {
+	void* o = nullptr;
+	return data && i >= 0 && i < count && read(data + i, &o, sizeof o) ? o : nullptr;
+}
+
+ObjectList findObjectList(const void* a, const void* b) {
+	ObjectList none;
+#ifdef _WIN32
+	int32_t ia = -1, ib = -1;
+	if (!get(a, kInternalIndex, &ia) || !get(b, kInternalIndex, &ib) || ia < 0 || ib < 0 || ia == ib) return none;
+	const uint8_t* base = reinterpret_cast<const uint8_t*>(GetModuleHandleW(nullptr));
+	IMAGE_DOS_HEADER dos;
+	IMAGE_NT_HEADERS64 nt;
+	if (!base || !read(base, &dos, sizeof dos) || dos.e_magic != IMAGE_DOS_SIGNATURE) return none;
+	if (!read(base + dos.e_lfanew, &nt, sizeof nt) || nt.Signature != IMAGE_NT_SIGNATURE) return none;
+	const uint8_t* first = base + dos.e_lfanew + offsetof(IMAGE_NT_HEADERS64, OptionalHeader) + nt.FileHeader.SizeOfOptionalHeader;
+	struct Raw {
+		void** data;
+		int32_t count, max;
+	};
+	const int32_t need = (ia > ib ? ia : ib) + 1;
+	std::vector<uint8_t> page(4096 + sizeof(Raw));
+	for (int k = 0; k < nt.FileHeader.NumberOfSections && k < 96; k++) {
+		IMAGE_SECTION_HEADER sec;
+		if (!read(first + k * sizeof sec, &sec, sizeof sec)) break;
+		if (!(sec.Characteristics & IMAGE_SCN_MEM_WRITE)) continue;  // the engine's own variables
+		const uint8_t* at = base + sec.VirtualAddress;
+		const size_t size = sec.Misc.VirtualSize;
+		for (size_t off = 0; off + sizeof(Raw) <= size; off += 4096) {
+			const size_t n = (size - off < page.size()) ? size - off : page.size();
+			if (!read(at + off, page.data(), n)) continue;
+			for (size_t i = 0; i + sizeof(Raw) <= n && i < 4096; i += 8) {
+				Raw t;
+				std::memcpy(&t, page.data() + i, sizeof t);
+				if (t.count < need || t.count > 16000000 || t.max < t.count || t.max > 32000000) continue;
+				if (!t.data || (reinterpret_cast<uintptr_t>(t.data) & 7)) continue;
+				void* x = nullptr;
+				if (!read(t.data + ia, &x, sizeof x) || x != a) continue;
+				if (!read(t.data + ib, &x, sizeof x) || x != b) continue;
+				ObjectList found;
+				found.data = t.data;
+				found.count = t.count;
+				return found;
+			}
+		}
+	}
+#else
+	(void)a, (void)b;
+#endif
+	return none;
+}
+
 // ------------------------------------------------------------------ reflection
+
+std::vector<void*> Reflect::allOf(const ObjectList& list, const std::string& cls) const {
+	std::vector<void*> out;
+	const int32_t want = indexOf_ ? indexOf_(cls) : -1;
+	if (want < 0) return out;
+	const void* last = nullptr;
+	bool lastIs = false;
+	for (int32_t i = 0; i < list.count; i++) {
+		void* o = list.at(i);
+		const void* c = nullptr;
+		if (!o || !get(o, kClass, &c) || !c) continue;
+		if (c != last) {  // objects of one class stand together often
+			FName n;
+			last = c;
+			lastIs = get(c, kName, &n) && n.index == want;
+		}
+		if (lastIs) out.push_back(o);
+	}
+	return out;
+}
 
 const void* Reflect::classOf(const void* obj) const {
 	const void* cls = nullptr;

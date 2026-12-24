@@ -18,6 +18,7 @@
 #include <functional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace rlcc {
 namespace uobj {
@@ -32,6 +33,8 @@ constexpr size_t kPropOffset = 0x98;     // Property.Offset
 constexpr size_t kFuncParmsSize = 0x146; // Function.ParmsSize (uint16)
 constexpr size_t kFuncReturn = 0x148;    // Function.ReturnValueOffset (uint16)
 constexpr size_t kProcessEventSlot = 67; // UObject::ProcessEvent in the vtable
+
+constexpr size_t kInternalIndex = 0x38;  // Object.ObjectInternalInteger: where the object stands in the list of all objects
 
 constexpr int kMaxChain = 64;            // classes up the SuperField chain, at most
 constexpr int kMaxFields = 4096;         // fields of one class, at most (a broken list never loops forever)
@@ -61,6 +64,19 @@ bool get(const void* base, size_t off, T* out) {
 /** the game's ProcessEvent of this object (slot 67 of its vtable), guarded; false when it could not be called */
 bool processEvent(void* obj, void* fn, void* params);
 
+/** Unreal's list of every object alive (GObjects) */
+struct ObjectList {
+	void** data = nullptr;
+	int32_t count = 0;
+	/** the object at a place, nullptr when there is none (guarded) */
+	void* at(int32_t i) const;
+};
+/**
+ * The list of every object, found in the game's own data without an address of one build: the one array that holds
+ * `a` at a's own index and `b` at b's (two objects of the game that are known, say the car and its player).
+ */
+ObjectList findObjectList(const void* a, const void* b);
+
 class Reflect {
 public:
 	Reflect(NameOf nameOf, IndexOf indexOf, Invoke invoke = nullptr) : nameOf_(std::move(nameOf)), indexOf_(std::move(indexOf)), invoke_(std::move(invoke)) {}
@@ -86,6 +102,9 @@ public:
 	void* object(const void* obj, const std::string& prop);
 	/** an FString property as UTF-8 ("" when none) */
 	std::string string(const void* obj, const std::string& prop);
+
+	/** every object whose class is named `cls` (exactly that class) */
+	std::vector<void*> allOf(const ObjectList& list, const std::string& cls) const;
 
 	void forget() { functions_.clear(), properties_.clear(); }
 

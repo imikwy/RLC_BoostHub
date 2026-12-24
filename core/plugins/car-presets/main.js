@@ -316,7 +316,8 @@ module.exports = function activate(ctx) {
     const all = bm ? bm.lists(lk.items() || {}) : lk.items() || {};
     const lists = {};
     for (const s of c.slots) if (!lists[s.list]) lists[s.list] = all[s.list] || [];
-    return { ok: true, slots: c.slots, lists, paints: Array.isArray(lk.PAINTS) ? lk.PAINTS : [], max: model.MAX_PRESETS, ...artLists(lists.decal || []) };
+    // plain: the items the game has no paints for (a paint picked for them would change nothing on the car)
+    return { ok: true, slots: c.slots, lists, paints: Array.isArray(lk.PAINTS) ? lk.PAINTS : [], plain: bm ? bm.unpaintable() : [], max: model.MAX_PRESETS, ...artLists(lists.decal || []) };
   }, { duringMatch: true });
 
   // ---------------------------------------------------------------- decal pictures for the 3D car
@@ -719,6 +720,15 @@ module.exports = function activate(ctx) {
     cat,
     // the game's list arrived or changed: pictures are looked for again, with the exact names now
     onItems: () => {
+      if (thumbReader) thumbReader.reset();
+    },
+    // pictures Rocket League read itself (bm.js): where they are kept, and what had none is looked for again
+    pictureCache: () => {
+      const app = game("app");
+      const base = app && typeof app.getPath === "function" ? app.getPath("userData") : null;
+      return base ? path.join(base, "car-presets-items") : null;
+    },
+    onGamePictures: () => {
       if (thumbReader) thumbReader.reset();
     },
   });

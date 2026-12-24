@@ -295,7 +295,7 @@ module.exports = function activate(ctx) {
     if (key === "decal") {
       const own = st.v.useBody !== false ? cp().LOOK.sideItems(preset(), st.team).body : null;
       const body = (own && own.id) || st.v.drivenBody || 0;
-      list = list.filter((x) => !x.body || (body && x.body === body));
+      list = list.filter((x) => cp().decalFor(x, body));
     }
     const q = cp().fold(st.query).trim();
     return q ? list.filter((x) => x.find.includes(q)) : list;
@@ -308,7 +308,7 @@ module.exports = function activate(ctx) {
     if (!st.shown) st.shown = Math.max(60, at + 30);
     const side = h("div", { class: "g-detail" });
     const about = (x) => {
-      const paints = slotOf(key).paint && c.id && c.own;
+      const paints = slotOf(key).paint && c.id && c.own && cp().paintable(c.id);
       side.replaceChildren(
         ig.panel(slotLabel(key), h("div", { class: "gr-now" }, x.id > 0 ? pic(key, x.id, "big") : h("i", { class: "gr-pic big none" }), h("b", null, x.name), x.sub ? h("small", null, x.sub) : null)),
         ...(paints

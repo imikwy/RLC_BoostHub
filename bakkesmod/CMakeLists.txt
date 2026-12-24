@@ -75,6 +75,7 @@ if(RLCC_PLUGIN)
     src/plugin.cpp
     src/dump.cpp
     src/live.cpp
+    src/pictures_game.cpp
     src/showroom.cpp
     src/showroom_ui.cpp
     src/forfeit_game.cpp

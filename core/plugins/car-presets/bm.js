@@ -123,6 +123,13 @@ module.exports = function bakkes(ctx, api) {
     }
     return finderFor(list, id);
   }
+  /** the items Rocket League itself has no paints for (its own list says so); none while that list is not there */
+  const unpaintable = () => {
+    const idx = items();
+    const out = [];
+    if (idx) for (const [id, p] of idx.byId) if (p && p.paintable === false && bmItems.listed(p)) out.push(id);
+    return out;
+  };
   /** the exact picture package of an item, or null */
   const thumbOf = (id) => {
     const idx = items();
@@ -328,6 +335,7 @@ module.exports = function bakkes(ctx, api) {
       }
     } else if (ev.event === "closed") ctx.ui.push("bm", { kind: "closed", saved: !!ev.saved });
     else if (ev.event === "thumbs") want(Array.isArray(ev.want) ? ev.want : []);
+    else if (ev.event === "game-thumbs") gamePictures(ev);
     else if (ev.event === "items") {
       itemsChecked = 0;
       items();
@@ -1150,6 +1158,15 @@ module.exports = function bakkes(ctx, api) {
         return;
       }
       workerIdleAt = 0;
+      if (m && m.game) {
+        // a picture Rocket League read itself is a PNG now, in the game's folder and in the hub's own cache
+        if (m.result === "made") {
+          gameMade++;
+          unmakeable.delete(String(m.pkg).toLowerCase());
+          gamePicturesSoon();
+        } else gameNone.add(String(m.pkg).toLowerCase());
+        return;
+      }
       // the plugin looks for a missing picture again every few seconds: no need to tell it
       if (m && (m.result === "made" || m.result === "kept")) thumbMade++;
       else if (m && m.pkg && (m.result === "none" || m.result === "error")) unmakeable.add(String(m.pkg).toLowerCase());
@@ -1193,6 +1210,89 @@ module.exports = function bakkes(ctx, api) {
     w.postMessage({ jobs });
   }
 
+  // ---- pictures Rocket League reads itself. About a third of the picture packages are closed with keys only the
+  // game has (every newer car, wheel and decal), and the newest cars lie under file names nobody can guess. Our
+  // plugin lets the game's own loader open them and hands the pixels over (pictures_game.cpp); here they become the
+  // same small PNGs as all the others. Asked once the pass over the readable packages is through, while the game
+  // is there; what was made stays on disk, so every picture is asked for once.
+  const gameAsked = new Map(); // package (lower case) -> when it was asked
+  const gameNone = new Set(); // the game has no picture for these either
+  let gameOff = false; // this Rocket League gives no way to its pictures
+  let gameEventAt = 0;
+  let gameMade = 0;
+  let gameSoon = null;
+
+  /** pages that showed "no picture" ask again, a moment after the last new one */
+  function gamePicturesSoon() {
+    if (gameSoon) return;
+    gameSoon = setTimeout(() => {
+      gameSoon = null;
+      if (api.onGamePictures) api.onGamePictures();
+      ctx.ui.push("bm", { kind: "pictures" });
+    }, 1500);
+    if (gameSoon.unref) gameSoon.unref();
+  }
+
+  function askGame() {
+    if (gameOff || !thumbsWanted() || sweeping || !swept) return;
+    const f = files();
+    const idx = items();
+    const cooked = cookedFiles();
+    if (!f || !idx || !cooked || !installed().dll || !link.readStatus(f).alive) return;
+    const thumbsMod = require("./thumbs");
+    const now = Date.now();
+    // asked, and the plugin went quiet since (the game was closed with pictures still waiting): asked again
+    const quiet = now - gameEventAt > 90000;
+    const want = [];
+    const seen = new Set();
+    for (const list of Object.keys(idx.lists || {}))
+      for (const x of idx.lists[list] || []) {
+        const pkg = idx.thumb(x[0]);
+        const k = pkg ? pkg.toLowerCase() : "";
+        if (!k || seen.has(k) || gameNone.has(k) || !/^[A-Za-z0-9_\-]+$/.test(pkg)) continue;
+        seen.add(k);
+        if (!unmakeable.has(k) && thumbsMod.exactFile(cooked, pkg)) continue; // ours to read
+        const at = gameAsked.get(k);
+        if (at && !(quiet && now - at > 90000)) continue;
+        if (fs.existsSync(path.join(f.thumbs, pkg + ".png"))) {
+          gameAsked.set(k, Infinity); // made in an earlier session
+          continue;
+        }
+        want.push({ id: x[0], pkg });
+      }
+    if (!want.length) return;
+    for (let i = 0; i < want.length; i += 250) link.send(f, "game-thumbs", { want: want.slice(i, i + 250) });
+    for (const w of want) gameAsked.set(w.pkg.toLowerCase(), now);
+    gameEventAt = now;
+    log.info(`item pictures: ${want.length} asked of Rocket League itself (packages only the game opens)`);
+  }
+
+  /** the plugin made pictures (raw files) or found none */
+  function gamePictures(ev) {
+    gameEventAt = Date.now();
+    if (ev.off) {
+      gameOff = true;
+      log.info("item pictures: this Rocket League gives no way to the pictures in its closed packages");
+      return;
+    }
+    for (const p of Array.isArray(ev.none) ? ev.none : []) if (typeof p === "string") gameNone.add(p.toLowerCase());
+    const f = files();
+    const made = (Array.isArray(ev.made) ? ev.made : []).filter((p) => typeof p === "string" && /^[A-Za-z0-9_\-]+$/.test(p));
+    if (!f || !made.length) return;
+    const thumbsMod = require("./thumbs");
+    const cache = api.pictureCache ? api.pictureCache() : null;
+    const cooked = cookedFiles();
+    const w = startWorker();
+    if (!w) return;
+    w.postMessage({
+      raw: made.map((pkg) => {
+        const name = cache ? thumbsMod.cacheName(cooked, pkg) : null;
+        return { pkg, file: path.join(f.thumbsRaw, pkg + ".raw"), also: name ? path.join(cache, name) : null };
+      }),
+    });
+    if (ev.left === 0) log.info(`item pictures: Rocket League read ${gameMade + made.length} itself so far`);
+  }
+
   function idleWorker() {
     // a worker with nothing to do for a minute goes; it comes back when pictures are wanted
     if (worker && workerIdleAt && Date.now() - workerIdleAt > 60000) {
@@ -1215,6 +1315,7 @@ module.exports = function bakkes(ctx, api) {
     idleWorker();
   });
   every(800, poll);
+  every(5000, askGame);
   every(1000, sendMatchBinds);
   every(1000, sendNotices);
   every(1000, sendKeys);
@@ -1237,6 +1338,7 @@ module.exports = function bakkes(ctx, api) {
     lists,
     find,
     thumbOf,
+    unpaintable,
     publish,
     busy,
     stopForMatch,

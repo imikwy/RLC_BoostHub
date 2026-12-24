@@ -178,6 +178,40 @@ static void testPreset() {
 	CHECK(!encodeLoadout(LoadoutCode{4, t4, std::nullopt}).empty());
 }
 
+static void testDecalBodies() {
+	auto body = [](size_t i, int id, const char* label, const char* asset) {
+		DecalBodyInput x;
+		x.index = i, x.id = id, x.label = label, x.asset = asset;
+		return x;
+	};
+	auto decal = [](size_t i, int id, const char* label, const char* asset, std::vector<int> bodies = {}) {
+		DecalBodyInput x;
+		x.index = i, x.id = id, x.decal = true, x.label = label, x.asset = asset, x.bodies = std::move(bodies);
+		return x;
+	};
+	std::vector<DecalBodyInput> all = {
+	    body(0, 23, "Octane", "Body_Octane"),
+	    body(1, 403, "Dominus", "Body_MuscleCar"),
+	    body(2, 4770, "Dominus", "Body_MuscleCar"),
+	    body(3, 11336, "Dominus: Neon", "body_musclecar_neon"),
+	    body(4, 402, "Takumi", "Body_Import"),
+	    decal(5, 302, "Octane: Flammen", "Skin_Octane_Flames"),                // the name and the package
+	    decal(6, 1047, "Takumi: Anubis", "body_import_premium_skins"),         // the name alone
+	    decal(7, 7860, "Sweat Vet", "skin_musclecar_gamez"),                   // the package alone
+	    decal(8, 6287, "Dominus: Green Bay Packers", "skin_musclecar_gb", {403, 4770, 11336}),  // the game says it
+	    decal(9, 1684, "20XX", "skin_quantize"),                               // every car
+	    decal(10, 9760, "Fire God: Multichrom", "skin_charred"),               // a colon, but no car of that name
+	    decal(11, 504, "Dominus: Flammen", "Skin_MuscleCar_Flames"),
+	};
+	auto got = decalBodies(all);
+	CHECK(got.size() == 4);
+	CHECK(got[5] == std::vector<int>{23});
+	CHECK(got[6] == std::vector<int>{402});
+	CHECK((got[7] == std::vector<int>{403, 4770, 11336}));   // the twins that share the Dominus' decals
+	CHECK((got[11] == std::vector<int>{403, 4770, 11336}));
+	CHECK(!got.count(8) && !got.count(9) && !got.count(10));
+}
+
 static void testProtocol() {
 	CHECK(queueName(1700000000123LL, 7) == "1700000000123-0007.json");
 	CHECK(queueName(5, 1) < queueName(10, 0));
@@ -1399,6 +1433,7 @@ int main(int argc, char** argv) {
 	testCode();
 	testJson();
 	testPreset();
+	testDecalBodies();
 	testProtocol();
 	testCatalog();
 	testStage();

@@ -39,6 +39,7 @@ function files(bmDir) {
     cfg: path.join(bmDir, "cfg", "plugins.cfg"),
     data: path.join(bmDir, "data", NAME),
     thumbs: path.join(bmDir, "data", NAME, "thumbs"),
+    thumbsRaw: path.join(bmDir, "data", NAME, "thumbs-raw"),
   };
 }
 
@@ -199,9 +200,13 @@ function uninstall({ bmDir, running, all = false }) {
   if (all && exists(f.data)) {
     fs.rmSync(f.data, { recursive: true, force: true });
     actions.push("deleted " + f.data);
-  } else if (exists(f.thumbs)) {
-    fs.rmSync(f.thumbs, { recursive: true, force: true });
-    actions.push("deleted the pictures in " + f.thumbs);
+  } else {
+    if (exists(f.thumbs)) {
+      fs.rmSync(f.thumbs, { recursive: true, force: true });
+      actions.push("deleted the pictures in " + f.thumbs);
+    }
+    // pictures the game read that were not made PNGs yet
+    if (exists(f.thumbsRaw)) fs.rmSync(f.thumbsRaw, { recursive: true, force: true });
   }
   return { ok: true, changed: actions.length > 0, actions };
 }
