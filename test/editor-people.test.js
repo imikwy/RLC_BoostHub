@@ -82,6 +82,19 @@ test("your own player and one changed by hand are left alone", () => {
   assert.equal(p.rating, 86, "from 0 on he belongs to the region again");
 });
 
+test("a player who moves to another region meanwhile is himself again when his old one is back at 0", () => {
+  const s = career();
+  const data = {};
+  const p = s.players[40]; // from Oceania
+  const was = [p.rating, p.ratingExact, p.potential];
+  P.shiftRegion(s, data, "oce", -15);
+  g.transfer(s, p, s.teams.find((t) => t.id === p.teamId), s.teams[2], 2);
+  P.shiftRegion(s, data, "eu", 5);
+  assert.equal(p.rating, was[0] - 15, "Europe does not move him on top of it");
+  P.shiftRegion(s, data, "oce", 0);
+  assert.deepEqual([p.rating, p.ratingExact, p.potential], was);
+});
+
 test("a talent the game makes later is as weak as his region", () => {
   const s = career();
   const data = {};

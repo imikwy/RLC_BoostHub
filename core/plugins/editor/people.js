@@ -120,9 +120,9 @@ const removed = (/** @type {any} */ state) => (state.players || []).filter((/** 
 
 const SHIFT = [-30, 30];
 /**
- * data.regions: { shift: { [region]: n }, by: { [playerId]: [rating, potential] }, seen: the newest player id }.
+ * data.regions: { shift: { [region]: n }, by: { [playerId]: [rating, potential, region] }, seen: the newest player id }.
  * `by` is what the region gave each player, so the way back is exact also where 40 or 99 cut it off and after he has
- * developed since. by[id] === 0: his rating was set by hand, the region leaves him alone until it is at 0 again.
+ * developed since, and still his old region's when he plays in another one by now. by[id] === 0: his rating was set by hand, the region leaves him alone until it is at 0 again.
  */
 function regionsOf(/** @type {any} */ data) {
   const r = data.regions || (data.regions = {});
@@ -140,7 +140,7 @@ function regionOf(/** @type {any} */ p, /** @type {Map<number, any>} */ clubs) {
 }
 const clubsOf = (/** @type {any} */ state) => new Map((state.teams || []).filter(C.isOpen).map((/** @type {any} */ t) => [t.id, t]));
 
-function put(/** @type {any} */ p, /** @type {any} */ by, /** @type {number} */ n, /** @type {number} */ high) {
+function put(/** @type {any} */ p, /** @type {any} */ by, /** @type {number} */ n, /** @type {number} */ high, /** @type {string} */ region) {
   const [r0, p0] = by[p.id] || [0, 0];
   const exact = typeof p.ratingExact === "number" ? p.ratingExact : num(p.rating);
   const base = exact - r0;
@@ -149,7 +149,7 @@ function put(/** @type {any} */ p, /** @type {any} */ by, /** @type {number} */ 
   p.ratingExact = now;
   p.rating = Math.round(now);
   p.potential = clamp(Math.round(pot + n), p.rating, 99);
-  if (n) by[p.id] = [now - base, p.potential - pot];
+  if (n) by[p.id] = [now - base, p.potential - pot, region];
   else delete by[p.id];
 }
 
@@ -161,12 +161,14 @@ function shiftRegion(/** @type {any} */ state, /** @type {any} */ data, /** @typ
   const clubs = clubsOf(state);
   let count = 0;
   for (const p of state.players || []) {
-    if (!p || p.isUser || p.retired || p.rlcCoop != null || regionOf(p, clubs) !== region) continue;
+    if (!p || p.isUser || p.retired || p.rlcCoop != null) continue;
+    // who was made weaker with his region stays with it when he moves away: back at 0 he is himself again
+    if (((r.by[p.id] || [])[2] || regionOf(p, clubs)) !== region) continue;
     if (r.by[p.id] === 0) {
       if (!want) delete r.by[p.id];
       continue;
     }
-    put(p, r.by, want, top(state));
+    put(p, r.by, want, top(state), region);
     count++;
   }
   if (want) r.shift[region] = want;
@@ -188,9 +190,9 @@ function newcomers(/** @type {any} */ state, /** @type {any} */ data) {
   let count = 0;
   for (const p of state.players || []) {
     if (!p || p.id <= r.seen || p.isUser || p.retired || p.rlcCoop != null || r.by[p.id] !== undefined) continue;
-    const n = r.shift[regionOf(p, clubs) || ""];
-    if (!n) continue;
-    put(p, r.by, n, top(state));
+    const region = regionOf(p, clubs) || "";
+    if (!r.shift[region]) continue;
+    put(p, r.by, r.shift[region], top(state), region);
     count++;
   }
   r.seen = maxId(state);
