@@ -452,3 +452,22 @@ test("a message's button: Space runs it where the menu says Space, not in the wi
   const page = { ingame: false, contextHints: new Map([["page", [{ action: "aux", run: () => ran++ }]]]) };
   assert.equal(run(page, true), true, "what a page offers with Space");
 });
+
+test("windows: Enter that sends a field and closes the window does not press the button behind it", () => {
+  const dom = install();
+  try {
+    const o = overlays();
+    const w = o.show({ title: "Enter a code", render() {} });
+    const press = (key) => {
+      const e = { key, held: 0, preventDefault: () => e.held++, stopPropagation() {} };
+      fire(w.el, "keydown", e);
+      return e.held;
+    };
+    assert.equal(press("Enter"), 0, "open: the press is the window's own");
+    w.close();
+    assert.equal(press("a"), 0);
+    assert.equal(press("Enter"), 1, "it was closed by this very press");
+  } finally {
+    dom.restore();
+  }
+});

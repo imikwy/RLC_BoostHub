@@ -127,6 +127,23 @@ module.exports = function activate(ctx) {
   ctx.on("view", take);
   ctx.on("world", () => refresh().then(() => setTimeout(step, 350)));
   // everybody is done: the day passes the game's own way (what it stops at shows as always)
+  // a crest that was not here yet when the page drew it stays a broken picture until somebody asks for it again
+  ctx.on("pictures", (m) => {
+    const keys = new Set((m && m.keys) || []);
+    const again = () => {
+      const roots = [document, ...[...document.querySelectorAll("*")].map((e) => e.shadowRoot).filter(Boolean)];
+      for (const r of roots)
+        for (const img of r.querySelectorAll("img")) {
+          const k = /([a-f0-9]{20})\.png/.exec(img.src || "");
+          if (!k || !keys.has(k[1]) || img.naturalWidth) continue;
+          const src = img.src;
+          img.src = "";
+          img.src = src;
+        }
+    };
+    again();
+    setTimeout(again, 900); // what was being drawn just then
+  });
   ctx.on("go", () => {
     const next = ctx.game.get("advanceStep");
     if (typeof next === "function") Promise.resolve(next()).then(() => setTimeout(step, 350));

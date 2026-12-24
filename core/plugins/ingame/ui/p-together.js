@@ -72,6 +72,12 @@ module.exports = function activate(ctx) {
     return c.training ? c.training.phase : c.trained === v.date ? "done" : "open";
   };
 
+  /** the clock under "are done for today". The host's PC ends the day: when it is due and nothing comes from there, say so */
+  function countText(n, until) {
+    if (!n && V().host && Date.now() - Number(until) > 4000) return t(L("{n} antwortet gerade nicht", "{n} is not answering right now"), { n: V().host });
+    return t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n });
+  }
+
   /** whom the day waits for ("" = nobody) */
   function waitsFor(v) {
     const list = (v.people || []).filter((p) => p.online && !p.me && (!p.done || (p.host && p.match)));
@@ -90,7 +96,7 @@ module.exports = function activate(ctx) {
       const d = v.day || {};
       const n = left(d.until);
       return {
-        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+        say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null ? h("span", { class: "tg-count", "data-until": String(d.until) }, countText(n, d.until)) : null],
         cta: d.mine ? { key: "club/undo", icon: "refresh", title: L("Doch noch nicht", "Not yet after all"), first: true, run: () => T().done(false) } : { key: "club/done", icon: "check", title: L("Tag beenden", "End the day"), first: st !== "open", run: () => endDay() },
         more: st === "open" ? [ig.btn2("club/train", "dumbbell", L("Teamtraining", "Team training"), () => page.open("train"))] : [],
       };
@@ -518,7 +524,7 @@ module.exports = function activate(ctx) {
     return {
       main: T().ahead ? { title: L("Anhalten", "Stop"), icon: "pause", busy: true, sub: waitsFor(v) || t(L("Der nächste Tag", "The next day")), run: () => T().goAhead(false) } : { title: L("Zum Match", "To the match"), icon: "forward", sub: t(L("Gemeinsam mit {n}", "Together with {n}"), { n: others(v) }), run: () => T().goAhead(true) },
       more: T().ahead ? [] : [d.mine ? ig.btn2("play/day", "refresh", L("Doch nicht", "Not yet"), () => T().done(false)) : ig.btn2("play/day", "calendar", L("Tag beenden", "End the day"), () => endDay())],
-      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null && !T().ahead ? h("span", { class: "tg-count", "data-until": String(d.until) }, t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n })) : null],
+      say: [[h("strong", null, `${d.done || 0} / ${d.here || 1}`), " " + ((d.mine && !d.until && waitsFor(v)) || t(L("sind fertig für heute", "are done for today")))], n != null && !T().ahead ? h("span", { class: "tg-count", "data-until": String(d.until) }, countText(n, d.until)) : null],
     };
   };
   /** in a career together: a cup match of the club that somebody else is entered for (not mine to play) */
@@ -652,7 +658,7 @@ module.exports = function activate(ctx) {
     // the clocks
     for (const el of document.querySelectorAll("#ig .tg-count")) {
       const n = left(Number(el.dataset.until));
-      el.textContent = el.dataset.plain ? String(n) : t(L("Der Tag endet in {n} s", "The day ends in {n} s"), { n });
+      el.textContent = el.dataset.plain ? String(n) : countText(n, Number(el.dataset.until));
     }
   }, 250);
 

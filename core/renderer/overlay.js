@@ -164,6 +164,13 @@ class Overlays {
     }
     let answering = false; // a button whose answer takes a moment counts once
     let closed = false;
+    // Enter in a field sends it and closes the window: the same press must not go on to the button that has the focus
+    // now, the one that opened the window (it opened again right away)
+    el.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+      if (!closed || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
     const handle = {
       el,
       box,

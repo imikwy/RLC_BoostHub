@@ -449,6 +449,7 @@ module.exports = function activate(ctx) {
     log.info(`${Object.keys(art).length} picture(s) of this career came along`);
     artAt = 0;
     ctx.ui.push("world", { days: 0 });
+    ctx.ui.push("pictures", { keys: Object.keys(art) });
   }
 
   /** which opening of a career this is: the window forgets what belonged to the one before */

@@ -1088,3 +1088,32 @@ test("link: stopped while its port is still opening, it leaves no socket behind"
   // nothing of it may keep the process alive
   assert.equal(open(), before);
 });
+
+test("co-op: a hub that crashed is gone soon when its link is down too, a slow relay alone is forgiven", () => {
+  const { Channel, OFFLINE_MS } = require("../core/plugins/coop/channel");
+  let now = 1e6;
+  let up = true;
+  const ch = new Channel({ pool: {}, secret: Buffer.alloc(16, 1), key: Buffer.alloc(32, 2), role: "friend", now: () => now });
+  ch.direct = () => up;
+  ch.theirs = { online: true, at: now, beat: 90000 };
+  assert.equal(ch.online, true);
+  now += 10000;
+  assert.equal(ch.online, true, "the link is up");
+  up = false;
+  now += 40000;
+  assert.equal(ch.online, true, "only the link: the next state may still come");
+  now += 60000;
+  assert.equal(ch.online, false, "no link and no state: not four minutes");
+  ch.theirs = { online: true, at: now, beat: 90000 };
+  assert.equal(ch.online, true, "a new state: there again");
+  // never linked: only the relays speak, and they may be late
+  const far = new Channel({ pool: {}, secret: Buffer.alloc(16, 1), key: Buffer.alloc(32, 2), role: "friend", now: () => now });
+  far.theirs = { online: true, at: now, beat: 90000 };
+  now += 150000;
+  assert.equal(far.online, true);
+  // an older version does not say when its next state is due
+  ch.theirs = { online: true, at: now - 150000 };
+  assert.equal(ch.online, true);
+  now += OFFLINE_MS;
+  assert.equal(ch.online, false);
+});

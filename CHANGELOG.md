@@ -66,6 +66,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Load career starts on your careers,** not on the Edit button beside them.
 - **Polish, Portuguese and Russian: about 300 sentences that always stayed English are translated,** everywhere a name or a number stands in them ("Sell ...?", "Trial with ...", "Rank 5"): Road to Pro, team, academy, setup. A test now finds every text without a translation.
 - **Settings: a value you just changed is there at once,** also for the parts of the window that read it right after.
+- **Fix: a window with a field opened again when it was sent with Enter.** After a friend's code (also the right one), a number in the editor or any other text, the same press went on to the button behind the window.
+- **Career together: the crests of the host's own clubs show at the friends as soon as they arrive,** not as broken pictures until the next restart.
+- **Career together: when a hub crashes, the others know within about 90 seconds** instead of up to four minutes, and "The day ends in 0 s" says that the host is not answering.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.
