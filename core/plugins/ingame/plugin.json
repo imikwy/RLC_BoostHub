@@ -1,14 +1,14 @@
 {
   "id": "ingame",
-  "name": "Menü im Spiel (Supporter)",
+  "name": "Menü im Spiel",
   "title": {
-    "de": "Menü im Spiel (Supporter)",
-    "en": "Menu in the game (supporters)"
+    "de": "Menü im Spiel",
+    "en": "Menu in the game"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": {
-    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Vorerst für BoostHubs Supporter und Tester: ein Code schaltet es frei.",
-    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. For BoostHub's supporters and testers for now: a code unlocks it."
+    "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Mit Controller, Tastatur und Maus. Braucht BakkesMod.",
+    "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. With controller, keyboard and mouse. Needs BakkesMod."
   },
   "author": "BoostHub",
   "license": "BoostHub License",
@@ -85,28 +85,7 @@
   "defaultEnabled": true,
   "settings": [
     {
-      "key": "tester",
-      "type": "boolean",
-      "default": false,
-      "hidden": true
-    },
-    {
-      "key": "code",
-      "type": "text",
-      "default": "",
-      "hidden": true,
-      "label": {
-        "de": "Supporter-Code",
-        "en": "Supporter code"
-      },
-      "description": {
-        "de": "Für BoostHubs Supporter und Tester: schaltet das Menü in Rocket League frei, mit der Karriere zusammen mit Freunden.",
-        "en": "For BoostHub's supporters and testers: unlocks the menu inside Rocket League, with the career together with friends."
-      }
-    },
-    {
       "key": "menu",
-      "showIf": { "key": "tester" },
       "type": "select",
       "default": "ingame",
       "label": {
@@ -137,7 +116,6 @@
     },
     {
       "key": "titleScreen",
-      "showIf": { "key": "tester" },
       "type": "boolean",
       "default": true,
       "label": {
@@ -151,7 +129,6 @@
     },
     {
       "key": "screenKeys",
-      "showIf": { "key": "tester" },
       "type": "boolean",
       "default": false,
       "label": {
@@ -165,7 +142,6 @@
     },
     {
       "key": "rumble",
-      "showIf": { "key": "tester" },
       "type": "boolean",
       "default": true,
       "label": {
@@ -179,7 +155,6 @@
     },
     {
       "key": "sounds",
-      "showIf": { "key": "tester" },
       "type": "boolean",
       "default": true,
       "label": {
@@ -222,7 +197,6 @@
     },
     {
       "key": "arena",
-      "showIf": { "key": "tester" },
       "type": "select",
       "default": "auto",
       "label": {

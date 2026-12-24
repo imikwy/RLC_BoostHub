@@ -1,12 +1,11 @@
 "use strict";
 
 /**
- * For testers, in the hub's own window: the answer to their code, and the way to the menu inside Rocket League (the same
- * as its setting, but it asks and restarts the hub at once). It is a button in the game's main menu (the window opens
- * there), an entry in the menu behind the picture, and a button on the access card, where "your code is active" stands
- * (RLC.ingameMenu): a tester who had gone back to the window did not find the way again (Super Shad, 2026-12-24). No
- * button in the top bar: the game's own sound button lies over that place. The way back to the window is in that menu:
- * its settings and its game menu (ui/home.js, toWindow).
+ * In the hub's own window: the way to the menu inside Rocket League (the same as its setting, but it asks and restarts
+ * the hub at once). It is a button in the game's main menu (the window opens there), an entry in the menu behind the
+ * picture, and a button on the access card (RLC.ingameMenu): whoever had gone back to the window did not find the way
+ * again (Super Shad, 2026-12-24). No button in the top bar: the game's own sound button lies over that place. The way
+ * back to the window is in that menu: its settings and its game menu (ui/home.js, toWindow).
  */
 module.exports = function activate(ctx) {
   if (document.documentElement.classList.contains("rlc-ingame")) return;
@@ -35,31 +34,13 @@ module.exports = function activate(ctx) {
     return true;
   }
 
-  let tester = false;
-  const look = () =>
-    ctx.invoke("state").then(
-      (s) => {
-        const was = tester;
-        tester = !!(s && s.tester);
-        if (was !== tester) ctx.ui.refresh(); // the button in the main menu
-      },
-      () => {}
-    );
-  look();
-  ctx.on("code", (m) => {
-    look();
-    ctx.ui.toast(m && m.ok ? L("Freigeschaltet: das Menü in Rocket League.", "Unlocked: the menu in Rocket League.") : L("Dieser Code stimmt nicht.", "That code is not right."), m && m.ok ? "ok" : "error");
-    ctx.ui.refresh();
-    // it is the menu from now on: at once, or the window stays the player's choice
-    if (m && m.ok) toGame().then((went) => (went ? null : RLC.settings.set("ingame", "menu", "window"))).catch((e) => ctx.ui.toast(e.message, "error"));
-  });
   const go = () => void toGame().catch((e) => ctx.ui.toast(e.message, "error"));
   const TITLE = L("Menü in Rocket League", "Menu in Rocket League");
-  ctx.ui.addMenuItem({ id: "ingame.switch", title: TITLE, icon: "globe", order: 25, visible: () => tester, run: go });
+  ctx.ui.addMenuItem({ id: "ingame.switch", title: TITLE, icon: "globe", order: 25, run: go });
   // the game's main menu has no top bar: there the button stands first in the row under the three cards
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   try {
-    ctx.hooks.around("hub:langButtonHtml", (next, ...args) => `${tester ? `<button class="btn" data-rlc-ingame-switch="1" data-focus-key="ingame/switch-menu">${esc(ctx.t(TITLE))}</button>` : ""}${next(...args) || ""}`);
+    ctx.hooks.around("hub:langButtonHtml", (next, ...args) => `<button class="btn" data-rlc-ingame-switch="1" data-focus-key="ingame/switch-menu">${esc(ctx.t(TITLE))}</button>${next(...args) || ""}`);
   } catch (e) {
     ctx.log.warn("main menu: the language button was not found, no button to the menu in Rocket League there");
   }
@@ -71,5 +52,5 @@ module.exports = function activate(ctx) {
     go();
   });
   /** for the access card of the settings (core/renderer/access-card.js) */
-  RLC.ingameMenu = { tester: () => tester, title: TITLE, toGame: go };
+  RLC.ingameMenu = { title: TITLE, toGame: go };
 };

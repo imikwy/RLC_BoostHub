@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
+- **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.
+- **Fix: Ranked could hang for good.** When a match broke off or did not get started, the screen stayed on "Live in Rocket League" or "Loading the match", over everything, and no other match could be started. Now it says why and offers "Start again" and "Simulate". The same in 6Mans. (Reported by quindub: a ranked game would not start.)
+- **Fix: with a Rocket League that BoostHub had not opened, no match started from the menu in it.** It is opened again the right way by itself, and the match goes on.
+- **A 1v1, 2v2 or 3v3 that still waits says so** when you search another mode.
+- **Fix: a 1v1 or 2v2 cup was announced as 3v3** in the match preview, with an empty third place ("Nobody fit"). (Reported by mafe.)
+- **Fix: whoever was not entered in a 1v1 or 2v2 cup lost morale** as if he had been benched, wrote to you and to the board. Only those who play feel the result. (Reported by mafe.)
+- **Fix: pictures were missing in the garage again,** for a third of the cars, wheels and decals: Rocket League had read them, but the hub only looked in its own cache.
+- **Why a match did not start stands in the log** (`logs\core.log`).
+
 **Testers' reports, December 24** *(released in v0.3.0-beta.7; tests pass (1457); checked in Rocket League and in the hub's own window: the areas of the training with the mouse and with 1 and 3, a team-mate's 1v1 MMR set in the editor and his new rank shown, the button in the window's main menu and on the access card, and the switch from the window to the menu in Rocket League. Not checked: a controller; how the hand-set MMR feels over a season (the days are played through in the tests only))*
 - **Fix: from the hub's own window there was no way back to the menu in Rocket League.** Since 0.3.0-beta.4 the window no longer knew that you are a supporter or tester (a question it asks failed without a word), so "Menu in Rocket League" was missing behind your picture. It is back, and it is now also a button in the window's main menu and on the card where "Your code is active" stands. On an older version: Settings (F10) → General → Rocket League & bots → "Menu in the game (supporters)" → Menu → "In Rocket League". (Reported by Super Shad.)
 - **Training: inside an area the bar at the top stays.** In Mechanics, Shooting, Defense or Teamplay it lists the four areas, and 1 and 3 (LB and RB) go to the next one. Before, the bar was gone there and you had to go back first. (Reported by Wingzxyy.)
@@ -1063,6 +1073,50 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.8] – The menu inside Rocket League, for everybody (2026-12-24)
+
+The new BoostHub opens right inside Rocket League. Until now it was for supporters with a code; from this version on everybody has it. This list is what is new since 0.3.0-beta.2, the last version for everybody. The details of each step are under 0.3.0-beta.3 to 0.3.0-beta.7 below.
+
+**Before you start:** the menu needs **BakkesMod**. After the update BoostHub opens Rocket League by itself and shows up in it; the first time takes about a minute. You prefer the window? Settings → Rocket League & bots → **Menu** → "Own window (old)". Without BakkesMod you get the window as before.
+
+**The menu inside Rocket League**
+- **Your car in the arena, the whole career around it.** Made for controller, keyboard and mouse, two clicks to a match.
+- **Every page is there:** career, team, transfers, competitions, Road to Pro, stats, money, Y, mail, settings.
+- **Free play while you search a ranked match,** and free play from Training in the arena you choose.
+
+**The garage works like in Rocket League**
+- **Every car, decal, wheel, paint and colour is on your car at once,** and it drives like it should.
+- **Every item has its picture,** and a decal list shows only the decals of your car.
+- **Your preset comes along into career matches,** car included.
+
+**A career together**
+- **One world for you and your friends:** everybody with their own player, contract and path, at the same club or against each other, with one calendar.
+- **Clubhouse, team training, team meeting before a match, a goal you choose together, training camps** and a real chat.
+- **Road to Pro with a friend:** cups, 6Mans, trials and the first contract together.
+
+**New**
+- **A fuller season:** 1v1 and 2v2 cups, drafted teams and other formats, on one Events page.
+- **World plus with 212 clubs** and drawn portraits.
+- **Editor: the ranked MMR of every player,** not only yours.
+- **PR campaigns** for new followers, and Y in a new look.
+
+**Fixes of this version**
+- **Ranked could hang for good** (quindub). When a match broke off or did not get started, the screen stayed on "Live in Rocket League" or "Loading the match" and nothing else could be started. Now it says why and offers "Start again" and "Simulate". The same in 6Mans.
+- **With a Rocket League that BoostHub had not opened, no match started from the menu in it.** It is opened again the right way by itself, and the match goes on.
+- **1v1 and 2v2 cups in the manager career** (mafe): the match preview said 3v3 and showed an empty third place, and the player who was not entered lost morale as if he had been benched.
+- **Pictures were missing in the garage** for a third of the cars, wheels and decals.
+
+**Fixes since 0.3.0-beta.2**
+- Rocket League could crash at the start of the first match after an update of BoostHub.
+- After a second match in a row the end screen showed the first one's score and players.
+- A friend could not get into a co-op match: "Password does not match".
+- A match length under 5 minutes did nothing in a match with friends.
+- In a career match your preset's car stayed at home.
+
+**Good to know**
+- It is a beta. Not tried yet: a Steam PC, screens other than 1920×1080, many people in one career.
+- Something is wrong? Send us `logs\core.log` from the folder "RL Career Core" in your Documents: it now also says why a match did not start.
 
 ## [0.3.0-beta.7] – Back to the menu in Rocket League, the training's bar, every player's ranked MMR (2026-12-24)
 

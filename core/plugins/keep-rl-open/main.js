@@ -400,6 +400,30 @@ module.exports = function activate(ctx) {
   ctx.events.on("game:match-finished", () => {
     lastMapEndAt = Date.now();
   });
+  /**
+   * The game refuses a match in a Rocket League it did not open itself ("open in normal mode. Close the game"). One that
+   * has RLBot's link is fine: it is used. One without it (a shortcut without anti-cheat, started by hand) that shows this
+   * hub's own menu cannot be closed by the player without closing the hub: it is closed here and the match opens it anew.
+   * In the window the game's message stays: that one may be a game the player is online with.
+   */
+  async function openGameFits() {
+    if (!setting("enabled") || testRun() || ctx.game.get("main", "rlbotSession") === true || !(await module.exports.rlRunningAsync())) return;
+    if (await module.exports.startedForRlbot()) return trust("it is open already, started for RLBot: the match uses it");
+    if (!(/** @type {any} */ (globalThis).__rlcIngameHost)) return;
+    ctx.log.info("the match needs Rocket League with RLBot's link, the open one has none: it is opened again for it");
+    const status = mainFn("sendStatus");
+    try {
+      if (status) status("starting", "Restarting Rocket League for the bots...", "arena");
+    } catch (e) {
+      /* only a status line */
+    }
+    again = true;
+    try {
+      await module.exports.closeRocketLeague();
+    } finally {
+      again = false;
+    }
+  }
   if (mainFn("playMatchRlbot")) {
     ctx.hooks.around("main:playMatchRlbot", async (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       // Give Rocket League ~3 seconds after a map win so the Ivory Dark map/series winner animation finishes before the next game starts
@@ -407,6 +431,7 @@ module.exports = function activate(ctx) {
       if (lastMapEndAt && sinceEnd >= 0 && sinceEnd < 3000 && !testRun()) {
         await new Promise((r) => setTimeout(r, 3000 - sinceEnd));
       }
+      await openGameFits();
       const size = module.exports.sizeOf(ctx.game.get("league", "teamSizeOf"), args[1]);
       const was = lastSize;
       lastSize = size;
@@ -673,6 +698,8 @@ module.exports = function activate(ctx) {
   if (mainFn("sendStatus")) {
     ctx.hooks.around("main:sendStatus", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       const out = next(...args);
+      // why a match did not start stands in the log: a report "it does not start" says nothing else
+      if (args[0] === "error") ctx.log.warn(`the match did not start: ${String(args[1] || "no reason given").replace(/\s+/g, " ").slice(0, 300)}`);
       try {
         const st = ctx.game.state();
         if (isMatchLoadedStatus(args) && st && st.pendingMatch != null) bringGame([0, 1500, 4000], "match loaded");

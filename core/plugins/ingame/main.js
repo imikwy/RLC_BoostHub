@@ -15,14 +15,6 @@ const { next, sceneOf, shotOf, arenaAfter, ARENAS } = require("./scene");
 const DRILL_BUSY = new Set(["preparing", "launching", "loading", "ready", "running", "choice", "between", "restarting", "closing"]);
 const COOP_BUSY = new Set(["wait", "opening", "listening", "joining", "joined", "playing"]);
 
-/** who has this menu, by the SHA-256 of their code: it is not finished, the owner hands the codes out */
-const CODES = new Set([
-  "9df6a320766d88f1279264ce40c76e86c4216dc44df569967208a59560c111fd", // testers
-  "cfdf99fc6025d80a78e3aa2108a25173f4f39fc2ae7980f31d6185e24e375477", // supporters
-]);
-/** as it was typed or pasted: spaces, long dashes and small letters do not matter */
-const isCode = (/** @type {any} */ v) => CODES.has(require("crypto").createHash("sha256").update(String(v || "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, "").toUpperCase()).digest("hex"));
-
 /** after the last whistle Rocket League has its own moment (the winners' cars): the menu comes after it */
 const PODIUM_MS = 8500;
 
@@ -47,23 +39,10 @@ module.exports = function activate(ctx) {
     return !link || s.enabled === false ? "plugin" : !s.dir ? "bakkesmod" : "";
   };
   /** can the player see this menu in Rocket League? The window holds its music until then */
-  // declared up here: in the hub's own window nothing below the early return runs, and "state" is asked there too. As
-  // long as it stood further down, the action threw in the window, so a tester there was not known as one and found no
-  // way back to the menu in Rocket League (Super Shad, 2026-12-24; so since 0.3.0-beta.4).
+  // declared up here: in the hub's own window nothing below the early return runs, and "state" is asked there too
   let visible = false;
-  ctx.actions.register("state", () => ({ active: !!host, visible, tester: ctx.settings.get("tester") === true, needs: needs() }), { duringMatch: true });
-  // the access code for early versions unlocks the menu too: nobody types a code twice
-  ctx.events.on("core:access", (/** @type {any} */ a) => {
-    if (a && a.ok && ctx.settings.get("tester") !== true) ctx.settings.set("tester", true);
-  });
-  const offCode = ctx.settings.onChange((/** @type {any} */ e) => {
-    if (!e || e.key !== "code" || !String(e.value || "").trim()) return;
-    const ok = isCode(e.value);
-    if (ok) ctx.settings.set("tester", true);
-    ctx.settings.set("code", "");
-    ctx.ui.push("code", { ok });
-  });
-  if (!host) return () => typeof offCode === "function" && offCode();
+  ctx.actions.register("state", () => ({ active: !!host, visible, needs: needs() }), { duringMatch: true });
+  if (!host) return () => {};
   // the menu flies the camera (scene.js names the shots) and moves the car
   let arena = ""; // the one behind the menu now
   /** @type {any} */ let shot = null; // where the menu wants the camera: sent again when an arena is new
@@ -350,7 +329,6 @@ module.exports = function activate(ctx) {
     clearInterval(timer);
     clearTimeout(opening);
     if (typeof offArena === "function") offArena();
-    if (typeof offCode === "function") offCode();
     host.on.show = host.on.open = host.on.window = host.on.free = host.on.restart = null;
     clearTimeout(covering);
     if (coverSince) uncover();

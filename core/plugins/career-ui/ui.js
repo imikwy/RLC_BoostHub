@@ -1489,7 +1489,7 @@ module.exports = function activate(ctx) {
       );
     const ev = ctx.game.has("eventById") ? safeCall(() => ctx.game.get("eventById")(f.eventId)) : null;
     const evName = (ev && ev.name) || "";
-    const mode = /1v1/i.test(evName) ? "1v1" : /2v2/i.test(evName) ? "2v2" : "3v3";
+    const mode = `${matchSize(f, evName)}v${matchSize(f, evName)}`;
     const date = ctx.game.has("fmtDate") ? safeCall(() => ctx.game.get("fmtDate")(f.date)) : f.date;
     const fact = (iconName, label, value) => (value ? h("div", { class: "cu-fact" }, icon(iconName, 18), h("span", null, label), h("b", null, value)) : null);
     const where = text($(".mh-where", board));
@@ -2039,6 +2039,7 @@ module.exports = function activate(ctx) {
   }
   // The match preview shows the club's starting three, whatever the match is: in a 1v1 or 2v2 cup and in a showmatch the
   // match itself says who was entered for each side (ikwy's Solo Showdown: all three stood there against zen alone).
+  // The pitch has as many places as the match has players a side (a third one said "Nobody fit" in a 2v2).
   // Only while the preview is drawn: the squad page keeps the club's own line-up.
   try {
     let previewed = null;
@@ -2060,6 +2061,10 @@ module.exports = function activate(ctx) {
       const sides = f && team ? (f.rlcEvent && f.rlcEvent.lineups) || f.lineups : null;
       const ids = sides && sides[team.id];
       return Array.isArray(ids) && ids.length ? ids.slice(0, 3) : next(team, ...rest);
+    }, { priority: 1000 });
+    ctx.hooks.around("hub:previewPitchHtml", (next, ids, places, ...rest) => {
+      const size = previewed ? matchSize(previewed) : 3;
+      return size < 3 && Array.isArray(ids) ? next(ids.slice(0, size), size, ...rest) : next(ids, places, ...rest);
     }, { priority: 1000 });
   } catch (e) {
     ctx.log.warn("the preview of a 1v1 or 2v2 match keeps the club's line-up:", e);
@@ -2232,6 +2237,17 @@ function koSizeNote(n) {
   if (n === 2) return "Two cars a side. Needs the community bots.";
   return null;
 }
+/**
+ * The players a side of a match: what the fixture itself says (a hosted or a circuit tournament, a showmatch or Kick Off,
+ * the game's own RLCS 1v1 and 2v2); only a match that says nothing goes by its event's name.
+ * @param {any} f @param {string} [name]
+ */
+function matchSize(f, name) {
+  const said = f && (f.rlcEvent && f.rlcEvent.teamSize != null ? f.rlcEvent.teamSize : f.kickoff ? f.teamSize : f.duelId != null ? f.mode : null);
+  if ([1, 2, 3].includes(Number(said))) return Number(said);
+  return /1v1/i.test(name || "") ? 1 : /2v2/i.test(name || "") ? 2 : 3;
+}
+module.exports.matchSize = matchSize;
 module.exports.koModeLine = koModeLine;
 module.exports.koSizeNote = koSizeNote;
 

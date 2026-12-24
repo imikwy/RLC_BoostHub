@@ -526,6 +526,7 @@ module.exports = function activate(ctx) {
         cookedDir: dir,
         key,
         cacheDir: base ? path.join(base, "car-presets-items") : null,
+        gameDir: () => (bm ? bm.thumbsDir() : null),
         decals: (lk.items() || {}).decal || [],
         // the item's own picture package, when the game's list (our BakkesMod plugin) is there
         exact: (list, item) => (bm && item ? bm.thumbOf(item[0]) : null),

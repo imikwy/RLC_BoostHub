@@ -73,8 +73,8 @@ function openAccessCard(RLC) {
       ].filter(Boolean)
     );
   };
-  /** the in-game menu's plugin, in the hub's own window, for a tester (plugins/ingame/ui/switch.js); else null */
-  const toMenu = () => (RLC.ingameMenu && RLC.ingameMenu.tester() ? RLC.ingameMenu : null);
+  /** the in-game menu's plugin, in the hub's own window (plugins/ingame/ui/switch.js); else null */
+  const toMenu = () => RLC.ingameMenu || null;
   const fail = (/** @type {any} */ e) => RLC.ui.toast(t("core.error", { msg: String((e && e.message) || e).replace(/^locked:\s*/, "") }), "error");
   async function go() {
     if (busy) return;

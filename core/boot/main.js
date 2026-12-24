@@ -65,7 +65,7 @@ function boot(hostArgs) {
   const language = () => (languages ? languages.active() : readJson(path.join(userData, "language.json")).language || "en");
   const windowLink = new WindowLink({ electron, kernel, coreDir: CORE_DIR, gameAppDir, logger: logger.child("window"), language });
   windowLink.attach();
-  // the hub drawn inside Rocket League instead of its own window (the "ingame" plugin: for its testers, unless they chose the window)
+  // the hub drawn inside Rocket League instead of its own window (the "ingame" plugin: unless the player chose the window)
   if (scopes.main && require("./ingame").wanted(dataDir)) {
     try {
       const { Ingame } = require("./ingame");

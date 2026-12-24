@@ -130,6 +130,11 @@ module.exports = function bakkes(ctx, api) {
     if (idx) for (const [id, p] of idx.byId) if (p && p.paintable === false && bmItems.listed(p)) out.push(id);
     return out;
   };
+  /** the folder of the pictures the editor in Rocket League shows, or null */
+  const thumbsDir = () => {
+    const f = files();
+    return f ? f.thumbs : null;
+  };
   /** the exact picture package of an item, or null */
   const thumbOf = (id) => {
     const idx = items();
@@ -1349,6 +1354,7 @@ module.exports = function bakkes(ctx, api) {
     lists,
     find,
     thumbOf,
+    thumbsDir,
     unpaintable,
     publish,
     busy,

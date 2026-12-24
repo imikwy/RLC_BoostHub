@@ -587,9 +587,11 @@ function png(w, hh, rgba) {
 /**
  * The reader with its caches: pictures are made once and kept as PNG files (cacheDir), and what has no
  * picture is remembered for the session.
- * @param {{ cookedDir: string, key: Buffer, cacheDir?: string|null, decals?: any[], log?: any,
+ * @param {{ cookedDir: string, key: Buffer, cacheDir?: string|null, gameDir?: () => string|null, decals?: any[], log?: any,
  *           exact?: (list: string, item: any[]) => string|null }} opts
  *   exact: the item's own picture package from the game's item list (bm-items.js), tried before any guess
+ *   gameDir: the folder of the pictures the editor in Rocket League shows (bm-link.js thumbs): every picture the game
+ *     read itself lies there, also when this hub's own cache is new or was made before (a new install, an update)
  */
 function create(opts) {
   let idx = null;
@@ -601,6 +603,21 @@ function create(opts) {
     idx.codes = learnCodes(idx, opts.decals || []);
     return idx;
   };
+  /** the picture as the editor in Rocket League has it, or null */
+  function fromGame(named, file) {
+    const dir = opts.gameDir ? opts.gameDir() : null;
+    if (!dir) return null;
+    const names = [named && String(named).trim().replace(/\.upk$/i, ""), file && file.replace(/_SF\.upk$/i, "")];
+    for (const n of names) {
+      if (!n || !/^[A-Za-z0-9_\-]+$/.test(n)) continue;
+      try {
+        return fs.readFileSync(path.join(dir, n + ".png"));
+      } catch (e) {
+        /* not there */
+      }
+    }
+    return null;
+  }
   /** a data: URL of the item's picture, or null */
   function picture(list, item) {
     if (!item) return null;
@@ -618,6 +635,7 @@ function create(opts) {
     } catch (e) {
       buf = null;
     }
+    if (!buf) buf = fromGame(named, file);
     if (!buf && !file) {
       none.add(id);
       return null;

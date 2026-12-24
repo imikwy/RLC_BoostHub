@@ -46,6 +46,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Save backups.** The game's own backups, one at every season start and your own, in one list; restoring makes a new save, also for a deleted career.
 
 ## 🎮 Menu & Controls
+- 🛠️ **The menu inside Rocket League** (needs BakkesMod): BoostHub opens right in the game, your car in the arena and every page of the career around it, for controller, keyboard and mouse. The hub's own window stays a choice in the settings and opens by itself without BakkesMod.
 - ✅ **New menu** in the graphite-and-gold look:
   - player badge on the left, date, money and profile picture on the right;
   - no blue, no bar backgrounds.

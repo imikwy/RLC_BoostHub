@@ -28,7 +28,8 @@
 <p align="center"><img src="docs/images/install.jpg" alt="Install in three steps" width="100%"></p>
 
 You need **[RL Career Hub](https://github.com/Elekid123/RLCareerHub-releases)** installed and started once.
-**BakkesMod** is optional: with it you also get the scoreboard and the car editor inside Rocket League.
+**[BakkesMod](https://bakkesmod.com)** is strongly recommended: BoostHub's menu lives right inside Rocket League and
+needs it. Without BakkesMod BoostHub opens in a window of its own, as before.
 
 1. Close RL Career Hub and Rocket League.
 2. Download **`RLC-BoostHub-v….zip`** from the [newest release](https://github.com/imikwy/RLC_BoostHub/releases/latest).
@@ -37,7 +38,8 @@ You need **[RL Career Hub](https://github.com/Elekid123/RLCareerHub-releases)** 
 4. Double-click **`Install.bat`** in the unpacked folder. If Windows says *"Windows protected your PC"*, click
    *More info* → *Run anyway*.
 5. Done. It starts **RLC BoostHub** by itself. From now on, start the game with the **RLC BoostHub** shortcut on
-   your desktop. In the game, `F10` (or `Start` on a controller) opens the menu.
+   your desktop: with BakkesMod it opens Rocket League and shows up in it. `F10` (or `Start` on a controller) opens the
+   settings; Settings → Rocket League & bots → **Menu** goes back to the window.
 
 Your saves come along, and the normal RL Career Hub stays untouched. Installed beta 1? Install the new version over
 it the same way. From v0.2.0-beta.2 on, BoostHub updates itself.

@@ -212,6 +212,18 @@ test("thumbs: a picture the game read is found again, also for a package with no
     fs.writeFileSync(path.join(cache, "Body_Brandnew.png"), T.png(1, 1, Buffer.from([1, 2, 3, 255])));
     reader.reset();
     assert.match(String(reader.picture("body", [9, "Brand New"])), /^data:image\/png;base64,/);
+    // the hub's own cache is empty (a new install, another hub made them): the game's folder has the picture still
+    const game = path.join(dir, "game");
+    fs.mkdirSync(game);
+    const pixel = T.png(1, 1, Buffer.from([9, 8, 7, 255]));
+    fs.writeFileSync(path.join(game, "Body_Brandnew_T.png"), pixel);
+    fs.writeFileSync(path.join(game, "Body_Octane_T.png"), pixel);
+    const names = { 9: "Body_Brandnew_T", 23: "Body_Octane_T" };
+    const fresh = T.create({ cookedDir: cooked, key: Buffer.alloc(32), cacheDir: path.join(dir, "none"), gameDir: () => game, exact: (list, item) => names[item[0]] || null });
+    const url = "data:image/png;base64," + pixel.toString("base64");
+    assert.equal(fresh.picture("body", [9, "Brand New"]), url);
+    assert.equal(fresh.picture("body", [23, "Octane"]), url, "a package only the game can open");
+    assert.equal(fresh.picture("body", [77, "Nobody knows it"]), null);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

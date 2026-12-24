@@ -1411,6 +1411,23 @@ module.exports = function activate(ctx) {
     if (ms && ms.o) ms.o.update();
   }
 
+  // Why a match did not start or broke off. The game keeps that status for a moment only (it clears it in the same step
+  // it writes its line at the bottom), so looking every 150 ms never saw it: the screen stayed on "Loading the match" or
+  // "Live in Rocket League" for good, over everything, and no other match could be started. So the line itself is read.
+  /** @type {{ at: number, msg: string } | null} */
+  let gameError = null;
+  try {
+    ctx.hooks.around("hub:setStatus", (next, phase, msg, ...rest) => {
+      if (phase === "error") {
+        gameError = { at: Date.now(), msg: String(msg || "") };
+        // our own screen says it: not a second time at the bottom
+        if (ms && !ms.guest && (ms.stage === "loading" || ms.stage === "live")) return next(null);
+      }
+      return next(phase, msg, ...rest);
+    });
+  } catch (e) {
+    /* a game version without it: the plugin's place (watchWhere) and "Match stuck?" are left */
+  }
   /** the game's own launch progress (its loading screen keeps counting under ours) */
   function hubLoad() {
     const g = ctx.game;
@@ -1464,6 +1481,15 @@ module.exports = function activate(ctx) {
     const x = hubLoad();
     if (x.phase === "error" && !ms.busy) {
       openMatch("error", null, x.msg || t(L("Das Spiel konnte nicht starten.", "The game could not start.")));
+      return;
+    }
+    const failed = gameError && gameError.at >= (ms.launchAt || ms.t0) ? gameError : null;
+    if (failed && !ms.busy && !ms.cancelling) {
+      // a match that ran: a forfeit's result may still be on its way for a moment
+      if (ms.stage === "live" && Date.now() - failed.at < 4000) return;
+      gameError = null;
+      if (ms.stage === "live") endedWithoutResult(failed.msg);
+      else openMatch("error", null, failed.msg || t(L("Das Spiel konnte nicht starten.", "The game could not start.")));
       return;
     }
     if (x.phase === "inmatch" && ms.stage === "loading") {
@@ -1525,7 +1551,7 @@ module.exports = function activate(ctx) {
    * A forfeit counts from the plugin's report (the result screen comes); otherwise nothing counts so far and the
    * error screen offers to start it again or simulate it.
    */
-  async function endedWithoutResult() {
+  async function endedWithoutResult(why) {
     if (!ms || ms.busy || ms.cancelling) return;
     ms.cancelling = true;
     let ok = false;
@@ -1537,7 +1563,7 @@ module.exports = function activate(ctx) {
     const v = await freshView();
     if (!ms) return;
     if (!v || !v.pending) closeMatch();
-    else if (ok && !v.pending.started) openMatch("error", v, t(L("Das Match wurde abgebrochen. Klicke auf «Erneut starten», um es neu zu laden.", "Match aborted. Click Start again to relaunch the match.")));
+    else if (ok && !v.pending.started) openMatch("error", v, why || t(L("Das Match wurde abgebrochen. Klicke auf «Erneut starten», um es neu zu laden.", "Match aborted. Click Start again to relaunch the match.")));
   }
   const clock = (ms0) => {
     const s = Math.max(0, Math.floor(ms0 / 1000));
@@ -1902,7 +1928,11 @@ module.exports = function activate(ctx) {
   /** how: "rl" (Rocket League) or "sim" (the quick sim), chosen on the mode card before the search */
   async function queue(mode, withPid, how) {
     // one is waiting already: that one, not an error
-    if (await back()) return;
+    if (await back()) {
+      const p = ms && ms.v && ms.v.pending;
+      if (p && Number(p.mode) !== Number(mode)) ctx.ui.toast(t(L("Dein {m} wartet noch. Spiel oder simuliere es zuerst.", "Your {m} is still waiting. Play or simulate it first."), { m: MODE[p.mode] }));
+      return;
+    }
     const r = await call("queue", { mode, with: withPid, how: how === "sim" ? "sim" : "rl" });
     if (!r) return;
     const v = await freshView();
@@ -1957,6 +1987,8 @@ module.exports = function activate(ctx) {
     // Start again reuses the overlay. Only observations from this launch can end it.
     ms.watch = {};
     ms.err = null;
+    ms.launchAt = Date.now();
+    gameError = null;
     openMatch("loading");
     const { r, error } = await invokeCode("play", { how: "rl" });
     if (!ms || ms.cancelling) return;
@@ -1977,6 +2009,12 @@ module.exports = function activate(ctx) {
     if (ms && v) {
       ms.v = v;
       if (!v.pending) closeMatch();
+      // given up before it began (BakkesMod's setup, a drill that still runs): that came while the start was on its way
+      else if (!v.pending.started && !v.pending.coop && ms.stage === "loading") {
+        const why = gameError && gameError.msg;
+        gameError = null;
+        openMatch("error", v, why || t(L("Das Spiel konnte nicht starten.", "The game could not start.")));
+      }
     }
   }
   /** rescue: the last resort after Rocket League failed (it counts, past the daily cap) */

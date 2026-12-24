@@ -10,26 +10,34 @@ const I = require("../core/boot/ingame.js");
 const S = require("../core/plugins/ingame/scene.js");
 const activate = require("../core/plugins/ingame/main.js");
 
-test("ingame: for testers the menu unless they chose the window, off with the plugin", () => {
+test("ingame: the menu for everybody with BakkesMod, unless they chose the window or a part of it is off", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-ingame-"));
   const was = process.env.BOOSTHUB_INGAME;
   delete process.env.BOOSTHUB_INGAME;
   try {
+    const bm = path.join(dir, "bakkesmod");
     const put = (f, v) => fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
-    assert.equal(I.wanted(dir), false, "nothing stored");
-    put("settings.json", { values: { ingame: { tester: true, menu: "window" } } });
-    assert.equal(I.wanted(dir), false, "the window was chosen");
+    assert.equal(I.wanted(dir, bm), false, "no BakkesMod: it could not be seen, the window leads through the setup");
+    fs.mkdirSync(path.join(bm, "plugins"), { recursive: true });
+    assert.equal(I.wanted(dir, bm), true, "nothing stored: it is the default");
+    put("settings.json", { values: { ingame: { menu: "window" } } });
+    assert.equal(I.wanted(dir, bm), false, "the window was chosen");
     put("settings.json", { values: { ingame: { menu: "ingame" } } });
-    assert.equal(I.wanted(dir), false, "for testers only");
-    put("settings.json", { values: { ingame: { tester: true } } });
-    assert.equal(I.wanted(dir), true, "the default for them");
-    put("settings.json", { values: { ingame: { tester: true, menu: "ingame" } } });
-    assert.equal(I.wanted(dir), true);
-    put("plugins.json", { enabled: { ingame: false } });
-    assert.equal(I.wanted(dir), false, "the plugin is switched off");
-    fs.writeFileSync(path.join(dir, "settings.json"), "{ broken");
+    assert.equal(I.wanted(dir, bm), true);
+    // whoever had a code before keeps what they chose
+    put("settings.json", { values: { ingame: { tester: true, menu: "window" } } });
+    assert.equal(I.wanted(dir, bm), false);
+    put("settings.json", { values: { "car-presets": { inGame: false } } });
+    assert.equal(I.wanted(dir, bm), false, "BoostHub's part in BakkesMod is off");
+    put("settings.json", {});
+    for (const id of ["ingame", "car-presets"]) {
+      put("plugins.json", { enabled: { [id]: false } });
+      assert.equal(I.wanted(dir, bm), false, id + " is switched off");
+    }
     put("plugins.json", {});
-    assert.equal(I.wanted(dir), false, "a broken file never hides the hub's window");
+    assert.equal(I.wanted(dir, bm), true);
+    fs.writeFileSync(path.join(dir, "settings.json"), "{ broken");
+    assert.equal(I.wanted(dir, bm), false, "a broken file never hides the hub's window");
   } finally {
     if (was !== undefined) process.env.BOOSTHUB_INGAME = was;
     fs.rmSync(dir, { recursive: true, force: true });
@@ -213,11 +221,11 @@ test("ingame: every file of the menu is there, listed and free of syntax errors"
     }
 });
 
-test("ingame: in the hub's own window the plugin still says who is a tester, so the way to the menu shows", () => {
+test("ingame: in the hub's own window the plugin answers too, and the way to the menu shows", () => {
   // Super Shad, 2026-12-24: back in the window, no way to the menu in Rocket League again. "state" threw there
-  // ("Cannot access 'visible' before initialization"), so the window never learned that he is a tester.
+  // ("Cannot access 'visible' before initialization"), so the window never showed the way.
   const actions = {};
-  const set = { tester: true };
+  const set = {};
   const ctx = {
     actions: { register: (name, fn) => (actions[name] = fn) },
     log: { info() {}, warn: (m, e) => assert.fail(m + e) },
@@ -229,14 +237,12 @@ test("ingame: in the hub's own window the plugin still says who is a tester, so 
   };
   assert.equal(globalThis.__rlcIngameHost, undefined);
   const stop = activate(ctx);
-  assert.deepEqual(actions.state(), { active: false, visible: false, tester: true, needs: "" });
-  set.tester = false;
-  assert.equal(actions.state().tester, false);
+  assert.deepEqual(actions.state(), { active: false, visible: false, needs: "" });
   stop();
-  // the page's side: the button in the main menu is a tester's only
+  // the page's side: the button in the main menu, for everybody
   const src = fs.readFileSync(path.join(__dirname, "..", "core", "plugins", "ingame", "ui", "switch.js"), "utf8");
-  assert.match(src, /hub:langButtonHtml[\s\S]{0,120}tester \?/, "the main menu's button");
-  assert.match(src, /RLC\.ingameMenu = \{ tester/, "the access card's button");
+  assert.match(src, /hub:langButtonHtml[\s\S]{0,60}data-rlc-ingame-switch/, "the main menu's button");
+  assert.match(src, /RLC\.ingameMenu = \{ title/, "the access card's button");
 });
 
 test("ingame: without the in-game window the plugin does nothing; with it the scene is sent once and taken back", (t) => {

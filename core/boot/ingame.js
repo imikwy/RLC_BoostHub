@@ -6,7 +6,7 @@
  * change of the page goes to our BakkesMod plugin, which draws it over the game (bakkesmod/src/ingame.h), and the
  * plugin sends the mouse, the keys and the controller back.
  *
- * For testers, unlocked by their code: then it is the menu, unless they chose the window (a setting, in the game too).
+ * It is the menu for everybody who has BakkesMod, unless they chose the window (a setting, in the game too).
  * While Rocket League opens, BoostHub's title lies over it (the cover) until the menu is there. Only when Rocket League
  * does not come up, a small window (the panel) says so.
  */
@@ -88,21 +88,30 @@ const PAGE = `(() => {
   document.documentElement.classList.add("rlc-ingame");
 })()`;
 
-/** is the menu in Rocket League the one to use? Yes for a tester (or whoever has a valid access code: updates/access.json, self-update.js) who did not choose the window (read before the kernel is up; BOOSTHUB_INGAME=1/0 decides for a test) @param {string} dataDir */
-function wanted(dataDir) {
+/**
+ * Is the menu in Rocket League the one to use? It is for everybody, unless the player chose the window, or it could not
+ * be seen on this PC: BakkesMod is not there, or the plugin that puts BoostHub's part into it is off. Then the window,
+ * whose main menu leads here (plugins/ingame/ui/switch.js). Read before the kernel is up; BOOSTHUB_INGAME=1/0 decides
+ * for a test.
+ * @param {string} dataDir @param {string} [bakkes] BakkesMod's folder
+ */
+function wanted(dataDir, bakkes = path.join(process.env.APPDATA || "", "bakkesmod", "bakkesmod")) {
   if (process.env.BOOSTHUB_INGAME === "1") return true;
   if (process.env.BOOSTHUB_INGAME === "0") return false;
+  let broken = false;
   const read = (/** @type {string} */ f) => {
     try {
       return JSON.parse(fs.readFileSync(path.join(dataDir, f), "utf8")) || {};
     } catch (e) {
+      // not there yet is fine; one that cannot be read may hold "window"
+      if (/** @type {any} */ (e).code !== "ENOENT") broken = true;
       return {};
     }
   };
-  const off = (read("plugins.json").enabled || {}).ingame === false;
-  const set = (read("settings.json").values || {}).ingame || {};
-  const invited = set.tester === true || read(path.join("updates", "access.json")).ok === true;
-  return !off && invited && set.menu !== "window";
+  const on = read("plugins.json").enabled || {};
+  const set = read("settings.json").values || {};
+  if (broken || on.ingame === false || on["car-presets"] === false || (set["car-presets"] || {}).inGame === false) return false;
+  return (set.ingame || {}).menu !== "window" && fs.existsSync(path.join(bakkes, "plugins"));
 }
 
 /** a page size for the game's screen: its shape, never above 2560 wide (more pixels cost time, not looks) @param {number} w @param {number} h */
