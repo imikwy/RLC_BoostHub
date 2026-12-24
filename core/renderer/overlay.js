@@ -11,6 +11,9 @@
  */
 const { h } = require("./dom");
 
+/** a click beside a window closes it, but not in its first moment */
+const BESIDE_MS = 450;
+
 const CSS = `
 .rlc-ov { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: auto; font-family: var(--rlc-font); color: var(--rlc-text);
   background: radial-gradient(1200px 700px at 50% 30%, rgba(229,180,83,.07), transparent 60%), rgba(6,7,10,.72); backdrop-filter: blur(6px);
@@ -148,11 +151,26 @@ class Overlays {
     const box = h("div", { class: "rlc-ov-box", role: "dialog", "aria-modal": "true" }, x, head, body, foot);
     const el = h("div", { class: `rlc-ov ${def.kind || "popup"} ${def.className || ""}` }, box);
     if (dismiss && def.kind !== "full") {
+      // a click beside the box closes it, but never throws away what was typed (Esc and the X still do)
+      let typed = false;
+      const born = Date.now(); // the second half of a double click on what opened it is no click beside it
+      body.addEventListener("input", (e) => {
+        const i = /** @type {any} */ (e.composedPath ? e.composedPath()[0] : e.target);
+        if (i && (i.tagName === "TEXTAREA" || (i.tagName === "INPUT" && !/^(range|checkbox|radio|color|button)$/.test(i.type)))) typed = String(i.value || "").length > 0 || typed;
+      });
       el.addEventListener("mousedown", (e) => {
-        if (e.target === el) handle.close(null);
+        if (e.target === el && !typed && Date.now() - born > BESIDE_MS) handle.close(null);
       });
     }
+    let answering = false; // a button whose answer takes a moment counts once
     let closed = false;
+    // Enter in a field sends it and closes the window: the same press must not go on to the button that has the focus
+    // now, the one that opened the window (it opened again right away)
+    el.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => {
+      if (!closed || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
     const handle = {
       el,
       box,
@@ -190,8 +208,14 @@ class Overlays {
           {
             class: `rlc-btn ${b.kind || ""}`,
             onclick: async () => {
-              const r = b.onClick ? await b.onClick() : undefined;
-              if (r !== false) handle.close(b.value !== undefined ? b.value : r);
+              if (answering) return;
+              answering = true;
+              try {
+                const r = b.onClick ? await b.onClick() : undefined;
+                if (r !== false) handle.close(b.value !== undefined ? b.value : r);
+              } finally {
+                answering = false;
+              }
             },
           },
           t(b.label)
@@ -214,9 +238,18 @@ class Overlays {
   notify(def) {
     const plain = !!def.plain; // a short message: no buttons, gone by itself, and never held back
     // a moment that belongs to one thing (the locker room, a training): the cards wait, the newest three come after it
-    if (!plain && this.quiet && this.quiet()) {
+    if (!plain && this.isQuiet()) {
       const later = { def, handle: /** @type {any} */ (null), off: false };
       this.waiting = [...(this.waiting || []), later].slice(-3);
+      if (!this.releaser) {
+        this.releaser = setInterval(() => {
+          this.release();
+          if (this.waiting && this.waiting.length) return;
+          clearInterval(this.releaser);
+          this.releaser = 0;
+        }, 900);
+        if (this.releaser && this.releaser.unref) this.releaser.unref(); // (only in the tests)
+      }
       return { close: () => ((later.off = true), later.handle && later.handle.close()) };
     }
     const t = (/** @type {any} */ x) => (x == null ? "" : typeof x === "string" ? x : this.t(x));
@@ -257,9 +290,18 @@ class Overlays {
     return { close };
   }
 
+  /**
+   * Do cards wait now? A series that is simulated game by game is worked out before its first kickoff: what the world
+   * writes about it ("lost to polska gurom") told its end in the middle of game 2.
+   */
+  isQuiet() {
+    if (this.quiet && this.quiet()) return true;
+    return typeof document !== "undefined" && !!document.querySelector && !!document.querySelector(".ow-seriessim");
+  }
+
   /** the quiet moment is over: the cards that waited, one after the other */
   release() {
-    if (!this.waiting || !this.waiting.length || (this.quiet && this.quiet())) return;
+    if (!this.waiting || !this.waiting.length || this.isQuiet()) return;
     const x = /** @type {any} */ (this.waiting.shift());
     if (!x.off) x.handle = this.notify(x.def);
   }

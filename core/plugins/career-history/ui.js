@@ -308,7 +308,7 @@ module.exports = function activate(ctx) {
     if (!m) return iso || "";
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     try {
-      return new Intl.DateTimeFormat(lang() === "de" ? "de-CH" : lang(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+      return new Intl.DateTimeFormat(lang() === "de" ? "de-CH" : lang() === "en" ? "en-GB" : lang(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
     } catch (e) {
       return iso.slice(0, 10);
     }

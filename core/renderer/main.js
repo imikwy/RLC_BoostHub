@@ -3,6 +3,8 @@
 const { EventBus } = require("../kernel/events");
 const { HookRegistry } = require("../kernel/hooks");
 const { createBridge } = require("./bridge");
+const { createPast } = require("./past");
+const { createSettings } = require("./window-settings");
 const { createI18n } = require("./i18n");
 const { setupLanguages, gameText } = require("./languages");
 const dom = require("./dom");
@@ -50,6 +52,13 @@ function start(boot, globals, plugins) {
   const shell = new Shell({ i18n, logger: log, ingame });
   const input = new Input({ logger: log });
 
+  const past = createPast({
+    fetch: (season) => (window.hub && typeof window.hub.getSeasonHistory === "function" ? window.hub.getSeasonHistory(season) : Promise.resolve(null)),
+    changed: () => events.emit("game:history", {}),
+    log,
+  });
+  events.on("game:career-loaded", () => past.reset());
+
   // ---- the game window's globals ------------------------------------------------------------
   const game = {
     has: (name) => !!globals[name] && globals[name].get() !== undefined,
@@ -60,6 +69,8 @@ function start(boot, globals, plugins) {
     },
     /** the snapshot the game window works with */
     snapshot: () => game.get("S"),
+    /** the open career with its finished seasons whole (past.js); "game:history" on RLC.events when more of them came */
+    history: () => past.career(game.get("S")),
     /** ask the game to draw its screen again */
     render: () => {
       const r = game.get("render");
@@ -90,19 +101,7 @@ function start(boot, globals, plugins) {
   }
 
   // ---- settings (cached here, the main process is the source of truth) ------------------------
-  let described = boot.settings || [];
-  const settings = {
-    async describe() {
-      described = await bridge.invoke("core", "settings.describe");
-      return described;
-    },
-    get(owner, key) {
-      const g = described.find((x) => x.owner === owner);
-      const s = g && g.settings.find((x) => x.key === key);
-      return s ? s.value : undefined;
-    },
-    set: (owner, key, value) => bridge.invoke("core", "settings.set", { owner, key, value }),
-  };
+  const settings = createSettings({ invoke: bridge.invoke, first: boot.settings });
 
   shell.version = boot.version;
   shell.mount();
@@ -513,7 +512,7 @@ function handleAction(RLC, shell, focus, action, source, event) {
     shell.closeMenu();
     return true;
   }
-  if ((action === "aux" || action === "aux2") && !shell.menuOpen && shell.runContextHint(action)) return true;
+  if ((action === "aux" || action === "aux2") && !shell.menuOpen && shell.runContextHint(action, source === "keyboard" && action === "aux")) return true;
   switch (action) {
     case "social": {
       if (shell.sideOpen) {

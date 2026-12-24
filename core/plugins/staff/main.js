@@ -871,8 +871,8 @@ module.exports = function activate(ctx) {
     }
   };
   ctx.actions.register("view", () => view());
-  ctx.actions.register("hire", guard(hire));
-  ctx.actions.register("fire", guard(fire));
+  ctx.actions.register("hire", guard(hire), { saves: true });
+  ctx.actions.register("fire", guard(fire), { saves: true });
   ctx.actions.register(
     "autoTrain",
     guard((state, p) => {
@@ -881,7 +881,8 @@ module.exports = function activate(ctx) {
       if (p.autoTrain !== undefined) data.autoTrain = !!p.autoTrain;
       if (p.autoFill !== undefined) data.autoFill = !!p.autoFill;
       return { ok: true, autoTrain: data.autoTrain, autoFill: data.autoFill };
-    })
+    }),
+    { saves: true }
   );
 
   ctx.actions.register(
@@ -892,7 +893,8 @@ module.exports = function activate(ctx) {
       if (!Object.prototype.hasOwnProperty.call(styleNames(), key)) return { ok: false, error: say(R.L("Unbekannter Spielstil.", "Unknown playstyle.")) };
       store.get(state).styleFocus = key;
       return { ok: true, style: key };
-    })
+    }),
+    { saves: true }
   );
 
   // for tests and other code in this plugin

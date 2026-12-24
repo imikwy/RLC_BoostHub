@@ -612,7 +612,7 @@ module.exports = function activate(ctx) {
     if (!m) return iso || "–";
     const lang = typeof RLC !== "undefined" && RLC.i18n ? RLC.i18n.language : "en";
     try {
-      return new Intl.DateTimeFormat(lang === "de" ? "de-CH" : lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+      return new Intl.DateTimeFormat(lang === "de" ? "de-CH" : lang === "en" ? "en-GB" : lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
     } catch (e) {
       return iso.slice(0, 10);
     }

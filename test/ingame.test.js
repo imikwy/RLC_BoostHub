@@ -453,3 +453,16 @@ test("ingame: a mouse move says which buttons are down, so a drag stays a drag",
   assert.deepEqual(sent.map((e) => e.type), ["mouseDown", "mouseMove", "mouseUp", "mouseMove"]);
   assert.deepEqual([sent[1].modifiers, sent[3].modifiers], [["leftButtonDown"], []]);
 });
+
+test("ingame: the main menu, without a career: the settings are a page of this menu, languages have clean names", () => {
+  const ui = path.join(__dirname, "..", "core", "plugins", "ingame", "ui");
+  const frame = fs.readFileSync(path.join(ui, "frame.js"), "utf8");
+  // F10 in the main menu showed an empty page: pages of this menu were only drawn inside a career
+  assert.match(frame, /const tab = c \|\| \(open && open\.section === "settings"\) \? open : null;/);
+  // "PLPolski", "English✓": the flag's letters and the tick stood in the name
+  const start = fs.readFileSync(path.join(ui, "start.js"), "utf8");
+  const langName = new Function("return " + /const langName = (.+);/.exec(start)[1].replace(/\/\*\*.*?\*\//g, ""))();
+  const item = (name, on) => ({ textContent: "PL" + name + "✓", querySelector: () => ({ textContent: name }), getAttribute: () => (on ? "true" : "false") });
+  assert.equal(langName(item("Polski", false)), "Polski");
+  assert.equal(langName(item("English", true)), "English  ✓");
+});

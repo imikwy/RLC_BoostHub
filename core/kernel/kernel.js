@@ -3,6 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { fill } = require("./fill");
 const { EventBus } = require("./events");
 const { HookRegistry } = require("./hooks");
 const { ServiceRegistry } = require("./services");
@@ -253,11 +254,13 @@ class Kernel {
    */
   /**
    * @param {string} target @param {string} name @param {(payload: any) => any} fn
-   * @param {{ duringMatch?: boolean }} [opts] duringMatch: may run while a match is being played
+   * @param {{ duringMatch?: boolean, saves?: boolean }} [opts] duringMatch: may run while a match is being played;
+   *   saves: it changes the career, which goes to disk once it worked (the game itself only saves with its own steps,
+   *   and not when it is closed)
    */
   registerAction(target, name, fn, opts = {}) {
     const map = this.actions.get(target) || new Map();
-    map.set(name, { fn, duringMatch: !!opts.duringMatch });
+    map.set(name, { fn, duringMatch: !!opts.duringMatch, saves: !!opts.saves });
     this.actions.set(target, map);
   }
 
@@ -275,7 +278,20 @@ class Kernel {
     if (!entry) throw new Error(`unknown action ${target}.${name}`);
     // the game locks the career during a match: plugin actions wait for it, unless they are made for it
     if (!entry.duringMatch && this.matchRunning()) throw new Error(`locked: ${target}.${name} is not available during a match`);
-    return await entry.fn(payload);
+    const out = await entry.fn(payload);
+    if (entry.saves && out !== false && !(out && out.ok === false)) this.saveCareer();
+    return out;
+  }
+
+  /** The career to disk, now: after something the user did. Not during a match (the game saves around it itself). */
+  saveCareer() {
+    try {
+      if (!this.game || typeof this.game.save !== "function" || this.matchRunning() || !this.currentState()) return false;
+      return this.game.save();
+    } catch (e) {
+      this.rootLog.write("warn", "core", ["the career could not be saved:", e]);
+      return false;
+    }
   }
 
   /** Send an event to the game window. @param {string} name @param {any} data */
@@ -297,8 +313,7 @@ class Kernel {
       const en = typeof text.en === "string" ? text.en : null;
       s = text[code] ?? (en != null && code !== "en" && this.lookup ? this.lookup(en, code) : null) ?? en ?? Object.values(text)[0] ?? "";
     } else s = text == null ? "" : String(text);
-    s = String(s);
-    return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars && vars[k] != null ? String(vars[k]) : m)) : s;
+    return fill(s, vars);
   }
 
   /**
@@ -428,8 +443,9 @@ class Kernel {
       },
 
       actions: {
-        /** opts.duringMatch: the action may run while a match is played (it must not change the career then) */
-        register: (/** @type {string} */ name, /** @type {(payload: any) => any} */ fn, /** @type {{ duringMatch?: boolean }} */ opts) =>
+        /** opts.duringMatch: the action may run while a match is played (it must not change the career then);
+         *  opts.saves: the action changes the career, the core saves it when it worked */
+        register: (/** @type {string} */ name, /** @type {(payload: any) => any} */ fn, /** @type {{ duringMatch?: boolean, saves?: boolean }} */ opts) =>
           kernel.registerAction(id, name, fn, opts),
       },
 
@@ -476,6 +492,8 @@ class Kernel {
         language: () => (typeof kernel.language === "function" ? kernel.language() : "en"),
         /** is a match being played right now? */
         matchRunning: () => kernel.matchRunning(),
+        /** saves in the folder of which nothing can be read any more: [{ id, why }] */
+        unreadableSaves: () => (kernel.game && kernel.game.saves ? kernel.game.saves.unreadable() : []),
       },
 
       /** the career as one system: mail, news, posts, money, morale, player condition and shared modifiers */
@@ -535,9 +553,14 @@ class Kernel {
     a("settings.describe", () => this.settings.describe());
     a("settings.set", (p) => {
       const v = this.settings.set(p.owner, p.key, p.value);
+      if (this.settings.def(p.owner, p.key).scope === "save") this.saveCareer();
       return this.settings.def(p.owner, p.key).secret ? (v ? SECRET_SET : "") : v;
     });
-    a("settings.reset", (p) => this.settings.reset(p.owner, p.key));
+    a("settings.reset", (p) => {
+      const v = this.settings.reset(p.owner, p.key);
+      if (this.settings.def(p.owner, p.key).scope === "save") this.saveCareer();
+      return v;
+    });
     a("plugins.list", () => this.pluginsWithUse());
     a("plugins.setEnabled", (p) => {
       const r = this.plugins.setEnabled(p.id, p.enabled);

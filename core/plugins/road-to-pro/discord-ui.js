@@ -281,7 +281,7 @@ module.exports = function discordPage(ctx) {
       const grpUnread = badges.channels["group:stack"] || 0;
       const partySet = new Set(sc.rankedPartyNames || []);
       sidebarBody = [
-        h("div", { class: "rtp-srv-h" }, h("span", null, T("Nachrichten", "Messages")), h("span", { class: "rtp-srv-online" }, T(`${frCount} Freunde`, `${frCount} friends`))),
+        h("div", { class: "rtp-srv-h" }, h("span", null, T("Nachrichten", "Messages")), h("span", { class: "rtp-srv-online" }, frCount === 1 ? T("1 Freund", "1 friend") : T(`${frCount} Freunde`, `${frCount} friends`))),
         h(
           "div",
           { class: "rtp-ch-list" },
@@ -1396,8 +1396,18 @@ module.exports = function discordPage(ctx) {
         const readKey = activeServer === "hub" ? "hub:" + activeChannel : currentChannelKey, now = road.scene();
         if (now?.unreadCh?.[readKey] || now?.softUnreadCh?.[readKey]) await act("discord", { type: "markRead", key: readKey });
       };
-      bar.append(h("div", { class: "rtp-comp-row" }, inp, h("button", { class: "rlc-btn small gold", onclick: sendMsg }, T("Senden", "Send"))));
+      bar.append(h("div", { class: "rtp-comp-row" }, inp, h("button", { class: "rlc-btn small gold", "data-focus-key": "rtp/send", onclick: sendMsg }, T("Senden", "Send"))));
       main.append(bar);
+      // a message written for you (Recruit): Enter or Cross sends it, as the line above it says
+      if (sendNext === ck && val) {
+        const send = bar.querySelector('[data-focus-key="rtp/send"]');
+        // (the page is drawn twice on the way in: only the button that is still there counts)
+        setTimeout(() => {
+          if (!send || !send.isConnected || sendNext !== ck) return;
+          sendNext = "";
+          if (typeof RLC !== "undefined" && RLC.focus) RLC.focus.mark(send, true);
+        }, 120);
+      }
     }
 
     // ---- Column 4: Context-Aware Right Panel
@@ -1700,6 +1710,7 @@ module.exports = function discordPage(ctx) {
   }
 
   /** opens the thread with somebody and puts a message for the team into the box. It is sent by you, or not at all */
+  let sendNext = ""; // the chat whose draft waits for Send
   function recruit(name) {
     const sc = road.scene(), pool = sc.dialogueCatalog?.recruit || [];
     const key = `dm:${name}`;
@@ -1707,6 +1718,7 @@ module.exports = function discordPage(ctx) {
       composeByKey[key] = nextFromPool(`dm:${name}:recruit`, pool);
       composeByKey[key + "::meta"] = { dmKey: "recruit", dmAction: "recruit" };
     }
+    sendNext = key;
     openDiscord({ server: "dm", dm: name });
   }
 

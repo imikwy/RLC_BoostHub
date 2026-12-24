@@ -287,3 +287,12 @@ test("records: main part: 'off' keeps the book but reports nothing; no pushInbox
   assert.equal(state.rlcCore.plugins.records.data.books["game.goals"][0].v, top + 9);
   kernel.stop();
 });
+
+test("records: a record from a cup of the tournaments plugin says which cup it was", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../core/plugins/records/book.js"), "utf8");
+  const line = /ev: (evName\.get[^\n]+?) \};/.exec(src)[1];
+  const name = (f) => new Function("evName", "f", "return " + line)(new Map([[1, "Open 1"]]), f);
+  assert.equal(name({ eventId: 1 }), "Open 1");
+  assert.equal(name({ rlcEvent: { name: "Midweek Series 2027 #1" } }), "Midweek Series 2027 #1");
+  assert.equal(name({}), "");
+});

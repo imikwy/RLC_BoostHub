@@ -63,7 +63,7 @@ function start(t, over = {}) {
     settings: { get: (k) => env.settings[k] },
     log: { info: (m) => /^backup made/.test(m) && env.made++, warn: (...a) => (env.warned = a) },
     game: { state: () => env.state, get: (_scope, name) => (name in main ? main[name] : env[name]) },
-    events: { on: (_n, fn) => (env.day = fn) },
+    events: { on: (name, fn) => name === "game:day-advanced" && (env.day = fn) },
     actions: { register: (n, fn) => (env.actions[n] = fn) },
   });
   env.write = (rel, save) => {

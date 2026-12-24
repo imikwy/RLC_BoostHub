@@ -25,6 +25,21 @@ const path = require("path");
 const SAVE_KEY = "rlcCore";
 const SAVE_SCHEMA = 1;
 
+/** Windows says no for a moment when a virus scanner or a sync tool has the file open */
+const HELD = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+/** do a write, and again a moment later when the file was held @template T @param {() => T} fn @param {number} [tries] @returns {T} */
+function again(fn, tries = 5) {
+  for (let i = 1; ; i++) {
+    try {
+      return fn();
+    } catch (e) {
+      if (i >= tries || !HELD.has(/** @type {any} */ (e).code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20 * i);
+    }
+  }
+}
+
 class JsonFile {
   /** @param {string} file @param {any} [defaults] */
   constructor(file, defaults = {}) {
@@ -34,20 +49,38 @@ class JsonFile {
     this.data = null;
     /** @type {NodeJS.Timeout|null} */
     this.timer = null;
+    /** the file on the disk is damaged: it never becomes the backup */
+    this.damaged = false;
   }
 
   load() {
     if (this.data) return this.data;
     let data = null;
     for (const f of [this.file, this.file + ".bak"]) {
+      let text = null;
       try {
-        data = JSON.parse(fs.readFileSync(f, "utf8"));
-        break;
+        text = fs.readFileSync(f, "utf8");
+        const v = JSON.parse(text.replace(/^\uFEFF/, ""));
+        if (v && typeof v === "object" && !Array.isArray(v)) {
+          data = v;
+          break;
+        }
       } catch (e) {
         /* try the backup, then the defaults */
       }
+      if (f === this.file && text !== null) this.damaged = true;
     }
-    this.data = data && typeof data === "object" ? data : clone(this.defaults);
+    if (this.damaged) {
+      try {
+        // whoever wants to rescue something by hand still can
+        fs.copyFileSync(this.file, this.file + ".damaged");
+      } catch (e) {
+        /* a copy for the curious only */
+      }
+    }
+    // a box the callers rely on and that is something else now starts empty
+    for (const [k, v] of Object.entries(this.defaults || {})) if (data && v && typeof v === "object" && (!data[k] || typeof data[k] !== "object" || Array.isArray(data[k]) !== Array.isArray(v))) data[k] = clone(v);
+    this.data = data || clone(this.defaults);
     return this.data;
   }
 
@@ -58,15 +91,26 @@ class JsonFile {
     if (!this.data) return;
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = this.file + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
-    if (fs.existsSync(this.file)) {
+    const text = JSON.stringify(this.data, null, 2);
+    again(() => {
+      // on the disk before it takes the old one's place: a power cut leaves zeros otherwise
+      const fd = fs.openSync(tmp, "w");
+      try {
+        fs.writeSync(fd, text);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+    });
+    if (!this.damaged && fs.existsSync(this.file)) {
       try {
         fs.copyFileSync(this.file, this.file + ".bak");
       } catch (e) {
         /* ignore */
       }
     }
-    fs.renameSync(tmp, this.file);
+    again(() => fs.renameSync(tmp, this.file));
+    this.damaged = false;
   }
 
   /** Write a little later; several changes in a row make one write. @param {number} [ms] */
@@ -182,4 +226,4 @@ function clone(v) {
   return v === undefined ? v : JSON.parse(JSON.stringify(v));
 }
 
-module.exports = { JsonFile, SaveStore, coreBox, SAVE_KEY, SAVE_SCHEMA, clone };
+module.exports = { JsonFile, again, SaveStore, coreBox, SAVE_KEY, SAVE_SCHEMA, clone };

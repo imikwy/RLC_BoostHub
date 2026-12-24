@@ -5,6 +5,8 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "pads.h"
+#include "perf.h"
 
 #include <cmath>
 #include <cstdio>
@@ -64,6 +66,7 @@ void RLCareerCore::handleIngame(const Json& c) {
 		              drawn * 1000.0 / took, s.frames, s.frames * 1000.0 / took, s.bytes / 1e6 * 1000.0 / took, s.frames ? s.lateMs / s.frames : 0.0, s.worstMs,
 		              s.uploads ? s.uploadMs / s.uploads : 0.0);
 		logLine(b);
+		logLine("ingame: " + perf::take().text);
 		return;
 	}
 	if (c.has("yaw")) {
@@ -218,6 +221,12 @@ void RLCareerCore::hubMatchCard(bool hide) {
 void RLCareerCore::ingameTick(int64_t now, bool ready) {
 	if (igRumbleTill_ && now > igRumbleTill_) ingameRumble(0.f, 0.f, 0);  // the picture stopped while it shook
 	hubMatchCard(igWant_);
+	// the hub draws its page only as often as somebody sees it: in a match the processor is the game's
+	if (igWant_ && (igShownSent_ != (igOn_ ? 1 : 0) || now - igShownAt_ > 3000)) {
+		igShownSent_ = igOn_ ? 1 : 0;
+		igShownAt_ = now;
+		igView_.send(igOn_ ? "{\"t\":\"shown\",\"on\":true}" : "{\"t\":\"shown\",\"on\":false}");
+	}
 	const bool curtain = ingameCurtain(now);
 	if (!igWant_) return;
 	// free play counts as ours only when it is the arena we asked for: training there belongs to the player
@@ -410,9 +419,7 @@ void RLCareerCore::ingameTakeKey(void* params) {
 /** a knock in the hands (an Xbox controller; the hub shakes the others itself); never longer than a second */
 void RLCareerCore::ingameRumble(float big, float small, int ms) {
 	const auto motor = [](float v) { return static_cast<WORD>(std::max(0.f, std::min(1.f, v)) * 65535.f); };
-	XINPUT_VIBRATION v{motor(big), motor(small)};
-	if (ms <= 0) v = {};
-	XInputSetState(static_cast<DWORD>(igRumblePad_.load()), &v);
+	pads::rumble(igRumblePad_.load(), ms > 0 ? motor(big) : 0, ms > 0 ? motor(small) : 0);
 	igRumbleTill_ = ms > 0 ? nowMs() + std::min(ms, 1000) : 0;
 }
 
@@ -471,12 +478,15 @@ void RLCareerCore::ingameInput() {
 	DWORD pid = 0;
 	if (HWND fg = GetForegroundWindow()) GetWindowThreadProcessId(fg, &pid);
 	const bool front = pid == GetCurrentProcessId();
+	perf::Scope padTime(perf::Pad);
 	XINPUT_STATE xs{};
 	bool found = false;
-	for (DWORD i = 0; i < 4 && !found && front; i++) {
-		xs = XINPUT_STATE{};
-		found = XInputGetState(i, &xs) == ERROR_SUCCESS;
-		if (found) igRumblePad_ = static_cast<int>(i);
+	if (front) {
+		const pads::Now all = pads::read();
+		if (!all.known) return;  // a moment after the start: not looked at yet
+		const int at = all.first();
+		found = at >= 0;
+		if (found) xs = all.pad[at].state, igRumblePad_ = at;
 	}
 	if (igPadHeld_ && (!found || !xs.Gamepad.wButtons)) igPadHeld_ = false;
 	if (igPadHeld_) return;
@@ -506,7 +516,15 @@ void RLCareerCore::renderIngame() {
 		dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, 255));
 	}
 	if (showroom_ && igDip_ > .004f) dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, static_cast<int>(igDip_ * 255.f)));
-	if (void* t = igView_.texture(io.Fonts->TexID)) dl->AddImage(t, ImVec2(0, 0), io.DisplaySize);
+	{
+		perf::Scope p(perf::Page);
+		if (void* t = igView_.texture(io.Fonts->TexID)) {
+			// Chromium's colours are multiplied by their alpha: the graphics card adds them as they are
+			dl->AddCallback([](const ImDrawList*, const ImDrawCmd* c) { static_cast<ingame::View*>(c->UserCallbackData)->blend(true); }, &igView_);
+			dl->AddImage(t, ImVec2(0, 0), io.DisplaySize);
+			dl->AddCallback([](const ImDrawList*, const ImDrawCmd* c) { static_cast<ingame::View*>(c->UserCallbackData)->blend(false); }, &igView_);
+		}
+	}
 	ingameInput();
 }
 

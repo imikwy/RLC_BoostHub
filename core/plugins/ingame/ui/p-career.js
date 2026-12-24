@@ -196,7 +196,7 @@ module.exports = function activate(ctx) {
         row: (x) =>
           x.k
             ? { cls: "cr-cond", art: ctx.icon(icons[x.k], 60), title: X.PART[x.k].label, lines: [h("em", { class: "cr-word " + state(x.k, me.c[x.k]) }, X.word(x.k, me.c[x.k])), ig.track(me.c[x.k] / 100, x.k === "x")], side: [h("b", { class: "cr-num" }, String(me.c[x.k])), me.t[x.k] ? h("small", { class: (x.k === "x" ? -me.t[x.k] : me.t[x.k]) > 0 ? "g-up" : "g-down" }, t(me.t[x.k] > 0 ? L("steigt", "rising") : L("sinkt", "falling"))) : h("small", null, t(L("gleich", "steady")))] }
-            : { cls: "cr-cond", art: ctx.icon("chart", 60), title: L("Im Spiel", "In a match"), lines: [ex.mods.length ? t(L("Was dein Rating verändert", "What changes your rating")) : t(L("Nichts drückt dein Rating", "Nothing moves your rating"))], side: [h("b", { class: "cr-num" }, ex.final != null ? String(Math.round(ex.final)) : "–"), h("small", null, "Rating")] },
+            : { cls: "cr-cond", art: ctx.icon("chart", 60), title: L("Im Spiel", "In a match"), lines: [ex.mods.length || ex.morale ? t(L("Was dein Rating verändert", "What changes your rating")) : t(L("Nichts drückt dein Rating", "Nothing moves your rating"))], side: [h("b", { class: "cr-num" }, ex.final != null ? String(Math.round(ex.final)) : "–"), h("small", null, "Rating")] },
         detail: (x) => {
           if (!x.k)
             return ig.panel(
@@ -1148,7 +1148,7 @@ module.exports = function activate(ctx) {
       show: () => !!S().bets,
       line: () => {
         const n = S().bets.open.length;
-        return n ? t(n === 1 ? L("1 Wette läuft", "1 bet running") : L("{n} Wetten laufen", "{n} bets running"), { n }) : t(L("{n} Partien offen", "{n} matches open"), { n: S().bets.cards.length });
+        return n ? t(n === 1 ? L("1 Wette läuft", "1 bet running") : L("{n} Wetten laufen", "{n} bets running"), { n }) : t(S().bets.cards.length === 1 ? L("1 Partie offen", "1 match open") : L("{n} Partien offen", "{n} matches open"), { n: S().bets.cards.length });
       },
       about: () => {
         const b = S().bets;
@@ -1247,6 +1247,12 @@ module.exports = function activate(ctx) {
     },
   });
 
+  /** where the club's headquarters are bought (the staff's higher tiers ask for one) */
+  ig.toHq = () => {
+    inbox.part = "office";
+    inbox.open("facilities");
+    ig.openPage("hub.inbox");
+  };
   /** the mail, on one of them; and a talk (coach "manager", agent "agent", a player's id): from wherever */
   ig.toMail = (id) => {
     if (id != null) ig.pick("mail", id);

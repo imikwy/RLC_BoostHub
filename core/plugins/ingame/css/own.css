@@ -1,6 +1,7 @@
 /* building blocks of the pages (ui/own.js) */
-.g-parts .g-head .g-chip { margin-top: 14px; } .g-parts :is(.g-left, .g-right) { top: 302px; } .g-w.g-left { width: 1100px; } .g-w.g-right { width: 600px; } .g-right:not(.g-w) { width: 600px; }
-.ig-screen[data-screen="tab/ranked.play"] .g-right { width: 672px; }
+.g-parts .g-head .g-chip { margin-top: 14px; } .g-parts :is(.g-left, .g-right) { top: 302px; } /* drawn for 16:9; a narrower screen (16:10, 4:3) gives both sides less, so they never lie on each other (170px: the edges and the gap) */
+.g-w.g-left { width: min(1100px, calc((100vw - 170px) * .647)); } .g-w.g-right { width: min(600px, calc((100vw - 170px) * .353)); } .g-right:not(.g-w) { width: min(600px, calc((100vw - 170px) / 2)); }
+.ig-screen[data-screen="tab/ranked.play"] .g-right { width: min(672px, calc((100vw - 170px) / 2)); }
 .ig-screen:has(.ig-top) { --x: 0; } .g-full { position: absolute; left: 73px; right: 73px; top: 289px; bottom: 62px; } .g-parts .g-full { top: 302px; } .g-full.g-over { bottom: 178px; }
 .ig-seg em { margin-left: 8px; padding: 1px 7px; border-radius: 9px; background: #f0634f; color: #fff; font: 600 14px/1.3 Bahnschrift, sans-serif; }
 .g-left .g-scroll, .g-right .g-scroll { max-height: 674px; } .g-over .g-scroll { max-height: 556px !important; } .g-full .g-scroll { height: 100%; max-height: none; } .g-scroll::-webkit-scrollbar { width: 8px; } .g-scroll::-webkit-scrollbar-thumb { border-radius: 4px; background: rgba(150, 180, 210, .35); } .g-scroll > * + * { margin-top: 14px; }
@@ -25,3 +26,7 @@
 .g-meter { margin-top: 12px; font-size: 18.5px; } .g-meter > span { display: flex; justify-content: space-between; } .g-meter > span > span { color: var(--dim); } .g-meter b { font-weight: 550; }
 .g-empty { display: grid; justify-items: center; gap: 8px; padding: 46px 40px 50px; text-align: center; } .g-empty svg { color: var(--dim); margin-bottom: 6px; } .g-empty b { font-size: 25px; font-weight: 550; } .g-empty span { font-size: 19px; color: var(--dim); max-width: 520px; }
 .ig-screen.in :is(.g-row, .g-grid .ig-tile) { animation: ig-in .42s var(--out) both; animation-delay: calc(var(--i, 0) * 24ms); }
+/* the right column when it is higher than its place (own.js, fits): the same scroll as a list; the room for the light around what is selected stays */
+:is(.g-left, .g-right).g-fit { max-height: 690px; padding: 8px 14px; margin: -8px -14px; overflow: hidden auto; pointer-events: auto; } :is(.g-left, .g-right).g-fit.g-over { max-height: 572px; } :is(.g-left, .g-right).g-fit::-webkit-scrollbar { width: 8px; } :is(.g-left, .g-right).g-fit::-webkit-scrollbar-thumb { border-radius: 4px; background: rgba(150, 180, 210, .35); }
+/* buttons, or a card, right under a card: never glued to it */
+:is(.g-left, .g-right) > :is(.g-panel, .g-cards) + :is(.g-btns, .c-btns, .g-panel) { margin-top: 14px; }

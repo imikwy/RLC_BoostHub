@@ -63,3 +63,72 @@ test("main process: ctx.t picks the game's language, else the pack's line by the
   assert.equal(k.t(text, null, "de"), "Zurück", "another language on request");
   assert.equal(k.t("plain"), "plain");
 });
+
+// ------------------------------------------------------------------ nothing the plugins say stays English by accident
+
+/** every text the core and the built-in plugins write as L("de", "en"), { de, en } or L(`…${x}`, `…${x}`) */
+function writtenTexts() {
+  const S = '"((?:[^"\\\\]|\\\\.)*)"';
+  const plain = new Map();
+  const filled = new Map();
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!/^(lang-|node_modules$|assets$|packs$)/.test(e.name)) walk(f);
+        continue;
+      }
+      if (!/\.js$|^plugin\.json$/.test(e.name)) continue;
+      const src = fs.readFileSync(f, "utf8");
+      const where = path.relative(path.join(__dirname, ".."), f);
+      for (const [re, at] of [
+        [new RegExp(`\\b[LT]\\(\\s*${S}\\s*,\\s*${S}\\s*[,)]`, "g"), 2],
+        [new RegExp(`"?\\bde"?:\\s*${S}\\s*,\\s*"?en"?:\\s*${S}`, "g"), 2],
+        [new RegExp(`"?\\ben"?:\\s*${S}\\s*,\\s*"?de"?:\\s*${S}`, "g"), 1],
+      ])
+        for (const m of src.matchAll(re)) {
+          let t;
+          try {
+            t = JSON.parse(`"${m[at]}"`);
+          } catch (err) {
+            continue;
+          }
+          if (/[A-Za-z]{3}/.test(t)) plain.set(t, where);
+        }
+      for (const m of src.matchAll(/\b[LT]\(\s*`[^`]*`\s*,\s*`([^`]*)`/g)) {
+        let n = 0;
+        const t = m[1].replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, () => `{${++n}}`);
+        if (/[A-Za-z]{2}/.test(t.replace(/\{\d\}/g, ""))) filled.set(t, where);
+      }
+    }
+  };
+  walk(path.join(__dirname, "../core"));
+  return { plain, filled };
+}
+
+test("language packs: every text of the core and the plugins is in the menu's part of each pack", () => {
+  const { plain, filled } = writtenTexts();
+  assert.ok(plain.size > 7000 && filled.size > 250);
+  for (const l of ["pl", "pt", "ru"]) {
+    const pack = JSON.parse(fs.readFileSync(path.join(__dirname, `../core/plugins/lang-${l}/${l}.json`), "utf8"));
+    const missing = [...plain, ...filled].filter(([t]) => pack.core[t] === undefined).map(([t, where]) => `${where}: ${t}`);
+    assert.deepEqual(missing.slice(0, 10), [], `${l}: ${missing.length} text(s) without a translation (sentences with values as {1}, {2})`);
+  }
+});
+
+test("language packs: a sentence with its values in it finds its translation, names are left alone", () => {
+  const { createPatterns } = require("../core/kernel/patterns");
+  const tr = createPatterns({ "Sell {1}?": "Vender {1}?", "{1} of {2}": "{1} de {2}", "{1} leaves for {2} on {3}.": "{1} vai para {2} em {3}.", "Rank {1}": "Rank {1}!", "{1} of {2} this week": "{1} de {2} nesta semana", Plain: "x" });
+  assert.equal(tr("Sell M0nkey M00n?"), "Vender M0nkey M00n?");
+  assert.equal(tr("Zed leaves for NRG on 14 Nov."), "Zed vai para NRG em 14 Nov.");
+  assert.equal(tr("3 of 5"), "3 de 5");
+  assert.equal(tr("3 of 5 this week"), "3 de 5 nesta semana", "the most specific one");
+  assert.equal(tr("Master of Puck"), null, "a title is no count");
+  assert.equal(tr("Rank Up"), null);
+  assert.equal(tr("Rank S"), "Rank S!");
+  assert.equal(tr("Sell a? b"), null);
+  assert.equal(tr(""), null);
+  const { createI18n } = require("../core/renderer/i18n");
+  const i18n = createI18n("en");
+  assert.equal(i18n.t({ de: "x", en: "Sell Zed?" }), "Sell Zed?");
+});

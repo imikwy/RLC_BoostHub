@@ -113,6 +113,35 @@ module.exports = function activate(ctx) {
     d.log.unshift({ d: date, k, a, ...(x ? { x } : null) });
     if (d.log.length > 40) d.log.length = 40;
   }
+  // What the game itself pays into or takes from the wallet. The game keeps no history of it, so the change of the
+  // balance is written down around each of its functions, as close to the function as possible: what another plugin
+  // moves around the same moment is in the core's own book already.
+  const GAME_MONEY = {
+    payday: "salary", // the agent's share is off already
+    processPlatformPay: "platform",
+    payPrizeShare: "prize",
+    payDuelPrize: "prize",
+    payClauses: "bonus",
+    awardEventMvp: "mvp",
+    acceptMediaOffer: "media",
+    buyDrill: "drill",
+    hireCoach: "coach",
+  };
+  for (const [name, kind] of Object.entries(GAME_MONEY)) {
+    if (!ctx.hooks.has(`league:${name}`)) continue;
+    ctx.hooks.around(
+      `league:${name}`,
+      (next, state, ...rest) => {
+        if (!ours(state)) return next(state, ...rest);
+        const before = balanceOf(state);
+        const result = next(state, ...rest);
+        const moved = Math.round(balanceOf(state) - before);
+        if (moved) addLog(store.get(state), state.currentDate, kind, moved);
+        return result;
+      },
+      { priority: -1000 }
+    );
+  }
   /** this plugin's book and the other plugins' money (core wallet book), newest first */
   function walletLog(/** @type {any} */ state, /** @type {any} */ d, /** @type {number} */ n) {
     /** @type {any[]} */

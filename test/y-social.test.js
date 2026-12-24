@@ -1289,3 +1289,20 @@ test("y-social replies: result-aware lines (no 'we had our chances' after a beat
   assert.ok(!lines.includes("not our day. gg {opp}"), lines.join(" | "));
   kernel.stop();
 });
+
+test("y-social: nobody follows himself (the game counts the user into his own roster)", () => {
+  const league = fakeLeague();
+  const kernel = boot(league);
+  const state = league.sandbox.state;
+  league.run("state.social.follows = ['c10', 'p3', 'p41']; state.social.followedBy = [{ key: 'p3', date: '2026-01-17' }, { key: 'p41', date: '2026-01-17' }, 'p3']");
+  kernel.events.emit("game:career-loaded", { state, type: "player" });
+  assert.deepEqual([...state.social.follows], ["c10", "p41"]);
+  assert.deepEqual([...state.social.followedBy].map((x) => x.key), ["p41"]);
+  kernel.stop();
+});
+
+test("y-social composer: a statement to everyone comes first, Enter on the finished text posts it", () => {
+  const src = fs.readFileSync(path.join(DIR, "ywin.js"), "utf8");
+  assert.match(src, /return everyone \+ \(rows/, "in the list, not in a button below it");
+  assert.match(src, /data-focus-key="ys-comp\/post"\$\{can \? \(st\.own \? "" : ` data-focus-default="1"`\)/);
+});

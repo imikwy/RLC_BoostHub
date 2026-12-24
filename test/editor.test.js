@@ -163,3 +163,10 @@ test("editor: chemistry with a team-mate stays inside -100..100 and keeps each s
   assert.deepEqual(E.matesOf({ userPlayerId: 1, players: [{ id: 1, teamId: -1 }, { id: 5, teamId: -1 }] }), [], "a free agent has no mates");
   assert.deepEqual(E.matesOf({ players }), [], "a manager career has no player of the user's own");
 });
+
+test("editor: an empty field changes nothing", () => {
+  const { valueFor } = require("../core/plugins/editor/logic");
+  for (const v of ["", "  ", null, undefined]) assert.equal(valueFor("player", "rating", v), null);
+  assert.equal(valueFor("player", "morale", 0), 0);
+  assert.equal(valueFor("player", "rating", "88"), 88);
+});

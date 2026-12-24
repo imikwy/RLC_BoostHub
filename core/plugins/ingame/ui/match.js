@@ -67,11 +67,12 @@ module.exports = function activate(ctx) {
     return [cut(own), cut(other)];
   }
   const sign = (n) => (n > 0 ? "+" + n : String(n || 0));
+  const seen = (/** @type {any} */ p) => ig.rated(p);
   function card({ p, img, style }, side, i) {
     return h(
       "div",
       { class: ["v-card m-card", side], style: { "--i": i } },
-      h("div", { class: "v-head" }, face(img), h("span", null, h("b", null, p.name), h("small", null, style || p.nation || "")), h("strong", { class: "m-ovr" }, String(p.rating))),
+      h("div", { class: "v-head" }, face(img), h("span", null, h("b", null, p.name), h("small", null, style || p.nation || "")), h("strong", { class: "m-ovr" }, seen(p))),
       h("div", { class: "m-facts" }, h("span", null, t(L("Form", "Form")), h("b", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, sign(p.form))), p.morale != null ? h("span", null, t(L("Moral", "Morale")), h("b", null, String(Math.round(p.morale)))) : null, p.season && p.season.games ? h("span", null, t(L("Tore", "Goals")), h("b", null, String(p.season.goals))) : null)
     );
   }
@@ -117,7 +118,7 @@ module.exports = function activate(ctx) {
           h("button", { class: "g-chip g-glass", "data-focus-key": "match/back", onclick: () => press("big-close") }, ctx.icon("back", 18), ...ig.keys("back"), h("span", null, t(L("Zurück", "Back")))),
           h("span", { class: "gap" }),
           kick.length ? ig.btn2("match/kick", "flag", L("Anstoss", "Kickoff"), () => kickoffs()) : null,
-          q('[data-action="preview-side"]') ? ig.btn2("match/lineup", "users", label("preview-side"), () => press("preview-side")) : null,
+          q('[data-action="preview-side"]') && !(own.length && other.length) ? ig.btn2("match/lineup", "users", label("preview-side"), () => press("preview-side")) : null,
           (q('[data-action="preview-kit"]') || {}).disabled === false ? ig.btn2("match/kit", "shirt", label("preview-kit"), () => press("preview-kit")) : null,
           h("button", { class: "g-cta", "data-focus-key": "match/go", "data-focus-default": "1", onclick: () => (ig.car("go"), press("launch-match")) }, h("b", null, ctx.icon("play", 26), h("span", null, label("launch-match") || t(L("Match spielen", "Play match")))))
         )
@@ -258,7 +259,7 @@ module.exports = function activate(ctx) {
         name: p.name,
         sub: club.name || "",
         art: ig.kit ? ig.kit.face(p.id, p.id === c.userPlayerId) : null,
-        line: [h("b", null, "OVR " + Math.round(p.rating)), " • ", h("em", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, t(L("Form {n}", "Form {n}"), { n: sign(p.form) }))],
+        line: [h("b", null, "OVR " + seen(p)), " • ", h("em", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, t(L("Form {n}", "Form {n}"), { n: sign(p.form) }))],
         foot: side,
       });
       const event = f.kickoff ? "Kick Off" : safe(() => ctx.game.get("eventById")(f.eventId).name, "") || (f.rlcEvent && f.rlcEvent.name) || t(L("Match", "Match"));
@@ -326,6 +327,10 @@ module.exports = function activate(ctx) {
       const score = say(".ft-score").replace(ot, "").split(":").map((x) => x.trim());
       const names = qa(".ft-club-name").map((x) => x.textContent);
       const list = tabs();
+      // "Series lost" and a big 1 : 3 read as the series' score, and it was the last game's: big is the series, the
+      // game that is picked stands under it
+      const wins = qa(".ft-club-sub").map((x) => parseInt((x.textContent || "").replace(/\D+/g, ""), 10) || 0);
+      const series = list.length > 1 && wins.length === 2 ? wins : null;
       const rows = qa(".ft-row").map((r) => ({
         k: (r.querySelector(".ft-k") || {}).textContent,
         // own goals can make more goals than shots: a share stays a share
@@ -353,8 +358,9 @@ module.exports = function activate(ctx) {
           { class: "r-top" },
           h("span", null, when.slice(0, 2).join("  •  ")),
           h("h1", null, say(".ft-verdict") || say(".mp-title")),
-          h("div", { class: "r-score" }, h("span", null, names[0]), h("b", { class: "blue" }, score[0]), h("i", null, ot || ":"), h("b", { class: "orange" }, score[1]), h("span", null, names[1])),
-          list.length ? h("div", { class: "m-tabs" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, list.map((x) => h("button", { class: x.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => (x.click(), setTimeout(ig.sync, 40)) }, x.textContent.trim()))), ...ig.keys("pages").slice(1)) : null
+          h("div", { class: "r-score" }, h("span", null, names[0]), h("b", { class: "blue" }, series ? series[0] : score[0]), h("i", null, (!series && ot) || ":"), h("b", { class: "orange" }, series ? series[1] : score[1]), h("span", null, names[1])),
+          list.length ? h("div", { class: "m-tabs" }, ...ig.keys("pages").slice(0, 1), h("div", { class: "ig-seg rlc-no-focus" }, list.map((x) => h("button", { class: x.classList.contains("on") ? "on" : "", tabindex: "-1", onclick: () => (x.click(), setTimeout(ig.sync, 40)) }, x.textContent.trim()))), ...ig.keys("pages").slice(1)) : null,
+          series ? h("div", { class: "m-one" }, h("b", { class: "blue" }, score[0]), h("i", null, ot || ":"), h("b", { class: "orange" }, score[1])) : null
         ),
         sheets[0] ? sheet(sheets[0], "blue") : null,
         sheets[1] ? sheet(sheets[1], "orange") : null,

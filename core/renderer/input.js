@@ -58,6 +58,8 @@ class Input {
     this.gamepadEnabled = true;
     this.menuKey = "F10";
     this.held = new Map();
+    /** Space went down and the screen used it: the browser must not press a button with it as well */
+    this.spaceUsed = false;
     this.raf = 0;
     this.mode = "keyboard";
     this.padType = "ps";
@@ -111,6 +113,12 @@ class Input {
     window.addEventListener(
       "keyup",
       (e) => {
+        // (the browser presses the selected button when Space comes up)
+        if (e.isTrusted && e.key === " " && this.spaceUsed) {
+          this.spaceUsed = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }
         if (e.isTrusted && KEYS[e.key] === "prevTab" && this.holds.has("prevTab")) {
           e.preventDefault();
           e.stopPropagation();
@@ -141,6 +149,7 @@ class Input {
       this.emit("menu", "keyboard", e);
       return;
     }
+    if (e.key === " ") return this.onSpace(e);
     const action = KEYS[e.key];
     if (!action || e.ctrlKey || e.altKey || e.metaKey) return;
     // letters, digits and arrows belong to text fields (inside the core's shadow DOM e.target is only its host:
@@ -168,6 +177,23 @@ class Input {
       e.preventDefault();
       e.stopPropagation();
     }
+  }
+
+  /**
+   * Space is the keyboard's □ ("aux"): what the screen offers with it ("Space  Season"). Where nothing is offered it
+   * stays what it is in every window, a press on the selected button.
+   */
+  onSpace(e) {
+    const typedIn = (typeof e.composedPath === "function" && e.composedPath()[0]) || e.target;
+    if (e.ctrlKey || e.altKey || e.metaKey || isTyping(typedIn) || isTyping(e.target)) return;
+    if (!e.repeat) {
+      this.setMode("keyboard");
+      this.setPointer(false);
+      this.spaceUsed = this.emit("aux", "keyboard", e);
+    }
+    if (!this.spaceUsed) return;
+    e.preventDefault();
+    e.stopPropagation();
   }
 
   /** a button with a second meaning went down (L2, the 1 key, △): short = its action, held = HOLDS[action].fire */

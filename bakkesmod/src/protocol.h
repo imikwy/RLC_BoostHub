@@ -11,7 +11,13 @@
 //   thumbs-raw\<pkg>.raw game -> core  a picture the game read itself (pictures_game.cpp), made a PNG by the core
 #pragma once
 
+#include <atomic>
+
+#include <condition_variable>
+#include <deque>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "json.h"
@@ -26,6 +32,18 @@ constexpr int64_t kForeignMaxMs = 10 * 60 * 1000;
 class Mailbox {
 public:
 	explicit Mailbox(fs::path dir = {}) : dir_(std::move(dir)) {}
+	~Mailbox() {
+		// stop() was not called: the game closes without unloading us, Windows has ended the thread already
+		if (thread_.joinable()) thread_.detach();
+	}
+	Mailbox(const Mailbox&) = delete;
+	Mailbox& operator=(const Mailbox&) = delete;
+
+	/** from now on the files are read and written on a thread of their own: a slow disk or a virus scanner that looks at
+	 *  every file never holds a picture of the game. Nothing else changes for the callers */
+	void start();
+	/** everything written still gets to the disk; commands nobody took lie in the inbox again */
+	void stop();
 	void setDir(fs::path dir) { dir_ = std::move(dir); }
 	/** this game's process id: a command with a "pid" of another process is left for that one (two Rocket Leagues
 	 *  on one PC share the folder: the two-games test); without "pid" every command is ours, as always */
@@ -48,9 +66,26 @@ public:
 	bool writeStatus(Json status);
 
 private:
+	struct Got {
+		fs::path file;
+		std::string text;
+		Json command;
+		std::string bad;  // why it is none
+	};
+	std::vector<Got> readInbox();
+	bool put(fs::path file, std::string text);
+	void loop();
+
 	fs::path dir_;
-	int counter_ = 0;
-	int pid_ = 0;
+	std::atomic<int> counter_{0};
+	std::atomic<int> pid_{0};
+
+	std::mutex mx_;
+	std::condition_variable cv_;
+	std::thread thread_;
+	std::atomic<bool> run_{false};
+	std::vector<Got> got_;
+	std::deque<std::pair<fs::path, std::string>> out_;
 };
 
 /** a file name that sorts by time: "<13 digit ms>-<4 digit counter>.json" */

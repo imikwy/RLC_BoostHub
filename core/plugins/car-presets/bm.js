@@ -130,6 +130,8 @@ module.exports = function bakkes(ctx, api) {
     if (idx) for (const [id, p] of idx.byId) if (p && p.paintable === false && bmItems.listed(p)) out.push(id);
     return out;
   };
+  /** items of the hub's list this Rocket League does not have (the consoles' own cars) */
+  const absent = (hub) => bmItems.absent(hub, items());
   /** the folder of the pictures the editor in Rocket League shows, or null */
   const thumbsDir = () => {
     const f = files();
@@ -1356,6 +1358,7 @@ module.exports = function bakkes(ctx, api) {
     thumbOf,
     thumbsDir,
     unpaintable,
+    absent,
     publish,
     busy,
     stopForMatch,

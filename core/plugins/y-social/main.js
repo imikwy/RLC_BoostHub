@@ -1200,8 +1200,19 @@ module.exports = function activate(ctx) {
   // mentions. A notable one (a known pro, a club, a creator) also gets a notification card, in the same queue as the
   // mentions, so the window does not only ever show players talking.
 
+  /** the game lets a whole roster follow each other when a career starts, and counts the user in: nobody follows himself */
+  function notYourself(state) {
+    const so = state && state.social;
+    if (!so || state.userPlayerId == null || !ctx.career.isPlayer(state)) return;
+    const own = "p" + state.userPlayerId;
+    for (const k of ["follows", "followedBy"]) {
+      if (Array.isArray(so[k])) so[k] = so[k].filter((x) => String(x && typeof x === "object" ? x.key : x) !== own);
+    }
+  }
+
   function follows(state) {
     if (!isOurs(state)) return;
+    notYourself(state);
     if (isUnknownRoad(state)) return;
     const u = user(state);
     if (!u || setting("prompts", state) === false) return;
@@ -1981,6 +1992,7 @@ module.exports = function activate(ctx) {
   ctx.events.on("game:career-loaded", ({ state }) =>
     safe("load", () => {
       if (!isOurs(state)) return;
+      notYourself(state);
       const u = user(state);
       const d = data(state);
       if (u && d.teamId == null) d.teamId = u.teamId;

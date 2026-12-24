@@ -27,15 +27,24 @@ module.exports = function activate(ctx) {
     const s = ctx.game.snapshot() || {};
     return s.career && s.career.teams ? s.career : null;
   };
+  /** the career has only just begun: nobody is "back" yet */
+  const firstDay = () => { const c = career(); return !!c && !!c.startDate && c.currentDate === c.startDate; };
   const list = (x) => (Array.isArray(x) ? x : Object.values(x || {}));
   const team = (c, id) => safe(() => g("teamById")(id), null) || list(c.teams).find((x) => x && x.id === id) || {};
   const logo = (x) => (x && x.logo ? safe(() => g("logoSrc")(x.logo), "") : "");
   const date = (iso) => safe(() => g("fmtDate")(iso), iso || "");
+  /** the event of a match; the RLCS 1v1 and 2v2, the World Cup and the hosted ones are no events of the league's list */
+  const eventOf = (/** @type {any} */ f) => safe(() => g("eventById")(f.eventId).name, "") || safe(() => g("compOf")(f).name, "") || (f.rlcEvent && f.rlcEvent.name) || "";
+  /** @type {any} */
+  let known = null;
   /** who the player is, their club, date, money and next match */
   function facts() {
     const c = career();
     if (!c) return null;
-    const id = safe(() => RLC.career.ident(), null) || {};
+    // (the hub's loading screens have no top bar to read it from: as it was then)
+    const who = c.userPlayerId + "|" + c.userTeamId;
+    const id = safe(() => RLC.career.ident(), null) || (known && known.who === who ? known.id : {});
+    if (id.name) known = { who, id };
     const mine = team(c, c.userTeamId);
     // the player's own 1v1 or 2v2 has a side of its own next to the club
     const sides = new Set([c.userTeamId, ...list(c.duels && c.duels.sides).filter((x) => x && x.entry).map((x) => x.id)]);
@@ -55,7 +64,7 @@ module.exports = function activate(ctx) {
       date: date(c.currentDate),
       season: c.season || 1,
       money: c.mode === "player" ? c.wallet && c.wallet.balance : mine.budget,
-      next: next ? { date: date(next.date), days, event: safe(() => g("eventById")(next.eventId).name, ""), name: other.name || "", tag: other.tag || other.abbrev || other.short || other.name || "", logo: logo(other) } : null,
+      next: next ? { date: date(next.date), days, event: eventOf(next), name: other.name || "", tag: other.tag || other.abbrev || other.short || other.name || "", logo: logo(other) } : null,
     };
   }
   /** "today", "tomorrow", "in 4 days" */
@@ -212,6 +221,6 @@ module.exports = function activate(ctx) {
   const root = h("div", { id: "ig" });
   document.body.append(root);
   // pages of this plugin inside the core's frame (settings, Ranked) get the same styles as this layer
-  ctx.ig = { h, L, t, $, $$, safe, g, career, team, logo, list, date, facts, when, rank, act, press, keys, hint, shot, car, menuList, crest, root, on: new Set() };
+  ctx.ig = { h, L, t, $, $$, safe, g, career, firstDay, team, logo, list, date, facts, when, rank, act, press, keys, hint, shot, car, menuList, crest, root, on: new Set() };
   Object.defineProperty(ctx.ig, "lite", { get: () => document.documentElement.classList.contains("rlc-lite") });
 };

@@ -366,6 +366,8 @@ module.exports = function activate(ctx) {
   }
 
   // Y opens on its first post, not on the button that closes it
+  // a quiet timeline: its menu, never the X (Enter would close the site right away)
+  ctx.focus.preferStart("#office-root .xs-nav");
   ctx.focus.preferStart('[data-focus-key^="ypost/"]');
 
   // ------------------------------------------------------------------ from the list to its panel and back

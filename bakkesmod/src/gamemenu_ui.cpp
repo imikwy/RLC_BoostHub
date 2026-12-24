@@ -13,6 +13,7 @@
 
 #include "plugin.h"
 #include "fonts.h"
+#include "pads.h"
 #include "bakkesmod/wrappers/includes.h"
 #include "bakkesmod/wrappers/GuiManagerWrapper.h"
 #include "gamemenu_draw.h"
@@ -68,12 +69,9 @@ void RLCareerCore::gameMenuInput() {
 	}
 
 	// XInput: an Xbox controller where Rocket League's buttons do not come (and the stick where they do not)
-	XINPUT_STATE xs;
-	bool found = false;
-	for (DWORD i = 0; i < 4 && !found; i++) {
-		ZeroMemory(&xs, sizeof xs);
-		if (XInputGetState(i, &xs) == ERROR_SUCCESS) found = true;
-	}
+	const pads::Now all = pads::read();
+	const bool found = all.first() >= 0;
+	const XINPUT_STATE xs = found ? all.pad[all.first()].state : XINPUT_STATE{};
 	gmPad_.prev = gmPad_.buttons;
 	gmPad_.buttons = found && !gmGameButtons_ ? xs.Gamepad.wButtons : 0;
 	const float ly = found && !gmGameStick_ ? xs.Gamepad.sThumbLY / 32767.f : 0.f;

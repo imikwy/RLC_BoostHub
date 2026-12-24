@@ -9,6 +9,80 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
+- **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
+- **The menu takes far less of your processor.** Its pictures now stay on the graphics card instead of being copied through the processor: about a third of a core instead of almost two. BoostHub tries it by itself and uses it from the second start on. Where it does not work, everything stays as it was.
+- **More power for the match.** While you play, the menu behind it is hardly drawn any more. Before, it went on at full speed all the time.
+- **No more small hitch five times a second:** files are read and written beside the game, and pictures for the garage are fetched in small bites.
+- **When the menu is slow all the same, the log says why** (`logs/core.log`: "the menu in Rocket League is slow"). Please send it along when you report it.
+
+**Crash test of the whole app** *(released in v0.3.0-beta.9; every page walked through from the start in a test hub, not yet inside Rocket League)*
+- **Fix: the settings were empty in the main menu.** F10 before a career was open showed a title and nothing below it, so nobody without a career could go back to the hub's own window.
+- **Languages have their plain names** in the menu inside Rocket League ("Polski", not "PLPolski").
+- **"Menu in Rocket League" in the window's main menu looks like its neighbours,** no longer bright white.
+- **Fix: your own team was gone when its name was taken.** The window closed with the message and everything you had typed was lost. It stays open now, two players of the same name are caught, and a click beside a window with something typed in no longer closes it.
+- **A new career no longer starts with "9 new titles"** for effects you won long ago in another one, and says "Welcome", not "Welcome back".
+- **Starting a career with something missing** leads to the fields that are missing, wherever you pressed.
+- **Fix: "Days" did nothing in the menu inside Rocket League.** The same press that started the calendar stopped it again, and the button said "The game did not advance". The days go by now, and "Stop" stops them.
+- **Fix: the awards ceremony could not be skipped** with Esc or Circle in the menu inside Rocket League: the pages behind it turned instead.
+- **The season's review can be read:** the manager's word on one side, every number in a tile of its own on the other. Before, it was one line of text with all of them stuck together.
+- **The match screens no longer give away a rating you have not scouted.** It is a question mark or a range, as everywhere else.
+- **RLCS 1v1 and 2v2, World Cup and hosted matches have their name** on the first page and in "Play", and "Their line-up" is gone where both line-ups are there already.
+- **Fix: staff, academy and more were lost when the hub was closed.** Hiring a coach, building the academy, taking a talent, answering a tournament's invitation, a video, a title or a career setting only reached the save with the next day. They are saved at once now.
+- **Fix: "Ask for more" gave advice that lost you the buyer.** It called +30 to +40 % a good chance, where a career with realism never says yes, and offered more than the club had. It shows the real chance of the sum you set now.
+- **An agreed fee leads on to the contract** on the market and in the player's profile, not only under "My bids". While he thinks about your terms, no second bid can go out.
+- **"Get an HQ" opens the headquarters** instead of the club's shops, and so does a tier of staff that needs one.
+- **A signing fee is asked about before it is paid,** and the candidates for your own staff show what they bring.
+- **"Back" from Training leads to the menu you came from,** and a double click no longer closes the window it has just opened.
+- **Garage: paint finishes have their pictures** in the menu inside Rocket League; every one was an empty box.
+- **Garage: only what your Rocket League has.** The cars and parts of the consoles (Armadillo, Sweet Tooth, Mario NSR and others) could be picked, had no picture and changed nothing on the car.
+- **Fix: a preset's new name was lost** when you took a few seconds to type it.
+- **Fix: the colour you stand on was painted over in red** in the garage, so nobody saw which one it was.
+- **Fix: the Tab key does what stands next to it** ("Orange team", "Region", "Filter", "Next month" ...) instead of always opening your friends. They have E.
+- **"Back" leads to where you came from.** The leaderboard opened from Ranked, the headquarters opened from Staff and the like went back to a menu you had never been in.
+- **Ranked: a match that still waits stands on the page,** with "To the match". The message said you would find it there, and there was nothing.
+- **Ranked: the leaderboard opens in the playlist you chose.**
+- **Fix: a long card on the right ran under the bar and out of the picture** (a player you know well in the leaderboard: "Player file" and "Message" could not be reached). It scrolls now, on every page.
+- **After a scrim the chemistry reads as what it is now,** not as if you had won that much.
+- **No page gives away a rating you have not scouted:** the next opponents in the season, tournament line-ups, national squads, the leaderboard and the world stats did. A question mark or a range now, everywhere.
+- **Finished tournaments stand newest first,** and the dates of the World Cup groups no longer run into the flags.
+- **Buttons under a card have a little room** instead of being glued to it.
+- **Fix: Y told the end of a series in the middle of it.** Simulated game by game, the whole series is worked out before its first kickoff, and "lost to polska gurom" popped up in game 2. Messages wait until it is over now, in the hub's window too.
+- **Full time shows the series' score.** "Series lost 1 : 3" was the last game's score; big is 0 : 2 now, and the game you pick stands under it.
+- **Black crests can be seen on cards** (SK Gaming, Karmine Corp, Ninjas in Pyjamas): the light edge they have elsewhere was missing there.
+- **Fix: "This could not be loaded" lay over an invitation to a trial** (Road to Pro) and over every page that opens on one of its later tabs.
+- **Settings lead back to the page you came from** (F10 and Esc), not to the first page of the menu.
+- **Road to Pro: Enter sends the message that was written for you,** as the line above it says. "Cancel", "Match stuck?" and "Leave the lobby" are buttons, no longer a tiny underlined word.
+- **Road to Pro: your story is a story again.** After every game of a tired week it said the same line about fatigue; it says so once now.
+- **6Mans: the last series no longer run under the bar.**
+- **Fix: a player can accept sponsors.** Brands wrote to you, but "Accept" always answered "That is the manager's call", in the hub's window and in the menu inside Rocket League. The fee goes into your own wallet now.
+- **Wealth → Transactions shows all of your money:** the wage from the club, Y payouts, prize money, contract and MVP bonuses, sponsors, drills and coaches were missing, so the list did not add up to the balance.
+- **Condition no longer says "Nothing moves your rating"** while your morale does.
+- **"1 day" and "3 days" instead of "day(s)",** everywhere and in every language that wrote it that way.
+- **Fix: "Make a video" jumped to "Champion run"** whatever you picked, so hardly any video could be uploaded in the menu inside Rocket League. A video that is not possible right now is no longer uploaded as the one you looked at before.
+- **Friends, chats and news: Q and E turn the tabs,** as the panel says beside them. E closed the panel instead. The dates in the news are in your language.
+- **Y: a statement "To everyone" is the first choice,** Enter on the finished text posts it (it went back a step), and you no longer follow yourself.
+- **Y handles are right from the first moment** after loading a career, fans without a picture have a proper initial, and black club logos are visible on Y.
+- **Fix: earlier seasons were missing from the archive and the world stats.** From the second season on, the RLCS events, rankings and clubs of the seasons before were empty and "Season by season" said "No games yet". They are all back, also in careers that are running already.
+- **Fix: Space does what the page says it does** ("Space  Season", "Search", "Quick match", "Switch player"). On the keyboard it only pressed the selected button, everywhere.
+- **Your titles have their real names** ("1v1 World Champion", "Golden Striker"), not "Rlc1v1 Worlds" and "Awards Striker".
+- **Archive: an event only counts as running from its first day,** the last cups of a season stay in it, and a record from a cup says which cup it was.
+- **Stats: a page no longer starts in its search field,** a search shows the player of exactly that name first, and dates read "19 Aug" everywhere in English.
+- **Fix: closing a club in the editor could stop the career.** A closed partner club still got its place at the RLCS Kick-Off, and with nobody to play there your own next match could no longer be simulated. The next club by ranking plays instead.
+- **Editor: an empty number changes nothing.** It counted as 0 and put a rating down to 40.
+- **Load career starts on your careers,** not on the Edit button beside them.
+- **Polish, Portuguese and Russian: about 300 sentences that always stayed English are translated,** everywhere a name or a number stands in them ("Sell ...?", "Trial with ...", "Rank 5"): Road to Pro, team, academy, setup. A test now finds every text without a translation.
+- **Settings: a value you just changed is there at once,** also for the parts of the window that read it right after.
+- **Fix: a window with a field opened again when it was sent with Enter.** After a friend's code (also the right one), a number in the editor or any other text, the same press went on to the button behind the window.
+- **Career together: the crests of the host's own clubs show at the friends as soon as they arrive,** not as broken pictures until the next restart.
+- **Career together: when a hub crashes, the others know within about 90 seconds** instead of up to four minutes, and "The day ends in 0 s" says that the host is not answering.
+- **Fix: one damaged save kept the whole hub from opening.** A save with odd contents now counts as unreadable: the hub takes its copy or its last backup, the other careers stay in the list, and Setup names a save nothing can be read of.
+- **A career that cannot be saved is said.** When the disk is full or Windows holds the file, a message appears; a file that is only held for a moment is tried again. Settings files survive a power cut, and a damaged one no longer replaces its good copy.
+- **Fix: a drill that did not start left the menu in Rocket League half empty** (no name, no training, no friends) and said nothing. Now the reason is on the screen, with "Try again" and "Back".
+- **Screens that are not 16:9 (16:10, 4:3, 5:4):** the squad table, the settings, the changelog and the match report no longer lie on top of each other.
+- **Without internet, "With friends" says so** instead of showing every friend as offline.
+- Messages of the hub no longer cover the button at the bottom, "The interrupted game does not count" goes when the match is started again or simulated, and "Your training is still running" goes with the training.
+
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.
 - **Fix: Ranked could hang for good.** When a match broke off or did not get started, the screen stayed on "Live in Rocket League" or "Loading the match", over everything, and no other match could be started. Now it says why and offers "Start again" and "Simulate". The same in 6Mans. (Reported by quindub: a ranked game would not start.)
@@ -1073,6 +1147,40 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.9] – Rocket League runs smoothly behind the menu, and 83 fixes (2026-12-24)
+
+The menu inside Rocket League no longer slows the game down, and the whole app went through a test from the first page to the last: 83 things are fixed.
+
+**Rocket League runs smoothly behind the menu**
+- **Fix: Rocket League could drop to 3 to 15 frames a second while the menu was open.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. The game waited for it every time. It never waits now.
+- **Far less load on your processor:** about a third of a core for the menu instead of almost two. BoostHub tries the faster way by itself and uses it from the second start on.
+- **More power for your match.** The menu went on at full speed behind it; now it hardly draws at all while you play.
+- **A small hitch five times a second is gone.**
+
+**Careers and saves**
+- **A damaged save no longer keeps BoostHub closed.** The career comes back from its copy or a backup, and Setup names the one that is damaged. A career that cannot be saved says so.
+- **Staff, academy, titles and settings are saved at once,** not only with the next day.
+- **Earlier seasons are back** in the archive and the world stats.
+- **A closed club no longer stops the career.**
+- **Players can accept sponsors,** and your transactions show all of your money.
+- **"Ask for more" shows the real chance** of the sum you set.
+
+**The menu**
+- **"Days" works,** the awards ceremony can be skipped, and Space and Tab do what stands next to them.
+- **"Back" leads to where you came from.**
+- **A drill that did not start says why** instead of leaving the menu half empty.
+- **16:10, 4:3 and 5:4 screens:** squad, settings, changelog and match report no longer lie on top of each other.
+- **No page gives away a rating you have not scouted.**
+- **Many sentences were still English** in Polish, Portuguese and Russian. They are translated.
+
+**Garage and playing together**
+- **Paint finishes have their pictures,** and only cars and parts that your Rocket League has can be picked.
+- **Friends see the crests of your own clubs at once,** a friend whose BoostHub crashed is noticed soon, and "With friends" says when it is your internet.
+
+**Good to know**
+- It is a beta. The slow game was rebuilt here with a slowed-down controller driver, not on the PC it was reported from. Not tried yet: AMD and Intel graphics.
+- **Still slow for you?** Send us `logs\core.log` from the folder "RL Career Core" in your Documents: it now says which part takes the time.
 
 ## [0.3.0-beta.8] – The menu inside Rocket League, for everybody (2026-12-24)
 

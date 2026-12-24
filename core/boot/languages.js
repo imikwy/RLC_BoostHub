@@ -193,7 +193,9 @@ class Languages {
       this.sources.set(code, src);
     }
     const hit = src.core[en] || src.tables[en] || src.game[en];
-    return typeof hit === "string" && hit ? hit : null;
+    if (typeof hit === "string" && hit) return hit;
+    if (!src.patterns) src.patterns = require("../kernel/patterns").createPatterns(src.core);
+    return src.patterns(en);
   }
 
   /** the texts of any language, game or pack, keyed by English */

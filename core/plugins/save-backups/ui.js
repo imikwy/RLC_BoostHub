@@ -174,6 +174,15 @@ module.exports = function activate(ctx) {
     });
   }
 
+  ctx.on("save-failed", (r) =>
+    ui.toast(
+      r && r.full
+        ? t("Deine Karriere konnte nicht gespeichert werden: Die Festplatte ist voll.", "Your career could not be saved: the disk is full.")
+        : t("Deine Karriere konnte nicht gespeichert werden: Windows lässt die Datei nicht schreiben.", "Your career could not be saved: Windows does not let the file be written."),
+      "error"
+    )
+  );
+
   ui.addMenuItem({ id: "save-backups.open", title: L("Backups", "Backups"), icon: "save", order: 15, run: open, visible: inCareer });
 
   // ------------------------------------------------------------------ the button in the main menu

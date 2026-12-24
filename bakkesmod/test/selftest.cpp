@@ -8,7 +8,9 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <chrono>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "catalog.h"
@@ -34,6 +36,7 @@
 #include "keys.h"
 #include "caster.h"
 #include "ingame.h"
+#include "pads_plan.h"
 #include "preset.h"
 #include "protocol.h"
 #include "scene.h"
@@ -256,6 +259,35 @@ static void testProtocol() {
 		CHECK(!fs::exists(box.inbox() / L"0000000000006-0000.json"));
 		CHECK(fs::exists(box.inbox() / L"0000000000007-0000.json"));
 		removeFile(box.inbox() / L"0000000000007-0000.json");
+	}
+	{  // on its own thread: the same commands in the same order, written files whole, and nothing lost at the end
+		box.start();
+		for (int i = 0; i < 20; i++)
+			writeTextAtomic(box.inbox() / fromUtf8("00000000001" + std::to_string(10 + i) + "-0000.json"), "{\"v\":1,\"kind\":\"rlcareercore-command\",\"cmd\":\"c" + std::to_string(i) + "\"}");
+		std::vector<std::string> seen;
+		for (int k = 0; k < 200 && seen.size() < 20; k++) {
+			for (const Json& c : box.takeCommands()) seen.push_back(c["cmd"].str());
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		bool order = seen.size() == 20;
+		for (size_t i = 0; order && i < seen.size(); i++) order = seen[i] == "c" + std::to_string(i);
+		CHECK(order);
+		for (int i = 0; i < 50; i++) CHECK(box.writeStatus(Json::parse("{\"n\":" + std::to_string(i) + "}")));
+		writeTextAtomic(box.inbox() / L"0000000000200-0000.json", R"({"v":1,"kind":"rlcareercore-command","cmd":"late"})");
+		std::this_thread::sleep_for(std::chrono::milliseconds(400));  // read by the thread, taken by nobody
+		box.stop();
+		auto text = readText(box.statusFile());
+		CHECK(text && Json::parse(*text)["n"].asInt() == 49);
+		auto left = box.takeCommands();
+		CHECK(left.size() == 1 && left[0]["cmd"].str() == "late");
+	}
+	{  // empty places for controllers: looked at again soon when that is quick, seldom when it takes long
+		pads::Plan p;
+		CHECK(p.due(0, false, 1000));
+		p.looked(0, false, 0.02, 1000);
+		CHECK(!p.due(0, false, 2900) && p.due(0, false, 3000) && p.due(0, true, 1001));
+		p.looked(1, false, 85, 1000);
+		CHECK(!p.due(1, false, 15000) && p.due(1, false, 16000));
 	}
 	CHECK(box.sendEvent("saved", Json::parse(R"({"index":2})")));
 	int events = 0;
@@ -1579,11 +1611,8 @@ int main(int argc, char** argv) {
 		CHECK(bad([](auto& g) { g.h = 0; }));
 		CHECK(bad([](auto& g) { g.w = g.pageW = 5000; }));
 		CHECK(bad([](auto& g) { g.w = 10, g.x = 0xFFFFFFFFu; }));
-		const uint8_t in[12] = {64, 32, 0, 128, 10, 20, 30, 255, 0, 0, 0, 0};
-		uint8_t out[12];
-		ingame::plainAlpha(in, out, 3);
-		CHECK(out[0] == 128 && out[1] == 64 && out[2] == 0 && out[3] == 128);
-		CHECK(out[4] == 10 && out[7] == 255 && out[11] == 0);
+		f.magic = ingame::kTexture;
+		CHECK(ingame::validHead(f));
 	}
 	{
 		auto b = parseMenuBinds("bind F2 \"togglemenu settings\"\n  bind F6 \"togglemenu console2; \"\r\nbind W \"togglemenu x\"\nbind F3 \"say hi\"\nbind F13 \"togglemenu y\"\n");

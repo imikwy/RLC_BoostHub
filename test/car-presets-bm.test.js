@@ -713,3 +713,19 @@ test("after an update our plugin goes in before the hub opens Rocket League, not
   const go = s.indexOf("ok = await open(", from);
   assert.ok(from > 0 && put > from && go > put);
 });
+
+test("items: what this Rocket League does not have cannot be picked, bundles neither, and no name is a bare code", () => {
+  const products = [];
+  for (let id = 5000; id < 7100; id++) products.push({ id, slot: 2, label: "Wheel " + id, asset: "Wheel_" + id, thumb: "Wheel_" + id + "_T" });
+  products.push({ id: 23, slot: 0, label: "Octane", asset: "Body_Octane", thumb: "Body_Octane_T" });
+  products.push({ id: 10619, slot: 1, label: "adidas Federation Decals 2024", asset: "pack_thunderdecals", thumb: "pack_thunderdecals_T" });
+  products.push({ id: 13103, slot: 13, label: "?DEU?Products.engineaudio_revivalline.Label?", asset: "engineaudio_revivalline", thumb: "EngineAudio_RevivalLine_T" });
+  const idx = items.index({ products });
+  const hub = { body: [[23, "Octane"], [625, "Armadillo"], [27, "Sweet Tooth"]], decal: [[10619, "adidas Federation Decals 2024", 0]] };
+  assert.deepEqual(items.absent(hub, idx).sort((a, b) => a - b), [27, 625, 10619]);
+  assert.equal(idx.lists.decal, undefined, "a bundle is no decal");
+  assert.equal(idx.lists.engine[0][1], "Revival Line");
+  // half a list, or none: nothing is taken away
+  assert.deepEqual(items.absent(hub, items.index({ products: products.slice(0, 50) })), []);
+  assert.deepEqual(items.absent(hub, null), []);
+});

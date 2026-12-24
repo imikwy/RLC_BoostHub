@@ -1,5 +1,5 @@
 /* what is selected: one look everywhere, seen from the couch. The same red light as in the first menu, on whatever a controller, the keys or the mouse stand on (loaded last) */
-:is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .g-btn2, .g-who, .g-chip, .ig-ib, .pt-arena, .a-opt, .g-tr, .gr-item, .gr-paint, .cr-odd, .ig-dr-page, .g-lead):is(.rlc-gp-focus, .gp-focus) {
+:is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .g-btn2, .g-who, .g-chip, .ig-ib, .pt-arena, .a-opt, .g-tr, .gr-item, .cr-odd, .ig-dr-page, .g-lead):is(.rlc-gp-focus, .gp-focus) {
   border-color: #ffc0a4 !important; background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; box-shadow: 0 0 0 2px rgba(255, 214, 198, .85), 0 0 34px rgba(255, 98, 76, .62) !important; z-index: 2; }
 :is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row, .ig-tile, .pt-arena, .a-opt, .g-tr, .g-who):is(.rlc-gp-focus, .gp-focus) :is(b, small, span, p, svg, em) { color: #fff !important; }
 :is(#ig, #ig-over, .ig-lay) :is(.g-card, .g-row):is(.rlc-gp-focus, .gp-focus) { transform: translateX(8px); }
@@ -28,7 +28,7 @@ html:not(.rlc-pad) :is(#ig, #ig-over) :is(.g-card, .g-row, .ig-tile, .pt-arena, 
 :host-context(html.rlc-ingame) .rlc-note-b .rlc-key { display: none; } /* the key stands in the hints at the bottom, as the one in the player's hands */
 /* the game's line while a match starts: a card in the same place */
 html.rlc-ingame #statusbar.ig-stale { display: none !important; }
-html.rlc-ingame #statusbar:not(.hidden) { left: auto !important; right: 52px !important; bottom: 100px !important; transform: none !important; max-width: 640px !important; padding: 14px 18px !important; border: 1.5px solid var(--edge) !important; border-left: 4px solid var(--coral) !important; border-radius: 10px !important; background: linear-gradient(180deg, rgba(38, 52, 71, .97), rgba(20, 29, 43, .97)) !important; font: 500 19px/1.35 Bahnschrift, "Segoe UI", sans-serif !important; font-stretch: 88%; }
+html.rlc-ingame #statusbar:not(.hidden) { left: auto !important; right: 52px !important; bottom: 178px !important; transform: none !important; max-width: 640px !important; padding: 14px 18px !important; border: 1.5px solid var(--edge) !important; border-left: 4px solid var(--coral) !important; border-radius: 10px !important; background: linear-gradient(180deg, rgba(38, 52, 71, .97), rgba(20, 29, 43, .97)) !important; font: 500 19px/1.35 Bahnschrift, "Segoe UI", sans-serif !important; font-stretch: 88%; }
 html.rlc-ingame #statusbar .btn { height: 42px; padding: 0 16px !important; border-radius: 8px !important; border: 1.5px solid var(--edge) !important; background: var(--glass-2) !important; color: #fff !important; font: 550 17px/1 Bahnschrift, sans-serif !important; }
 :host-context(html.rlc-ingame) .rlc-note.ok { box-shadow: 0 16px 44px rgba(0, 0, 0, .5), inset 4px 0 0 #5fd6a0 !important; }
 html.rlc-ingame #toast-root { display: none !important; } /* the game's own messages: shown in the same place (ui/notes.js) */
@@ -43,3 +43,8 @@ html.rlc-ingame #toast-root { display: none !important; } /* the game's own mess
 .ig-screen > .ig-list:not(.g-head ~ .ig-list) { width: max-content; min-width: 330px; max-width: 470px; } .ig-screen > .ig-list:not(.g-head ~ .ig-list) .ig-item small { width: 0; min-width: 100%; }
 /* the screen before a match has its buttons in that corner: what is said stands above them */
 html.rlc-ingame.ig-covered #statusbar:not(.hidden) { bottom: 206px !important; } :host-context(html.rlc-ingame.ig-covered) .rlc-notes { bottom: 206px; }
+/* the game's line and our messages share the corner above the bar: the messages stand on top of it */
+:host-context(html.rlc-ingame.ig-line) .rlc-notes { bottom: 300px; }
+/* the small way out on the match screens (Cancel, Match stuck?, Leave the lobby): a button one sees, not a line of text */
+:is(#ig, #ig-over, .ig-lay) .v-link { padding: 9px 20px !important; border: 1px solid rgba(150, 184, 216, .34) !important; border-radius: 9px; background: rgba(16, 26, 38, .72) !important; color: #dbe6f0 !important; font-size: 19px; text-decoration: none !important; }
+:is(#ig, #ig-over, .ig-lay) .v-link:is(.rlc-gp-focus, .gp-focus, :hover) { border-color: #ffc0a4 !important; background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; outline: none; box-shadow: 0 0 24px rgba(255, 98, 76, .5); }

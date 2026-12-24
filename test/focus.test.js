@@ -67,3 +67,13 @@ test("focus: a few pixels of overlap still count (cards that touch)", () => {
   const M = { a: R(0, 0, 100, 50), b: R(90, 0, 100, 50) };
   assert.equal(go("a", "right", M), null, "10 px under it is beside it, not to the right");
 });
+
+test("focus: a page does not start in its search field (the keys for the next section would be typed into it)", () => {
+  const { FocusNav } = require("../core/renderer/focus");
+  const el = (tagName, top, type) => ({ tagName, type, classList: { contains: () => false }, matches: () => false, closest: () => null, getBoundingClientRect: () => ({ top, left: 0 }) });
+  const search = el("INPUT", 10, "search");
+  const button = el("BUTTON", 90);
+  const self = { shell: { chromeEl: { contains: () => false } }, starts: [] };
+  assert.equal(FocusNav.prototype.firstIn.call(self, [search, button]), button);
+  assert.equal(FocusNav.prototype.firstIn.call(self, [search]), search, "unless there is nothing else");
+});

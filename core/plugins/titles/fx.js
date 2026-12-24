@@ -149,8 +149,9 @@ function fromTitle(rec, kind, date) {
 }
 
 /** every challenge with its task, progress and title (the Objectives page shows them as a group) */
-function view(rec, lang) {
-  const t = (o) => (lang === "de" ? o.de : o.en);
+function view(rec, lang, tr) {
+  // tr: the translator of the plugin (other languages than German and English come from a pack)
+  const t = (o) => (typeof tr === "function" ? tr(o) : lang === "de" ? o.de : o.en);
   return EFFECTS.map((e) => ({ id: e.id, name: t(e.name), title: t(e.title), task: t(e.task).replace(/\.$/, ""), goal: e.goal, progress: Math.min(e.goal, rec.progress[e.id] || 0), unlocked: rec.unlocked.includes(e.id), at: rec.at[e.id] || null }));
 }
 

@@ -1162,9 +1162,10 @@ class Shell {
   }
 
   /** runs a context hint bound to aux/aux2; true when one did */
-  runContextHint(action) {
+  runContextHint(action, space) {
     for (const list of this.contextHints.values()) {
-      const hint = list.find((x) => x.action === action);
+      // Space means "aux" on the keyboard, but not what the hub's own window offers with another key ("V  To the match")
+      const hint = list.find((x) => x.action === action && !(space && x.key && !this.ingame));
       if (hint) {
         safe(() => hint.run(), null);
         return true;

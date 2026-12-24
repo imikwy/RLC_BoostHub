@@ -255,6 +255,8 @@ module.exports = function activate(ctx) {
     else if (!quietSince) quietSince = now;
     closedSince = closed ? closedSince || now : 0;
     look(s, now);
+    // the menu runs badly on this PC: what took the time, for the log a user sends
+    if (s.alive && s.slow && s.slow !== slowSaid) ctx.log.warn("the menu in Rocket League is slow: " + (slowSaid = String(s.slow).slice(0, 600)));
     if (asking) {
       // they closed it themselves: it opens again, now with the new plugin
       if (closed && now - closedSince >= 3000) again(rl);
@@ -311,6 +313,14 @@ module.exports = function activate(ctx) {
     app.relaunch();
     app.quit();
   };
+  // the pictures cannot stay on the graphics card after all: the same menu once more, drawn the other way
+  host.on.again = () => {
+    ctx.log.info("the hub starts once more: its pictures go another way");
+    const { app } = host.electron;
+    app.relaunch();
+    app.quit();
+  };
+  let slowSaid = "";
   const offArena = ctx.settings.onChange((/** @type {any} */ e) => {
     if (!e || e.key !== "arena") return;
     sentAt = 0;
@@ -329,7 +339,7 @@ module.exports = function activate(ctx) {
     clearInterval(timer);
     clearTimeout(opening);
     if (typeof offArena === "function") offArena();
-    host.on.show = host.on.open = host.on.window = host.on.free = host.on.restart = null;
+    host.on.show = host.on.open = host.on.window = host.on.free = host.on.restart = host.on.again = null;
     clearTimeout(covering);
     if (coverSince) uncover();
     const link = bm();

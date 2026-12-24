@@ -242,6 +242,7 @@ private:
 		int id = 0;          // the product
 		std::string pkg;     // the name the hub keeps its picture under
 		int64_t askedAt = 0;
+		int tries = 0;
 	};
 	std::deque<PicJob> picQueue_, picBatch_;   // waiting, and asked of the game
 	std::vector<std::string> picMade_, picNone_;
@@ -542,6 +543,12 @@ private:
 	std::string igMap_;
 	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
 	std::atomic<uint32_t> igDrawn_{0};
+	void perfTick(int64_t now);
+	int64_t perfAt_ = 0;
+	int perfSaid_ = 0;
+	std::string perfSlow_;
+	int igShownSent_ = -1;  // what the hub was told last: is its page on the screen
+	int64_t igShownAt_ = 0;
 	float igMx_ = -1.f, igMy_ = -1.f;
 	bool igMouse_[3] = {}, igKeys_[256] = {}, igPadHeld_ = false;
 	int igPadMode_ = -1;  // what the hub was told last (ingameInput), -1: nothing yet

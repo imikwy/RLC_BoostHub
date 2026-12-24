@@ -22,7 +22,12 @@ const VIEW = "\\\\.\\pipe\\boosthub-ingame-view" + (TWIN ? "-" + TWIN : "");
 const INPUT = "\\\\.\\pipe\\boosthub-ingame-input" + (TWIN ? "-" + TWIN : "");
 const MAGIC = 0x47494842; // "BHIG"
 const COMMAND = 0x43494842; // "BHIC": the same head, then a JSON line of `x` bytes (camera, car)
+const TEXTURE = 0x54494842; // "BHIT": the whole page as a texture on the graphics card: the head, then its handle (8 bytes)
+const PROBE = 0x50494842; // "BHIP": can the game open the hub's textures? It answers {"t":"share","ok":...}
 const HEAD = 40;
+/** nobody sees the page (a match runs, Rocket League is not there yet): it is drawn this often, for its next moment */
+const FPS_HIDDEN = 5;
+const FPS = 60;
 
 /** Windows' key numbers -> Electron's key names (what the hub listens to, and the text fields) */
 const KEYS = { 8: "Backspace", 9: "Tab", 13: "Enter", 27: "Escape", 32: "Space", 33: "PageUp", 34: "PageDown", 35: "End", 36: "Home", 37: "Left", 38: "Up", 39: "Right", 40: "Down", 46: "Delete" };
@@ -35,9 +40,9 @@ function keyName(vk) {
 }
 
 /** the head of one picture part (FrameHead in ingame.h) @param {{x:number,y:number,width:number,height:number}} r */
-function frameHead(r, pageW, pageH, seq, now) {
+function frameHead(r, pageW, pageH, seq, now, magic = MAGIC) {
   const b = Buffer.alloc(HEAD);
-  [MAGIC, r.x, r.y, r.width, r.height, pageW, pageH, seq >>> 0].forEach((v, i) => b.writeUInt32LE(v, i * 4));
+  [magic, r.x, r.y, r.width, r.height, pageW, pageH, seq >>> 0].forEach((v, i) => b.writeUInt32LE(v, i * 4));
   b.writeDoubleLE(now, 32);
   return b;
 }
@@ -48,6 +53,24 @@ function union(a, b) {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
+}
+
+/**
+ * How the pictures go to the game. "shared": they stay on the graphics card and the game opens them there; copying
+ * them through the processor took more than a whole core. It only works when hub and game draw on the same card, so it
+ * is tried first (probe) and used from the next start on. That it works is kept; that it does not, for this version only.
+ * @param {string} file @param {string} version @returns {"shared" | "copy" | "unknown"}
+ */
+function viewMode(file, version) {
+  const forced = process.env.BOOSTHUB_INGAME_VIEW;
+  if (forced === "shared" || forced === "copy") return forced;
+  try {
+    const j = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (j && (j.mode === "shared" || (j.mode === "copy" && j.version === version))) return j.mode;
+  } catch (e) {
+    /* not tried yet */
+  }
+  return "unknown";
 }
 
 /** XInput's button bits -> the browser's standard controller */
@@ -149,7 +172,7 @@ a:first-of-type{background:#c6453a}a:hover{filter:brightness(1.12)}a:focus-visib
 }
 
 class Ingame {
-  /** @param {{ electron: any, scope: (code: string, value?: any) => any, logger: any, dataDir?: string, language?: () => string }} o */
+  /** @param {{ electron: any, scope: (code: string, value?: any) => any, logger: any, dataDir?: string, version?: string, language?: () => string }} o */
   constructor(o) {
     this.electron = o.electron;
     this.scope = o.scope;
@@ -165,6 +188,14 @@ class Ingame {
     /** @type {any} */ this.waiting = null;
     /** @type {any} */ this.last = null;
     this.seq = 0;
+    this.file = o.dataDir ? path.join(o.dataDir, "ingame-view.json") : "";
+    this.version = String(o.version || "");
+    this.mode = this.file ? viewMode(this.file, this.version) : "copy";
+    this.shown = true; // the plugin says when the page is not on the screen
+    /** @type {Map<number, any>} */ this.out = new Map(); // textures the game has, by their number
+    /** @type {any} */ this.next = null; // the newest one, while the game is not through with the ones before
+    /** @type {any} */ this.probing = null;
+    this.probes = 0;
     this.stats = { paints: 0, sent: 0, bytes: 0, joined: 0 };
   }
 
@@ -178,7 +209,7 @@ class Ingame {
         super({
           ...opts, width: w, height: h, useContentSize: true, enableLargerThanScreen: true, minWidth: undefined, minHeight: undefined, fullscreen: false, frame: false, show: false, skipTaskbar: true,
           transparent: true, backgroundColor: "#00000000",
-          webPreferences: { ...(opts.webPreferences || {}), offscreen: true, backgroundThrottling: false },
+          webPreferences: { ...(opts.webPreferences || {}), offscreen: self.mode === "shared" ? { useSharedTexture: true } : true, backgroundThrottling: false },
         });
         this.setContentSize(w, h);
         self.take(this);
@@ -207,7 +238,7 @@ class Ingame {
     this.log.info("the hub is drawn inside Rocket League");
   }
 
-  /** @param {"show"|"open"|"window"} what */
+  /** @param {"show"|"open"|"window"|"restart"|"again"} what */
   call(what) {
     const f = this.on[what];
     if (f) f();
@@ -317,11 +348,17 @@ class Ingame {
         this.view = s;
         this.busy = false;
         const gone = () => {
-          if (this.view === s) this.view = null;
+          if (this.view !== s) return;
+          this.view = null;
+          this.takeBack();
+          this.pace();
         };
         s.on("error", gone);
         s.on("close", gone);
-        if (this.last) this.push({ x: 0, y: 0, ...this.last.getSize() });
+        this.shown = true;
+        this.pace();
+        if (this.mode === "shared") this.win && !this.win.isDestroyed() && this.win.webContents.invalidate();
+        else if (this.last) this.push({ x: 0, y: 0, ...this.last.getSize() });
       })
       .on("error", (e) => this.log.error("ingame: pictures:", e))
       .listen(VIEW);
@@ -356,7 +393,8 @@ class Ingame {
   take(win) {
     this.win = win;
     const wc = win.webContents;
-    wc.setFrameRate(60);
+    wc.setFrameRate(FPS);
+    this.pace();
     this.zoom();
     wc.on("dom-ready", () => {
       wc.executeJavaScript(PAGE).catch(() => {});
@@ -370,8 +408,10 @@ class Ingame {
       }
       wc.focus();
     });
-    wc.on("paint", (/** @type {any} */ _e, /** @type {any} */ dirty, /** @type {any} */ image) => {
+    wc.on("paint", (/** @type {any} */ e, /** @type {any} */ dirty, /** @type {any} */ image) => {
       this.stats.paints++;
+      if (e && e.texture) return this.share(e.texture);
+      if (this.mode === "shared") return; // a paint without a picture
       this.last = image;
       this.push(dirty);
     });
@@ -386,6 +426,98 @@ class Ingame {
     head.writeUInt32LE(body.length, 4);
     this.view.write(Buffer.concat([head, body]));
     return true;
+  }
+
+  /** as many pictures as somebody sees */
+  pace() {
+    if (!this.win || this.win.isDestroyed()) return;
+    const wc = this.win.webContents;
+    const to = this.view && this.shown ? FPS : FPS_HIDDEN;
+    if (process.env.BOOSTHUB_INGAME === "1" && !this.view) return; // a test without the game looks at the page itself
+    if (this.fps === to) return;
+    this.fps = to;
+    wc.setFrameRate(to);
+    if (to === FPS) wc.invalidate();
+  }
+
+  /**
+   * A picture that stays on the graphics card. The game says when it is through with one ("done"); it gets two at most,
+   * of all the others only the newest waits. Every texture has to go back, else the page is not drawn any more.
+   * @param {any} texture
+   */
+  share(texture) {
+    if (this.next) this.next.release();
+    this.next = null;
+    if (!this.view) return texture.release();
+    if (this.out.size >= 2) {
+      this.stats.joined++;
+      this.next = texture;
+      return;
+    }
+    const info = texture.textureInfo;
+    const r = info.visibleRect || { x: 0, y: 0, ...info.codedSize };
+    const seq = this.seq++ >>> 0;
+    this.out.set(seq, texture);
+    this.stats.sent++;
+    this.view.write(Buffer.concat([frameHead({ x: 0, y: 0, width: r.width, height: r.height }, r.width, r.height, seq, Date.now(), TEXTURE), info.sharedTextureHandle]));
+  }
+
+  /** the game is gone: its textures are ours again */
+  takeBack() {
+    for (const t of this.out.values()) t.release();
+    this.out.clear();
+    if (this.next) this.next.release();
+    this.next = null;
+  }
+
+  /** @param {"shared" | "copy"} mode what works on this PC, for the next start @param {string} why */
+  keepMode(mode, why) {
+    this.log.info(`ingame: the pictures go to the game ${mode === "shared" ? "on the graphics card from the next start on" : "through the processor"}${why ? ` (${why})` : ""}`);
+    try {
+      fs.writeFileSync(this.file, JSON.stringify({ version: this.version, mode, why }));
+      return true;
+    } catch (e) {
+      this.log.warn("ingame: how the pictures go could not be kept:", /** @type {Error} */ (e).message);
+      return false;
+    }
+  }
+
+  /** one small picture on the graphics card, only to see whether the game can open it */
+  probe() {
+    if (this.probing || this.mode !== "unknown" || !this.view || !this.shown || this.probes >= 3) return;
+    this.probes++;
+    const { BrowserWindow } = this.electron;
+    const w = new BrowserWindow({ width: 64, height: 64, show: false, frame: false, skipTaskbar: true, webPreferences: { offscreen: { useSharedTexture: true }, javascript: false, contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    const p = { win: w, texture: /** @type {any} */ (null), end: (/** @type {boolean | null} */ ok, /** @type {string} */ why) => {
+      if (this.probing !== p) return;
+      this.probing = null;
+      clearTimeout(late);
+      if (p.texture) p.texture.release();
+      if (!w.isDestroyed()) w.destroy();
+      if (ok === null) return; // no answer: tried again with the next start
+      this.mode = "copy"; // for this start; the window is made for it
+      this.keepMode(ok ? "shared" : "copy", why);
+    } };
+    this.probing = p;
+    const late = setTimeout(() => p.end(null, ""), 8000);
+    w.webContents.on("paint", (/** @type {any} */ e) => {
+      if (!e || !e.texture) return;
+      if (p.texture || this.probing !== p || !this.view) return e.texture.release();
+      p.texture = e.texture;
+      const { width, height } = e.texture.textureInfo.codedSize;
+      this.view.write(Buffer.concat([frameHead({ x: 0, y: 0, width, height }, width, height, 0, Date.now(), PROBE), e.texture.textureInfo.sharedTextureHandle]));
+    });
+    w.loadURL("data:text/html,<body style='background:%23123'>").catch(() => p.end(null, ""));
+  }
+
+  /** the game's word on the shared pictures @param {any} e */
+  shareAnswer(e) {
+    const why = String(e.why || "").replace(/[^\w .-]/g, "").slice(0, 60);
+    if (this.probing) return this.probing.end(!!e.ok, why);
+    if (e.ok || this.mode !== "shared" || this.gaveUp) return;
+    // it worked at some other time (another graphics card since): the old way, and that needs a new window
+    this.gaveUp = true;
+    if (this.keepMode("copy", why)) this.call("again");
   }
 
   /** what changed goes to the plugin; while the last part is still on its way the next ones are joined @param {any} rect */
@@ -431,7 +563,20 @@ class Ingame {
       else down.delete(button);
       wc.sendInputEvent({ type: e.down ? "mouseDown" : "mouseUp", button, clickCount: e.n || 1, ...at });
     }
-    else if (e.t === "size") {
+    else if (e.t === "done") {
+      const t = this.out.get(e.n);
+      if (!t) return;
+      this.out.delete(e.n);
+      t.release();
+      const next = this.next;
+      this.next = null;
+      if (next) this.share(next);
+    } else if (e.t === "share") this.shareAnswer(e);
+    else if (e.t === "shown") {
+      this.shown = e.on !== false;
+      this.pace();
+      if (this.mode === "unknown") this.probe();
+    } else if (e.t === "size") {
       const to = process.env.BOOSTHUB_INGAME_SIZE ? null : pageSize(e.w, e.h);
       if (to && (to[0] !== w || to[1] !== h)) {
         this.win.setContentSize(to[0], to[1]);
@@ -448,4 +593,4 @@ class Ingame {
   }
 }
 
-module.exports = { PAGE, COMMAND, Ingame, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };
+module.exports = { PAGE, COMMAND, TEXTURE, PROBE, FPS, FPS_HIDDEN, Ingame, viewMode, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };

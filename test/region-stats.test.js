@@ -296,3 +296,13 @@ test("the page: filters, stat pills, search and a player's profile; back returns
     win.restore();
   }
 });
+
+test("region stats: every kind of title our plugins add has a name (no \"Rlc1v1 Open\")", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const read = (f) => fs.readFileSync(path.join(__dirname, "../core/plugins", f), "utf8");
+  const label = /const TITLE_LABEL = \{([\s\S]*?)\n  \};/.exec(read("region-stats/ui.js"))[1];
+  const kinds = [...Object.keys(require("../core/plugins/awards/logic").TITLES), ...[...read("titles/logic.js").matchAll(/^  (rlc\w+): \{ tier/gm)].map((m) => m[1])];
+  assert.ok(kinds.length >= 12);
+  for (const k of kinds) assert.match(label, new RegExp(`^    ${k}: L\\(`, "m"), k);
+});

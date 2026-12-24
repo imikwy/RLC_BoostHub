@@ -78,9 +78,11 @@ module.exports = function activate(ctx) {
         if (!c || !c.ok) throw new Error("no item list");
         const byId = {};
         const sorted = {};
+        const absent = new Set(c.absent || []); // not in this Rocket League: keeps its name in an old preset, but nobody can pick it
         for (const [list, items] of Object.entries(c.lists)) {
           byId[list] = new Map(items.map((x) => [x[0], x]));
           sorted[list] = items
+            .filter((x) => !absent.has(x[0]))
             .map((x) => ({ id: x[0], name: String(x[1]), body: x[2] || 0, bodies: Array.isArray(x[3]) && x[3].length ? x[3] : null, sort: sortKey(x[1]) }))
             .sort((a, b) => a.sort.localeCompare(b.sort, undefined, { sensitivity: "base" }));
           for (const x of sorted[list]) {
@@ -195,8 +197,9 @@ module.exports = function activate(ctx) {
     } else el.classList.add("nopic");
   }
   /** an element that gets the item's picture (now, or when it has been read) */
-  function withPic(el, list, id) {
-    if (!(id > 0) || list === "finish") return el;
+  /** @param {boolean} [finishes] the finishes' pictures too (the window draws a ball in the car's own colour) */
+  function withPic(el, list, id, finishes) {
+    if (!(id > 0) || (list === "finish" && !finishes)) return el;
     const key = picKey(list, id);
     el.setAttribute("data-pic", key);
     const url = pics.get(key);
@@ -2517,6 +2520,7 @@ const PAGE_CSS = `
 .cp-list .cp-sw { width: 40px; height: 40px; margin: -4px 0; border-radius: 9px; }
 .cp-sw.pic { width: 40px; height: 40px; margin: -4px 0; border-radius: 9px; background-color: #1a1d23; background-size: 88%; background-position: center; background-repeat: no-repeat; color: transparent; }
 .cp-cat { position: relative; }
+.cp-cat:has(.cp-cat-pic) { padding-right: 56px; }
 .cp-cat-pic { position: absolute; right: 8px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); border-radius: 9px; background: #1a1d23 center / 88% no-repeat; }
 .cp-cat-pic:not(.pic) { display: none; }
 .cp-cat:has(.cp-cat-pic.pic) { padding-right: 56px; }

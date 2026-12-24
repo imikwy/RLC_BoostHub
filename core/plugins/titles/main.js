@@ -195,13 +195,13 @@ module.exports = function activate(ctx) {
     ctx.log.info(`title earned: ${t.text || "tracker colour " + t.color}`);
     ctx.ui.push("earned", { text: t.text || null, color: t.color || null, src: srcFor(t.src), look });
   }
-  /** give a player a title (once per code); a notice for the user's own player */
-  function award(state, pid, t) {
+  /** give a player a title (once per code); a notice for the user's own player, unless they have had it for long (quiet) */
+  function award(state, pid, t, quiet = false) {
     if (!state || !t || !on("earned")) return false;
     if (storedOf(state, pid).some((x) => x.code === t.code)) return false;
     const all = earnedStore(state).earned;
     all[pid] = R.addTo(all[pid], t, state.currentDate || null);
-    if (pid === state.userPlayerId) tellUser(t);
+    if (pid === state.userPlayerId && !quiet) tellUser(t);
     return true;
   }
   /**
@@ -393,7 +393,7 @@ module.exports = function activate(ctx) {
     if (!r.ok) return r;
     data.custom = r.list;
     return { ok: true, entry: logic.myEntry(catalog(), r.entry), custom: data.custom.map((c) => logic.myEntry(catalog(), c)) };
-  });
+  }, { saves: true });
 
   /** take one of your own titles away ({ n }); players who showed it go back to automatic */
   ctx.actions.register("customDelete", (q) => {
@@ -405,7 +405,7 @@ module.exports = function activate(ctx) {
     const picks = picksOf(state);
     for (const [id, key] of Object.entries(picks)) if (key === logic.MY_PREFIX + n) delete picks[id];
     return { ok: true, custom: data.custom.map((c) => logic.myEntry(catalog(), c)) };
-  });
+  }, { saves: true });
 
   ctx.actions.register("pick", (q) => {
     const state = ctx.game.state();
@@ -421,7 +421,7 @@ module.exports = function activate(ctx) {
     // the user's own title changed: the game wears its effect (or none) from now on
     if (p.id === state.userPlayerId) setTimeout(() => sendFx("picked"), 0);
     return { ok: true, player: logic.playerView(p, { choices: game.choices, chosen: game.chosen, pick: key, extra, earned: earnedOf(state, p) }) };
-  });
+  }, { saves: true });
 
   // ---------------------------------------------------------------- careers and settings
 
@@ -494,14 +494,15 @@ module.exports = function activate(ctx) {
     const st = ctx.game.state();
     return (st && st.currentDate) || new Date().toISOString().slice(0, 10);
   };
-  /** the earned titles of the effects unlocked (every career gets them: the effects are the player's) */
+  /** the earned titles of the effects unlocked (every career gets them: the effects are the player's). Without a notice:
+   *  every new career began with "9 new titles", all of them won long ago */
   function fxTitles(state) {
     if (!state || !ctx.game.runsFor(state) || state.userPlayerId == null) return 0;
     const { rec } = fxData();
     let n = 0;
     for (const id of rec.unlocked) {
       const t = FX.titleOf(id, lang());
-      if (t && award(state, state.userPlayerId, t)) n++;
+      if (t && award(state, state.userPlayerId, t, true)) n++;
     }
     return n;
   }
@@ -703,13 +704,13 @@ module.exports = function activate(ctx) {
     const { rec } = fxData();
     const t = ownTitle();
     // what Rocket League gets now: the user's title as it shows there and its effect (the page says so too)
-    return { ok: true, effects: FX.view(rec, lang()), inGame: on("fxInGame"), shown: t ? t.text : null, shownFx: shownFx(t) };
+    return { ok: true, effects: FX.view(rec, lang(), typeof ctx.t === "function" ? (o) => ctx.t(o) : null), inGame: on("fxInGame"), shown: t ? t.text : null, shownFx: shownFx(t) };
   });
   // the Objectives page (the game's own screen) shows the challenges as one group: synchronous, so in the snapshot
   ctx.ui.snapshot(() => {
     try {
       const { rec } = fxData();
-      return { fx: FX.view(rec, lang()) };
+      return { fx: FX.view(rec, lang(), typeof ctx.t === "function" ? (o) => ctx.t(o) : null) };
     } catch (e) {
       return null;
     }

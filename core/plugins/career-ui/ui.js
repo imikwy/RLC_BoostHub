@@ -342,6 +342,13 @@ module.exports = function activate(ctx) {
   // window: our click must not travel on to it, or it stops what it has just started.
   let advPending = 0;
   let advNote = "";
+  /** the note says that a training holds the day (true only while it does) */
+  let advDrill = false;
+  const noteNow = () => {
+    if (NE) advNote = NE.noteNow(advNote, advDrill, gameState());
+    if (!advNote) advDrill = false;
+    return advNote;
+  };
   // one press = one action: a key or pad press can arrive as two clicks; the second one within 500 ms is ignored
   let advLastPress = 0;
   function pressAdvance(ev) {
@@ -399,6 +406,7 @@ module.exports = function activate(ctx) {
               : why === "drill"
                 ? ctx.t(L("Dein Training läuft noch: schliess Rocket League, dann spult der Hub weiter.", "Your training is still running: close Rocket League, then the hub advances."))
                 : ctx.t(L("Das Spiel hat nicht weitergespult. Nochmal versuchen.", "The game did not advance. Try again."));
+        advDrill = why === "drill";
         if (why === "drill" && ui.toast) ui.toast(advNote, "error");
       } else if (!before.running && !after.running) {
         advNote = ctx.t(L("Angehalten am ", "Stopped on ")) + after.date;
@@ -581,6 +589,7 @@ module.exports = function activate(ctx) {
       reason = "error";
     }
     nextRun = null;
+    advDrill = reason === "drill";
     advNote = nextNote(reason, run.days) + (run.sims ? " · " + ctx.t(L("{n} Spiel(e) simuliert", "{n} match(es) simulated")).replace("{n}", String(run.sims)) : "");
     ctx.log.info(`next event (${mode}): ${from} -> ${topDate()}, ${run.days} day(s), ${run.sims} simulated, stopped: ${reason}`);
     ui.refresh();
@@ -759,7 +768,7 @@ module.exports = function activate(ctx) {
       h(
         "div",
         { class: "cu-hero-text" },
-        h("div", { class: "cu-kicker" }, t(L("Willkommen zurück", "Welcome back"))),
+        h("div", { class: "cu-kicker" }, t(career() && career().currentDate === career().startDate ? L("Willkommen", "Welcome") : L("Willkommen zurück", "Welcome back"))),
         h("h1", null, id.name || (me() || {}).name || ""),
         h(
           "p",
@@ -796,12 +805,20 @@ module.exports = function activate(ctx) {
     date: topDate,
     /** the match buttons of today: 0 = play, 1 = simulate */
     play: (/** @type {number} */ index) => press(".grid-home .match-choice [data-action]", index),
-    advance: () => pressAdvance(),
+    // from another menu's button: the click that asked for it still travels to the window, where the game takes any click
+    // that is not on a button of its own for "stop" (the days never went by in the menu inside Rocket League). So a start
+    // waits until that click is through; a stop is done at once, or the late one would start it again.
+    advance: () => {
+      const cur = readAdvance();
+      if (cur && cur.running) return pressAdvance();
+      // (60 ms: a page that was drawn again under the finger gets a second click some 10 ms later)
+      setTimeout(() => pressAdvance(), 60);
+    },
     next: () => pressNext(),
     nextSeason: () => pressNextSeason(),
     seasonOver: isSeasonOver,
     seasonEnd: seasonEndInfo,
-    state: () => ({ next: !!nextRun, running: !!((readAdvance() || {}).running || advPending), note: advNote, season: seasonPending }),
+    state: () => ({ next: !!nextRun, running: !!((readAdvance() || {}).running || advPending), note: noteNow(), season: seasonPending }),
     nextLabel,
     seasonLabel: nextSeasonLabel,
     menu: careerMenu,
@@ -991,7 +1008,7 @@ module.exports = function activate(ctx) {
       if (!a) return h("div", { class: "cu-card featured" }, cardHead("star", t(L("Nächstes Spiel", "Next match"))), h("div", { class: "rlc-empty small cu-empty" }, t(L("Heute kein Spiel.", "No match today."))));
       const today = a.days.find((d) => d.today) || a.days[0];
       const busy = a.running || !!advPending || !!nextRun;
-      const idle = advNote || (today && today.title ? today.title + " · " + t(L("kein Spiel für dich", "no match for you")) : t(L("Heute kein Spiel.", "No match today.")));
+      const idle = noteNow() || (today && today.title ? today.title + " · " + t(L("kein Spiel für dich", "no match for you")) : t(L("Heute kein Spiel.", "No match today.")));
       const state = nextRun
         ? t(L("Bis zum nächsten Termin … klick zum Stoppen.", "To next event … click to stop."))
         : busy

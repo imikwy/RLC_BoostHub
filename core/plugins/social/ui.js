@@ -1363,7 +1363,15 @@ module.exports = function activate(ctx) {
   }
   const shortDate = (d) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ""));
-    return m ? `${m[3]}.${m[2]}.` : "";
+    if (!m) return "";
+    // "25.11." in German, "25 Nov" in English and each other language its own way
+    const l = ctx.i18n.language();
+    if (l === "de") return `${m[3]}.${m[2]}.`;
+    try {
+      return new Intl.DateTimeFormat(l === "en" ? "en-GB" : l, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+    } catch (e) {
+      return `${m[3]}.${m[2]}.`;
+    }
   };
 
   // ------------------------------------------------------------------ the menu inside Rocket League: three tabs

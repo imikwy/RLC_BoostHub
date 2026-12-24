@@ -141,7 +141,7 @@ function scanSeason(s, top) {
 
   const fixtures = s.fixtures.filter((f) => usable(f, teams)).sort((a, b) => cmp(a.date, b.date) || num(a.id) - num(b.id));
   for (const f of fixtures) {
-    const base = { season: s.season, date: f.date || "", ev: evName.get(f.eventId) || "" };
+    const base = { season: s.season, date: f.date || "", ev: evName.get(f.eventId) || (f.rlcEvent && f.rlcEvent.name) || "" }; // rlcEvent: a cup of the tournaments plugin
     f.games.forEach((g, gi) => {
       games++;
       const hg = num(g.homeGoals);

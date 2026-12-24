@@ -15,7 +15,7 @@
  *   bots         true / false / null
  *   rcon         { port, state: "free"|"busy"|"listening"|"silent"|"unknown", owner, injected: true|false|null }
  *   quarantine   { hub, own, rcon }: a DLL we (or BakkesMod) put in place is gone or empty now
- *   saves        { root, install: install.json or null, dir, count }
+ *   saves        { root, install: install.json or null, dir, count, broken: [{ id, why }] }
  *   plugins      [{ id, name, enabled, source, status }] or null; restartNeeded
  *   updates      { auto, betas, dev } (BoostHub's own updates, core settings) or null
  *
@@ -316,6 +316,14 @@ function stepSaves(facts) {
     n === 1 ? L("1 Spielstand in diesem BoostHub.", "1 save in this BoostHub.")
     : n ? L(`${n} Spielstände in diesem BoostHub.`, `${n} saves in this BoostHub.`)
     : L("Noch keine Spielstände.", "No saves yet.");
+  // a career that is simply missing from the list looks like a career the hub has eaten
+  const broken = Array.isArray(sv.broken) ? sv.broken : [];
+  if (broken.length) {
+    s.state = "you";
+    s.headline = broken.length === 1 ? L("1 Spielstand ist beschädigt.", "1 save is damaged.") : L(`${broken.length} Spielstände sind beschädigt.`, `${broken.length} saves are damaged.`);
+    for (const b of broken) s.lines.push([L("Beschädigt", "Damaged"), `${b.id}.json`]);
+    s.notes.push({ kind: "warn", text: L("Diese Karrieren fehlen in der Liste, weil sich weder die Datei noch eine Sicherung davon lesen lässt. BoostHub ändert nichts an den Dateien. Hast du anderswo eine Kopie, lege sie unter demselben Namen in den Ordner und starte den Hub neu.", "These careers are missing from the list because neither the file nor a backup of it can be read. BoostHub does not touch the files. If you have a copy somewhere else, put it into the folder under the same name and restart the hub.") });
+  }
   if (sv.dir) s.lines.push([L("Ordner", "Folder"), sv.dir]);
   const inst = sv.install;
   if (inst) {

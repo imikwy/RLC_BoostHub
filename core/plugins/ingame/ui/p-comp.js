@@ -693,7 +693,7 @@ module.exports = function activate(ctx) {
     const roster = (o.playerIds || []).map((id) => (C().players || []).find((p) => p && p.id === id)).filter(Boolean).slice(0, 3);
     return [
       ig.panel(eventName(f), h("div", { class: "c-duel" }, mark(club(call("sideOf", f))), h("b", null, t(L("vs", "vs"))), mark(o)), h("div", { class: "c-names" }, h("span", null, nameOf(club(call("sideOf", f)))), h("span", null, nameOf(o))), ig.kv([[L("Termin", "Date"), `${ig.date(f.date)} · Bo${f.bestOf || 5}`], [L("Form (letzte 5)", "Form (last 5)"), h("span", null, pips(form(o.id)))], race && !o.national ? [L("Punkte", "Points"), nf(race.of(o.id))] : null, met.length ? [L("Zuletzt gegeneinander", "Last meeting"), h("span", null, (() => { const x = met[0]; const [a, b] = winsOf(x); const mine = x.homeId === call("sideOf", x); return `${mine ? a : b}:${mine ? b : a} · ${day(x.date)}`; })())] : null])),
-      roster.length ? ig.panel(L("Gegner", "Opponents"), ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Rating", "Rating"), w: "80px" }, { label: L("Tore", "Goals"), w: "70px" }], roster.map((p) => ({ key: "comp/opp/" + p.id, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [p.name, p.rating, (p.season || {}).goals || 0] })))) : null,
+      roster.length ? ig.panel(L("Gegner", "Opponents"), ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Rating", "Rating"), w: "80px" }, { label: L("Tore", "Goals"), w: "70px" }], roster.map((p) => ({ key: "comp/opp/" + p.id, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [p.name, ig.rated(p), (p.season || {}).goals || 0] })))) : null,
       btns(ig.btn2("comp/next/club", "users", L("Club ansehen", "View club"), () => showClub(o.id))),
     ];
   };
@@ -818,7 +818,7 @@ module.exports = function activate(ctx) {
         !s.coach && !s.named && s.myRank ? ig.line(t(L("Aktuell bist du Nummer {n} unter den Spielern deines Landes.", "Right now you are number {n} among your country's players."), { n: s.myRank }), "dim") : null,
         s.target ? ig.kv([[L("Ziel des Verbands", "Federation's target"), s.target]]) : null
       ),
-      squad.length ? ig.panel(L("Aufgebot", "Squad"), ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Rating", "Rating"), w: "80px" }, { label: "", w: "110px" }], squad.map((p) => ({ me: p.isUser, key: "comp/sq/" + p.id, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [p.name, p.rating, (s.lineup || []).includes(p.id) ? tl("Starts") : tl("Sub")] })))) : null,
+      squad.length ? ig.panel(L("Aufgebot", "Squad"), ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Rating", "Rating"), w: "80px" }, { label: "", w: "110px" }], squad.map((p) => ({ me: p.isUser, key: "comp/sq/" + p.id, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [p.name, ig.rated(p), (s.lineup || []).includes(p.id) ? tl("Starts") : tl("Sub")] })))) : null,
       s.coach && now && now.stage !== "done" ? btns(ig.btn2("comp/wc/team", "users", L("Aufstellung", "Line-up"), () => ig.act({ action: "nat-manage" })), x.job && x.job.canResign ? ig.btn2("comp/wc/quit", "exit", L("Zurücktreten", "Resign"), async () => (await ask(L("Als Nationalcoach zurücktreten?", "Resign as national coach?"), "", L("Zurücktreten", "Resign"), "danger")) && press({ action: "wc-resign" })) : null) : null,
       record,
     ];
@@ -1530,7 +1530,7 @@ module.exports = function activate(ctx) {
     const notes = acts ? [...acts.children].filter((x) => x.tagName !== "BUTTON").map((x) => x.textContent) : [];
     const wl = (x) => `${x[0]}:${x[1]}`;
     const rows = [
-      p.rating ? [L("Rating", "Rating"), p.rating] : null,
+      p.rating ? [L("Rating", "Rating"), p.id != null ? ig.rated(p) : p.rating] : null,
       p.kind === "r" && p.phase ? [L("Form", "Form"), PHASE[p.phase] || p.phase] : null,
       p.h2h ? [L("Gegen dich", "Against you"), wl(p.h2h)] : null,
       p.duo ? [L("Mit dir", "With you"), wl(p.duo)] : null,
@@ -1576,6 +1576,16 @@ module.exports = function activate(ctx) {
         };
       },
     };
+  };
+  /** the leaderboard of one playlist: the one chosen where it is opened from */
+  ig.boardsOf = (m) => {
+    const page = (ig.screens.get("tab/ranked.boards") || {}).page;
+    if (page) {
+      if (lb.mode !== m) page.v = null;
+      lb.mode = m;
+      lb.set = true;
+    }
+    ig.openPage("ranked.boards", "m" + m);
   };
   own("ranked.boards", {
     place: "ranked",
@@ -1910,7 +1920,7 @@ module.exports = function activate(ctx) {
           key: (x) => String(x.i),
           row: (x) => ({ cls: x.mine ? "c-rk0 me" : "", art: mark({ name: x.name }), title: x.name, sub: who(x), side: x.level ? h("b", null, String(Math.round(x.level))) : null }),
           run: () => toRight(),
-          detail: (x) => ig.panel(x.mine ? L("Dein Team", "Your team") : x.name, ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Club", "Club"), left: true }, { label: L("Rating", "Rating"), w: "90px" }], x.players.map((p, k) => ({ me: p.user, key: `comp/tmp/${x.i}/${p.id}`, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [k === 0 && dr ? `${p.name} (C)` : p.name, p.clubName || "–", p.rating] })))),
+          detail: (x) => ig.panel(x.mine ? L("Dein Team", "Your team") : x.name, ig.table([{ label: L("Spieler", "Player"), left: true }, { label: L("Club", "Club"), left: true }, { label: L("Rating", "Rating"), w: "90px" }], x.players.map((p, k) => ({ me: p.user, key: `comp/tmp/${x.i}/${p.id}`, run: () => ig.act({ action: "player-detail", pid: p.id }), cells: [k === 0 && dr ? `${p.name} (C)` : p.name, p.clubName || "–", ig.rated({ id: p.id, rating: p.rating, isUser: p.user })] })))),
         });
         return { left: { nodes: [ig.scroll("comp/tms", ld.list)] }, right: { nodes: [ld.detail] } };
       }
@@ -2382,7 +2392,7 @@ module.exports = function activate(ctx) {
       const inv = v.list.filter((c) => c.status === "announced" && c.ai && c.userInvite);
       const circ = v.list.filter((c) => c.status === "announced" && c.ai && !c.userInvite);
       const mine = v.list.filter((c) => c.status === "announced" && !c.ai);
-      const over = v.list.filter((c) => (c.status === "done" || c.status === "cancelled") && (!c.ai || c.ownPlace || c.own)).map((c) => ({ ...c, ownPlace: c.ownPlace || (c.own && c.own.place) || null })).concat(v.archive.filter((a) => !a.ai || (a.result && a.result.own)).map((a) => ({ ...a, arch: true, championName: a.result ? nameOf(club(a.result.champion)) : null, ownPlace: a.result && a.result.own ? a.result.own.place : null, champion: a.result ? a.result.champion : null, net: a.money ? a.money.net : null })));
+      const over = v.list.filter((c) => (c.status === "done" || c.status === "cancelled") && (!c.ai || c.ownPlace || c.own)).map((c) => ({ ...c, ownPlace: c.ownPlace || (c.own && c.own.place) || null })).concat(v.archive.filter((a) => !a.ai || (a.result && a.result.own)).map((a) => ({ ...a, arch: true, championName: a.result ? nameOf(club(a.result.champion)) : null, ownPlace: a.result && a.result.own ? a.result.own.place : null, champion: a.result ? a.result.champion : null, net: a.money ? a.money.net : null }))).sort((a, b) => String(b.endDate || b.startDate || "").localeCompare(String(a.endDate || a.startDate || "")));
       const group = (id, head, list) => (list.length ? [{ id, head }, ...list] : []);
       const items = part === "done" ? over : [...group("h1", L("Läuft", "Running"), run), ...group("h2", L("Einladungen", "Invitations"), inv), ...group("h3", L("Deine Turniere", "Your tournaments"), mine), ...group("h4", L("Anfragen an Gastgeber", "Requests to hosts"), (v.asks || []).map((a) => ({ ...a, ask: true, id: "ask" + a.id, aid: a.id }))), ...group("h5", L("Im Saison-Circuit", "On the season circuit"), circ)];
       const free = v.circuit && v.circuit.free && v.circuit.free.length ? v.circuit.free.filter((w) => w.endDate >= v.today)[0] : null;

@@ -3,6 +3,9 @@
 //
 // Two named pipes, both opened by the hub (core/boot/ingame.js), so nothing leaves the PC:
 //   \\.\pipe\boosthub-ingame-view    hub -> game   what changed on the page: a FrameHead, then the pixels (BGRA)
+//                                                 or (kTexture) the whole page as a texture on the graphics card: a
+//                                                 FrameHead, then its handle in the hub (8 bytes). The pixels never
+//                                                 leave the graphics card; the hub gets it back with {"t":"done"}
 //   \\.\pipe\boosthub-ingame-input   game -> hub   one JSON line per event
 #pragma once
 
@@ -20,6 +23,8 @@ namespace ingame {
 
 constexpr uint32_t kMagic = 0x47494842;  // "BHIG"
 constexpr uint32_t kCommand = 0x43494842;  // "BHIC": the same head, then `x` bytes of JSON (camera, car)
+constexpr uint32_t kTexture = 0x54494842;  // "BHIT": the page as a shared texture
+constexpr uint32_t kProbe = 0x50494842;    // "BHIP": can this game open the hub's textures? The answer: {"t":"share","ok":...}
 constexpr uint32_t kMaxCommand = 16384;
 constexpr uint32_t kMaxSide = 4096;
 
@@ -32,8 +37,6 @@ struct FrameHead {
 
 /** a head that fits its page (the pipe's other end is never trusted with our memory) */
 bool validHead(const FrameHead& f);
-/** Chromium's colours are multiplied by their alpha, ImGui wants them plain. Whole rows of BGRA. */
-void plainAlpha(const uint8_t* from, uint8_t* to, size_t pixels);
 
 struct Stats {
 	uint32_t frames = 0;    // pictures received
@@ -46,6 +49,7 @@ struct Stats {
 
 class View {
 public:
+	/** the texture is left to the game: the picture on the screen right now may still use it */
 	~View() { stop(); }
 	void start();
 	void stop();
@@ -57,6 +61,9 @@ public:
 	void* texture(void* anyTexture);
 	/** a line for the hub (queued, never waits) */
 	void send(std::string line);
+	/** render thread, in ImGui's drawing: the page's colours are multiplied by their alpha already (Chromium), so they are
+	 *  put over the game as they are; off: ImGui's own way again */
+	void blend(bool on);
 	Stats takeStats();
 	/** what the menu asked of the scene since the last call (JSON) */
 	std::vector<std::string> takeCommands();
@@ -65,6 +72,17 @@ private:
 	void readLoop();
 	void writeLoop();
 	void releaseTexture();
+	/** a picture on the hub's graphics card, on its way to the game's */
+	struct Shared {
+		void* handle = nullptr;  // ours (duplicated)
+		uint32_t seq = 0, w = 0, h = 0;
+		bool probe = false;
+	};
+	void drop(Shared& s);
+	bool takeShared(void* pipe, const FrameHead& f, uint64_t handle);
+	/** the shared picture into our own texture; false: the graphics card is not through with it, once more later */
+	bool copyShared(void* device, const Shared& s, std::string* why);
+	bool ownTexture(void* device, uint32_t w, uint32_t h);
 
 	std::atomic<bool> run_{false}, connected_{false};
 	std::thread reader_, writer_;
@@ -84,6 +102,13 @@ private:
 	void* tex_ = nullptr;  // ID3D11Texture2D, render thread
 	void* srv_ = nullptr;  // ID3D11ShaderResourceView
 	uint32_t texW_ = 0, texH_ = 0;
+	Shared shared_;  // the newest one that is not drawn yet (under mx_)
+	void* hub_ = nullptr;  // the hub's process, to take a handle over (reader thread)
+	void *blend_ = nullptr, *oldBlend_ = nullptr;  // ID3D11BlendState, render thread
+	bool blending_ = false;
+	std::atomic<bool> old_{false};  // what the texture shows is from before the last stop()
+	float oldFactor_[4] = {};
+	uint32_t oldMask_ = 0;
 };
 
 }  // namespace ingame

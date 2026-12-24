@@ -7,6 +7,35 @@
  * A "front" screen (title, main menu, the career's menu) covers the page; everything else is a page of the core, of
  * a plugin or of the game, shown on glass under the frame's title.
  */
+/**
+ * The way back between pages: a button on one page that opens another (Leaderboard in Ranked, the headquarters in
+ * Staff) leads back to it, not to the menu the other page stands in. Opened from a menu there is no such way.
+ */
+function createTrail() {
+  /** @type {[string, string][]} */
+  let list = [];
+  const top = (/** @type {string} */ at) => {
+    const x = list[list.length - 1];
+    return x && x[1] === at ? x[0] : null;
+  };
+  return {
+    /** @param {string|null} from the page the button is on; null: from a menu @param {string} to */
+    go(from, to) {
+      if (!from) list = [];
+      else if (from !== to) list = [...list, /** @type {[string, string]} */ ([from, to])].slice(-12);
+    },
+    /** where Back leads from this page; null: to its menu */
+    from: top,
+    /** goes there */
+    back(/** @type {string} */ at) {
+      const to = top(at);
+      list = to ? list.slice(0, -1) : [];
+      return to;
+    },
+    clear: () => void (list = []),
+  };
+}
+
 module.exports = function activate(ctx) {
   const ig = ctx.ig;
   if (!ig) return;
@@ -16,7 +45,7 @@ module.exports = function activate(ctx) {
 
   /** front screens by id: { draw(el), back?(), action?(a), hints?(), sig?(), shot } */
   const screens = new Map();
-  const state = { front: "", el: /** @type {any} */ (null), sig: "", page: "", from: /** @type {string|null} */ (null), drawer: false, window: false };
+  const state = { front: "", el: /** @type {any} */ (null), sig: "", page: "", from: /** @type {string|null} */ (null), drawer: false, window: false, level: "", tabWas: "", walked: "" };
 
   const scrim = h("div", { id: "ig-scrim" });
   document.body.prepend(scrim);
@@ -144,12 +173,26 @@ module.exports = function activate(ctx) {
     const s = screens.get("tab/" + id);
     return !!(s && s.alone && (!s.when || s.when()));
   };
-  /** @param {string} id @param {string} [part] one of its parts to begin on */
-  const openPage = (id, part) => {
+  const trail = createTrail();
+  /**
+   * Another page comes: where Back leads from it. The page one was on is the last one drawn: a page of the hub that is
+   * a part of another one here (INSTEAD) is never on screen, and Back to it would lead forward again.
+   * @param {string} id @param {any} [menu] out of a menu, not by a button of a page
+   */
+  function walked(id, menu) {
+    // (the settings keep a way back of their own, and the one of the page behind them stays as it is)
+    const settled = (/** @type {string} */ x) => (shell.tabs.get(x) || { section: "" }).section === "settings";
+    if (!settled(state.tabWas) && !settled(id)) trail.go(menu || !state.front.startsWith("tab/") ? null : state.tabWas || null, id);
+    state.walked = id;
+  }
+  /** @param {string} id @param {string} [part] one of its parts to begin on @param {boolean} [menu] out of a menu, not by a button of a page */
+  const openPage = (id, part, menu) => {
     const to = INSTEAD[/** @type {keyof typeof INSTEAD} */ (id)];
     if (to) [id, part] = to;
+    walked(id, menu || state.drawer);
     drawer(false);
     ig.over = "";
+    if (state.front.startsWith("home/")) state.level = state.front.slice(5);
     const a = shell.activeTab();
     const s = part && screens.get("tab/" + id);
     if (s && s.page) s.page.part = part;
@@ -162,11 +205,16 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ what is on screen
 
   const dialog = () => !!(ctx.focus.findModal && ctx.focus.findModal()) || !!$("#modal-root > *, #office-root > *");
+  /** the menu a page belongs to; one that stands in two of them (Training: Play and Team) to the one it was opened from */
+  const menuOf = (/** @type {string} */ id) => {
+    const has = groups(true).filter((x) => x.tabs.some((y) => y.id === id));
+    return has.find((x) => x.id === state.level) || has[0];
+  };
   /** the page on screen, for the title */
   function pageNow() {
     const tab = shell.activeTab();
     if (!tab) return ig.prePage ? ig.prePage() : { id: "", title: "", kicker: "" };
-    const g = groups(true).find((x) => x.tabs.some((y) => y.id === tab.id));
+    const g = menuOf(tab.id);
     const own = shell.page && !tab.full && shell.head && shell.head.title.isConnected ? shell.head.title.textContent : "";
     const sub = shell.page && !tab.full && shell.head && shell.head.sub.isConnected ? shell.head.sub.textContent : "";
     return { id: tab.id, section: tab.section, group: g ? g.id : tab.section, title: own || (tab.pageTitle ? t(tab.pageTitle) : nameOf(tab)), kicker: g ? t(g.title) : t(L("Einstellungen", "Settings")), sub };
@@ -198,8 +246,17 @@ module.exports = function activate(ctx) {
     if (moved) return openPage(moved[0], moved[1]);
     let front = "";
     if (ig.wantFront) front = ig.wantFront({ career: c, page: shell.page, win }) || "";
-    // a page this menu draws itself
-    const tab = c && !win ? shell.activeTab() : null;
+    // a page a plugin opened by itself (Road to Pro's own buttons): the same way back
+    const at = (shell.activeTab() || { id: "" }).id;
+    if (at !== state.tabWas) {
+      if (at && state.tabWas && state.walked !== at) walked(at);
+      state.tabWas = at;
+    }
+    state.walked = "";
+    // a page this menu draws itself. The settings are there without a career too (F10 in the main menu showed an empty
+    // page: only the title of the hub's own one was left of it)
+    const open = win ? null : shell.activeTab();
+    const tab = c || (open && open.section === "settings") ? open : null;
     // the game's own window, drawn by us (match.js)
     if (win && ig.winFront && front !== "title") front = safe(ig.winFront, "") || front;
     const run = c && !win && ig.matchFront ? safe(ig.matchFront, "") : "";
@@ -370,7 +427,8 @@ module.exports = function activate(ctx) {
     if (ig.over) return ig.leaveOver();
     const tab = shell.activeTab();
     if (tab && tab.section === "settings") return goBack();
-    state.from = state.front || (tab ? tab.id : null);
+    // a page by its id, a list of pages by its screen ("home/team")
+    state.from = state.front.startsWith("tab/") ? (tab ? tab.id : null) : state.front || (tab ? tab.id : null);
     openPage(shell.tabs.has("ingame.settings") ? "ingame.settings" : "core.settings");
   }
 
@@ -397,7 +455,7 @@ module.exports = function activate(ctx) {
     edge.replaceChildren(...keys("menuL"), h("i", null));
   }
   function pageHints() {
-    const list = [["confirm", L("Auswählen", "Select")], ["back", ig.career() ? L("Menü", "Menu") : L("Zurück", "Back"), () => goBack()]];
+    const list = [["confirm", L("Auswählen", "Select")], ["back", ig.career() && !(ig.cameFrom && ig.cameFrom()) ? L("Menü", "Menu") : L("Zurück", "Back"), () => goBack()]];
     const n = siblings();
     if (n.length > 1) list.push(["pages", L("Nächste Seite", "Next page"), () => step(1)]);
     return list;
@@ -480,7 +538,7 @@ module.exports = function activate(ctx) {
   const siblings = () => {
     const tab = shell.activeTab();
     if (!tab || shell.overlay) return [];
-    const g = groups(true).find((x) => x.tabs.some((y) => y.id === tab.id));
+    const g = menuOf(tab.id);
     return g ? g.tabs : [];
   };
   function step(n) {
@@ -489,11 +547,13 @@ module.exports = function activate(ctx) {
     const tab = shell.activeTab();
     if (!tab || list.length < 2) return false;
     const i = list.findIndex((x) => x.id === tab.id);
-    openPage(list[(i + n + list.length) % list.length].id);
+    openPage(list[(i + n + list.length) % list.length].id, "", true);
     return true;
   }
   /** to the career's menu; with a group, straight to its list */
   function home(level) {
+    trail.clear();
+    state.walked = (shell.tabsOf("home")[0] || { id: "" }).id;
     drawer(false);
     ig.over = "";
     if (ig.level) ig.level(level || "root");
@@ -515,9 +575,20 @@ module.exports = function activate(ctx) {
     if (p.section === "settings") {
       const from = state.from;
       state.from = null;
-      if (from && shell.tabs.has(from) && shell.tabs.get(from).section !== "settings") return openPage(from);
+      if (from && shell.tabs.has(from) && shell.tabs.get(from).section !== "settings") return (ig.back = "tab/" + from), openPage(from);
+      if (from && from.startsWith("home/")) return (ig.back = from), home(from.slice(5));
       ig.back = "home/root";
       return home("root");
+    }
+    // out of a page that a button on another one opened: to that one, as it was left
+    const from = trail.back(p.id);
+    const tab = from && shell.tabs.get(from);
+    if (tab && (!tab.visible || tab.visible())) {
+      ig.back = "tab/" + from;
+      state.walked = from;
+      shell.select(from);
+      ctx.focus.unmark();
+      return sync();
     }
     const g = groups(true).find((x) => x.id === p.group);
     const level = g && g.tabs.length > 1 ? g.id : "root";
@@ -525,6 +596,11 @@ module.exports = function activate(ctx) {
     home(level);
   }
 
+  /** does the page on screen say at the bottom what this button does? */
+  const offers = (/** @type {string} */ button) => {
+    const s = state.front ? screens.get(state.front) : null;
+    return !!(s && s.hints && s.hints().some((/** @type {any[]} */ x) => x && x[0] === button));
+  };
   /** @returns {boolean} true when the menu used the button */
   function handle(action, source) {
     const keyboard = source === "keyboard" || source === "mouse";
@@ -538,9 +614,13 @@ module.exports = function activate(ctx) {
       else if (a === "prevTab") a = keyboard ? "pagePrev" : "menuL";
       else if (a === "nextTab") a = keyboard ? "pageNext" : "menuR";
     }
-    if (a === "social") a = "menuR";
+    // on the keyboard Tab is the button for what the page offers ("Tab  Orange team"); the friends have E there. Without
+    // such an offer it opens them, as in the hub's window
+    if (a === "social") a = source === "keyboard" && !shell.sideOpen && !state.drawer && !state.window && offers("aux2") ? "aux2" : "menuR";
     if (shell.sideOpen) {
-      if (action === "nextTab" || (keyboard && action === "next") || a === "options") {
+      // the panel shows Q and E beside its tabs: they turn them (the core does it). Tab, Esc or the button that opened
+      // it on the controller closes it
+      if ((action === "nextTab" && !keyboard) || a === "options") {
         shell.closeMenu();
         return true;
       }
@@ -553,7 +633,7 @@ module.exports = function activate(ctx) {
       const b = map[/** @type {keyof typeof map} */ (action)] || action;
       if (w.action && w.action(b, source)) return true;
       if (b === "back") w.back();
-      return !["up", "down", "left", "right", "confirm"].includes(b);
+      return !["up", "down", "left", "right", "confirm", "aux"].includes(b);
     }
     if (state.drawer) {
       if (a === "back" || a === "menuL") drawer(false);
@@ -614,7 +694,9 @@ module.exports = function activate(ctx) {
     if (state.front.startsWith("home/") && !state.drawer) return false; // the home shows the hub's own hints: they work
     return action === "aux" || action === "aux2" ? "stop" : "core";
   }, { first: true });
-  RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source) => (covers() ? false : handle(action, source)));
+  // (a window of its own over everything, the awards' ceremony: the keys are its own. Back turned the pages behind it, so
+  // the ceremony could not be skipped)
+  RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source) => (covers() || modalUp() ? false : handle(action, source)));
 
   // the holds: the light on the edge fills while L2 is held
   ctx.input.onHold((e) => {
@@ -658,5 +740,9 @@ module.exports = function activate(ctx) {
     }
   }, 300);
 
-  Object.assign(ig, { screens, state, groups, badgeOf, tabBadge, subOf, nameOf, openPage, home, goBack, drawer, settings, side: side2, sync, redraw, pageNow, handle, front: showFront });
+  /** does Back lead to another page (not to the menu)? */
+  const cameFrom = () => !!trail.from((shell.activeTab() || { id: "" }).id);
+  Object.assign(ig, { cameFrom, screens, state, groups, badgeOf, tabBadge, subOf, nameOf, openPage, home, goBack, drawer, settings, side: side2, sync, redraw, pageNow, handle, front: showFront });
 };
+
+module.exports.createTrail = createTrail;

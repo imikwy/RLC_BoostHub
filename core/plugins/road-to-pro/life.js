@@ -132,7 +132,10 @@ function played(r, kind, won, players = [], ref) {
   l.rust = Math.max(0, (l.rust || 0) - 1);
   l.last = r.day;
   training(r, players, won);
-  if (l.energy <= 30 || l.tilt >= 3) note(r, "Fatigue or tilt is affecting simulated form. A break is available.", ref);
+  // said once, when it begins: after every game of a tired week the story was nothing but this line
+  const tired = l.energy <= 30 || l.tilt >= 3;
+  if (tired && !l.tired) note(r, "Fatigue or tilt is affecting simulated form. A break is available.", ref);
+  l.tired = tired;
 }
 function finish(r, en, champion, placement) {
   const e = en.event,

@@ -24,6 +24,8 @@ const KIND_STATE = 30078;
 const KIND_MSG = 20078;
 const HEARTBEAT_MS = 90 * 1000;
 const OFFLINE_MS = 4 * 60 * 1000;
+/** a state this much later than announced is missing */
+const LATE_MS = 15 * 1000;
 const RESEND_MS = 3000;
 const RESEND_TRIES = 12;
 
@@ -52,6 +54,8 @@ class Channel extends EventEmitter {
     this.wasOnline = false;
     /** the direct link's word, when there is one: () => the other PC answers there right now @type {null | (() => boolean)} */
     this.direct = null;
+    /** when the link was last seen up */
+    this.linkedAt = 0;
   }
 
   start() {
@@ -102,7 +106,7 @@ class Channel extends EventEmitter {
   /** publish our state (and keep sending it while online) */
   setState(state) {
     this.mine = { ...state };
-    const body = { v: 1, t: "state", role: this.role, ...state, at: this.now() };
+    const body = { v: 1, t: "state", role: this.role, ...state, beat: this.heartbeatMs, at: this.now() };
     const e = R.event(this.key, KIND_STATE, [["d", this.d.topic]], this.seal(body, KIND_STATE), this.now());
     this.pool.publish(e);
     clearInterval(this.beat);
@@ -185,7 +189,12 @@ class Channel extends EventEmitter {
   get online() {
     const s = this.theirs;
     if (!s || s.online === false) return false;
-    return this.now() - Number(s.at || 0) < OFFLINE_MS || !!(this.direct && this.direct());
+    if (this.direct && this.direct()) return (this.linkedAt = this.now()), true;
+    const age = this.now() - Number(s.at || 0);
+    // the link was up and is gone, and the state that was due since did not come either: their PC is off or the hub
+    // crashed. Two signs: no need for the long wait that forgives the relays (everybody would wait for them that long)
+    if (this.linkedAt && Number(s.beat) > 0 && age > Number(s.beat) + LATE_MS && this.now() - this.linkedAt > LATE_MS) return false;
+    return age < OFFLINE_MS;
   }
   checkOnline() {
     const on = this.online;

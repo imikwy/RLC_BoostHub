@@ -304,7 +304,7 @@ module.exports = function activate(ctx) {
     const names = found.map((p) => p.name).join(", ");
     mail(
       state,
-      L(`Talentsuche: ${found.length} ${found.length === 1 ? "Talent" : "Talente"} gefunden`, `Talent search: ${found.length} prospect${found.length === 1 ? "" : "s"} found`),
+      L(`Talentsuche: ${found.length} gefunden`, `Talent search: ${found.length} found`),
       L(
         `Sichtungstag: ${entry.scoutName} ist zurück und empfiehlt: ${names}. Du findest den Bericht unter Team → Akademie.`,
         `Intake day: ${entry.scoutName} is back and recommends: ${names}. The report is under Team → Academy.`
@@ -802,15 +802,15 @@ module.exports = function activate(ctx) {
     }
   };
   ctx.actions.register("view", () => view());
-  ctx.actions.register("build", guard(build));
-  ctx.actions.register("addPlace", guard(addPlace));
-  ctx.actions.register("search", guard(search));
-  ctx.actions.register("cancelSearch", guard(cancelSearch));
-  ctx.actions.register("enroll", guard(enroll));
-  ctx.actions.register("release", guard(release));
-  ctx.actions.register("sign", guard(sign));
-  ctx.actions.register("loan", guard(startLoan));
-  ctx.actions.register("recall", guard(recall));
+  ctx.actions.register("build", guard(build), { saves: true });
+  ctx.actions.register("addPlace", guard(addPlace), { saves: true });
+  ctx.actions.register("search", guard(search), { saves: true });
+  ctx.actions.register("cancelSearch", guard(cancelSearch), { saves: true });
+  ctx.actions.register("enroll", guard(enroll), { saves: true });
+  ctx.actions.register("release", guard(release), { saves: true });
+  ctx.actions.register("sign", guard(sign), { saves: true });
+  ctx.actions.register("loan", guard(startLoan), { saves: true });
+  ctx.actions.register("recall", guard(recall), { saves: true });
 
   return { build, addPlace, search, cancelSearch, enroll, release, sign, startLoan, recall, offers, tick, newSeason, view, data, intakes };
 };

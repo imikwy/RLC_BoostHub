@@ -255,18 +255,22 @@ module.exports = function activate(ctx) {
         {
           label: tx("Team erstellen", "Create team"),
           kind: "gold",
-          onClick: () => {
+          onClick: async () => {
             const players = form.players.filter((p) => p.name.trim());
             if (form.name.trim().length < 2) return ctx.ui.toast(tx("Gib deinem Team einen Namen.", "Give your team a name."), "error"), false;
             if (players.length < 3) return ctx.ui.toast(tx("Ein Team braucht mindestens drei Spieler.", "A team needs at least three players."), "error"), false;
-            saveTeam({ name: form.name.trim(), tag: form.tag, region: region ? region.id : "", colors: [form.c1, form.c2], players });
-            return true;
+            // two of the same name would be one player twice
+            const twice = players.find((p, i) => players.some((x, k) => k < i && x.name.trim().toLowerCase() === p.name.trim().toLowerCase()));
+            if (twice) return ctx.ui.toast(ctx.t({ de: "«{n}» steht zweimal da.", en: "\"{n}\" is there twice." }, { n: twice.name.trim() }), "error"), false;
+            // refused (the name is taken): the window stays, with everything that was typed
+            return saveTeam({ name: form.name.trim(), tag: form.tag, region: region ? region.id : "", colors: [form.c1, form.c2], players });
           },
         },
       ],
     });
   }
 
+  /** @returns {Promise<boolean>} false: refused, the player has read why */
   async function saveTeam(team) {
     let r;
     try {
@@ -276,9 +280,14 @@ module.exports = function activate(ctx) {
     }
     if (!r || r.ok === false) {
       const m = r && r.message ? (de() ? r.message.de : r.message.en) : tx("Das Team konnte nicht erstellt werden.", "The team could not be created.");
-      return ctx.ui.toast(m, "error");
+      ctx.ui.toast(m, "error");
+      return false;
     }
-    // the clubs again (world-plus puts your org into the new-career world), then yours picked
+    takeTeam(team).catch((e) => ctx.log.warn("your own team was made, but could not be picked:", e));
+    return true;
+  }
+  /** the clubs again (world-plus puts your org into the new-career world), then yours picked */
+  async function takeTeam(team) {
     ctx.game.set("preRegions", null);
     const load = get("loadPreClubs");
     if (typeof load === "function") await load();

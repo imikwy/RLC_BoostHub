@@ -46,7 +46,7 @@ html.rlc-ingame.ig-front #app, html.rlc-ingame.ig-front #rlc-core-root { opacity
 .g-sec { margin-bottom: 15px !important; font-size: 29px; line-height: 1.1; font-weight: 500; text-transform: uppercase; }
 
 /* cards */
-.g-left, .g-right { position: absolute; top: 289px; width: 672px; } .g-left { left: 73px; } .g-right { right: 73px; }
+.g-left, .g-right { position: absolute; top: 289px; width: min(672px, calc((100vw - 170px) / 2)); } .g-left { left: 73px; } .g-right { right: 73px; }
 .g-cards { display: grid; gap: 20px; }
 .g-card { position: relative; width: 100%; min-height: 166px; display: grid !important; grid-template-columns: 170px 1fr auto; align-items: center; overflow: hidden; transition: border-color .16s, box-shadow .16s, transform .24s var(--out); }
 .g-card .g-art { display: grid; place-items: center; height: 100%; } .g-card .g-art img { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); } .g-card .g-art svg { width: 78px; height: 78px; color: #9fb0c3; stroke-width: 1.3; }
@@ -93,3 +93,5 @@ html.rlc-ingame.ig-front #app, html.rlc-ingame.ig-front #rlc-core-root { opacity
 .ig-hints { position: absolute; right: 52px; bottom: 12px; display: flex; align-items: center; gap: 24px; } .ig-hint { display: inline-flex !important; align-items: center; gap: 7px; font-size: 15.5px !important; color: #c8d3df !important; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); } .ig-hint .ig-key, .g-chip .ig-key { zoom: .74; } .ig-hint:hover { color: #fff !important; }
 html.rlc-ingame .version-label, html.rlc-ingame .mm-float { display: none !important; }
 html.rlc-lite .ig-screen *, html.rlc-lite .ig-screen::before { animation: none !important; }
+/* a club's crest on a card keeps its light edge: a black one (SK Gaming, Karmine Corp) was gone on the dark glass */
+.g-card .g-art .ig-crest img, .g-row .g-art .ig-crest img { filter: drop-shadow(0 0 .7px rgba(226, 236, 255, .95)) drop-shadow(0 0 1.6px rgba(214, 228, 255, .6)); }

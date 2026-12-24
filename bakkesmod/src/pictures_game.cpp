@@ -14,7 +14,9 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "perf.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <fstream>
@@ -34,6 +36,8 @@ constexpr uint32_t kNoKind = 0xFFFFFFFFu;
 constexpr int kBatch = 16;             // pictures asked of the game at a time
 constexpr int64_t kBatchMs = 4000;     // what is not there by then has no picture
 constexpr int kFilesPerTick = 8;
+constexpr double kBudgetMs = 5.0;      // of the game's time, five times a second: opening a picture's file waits for the disk
+constexpr int kTries = 5;              // looked for at least so often before it counts as missing
 
 struct Shot {
 	ID3D11Texture2D* tex = nullptr;  // holds a reference
@@ -363,8 +367,11 @@ void RLCareerCore::picturesTick(int64_t now) {
 	if (iw.IsNull()) return;
 
 	// the pictures asked for: are they there?
-	for (auto it = picBatch_.begin(); it != picBatch_.end();) {
-		bool gone = now - it->askedAt > kBatchMs;
+	const int64_t from = perf::ticks();
+	const auto spent = [&] { return perf::ms(perf::ticks() - from) > kBudgetMs; };
+	size_t looked = 0;
+	for (auto it = picBatch_.begin(); it != picBatch_.end() && !spent();) {
+		bool gone = now - it->askedAt > kBatchMs && ++it->tries > kTries;
 		ID3D11Texture2D* tex = nullptr;
 		ProductWrapper p = iw.GetProduct(it->id);
 		if (!p.IsNull()) {
@@ -407,11 +414,13 @@ void RLCareerCore::picturesTick(int64_t now) {
 			picNone_.push_back(it->pkg);
 			it = picBatch_.erase(it);
 		} else {
-			++it;
+			++it, ++looked;
 		}
 	}
+	// where the time ended the next look begins
+	std::rotate(picBatch_.begin(), picBatch_.begin() + static_cast<std::ptrdiff_t>(std::min(looked, picBatch_.size())), picBatch_.end());
 	// the next ones, once the graphics card has nearly caught up
-	while (static_cast<int>(picBatch_.size()) < kBatch && !picQueue_.empty() && g_waiting.load() < kBatch) {
+	while (static_cast<int>(picBatch_.size()) < kBatch && !picQueue_.empty() && g_waiting.load() < kBatch && !spent()) {
 		PicJob j = std::move(picQueue_.front());
 		picQueue_.pop_front();
 		uint8_t params[64] = {};  // the product's id, then a callback: none

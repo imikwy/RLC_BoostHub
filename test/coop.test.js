@@ -206,7 +206,8 @@ test("channel: one code binds host and friend, states and messages sealed, offli
   const other = new Channel({ pool: host.pool, secret: CODE.create().secret, key: C.newSecret(), role: "friend", now }).start();
   other.d.topic = host.ch.d.topic; // even on the same topic
   let strange = 0;
-  host.ch.on("state", () => strange++);
+  // (only what the stranger says: on a busy PC a late state of the friend can still come in now)
+  host.ch.on("state", (st) => st && st.name === "stranger" && strange++);
   other.setState({ online: true, name: "stranger" });
   await wait(150);
   assert.equal(strange, 0);
@@ -1086,4 +1087,43 @@ test("link: stopped while its port is still opening, it leaves no socket behind"
   assert.equal(link.sock, null);
   // nothing of it may keep the process alive
   assert.equal(open(), before);
+});
+
+test("co-op: a hub that crashed is gone soon when its link is down too, a slow relay alone is forgiven", () => {
+  const { Channel, OFFLINE_MS } = require("../core/plugins/coop/channel");
+  let now = 1e6;
+  let up = true;
+  const ch = new Channel({ pool: {}, secret: Buffer.alloc(16, 1), key: Buffer.alloc(32, 2), role: "friend", now: () => now });
+  ch.direct = () => up;
+  ch.theirs = { online: true, at: now, beat: 90000 };
+  assert.equal(ch.online, true);
+  now += 10000;
+  assert.equal(ch.online, true, "the link is up");
+  up = false;
+  now += 40000;
+  assert.equal(ch.online, true, "only the link: the next state may still come");
+  now += 60000;
+  assert.equal(ch.online, false, "no link and no state: not four minutes");
+  ch.theirs = { online: true, at: now, beat: 90000 };
+  assert.equal(ch.online, true, "a new state: there again");
+  // never linked: only the relays speak, and they may be late
+  const far = new Channel({ pool: {}, secret: Buffer.alloc(16, 1), key: Buffer.alloc(32, 2), role: "friend", now: () => now });
+  far.theirs = { online: true, at: now, beat: 90000 };
+  now += 150000;
+  assert.equal(far.online, true);
+  // an older version does not say when its next state is due
+  ch.theirs = { online: true, at: now - 150000 };
+  assert.equal(ch.online, true);
+  now += OFFLINE_MS;
+  assert.equal(ch.online, false);
+});
+
+test("co-op: no relay at all is our own internet, not a friend who is away", async (t) => {
+  const pool = new R.Pool({ relays: ["ws://127.0.0.1:1", "ws://127.0.0.1:2"], retryMs: 30 });
+  t.after(() => pool.stop());
+  assert.equal(pool.down, false, "nothing tried yet");
+  pool.start();
+  assert.equal(pool.down, false, "still trying");
+  for (let i = 0; i < 100 && !pool.down; i++) await new Promise((r) => setTimeout(r, 30));
+  assert.equal(pool.down, true);
 });

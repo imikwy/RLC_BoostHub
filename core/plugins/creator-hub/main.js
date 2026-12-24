@@ -450,7 +450,7 @@ module.exports = function activate(ctx) {
     return { ok: true, yes, name: x.name };
   }
   ctx.actions.register("yt.collabs", () => safe("collabs", () => (owner(ctx.game.state()) ? { ok: true, list: collabList(ctx.game.state()) } : { ok: false }), { ok: false }));
-  ctx.actions.register("yt.ask", (p) => safe("collab ask", () => askCollab(ctx.game.state(), p || {}), ERR("error")));
+  ctx.actions.register("yt.ask", (p) => safe("collab ask", () => askCollab(ctx.game.state(), p || {}), ERR("error")), { saves: true });
   ctx.actions.register("yt.uncollab", () =>
     safe(
       "collab off",
@@ -461,7 +461,8 @@ module.exports = function activate(ctx) {
         return { ok: true };
       },
       { ok: false }
-    )
+    ),
+    { saves: true }
   );
 
   /** one day of a video counted into the channel */
@@ -729,7 +730,7 @@ module.exports = function activate(ctx) {
     prData(state).prefs[k.id] = !!(p && p.on);
     return { ok: true };
   }
-  ctx.actions.register("pr.prefs", (p) => safe("pr prefs", () => prPrefs(ctx.game.state(), p || {}), ERR("error")));
+  ctx.actions.register("pr.prefs", (p) => safe("pr prefs", () => prPrefs(ctx.game.state(), p || {}), ERR("error")), { saves: true });
 
   // ------------------------------------------------------------------ Twitch: the stream
 
@@ -1512,8 +1513,8 @@ module.exports = function activate(ctx) {
     return S.visibility({ date: state.currentDate, streams: ch.twitch.streams, videos: ch.youtube.videos });
   }
 
-  ctx.actions.register("tw.live", (p) => safe("go live", () => goLive(ctx.game.state(), p || {}), ERR("error")));
-  ctx.actions.register("tw.end", (p) => safe("end stream", () => endStream(ctx.game.state(), p || {}), ERR("error")));
+  ctx.actions.register("tw.live", (p) => safe("go live", () => goLive(ctx.game.state(), p || {}), ERR("error")), { saves: true });
+  ctx.actions.register("tw.end", (p) => safe("end stream", () => endStream(ctx.game.state(), p || {}), ERR("error")), { saves: true });
   ctx.actions.register("tw.tick", (p) => safe("stream tick", () => tick(p || {}), { ok: false }));
 
   // ------------------------------------------------------------------ the page
@@ -1644,9 +1645,9 @@ module.exports = function activate(ctx) {
     }
     return { ok: true, fans: r.fans, comments: commentsFor(v) };
   }
-  ctx.actions.register("yt.upload", (p) => safe("upload", () => upload(ctx.game.state(), p || {}), ERR("error")));
+  ctx.actions.register("yt.upload", (p) => safe("upload", () => upload(ctx.game.state(), p || {}), ERR("error")), { saves: true });
   ctx.actions.register("yt.video", (p) => safe("video", () => videoDetail(p), { ok: false }));
-  ctx.actions.register("yt.comment", (p) => safe("comment", () => engage(ctx.game.state(), p || {}), ERR("error")));
+  ctx.actions.register("yt.comment", (p) => safe("comment", () => engage(ctx.game.state(), p || {}), ERR("error")), { saves: true });
   ctx.actions.register("yt.preview", (p) =>
     safe(
       "preview",

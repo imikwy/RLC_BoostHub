@@ -1084,14 +1084,14 @@ module.exports = function activate(ctx) {
     if (!r.ok) return ERR(r.error, { text: checkText(r.error, Object.assign({}, r.vars || {}, { min: money((r.vars && r.vars.min) || 0) })) });
     ctx.log.info(`${r.tournament.name} announced${r.tournament.funder && r.tournament.funder.kind === "organizer" ? ` (run by ${r.tournament.funder.name})` : ""} (${r.tournament.cfg.size} teams, ${r.tournament.cfg.prize})`);
     return { ok: true, id: r.id };
-  });
+  }, { saves: true });
 
   ctx.actions.register("cancel", (p) => {
     const state = need();
     if (!state || !p) return ERR("off");
     const data = store.get(state);
     return T.cancel(state, data, p.id, "user", env(state, data));
-  });
+  }, { saves: true });
 
   ctx.actions.register("sponsor", (p) => {
     const state = need();
@@ -1103,7 +1103,7 @@ module.exports = function activate(ctx) {
     // a brand that signed remembers the user (and may host his next event); a refused one a little too
     if (r.ok && s) safe("relate", () => ctx.career.relate(`sponsor:${slug(s.name)}`, userKeyOf(state), p.yes ? 4 : -1, `tournaments: ${p.yes ? "signed for" : "turned down for"} ${t.name}`), null);
     return r;
-  });
+  }, { saves: true });
 
   /** ask a host to take over the planned tournament */
   ctx.actions.register("askHost", (p) => {
@@ -1114,7 +1114,7 @@ module.exports = function activate(ctx) {
     if (!r.ok) return ERR(r.error, { text: checkText(r.error, Object.assign({}, r.vars || {}, { min: money((r.vars && r.vars.min) || 0), until: r.vars && r.vars.until ? date(r.vars.until) : "", date: r.vars && r.vars.date ? date(r.vars.date) : "" })) });
     ctx.log.info(`asked ${r.ask.host} to host ${r.ask.name} (answer on ${r.ask.answerOn})`);
     return { ok: true, id: r.id, answerOn: r.ask.answerOn };
-  });
+  }, { saves: true });
 
   /** the user's answer to a host's counter-offer */
   ctx.actions.register("counter", (p) => {
@@ -1124,20 +1124,20 @@ module.exports = function activate(ctx) {
     const r = T.answerCounter(state, data, p.id, !!p.yes, env(state, data));
     if (!r.ok) return ERR(r.error, { text: checkText(r.error, Object.assign({}, r.vars || {}, { min: money((r.vars && r.vars.min) || 0), date: r.vars && r.vars.date ? date(r.vars.date) : "" })) });
     return r;
-  });
+  }, { saves: true });
 
   ctx.actions.register("withdraw", (p) => {
     const state = need();
     if (!state || !p) return ERR("off");
     return T.withdrawAsk(state, store.get(state), p.id);
-  });
+  }, { saves: true });
 
   ctx.actions.register("invite", (p) => {
     const state = need();
     if (!state || !p) return ERR("off");
     const data = store.get(state);
     return T.answerInvite(state, data, p.id, !!p.yes, env(state, data));
-  });
+  }, { saves: true });
 
   /** the season calendar page: the whole season in five acts (season.js) */
   ctx.actions.register("season", () => {
@@ -1168,7 +1168,7 @@ module.exports = function activate(ctx) {
     const data = store.get(state);
     const r = T.draftPick(state, data, p.id, Number(p.player), env(state, data));
     return r.ok ? { ok: true, done: r.done, detail: T.detail(state, data, p.id, env(state, data)) } : ERR(r.error);
-  });
+  }, { saves: true });
 
   ctx.actions.register("view", () => {
     const state = need();

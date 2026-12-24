@@ -284,3 +284,19 @@ test("archive: the tournaments plugin's events (circuit cups, LANs, the user's o
   assert.deepEqual(lib.filterEvents(d, "eu").map((e) => e.name), ["Open 1", "Spring Clash 2026", "Solo Showdown 2026"]);
   assert.equal(lib.season(state, 1).events.length, 1, "without the plugin: the game's events only");
 });
+
+test("archives: an event whose groups are drawn has not begun before its first day", () => {
+  const ev = { id: 1, kind: "open", name: "Open 1", startDate: "2026-11-14", endDate: "2026-11-16", stage: "group", standings: [], slots: [{ teamA: 1, teamB: 2 }] };
+  const at = (currentDate, slots = ev.slots) => lib.season({ season: 1, currentDate, userRegion: "eu", teams: [], players: [], fixtures: [], ranking: {}, events: [{ ...ev, slots }] }, 1).events[0].stage;
+  assert.equal(at("2026-10-01"), "pending");
+  assert.equal(at("2026-11-14"), "live");
+  assert.equal(at("2026-11-13", [{ teamA: 1, teamB: 2, winner: 1 }]), "live", "somebody has played already");
+});
+
+test("archives: the last cups of a season are in it when the next one has begun", () => {
+  const past = { season: 1, startDate: "2026-11-14", endDate: "2027-10-13", userRegion: "eu", teams: [], players: [], fixtures: [], events: [{ id: 1, kind: "open", name: "Open 1", startDate: "2026-11-14", endDate: "2026-11-16", stage: "done", standings: [] }], ranking: {} };
+  const state = { season: 2, currentDate: "2027-10-13", userRegion: "eu", teams: [], players: [], fixtures: [], ranking: {}, events: [{ id: 9, kind: "open", name: "Open 1", startDate: "2027-11-13", endDate: "2027-11-15", stage: "pending", standings: [] }], seasonHistory: [past] };
+  const tours = { list: [{ id: "T24", name: "Autumn Arena 2027", startDate: "2027-09-23", status: "done" }, { id: "T25", name: "Mixed Duos 2028", startDate: "2027-10-29", status: "planned" }], archive: [{ id: "T1", name: "Mixed Duos 2027", season: 1, startDate: "2026-10-30", status: "done" }] };
+  assert.deepEqual(lib.season(state, 1, tours).events.map((e) => e.name), ["Mixed Duos 2027", "Open 1", "Autumn Arena 2027"]);
+  assert.deepEqual(lib.season(state, 2, tours).events.map((e) => e.name), ["Mixed Duos 2028", "Open 1"]);
+});

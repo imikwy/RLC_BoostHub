@@ -714,3 +714,11 @@ test("rivals: a challenge after ranked duels says how they stand, and the settin
   assert.ok(posts().some((p) => p.kind === "challenge" && p.author === 9));
   kernel.stop();
 });
+
+test("rivals window: one press, one list; English dates as everywhere else (19 Aug)", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../core/plugins/rivals/ui.js"), "utf8");
+  assert.match(src, /if \(challenging\) return;\s*challenging = true;/);
+  assert.match(src, /return `\$\{Number\(d\)\} \$\{\["Jan"/);
+});

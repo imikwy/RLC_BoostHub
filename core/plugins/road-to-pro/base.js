@@ -198,7 +198,7 @@ module.exports = function base(ctx) {
   };
   const written = (iso, o) => {
     const d = dateOf(iso);
-    return d ? d.toLocaleDateString(loc(), { timeZone: "UTC", ...o }) : String(iso || "");
+    return d ? d.toLocaleDateString(isDe() ? "de-DE" : "en-GB", { timeZone: "UTC", ...o }) : String(iso || "");
   };
   const fmtDateShort = (iso) => written(iso, { day: "numeric", month: "short", year: "numeric" });
   const fmtDateLong = (iso) => written(iso, { day: "numeric", month: "long", year: "numeric" });

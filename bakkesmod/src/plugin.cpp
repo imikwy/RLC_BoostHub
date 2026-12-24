@@ -2,6 +2,8 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "pads.h"
+#include "perf.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -32,6 +34,7 @@ void RLCareerCore::onLoad() {
 	fs::create_directories(box_.inbox(), ec);
 	fs::create_directories(box_.outbox(), ec);
 	fs::create_directories(box_.thumbs(), ec);
+	box_.start();
 
 	cvarManager->registerCvar("rlcc_botchat_method", "chatbox",
 	                          "BoostHub: how bots' quick chat reaches the chat feed: chatbox (BakkesMod's chat line) or game (the game's own chat call)", true);
@@ -136,8 +139,13 @@ void RLCareerCore::onLoad() {
 
 	// one hook drives everything that runs over time (BakkesMod removes it with the plugin, unlike timeouts)
 	gameWrapper->HookEvent("Function Engine.GameViewportClient.Tick", [this](std::string) {
+		perf::Scope t(perf::Tick);
+		perf::picture();
 		int64_t now = nowMs();
-		if (showroom_) showroomTick();
+		if (showroom_) {
+			perf::Scope s(perf::Scene);
+			showroomTick();
+		}
 		// hold the first kickoff: its countdown began (start at once), or held (keys and buttons every frame)
 		if (khCountdown_ && kh_.on && !khHolding_) kickoffTick();
 		if (khHolding_) kickoffFrame();
@@ -149,6 +157,7 @@ void RLCareerCore::onLoad() {
 		static int64_t last = 0;
 		if (now - last >= 200) {
 			last = now;
+			perf::Scope s(perf::Slow200);
 			tick();
 		}
 	});
@@ -218,6 +227,7 @@ void RLCareerCore::onLoad() {
 	                                                   });
 	// the showroom's platform: projected here (game thread), drawn by the editor (render thread)
 	gameWrapper->RegisterDrawable([this](CanvasWrapper canvas) {
+		perf::Scope t(perf::Canvas);
 		drawStageCanvas(canvas);
 		drawTrainingCanvas(canvas);
 		drawCareerPortrait(canvas);
@@ -290,6 +300,8 @@ void RLCareerCore::onUnload() {
 	st.set("where", "unloaded");
 	st.set("loaded", false);
 	box_.writeStatus(st);
+	box_.stop();
+	pads::stop();
 	Lock lk(mx_);
 	scoreboardOpen_ = false;
 	careerPortrait_.reset();
@@ -399,6 +411,7 @@ void RLCareerCore::tick() {
 	nextMatchTick(now);
 	workshopTick(now);
 	picturesTick(now);
+	perfTick(now);
 
 	// a look waiting (the editor waits until the pointer rests a moment, so moving across tiles stays smooth)
 	std::optional<LiveRequest> req;
@@ -435,6 +448,29 @@ void RLCareerCore::tick() {
 		}
 	}
 	writeStatus(false);
+}
+
+/** the menu runs badly on this PC: what took the time goes into the log and to the core (its log is what users send) */
+void RLCareerCore::perfTick(int64_t now) {
+	if (!igOn_ || !showroom_) {
+		perfAt_ = 0;
+		return;
+	}
+	if (!perfAt_) {
+		perfAt_ = now;
+		perf::take();  // the loading before it does not count
+		return;
+	}
+	if (now - perfAt_ < 10000) return;
+	perfAt_ = now;
+	const perf::Report r = perf::take();
+	const double pad = pads::worst();
+	if (r.fps >= 50 || r.seconds < 5) return;
+	char b[64];
+	std::snprintf(b, sizeof b, "; longest look at a controller %.0f ms", pad);
+	Lock lk(mx_);
+	if (perfSaid_++ < 20) logLine("ingame: slow: " + r.text + b);
+	perfSlow_ = r.text + b;
 }
 
 void RLCareerCore::handleCommand(const Json& c) {
@@ -597,6 +633,7 @@ void RLCareerCore::writeStatus(bool force) {
 		st.set("casterFeed", casterOn_);  // the moment feed is on (a reloaded plugin starts with it off)
 		st.set("botChat", true);  // the bots' relay writes "bot-chat" only when it sees this
 		st.set("error", lastError_);
+		if (!perfSlow_.empty()) st.set("slow", perfSlow_);
 	}
 	std::string text = st.dump();
 	// rewritten when something changed, and once a second so the core sees the plugin is alive

@@ -511,7 +511,7 @@ module.exports = function activate(ctx) {
       { class: "wb-panel" },
       h("div", { class: "wb-panel-h" }, t(L("Dein Rating im Spiel", "Your rating in a match"))),
       h("div", { class: "wb-ex" }, lines),
-      !ex.mods.length ? h("p", { class: "wb-note" }, t(L("Gerade drückt und hebt nichts dein Rating.", "Nothing pushes your rating up or down right now."))) : null,
+      !ex.mods.length && !ex.morale ? h("p", { class: "wb-note" }, t(L("Gerade drückt und hebt nichts dein Rating.", "Nothing pushes your rating up or down right now."))) : null,
       ex.final != null
         ? h("div", { class: "wb-ex-row total" }, h("span", null, t(L("Im Spiel", "In a match"))), h("b", { class: "num" }, String(Math.round(ex.final))))
         : null,

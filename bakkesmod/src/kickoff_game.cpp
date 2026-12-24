@@ -22,6 +22,7 @@
 
 #include "plugin.h"
 #include "notice_ui.h"
+#include "pads.h"
 #include "ui_kit.h"
 
 #include <windows.h>
@@ -54,11 +55,6 @@ float playedOf(ServerWrapper& sw, int shortClock) {
 }
 
 constexpr int kPads = 4, kPadBits = 18;  // 16 buttons and the two triggers
-struct Pads {
-	bool connected[kPads] = {};
-	bool bits[kPads][kPadBits] = {};
-	int64_t lastScan = 0;  // empty slots are asked only once a second (that call is slow)
-} pads;
 }  // namespace
 
 void RLCareerCore::handleHoldKickoff(const Json& c) {
@@ -288,20 +284,16 @@ void RLCareerCore::kickoffFrame() {
 			down[static_cast<size_t>(vk)] = (GetAsyncKeyState(vk) & 0x8000) != 0;
 		}
 		{
-			bool scan = now - pads.lastScan >= 1000;
-			if (scan) pads.lastScan = now;
+			const pads::Now all = pads::read();
+			if (!all.known) return;  // looked at for the first time: what is held down already is no press
 			for (int i = 0; i < kPads; i++) {
-				if (!pads.connected[i] && !scan) continue;
-				XINPUT_STATE st{};
-				pads.connected[i] = XInputGetState(static_cast<DWORD>(i), &st) == ERROR_SUCCESS;
-				for (int b = 0; b < kPadBits; b++) pads.bits[i][b] = false;
-				if (!pads.connected[i]) continue;
-				for (int b = 0; b < 16; b++) pads.bits[i][b] = (st.Gamepad.wButtons >> b) & 1;
-				pads.bits[i][16] = st.Gamepad.bLeftTrigger > 100;
-				pads.bits[i][17] = st.Gamepad.bRightTrigger > 100;
+				if (!all.pad[i].here) continue;
+				const XINPUT_GAMEPAD& g = all.pad[i].state.Gamepad;
+				const size_t at = static_cast<size_t>(256 + i * kPadBits);
+				for (size_t b = 0; b < 16; b++) down[at + b] = (g.wButtons >> b) & 1;
+				down[at + 16] = g.bLeftTrigger > 100;
+				down[at + 17] = g.bRightTrigger > 100;
 			}
-			for (int i = 0; i < kPads; i++)
-				for (int b = 0; b < kPadBits; b++) down[static_cast<size_t>(256 + i * kPadBits + b)] = pads.bits[i][b];
 		}
 	}
 	bool pressed = khWatch_.update(front, now, down);

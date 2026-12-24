@@ -1089,7 +1089,7 @@ module.exports = function activate(ctx) {
         theirs: r.club,
         score: r.score,
         games: r.games,
-        lines: [((r.effects && r.effects.chem) || []).map((c) => `${c.name}: ${t(L("Chemie", "Chemistry"))} ${c.chem > 0 ? "+" : ""}${c.chem}`).join(" · "), L("Kein MMR, keine Statistik. Der Coach zählt es als Vorbereitung.", "No MMR, no stats. The coach counts it as preparation.")],
+        lines: [((r.effects && r.effects.chem) || []).map((c) => t(L("Chemie mit {name} jetzt {n}", "Chemistry with {name} now {n}"), { name: c.name, n: (c.chem > 0 ? "+" : "") + Math.round(c.chem) })).join(" · "), L("Kein MMR, keine Statistik. Der Coach zählt es als Vorbereitung.", "No MMR, no stats. The coach counts it as preparation.")],
       });
     const lines = (r.games || []).map((g, i) => `${t(L("Spiel {n}", "Game {n}"), { n: i + 1 })}: ${g[0]}-${g[1]}${g[2] ? " OT" : ""}`);
     ctx.ui.overlay({
@@ -2152,6 +2152,8 @@ module.exports = function activate(ctx) {
     if (!ms || ms.busy || ms.cancelling) return;
     ms.busy = true;
     ms.cancelling = true; // the "failed" push of our own stop is no news
+    // what went wrong before is over: "the interrupted game does not count" next to the new result says the wrong thing
+    if (ctx.game && ctx.game.has && ctx.game.has("setStatus")) ctx.game.get("setStatus")(null);
     openMatch("restart");
     let ok = false;
     try {

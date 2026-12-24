@@ -296,3 +296,18 @@ test("circuit: a league stage may run for weeks (the circuit's config), a user's
   assert.equal(sch.stages[0].days, 35);
   assert.equal(sch.days, 36);
 });
+
+test("circuit: a club that was closed since is in no field, the next by ranking gets its place", () => {
+  const ev = { series: "kickoff", size: 24, field: { kind: "kickoff" } };
+  const cands = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, region: ["eu", "na", "sam", "mena"][i % 4], rank: i + 1 }));
+  const partners = Array.from({ length: 20 }, (_, i) => i + 1);
+  const full = C.fieldOf(ev, { cands, region: "eu", partners, results: { "club-open": [37] } });
+  assert.ok(full.list.includes(3) && full.list.includes(37));
+  const left = cands.filter((c) => c.id !== 3 && c.id !== 37);
+  const fld = C.fieldOf(ev, { cands: left, region: "eu", partners, results: { "club-open": [37] } });
+  assert.ok(!fld.list.includes(3), "a partner that is gone");
+  assert.ok(!fld.list.includes(37), "a winner that is gone");
+  assert.equal(fld.list.length, full.list.length, "the field stays as big");
+  assert.equal(new Set(fld.list).size, fld.list.length);
+  assert.ok(!fld.reserve.includes(3));
+});
