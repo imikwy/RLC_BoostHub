@@ -27,6 +27,11 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **"Get an HQ" opens the headquarters** instead of the club's shops, and so does a tier of staff that needs one.
 - **A signing fee is asked about before it is paid,** and the candidates for your own staff show what they bring.
 - **"Back" from Training leads to the menu you came from,** and a double click no longer closes the window it has just opened.
+- **Garage: paint finishes have their pictures** in the menu inside Rocket League; every one was an empty box.
+- **Garage: only what your Rocket League has.** The cars and parts of the consoles (Armadillo, Sweet Tooth, Mario NSR and others) could be picked, had no picture and changed nothing on the car.
+- **Fix: a preset's new name was lost** when you took a few seconds to type it.
+- **Fix: the colour you stand on was painted over in red** in the garage, so nobody saw which one it was.
+- **Fix: the Tab key does what stands next to it** ("Orange team", "Region", "Filter", "Next month" ...) instead of always opening your friends. They have E.
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

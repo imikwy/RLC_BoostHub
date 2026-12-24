@@ -181,3 +181,24 @@ test("menu: a page that stands in two menus goes back to the one it was opened f
   assert.equal(menuOf("play", "training").id, "play");
   assert.equal(menuOf("club", "staff").id, "team");
 });
+
+test("garage: a new name reaches the preset of now, focused colours keep their colour, finishes have pictures", () => {
+  const garage = read("plugins", "ingame", "ui", "p-garage.js");
+  assert.match(garage, /const now = presets\(\)\[at\];/, "the garage reads its presets anew while a name is typed");
+  assert.match(garage, /list: key }\)\.list, id, true\)/);
+  assert.ok(!read("plugins", "ingame", "css", "select.css").includes(".gr-paint"), "the red light would paint over the colour one stands on");
+  assert.match(read("plugins", "car-presets", "main.js"), /"state", \(\) => \{[\s\S]{0,140}\}, \{ duringMatch: true \}/);
+});
+
+test("menu: Tab does what the page says it does, and opens the friends where it says nothing", () => {
+  const src = read("plugins", "ingame", "ui", "frame.js");
+  const line = /if \(a === "social"\) a = ([^;]+);/.exec(src)[1];
+  const tab = (over) => {
+    const o = { source: "keyboard", side: false, drawer: false, window: false, offers: true, ...over };
+    return new Function("source", "shell", "state", "offers", "return " + line)(o.source, { sideOpen: o.side }, { drawer: o.drawer, window: o.window }, () => o.offers);
+  };
+  assert.equal(tab({}), "aux2");
+  assert.equal(tab({ offers: false }), "menuR");
+  assert.equal(tab({ source: "gamepad" }), "menuR", "a held triangle still opens the friends");
+  assert.equal(tab({ side: true }), "menuR", "and it closes them again");
+});

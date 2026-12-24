@@ -28,9 +28,23 @@ function read(file) {
   return j;
 }
 
-/** a product the editor offers: one of our lists, a name, not a blueprint, crate or currency */
+/** a bundle ("2021 NFL Fan Pass"): it stands in the list of decals, but there is nothing in it to put on */
+const bundle = (p) => /^pack_/i.test(String((p && p.asset) || ""));
+
+/**
+ * The name to show. An item the game has no text for yet comes as "?DEU?Products.engineaudio_revivalline.Label?":
+ * its picture's name says it better ("Revival Line").
+ */
+function labelOf(p) {
+  const name = String(p.label || p.ascii || "").trim();
+  if (!/^\?[A-Z]{3}\?/.test(name)) return name;
+  const own = String(p.thumb || p.asset || "").replace(/_T$/i, "").replace(/^[^_]*_/, "");
+  return own.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()).trim() || name;
+}
+
+/** a product the editor offers: one of our lists, a name, not a blueprint, crate, bundle or currency */
 function listed(p) {
-  return !!(p && SLOT_LIST[p.slot] && (p.label || p.ascii) && !p.blueprint && !p.container && !p.currency && !p.schematic && p.id > 0);
+  return !!(p && SLOT_LIST[p.slot] && !bundle(p) && (p.label || p.ascii) && !p.blueprint && !p.container && !p.currency && !p.schematic && p.id > 0);
 }
 
 /**
@@ -48,7 +62,7 @@ function index(items) {
     byId.set(id, p);
     if (!listed(p)) continue;
     const list = SLOT_LIST[p.slot];
-    const name = String(p.label || p.ascii).trim();
+    const name = labelOf(p);
     const bodies = Array.isArray(p.bodies) ? p.bodies.map(Number).filter((b) => b > 0) : [];
     const entry = list === "decal" ? [id, name, bodies[0] || 0] : [id, name];
     if (list === "decal" && bodies.length > 1) entry.push(bodies);
@@ -91,6 +105,19 @@ function merge(hubLists, idx) {
   return { lists: out, added };
 }
 
+/**
+ * What the hub's list offers and this Rocket League does not have: the cars and parts of the consoles (Armadillo,
+ * Sweet Tooth, Mario NSR ...). Picking one changed nothing on the car and had no picture. Only with a whole list of
+ * the game's: a broken or half one takes nothing away. Bundles are nothing to put on either.
+ * @returns {number[]}
+ */
+function absent(hubLists, idx) {
+  if (!idx || idx.count < 2000) return [];
+  const out = [];
+  for (const list of Object.keys(hubLists || {})) for (const x of (Array.isArray(hubLists[list]) && hubLists[list]) || []) if (x && x[0] > 0 && (!idx.byId.has(x[0]) || bundle(idx.byId.get(x[0])))) out.push(x[0]);
+  return [...new Set(out)];
+}
+
 /** the item of a list by id, from merged lists (Map cache per list) */
 function finder(lists) {
   const maps = {};
@@ -116,4 +143,4 @@ function thumbPackages(idx) {
   return out;
 }
 
-module.exports = { SLOT_LIST, read, listed, index, merge, finder, thumbPackages };
+module.exports = { SLOT_LIST, read, listed, index, merge, absent, finder, thumbPackages };

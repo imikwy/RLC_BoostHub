@@ -323,7 +323,7 @@ module.exports = function activate(ctx) {
     const lists = {};
     for (const s of c.slots) if (!lists[s.list]) lists[s.list] = all[s.list] || [];
     // plain: the items the game has no paints for (a paint picked for them would change nothing on the car)
-    return { ok: true, slots: c.slots, lists, paints: Array.isArray(lk.PAINTS) ? lk.PAINTS : [], plain: bm ? bm.unpaintable() : [], max: model.MAX_PRESETS, ...artLists(lists.decal || []) };
+    return { ok: true, slots: c.slots, lists, paints: Array.isArray(lk.PAINTS) ? lk.PAINTS : [], plain: bm ? bm.unpaintable() : [], absent: bm ? bm.absent(lk.items() || {}) : [], max: model.MAX_PRESETS, ...artLists(lists.decal || []) };
   }, { duringMatch: true });
 
   // ---------------------------------------------------------------- decal pictures for the 3D car
@@ -568,7 +568,7 @@ module.exports = function activate(ctx) {
   ctx.actions.register("state", () => {
     const state = ctx.game.state();
     return isCareer(state) ? view(state) : { career: false };
-  });
+  }, { duringMatch: true }); // only read: the garage behind a match asks for it too
 
   ctx.actions.register("save", (p) => {
     const state = career();

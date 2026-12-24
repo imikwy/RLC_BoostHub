@@ -533,6 +533,11 @@ module.exports = function activate(ctx) {
     home(level);
   }
 
+  /** does the page on screen say at the bottom what this button does? */
+  const offers = (/** @type {string} */ button) => {
+    const s = state.front ? screens.get(state.front) : null;
+    return !!(s && s.hints && s.hints().some((/** @type {any[]} */ x) => x && x[0] === button));
+  };
   /** @returns {boolean} true when the menu used the button */
   function handle(action, source) {
     const keyboard = source === "keyboard" || source === "mouse";
@@ -546,7 +551,9 @@ module.exports = function activate(ctx) {
       else if (a === "prevTab") a = keyboard ? "pagePrev" : "menuL";
       else if (a === "nextTab") a = keyboard ? "pageNext" : "menuR";
     }
-    if (a === "social") a = "menuR";
+    // on the keyboard Tab is the button for what the page offers ("Tab  Orange team"); the friends have E there. Without
+    // such an offer it opens them, as in the hub's window
+    if (a === "social") a = source === "keyboard" && !shell.sideOpen && !state.drawer && !state.window && offers("aux2") ? "aux2" : "menuR";
     if (shell.sideOpen) {
       if (action === "nextTab" || (keyboard && action === "next") || a === "options") {
         shell.closeMenu();

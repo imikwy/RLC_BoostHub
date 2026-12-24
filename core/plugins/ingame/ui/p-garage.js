@@ -29,7 +29,7 @@ module.exports = function activate(ctx) {
   const preset = () => presets()[st.edit] || presets()[0];
   const slotOf = (key) => st.cat.slots.find((s) => s.key === key);
   const name = (key, id) => cp().itemName((slotOf(key) || { list: key }).list, id);
-  const pic = (key, id, cls) => cp().withPic(h("i", { class: ["gr-pic", cls] }), (slotOf(key) || { list: key }).list, id);
+  const pic = (key, id, cls) => cp().withPic(h("i", { class: ["gr-pic", cls] }), (slotOf(key) || { list: key }).list, id, true);
 
   // ------------------------------------------------------------------ the presets
 
@@ -506,6 +506,7 @@ module.exports = function activate(ctx) {
   }
   async function menu(page) {
     const p = preset();
+    const at = presets().indexOf(p);
     const pick = await ctx.ui.choice({
       title: cp().presetName(p),
       options: [
@@ -518,8 +519,10 @@ module.exports = function activate(ctx) {
     if (pick === "name") {
       ask(L("Preset umbenennen", "Rename preset"), cp().presetName(p), 32, (s) => {
         const n = s.replace(/\s+/g, " ").trim().slice(0, 32);
-        if (!n) return;
-        p.name = n;
+        // the garage reads its presets anew while somebody types: the one of now gets the name, not the one from before
+        const now = presets()[at];
+        if (!n || !now) return;
+        now.name = n;
         save();
         page.draw();
       });
@@ -548,7 +551,7 @@ module.exports = function activate(ctx) {
     const input = h("input", { class: "ig-in", type: "text", value, maxlength: max, spellcheck: "false", placeholder: hint || "" });
     const o = ctx.ui.overlay({ title, render: (el) => el.append(h("div", { class: "ig-lay-in" }, input)), buttons: [{ label: L("Fertig", "Done"), kind: "primary", onClick: () => done(input.value) }, { label: L("Abbrechen", "Cancel") }] });
     input.addEventListener("keydown", (e) => e.key === "Enter" && (done(input.value), o.close()));
-    setTimeout(() => input.focus(), 60);
+    setTimeout(() => (input.focus(), input.select()), 60);
   }
   /** a new car from a code; in place of this one when the garage is full */
   const code = (page) =>
