@@ -45,7 +45,7 @@ module.exports = function activate(ctx) {
 
   /** front screens by id: { draw(el), back?(), action?(a), hints?(), sig?(), shot } */
   const screens = new Map();
-  const state = { front: "", el: /** @type {any} */ (null), sig: "", page: "", from: /** @type {string|null} */ (null), drawer: false, window: false, level: "" };
+  const state = { front: "", el: /** @type {any} */ (null), sig: "", page: "", from: /** @type {string|null} */ (null), drawer: false, window: false, level: "", tabWas: "", walked: "" };
 
   const scrim = h("div", { id: "ig-scrim" });
   document.body.prepend(scrim);
@@ -174,14 +174,22 @@ module.exports = function activate(ctx) {
     return !!(s && s.alone && (!s.when || s.when()));
   };
   const trail = createTrail();
+  /**
+   * Another page comes: where Back leads from it. The page one was on is the last one drawn: a page of the hub that is
+   * a part of another one here (INSTEAD) is never on screen, and Back to it would lead forward again.
+   * @param {string} id @param {any} [menu] out of a menu, not by a button of a page
+   */
+  function walked(id, menu) {
+    // (the settings keep a way back of their own, and the one of the page behind them stays as it is)
+    const settled = (/** @type {string} */ x) => (shell.tabs.get(x) || { section: "" }).section === "settings";
+    if (!settled(state.tabWas) && !settled(id)) trail.go(menu || !state.front.startsWith("tab/") ? null : state.tabWas || null, id);
+    state.walked = id;
+  }
   /** @param {string} id @param {string} [part] one of its parts to begin on @param {boolean} [menu] out of a menu, not by a button of a page */
   const openPage = (id, part, menu) => {
     const to = INSTEAD[/** @type {keyof typeof INSTEAD} */ (id)];
     if (to) [id, part] = to;
-    const at = shell.activeTab();
-    // (the settings keep a way back of their own, and the one of the page behind them stays as it is)
-    const settled = (/** @type {any} */ x) => !!x && x.section === "settings";
-    if (!settled(at) && !settled(shell.tabs.get(id))) trail.go(menu || state.drawer || !state.front.startsWith("tab/") || !at ? null : at.id, id);
+    walked(id, menu || state.drawer);
     drawer(false);
     ig.over = "";
     if (state.front.startsWith("home/")) state.level = state.front.slice(5);
@@ -238,6 +246,13 @@ module.exports = function activate(ctx) {
     if (moved) return openPage(moved[0], moved[1]);
     let front = "";
     if (ig.wantFront) front = ig.wantFront({ career: c, page: shell.page, win }) || "";
+    // a page a plugin opened by itself (Road to Pro's own buttons): the same way back
+    const at = (shell.activeTab() || { id: "" }).id;
+    if (at !== state.tabWas) {
+      if (at && state.tabWas && state.walked !== at) walked(at);
+      state.tabWas = at;
+    }
+    state.walked = "";
     // a page this menu draws itself. The settings are there without a career too (F10 in the main menu showed an empty
     // page: only the title of the hub's own one was left of it)
     const open = win ? null : shell.activeTab();
@@ -412,7 +427,8 @@ module.exports = function activate(ctx) {
     if (ig.over) return ig.leaveOver();
     const tab = shell.activeTab();
     if (tab && tab.section === "settings") return goBack();
-    state.from = state.front || (tab ? tab.id : null);
+    // a page by its id, a list of pages by its screen ("home/team")
+    state.from = state.front.startsWith("tab/") ? (tab ? tab.id : null) : state.front || (tab ? tab.id : null);
     openPage(shell.tabs.has("ingame.settings") ? "ingame.settings" : "core.settings");
   }
 
@@ -439,7 +455,7 @@ module.exports = function activate(ctx) {
     edge.replaceChildren(...keys("menuL"), h("i", null));
   }
   function pageHints() {
-    const list = [["confirm", L("Auswählen", "Select")], ["back", ig.career() ? L("Menü", "Menu") : L("Zurück", "Back"), () => goBack()]];
+    const list = [["confirm", L("Auswählen", "Select")], ["back", ig.career() && !(ig.cameFrom && ig.cameFrom()) ? L("Menü", "Menu") : L("Zurück", "Back"), () => goBack()]];
     const n = siblings();
     if (n.length > 1) list.push(["pages", L("Nächste Seite", "Next page"), () => step(1)]);
     return list;
@@ -537,6 +553,7 @@ module.exports = function activate(ctx) {
   /** to the career's menu; with a group, straight to its list */
   function home(level) {
     trail.clear();
+    state.walked = (shell.tabsOf("home")[0] || { id: "" }).id;
     drawer(false);
     ig.over = "";
     if (ig.level) ig.level(level || "root");
@@ -558,7 +575,8 @@ module.exports = function activate(ctx) {
     if (p.section === "settings") {
       const from = state.from;
       state.from = null;
-      if (from && shell.tabs.has(from) && shell.tabs.get(from).section !== "settings") return openPage(from);
+      if (from && shell.tabs.has(from) && shell.tabs.get(from).section !== "settings") return (ig.back = "tab/" + from), openPage(from);
+      if (from && from.startsWith("home/")) return (ig.back = from), home(from.slice(5));
       ig.back = "home/root";
       return home("root");
     }
@@ -567,6 +585,7 @@ module.exports = function activate(ctx) {
     const tab = from && shell.tabs.get(from);
     if (tab && (!tab.visible || tab.visible())) {
       ig.back = "tab/" + from;
+      state.walked = from;
       shell.select(from);
       ctx.focus.unmark();
       return sync();

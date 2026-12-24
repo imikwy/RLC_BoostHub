@@ -43,6 +43,11 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: Y told the end of a series in the middle of it.** Simulated game by game, the whole series is worked out before its first kickoff, and "lost to polska gurom" popped up in game 2. Messages wait until it is over now, in the hub's window too.
 - **Full time shows the series' score.** "Series lost 1 : 3" was the last game's score; big is 0 : 2 now, and the game you pick stands under it.
 - **Black crests can be seen on cards** (SK Gaming, Karmine Corp, Ninjas in Pyjamas): the light edge they have elsewhere was missing there.
+- **Fix: "This could not be loaded" lay over an invitation to a trial** (Road to Pro) and over every page that opens on one of its later tabs.
+- **Settings lead back to the page you came from** (F10 and Esc), not to the first page of the menu.
+- **Road to Pro: Enter sends the message that was written for you,** as the line above it says. "Cancel", "Match stuck?" and "Leave the lobby" are buttons, no longer a tiny underlined word.
+- **Road to Pro: your story is a story again.** After every game of a tired week it said the same line about fatigue; it says so once now.
+- **6Mans: the last series no longer run under the bar.**
 
 **The menu inside Rocket League for everybody, and reports of December 24** *(released in v0.3.0-beta.8; tests pass (1458); checked in Rocket League: the menu without a code, ranked 1v1 and 2v2 started from it, a match left in the middle, a Rocket League opened by hand, all car pictures with an empty cache and nine cars on the stage. Not checked: a controller in every screen, a PC with Steam, screens other than 1920×1080; the 1v1/2v2 cups' morale and preview only in the tests)*
 - **The menu inside Rocket League is there for everybody.** No code any more: whoever has BakkesMod gets it. The hub's own window stays a choice (Settings → Rocket League & bots → Menu), and it opens by itself when BakkesMod is missing.

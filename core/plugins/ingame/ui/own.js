@@ -53,7 +53,7 @@ module.exports = function activate(ctx) {
   const meter = (label, p, value, warm) => h("div", { class: "g-meter" }, h("span", null, h("span", null, text(label)), h("b", null, value == null ? Math.round(p * 100) + " %" : text(value))), ig.track(p, warm));
   const empty = (icon, title, sub) => h("div", { class: "g-empty g-glass mv" }, ctx.icon(icon || "info", 54), h("b", null, text(title)), sub ? h("span", null, text(sub)) : null);
   /**
-   * The right column scrolls when it is higher than its place (a player one knows well has twice the lines of a
+   * A column scrolls when it is higher than its place (a player one knows well has twice the lines of a
    * stranger: the buttons below them lay under the bar and out of the picture). What it shows changes with the
    * selection, so it is looked at with every change.
    */
@@ -258,7 +258,12 @@ module.exports = function activate(ctx) {
         const list = parts();
         const near = list.length > 1 ? null : mates();
         const title = (page.v == null && typeof def.title === "function" ? "" : val(def.title, page.v)) || safe(() => ig.nameOf(RLC.shell.tabs.get(id)), "");
-        const out = page.v == null ? null : safe(() => def.view(page.v, part, page), null) || logged();
+        // a page that turns to another of its parts while it is drawn (an invitation opens Career on its offers) is drawn
+        // by then: this round is over, or it would paint "could not be loaded" over it
+        const round = (page.round = (page.round || 0) + 1);
+        const made = page.v == null ? null : safe(() => def.view(page.v, part, page), null);
+        if (page.round !== round) return;
+        const out = page.v == null ? null : made || logged();
         el.classList.toggle("g-two", !!(out && out.right));
         el.classList.toggle("g-parts", list.length > 1 || !!near);
         el.append(ig.head((out && out.title) || title, (out && out.sub) || (page.v == null && typeof def.sub === "function" ? "" : val(def.sub, page.v, part)) || "", leave, page.sub || def.over ? L("Zurück", "Back") : null));
@@ -272,7 +277,7 @@ module.exports = function activate(ctx) {
           if (!c) return;
           const box = h("div", { class: [cls, out.wide && "g-w", out.bar && "g-over"] }, c.title ? ig.sec(c.title) : null, c.nodes);
           el.append(box);
-          if (cls === "g-right") fits(box);
+          fits(box);
         };
         col(out.left, "g-left");
         col(out.right, "g-right");

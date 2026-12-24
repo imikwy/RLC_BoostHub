@@ -234,8 +234,8 @@ test("ranked: a match that still waits stands on the page, the right column neve
   assert.match(page, /const waits = !live && v\.pending \? v\.pending : null;/);
   assert.match(page, /view\.pending && view\.pending\.id/, "and the page is drawn again when it is gone");
   assert.match(page, /ig\.boardsOf\(m\)/);
-  assert.match(read("plugins", "ingame", "ui", "own.js"), /if \(cls === "g-right"\) fits\(box\);/);
-  assert.match(read("plugins", "ingame", "css", "own.css"), /\.g-right\.g-fit \{/);
+  assert.match(read("plugins", "ingame", "ui", "own.js"), /el\.append\(box\);\s+fits\(box\);/);
+  assert.match(read("plugins", "ingame", "css", "own.css"), /:is\(\.g-left, \.g-right\)\.g-fit \{/);
 });
 
 test("tournaments: finished ones stand newest first", () => {
@@ -274,4 +274,43 @@ test("full time: big is the series' score, the picked game stands under it", () 
   assert.match(src, /const series = list\.length > 1 && wins\.length === 2 \? wins : null;/);
   assert.match(src, /series \? series\[0\] : score\[0\]/);
   assert.match(src, /class: "m-one"/);
+});
+
+test("menu: a page that turns to another part while it is drawn is drawn once; both columns scroll", () => {
+  const own = read("plugins", "ingame", "ui", "own.js").replace(/\r/g, "");
+  assert.match(own, /const round = \(page\.round = \(page\.round \|\| 0\) \+ 1\);/);
+  const at = own.indexOf("if (page.round !== round) return;");
+  assert.ok(at > 0 && at < own.indexOf('L("Das liess sich nicht laden"'), "before anything of this round is painted");
+});
+
+test("menu: page changes made by a plugin have a way back too, and the settings lead back to where one was", () => {
+  const src = read("plugins", "ingame", "ui", "frame.js").replace(/\r/g, "");
+  const { createTrail } = require("../core/plugins/ingame/ui/frame.js");
+  const body = /function walked\(id, menu\) \{([\s\S]*?)\n  \}/.exec(src)[1].replace(/\/\*\*.*?\*\//g, "");
+  const tabs = new Map([["road", { section: "career" }], ["cups", { section: "career" }], ["set", { section: "settings" }]]);
+  const state = { tabWas: "road", front: "tab/road", walked: "" };
+  const trail = createTrail();
+  const walked = new Function("shell", "state", "trail", "id", "menu", body).bind(null, { tabs }, state, trail);
+  walked("cups");
+  assert.equal(trail.from("cups"), "road");
+  assert.equal(state.walked, "cups");
+  Object.assign(state, { tabWas: "cups", front: "tab/cups" });
+  walked("set");
+  assert.equal(trail.from("cups"), "road", "the settings leave it alone");
+  walked("road", true);
+  assert.equal(trail.from("road"), null, "out of the menu");
+  assert.match(src, /state\.from = state\.front\.startsWith\("tab\/"\) \? \(tab \? tab\.id : null\)/);
+});
+
+test("road to pro: being tired is told once, not after every game", () => {
+  const Life = require("../core/plugins/road-to-pro/life.js");
+  const r = { day: "2026-10-01", name: "x", stack: [], contacts: [], mateStats: {} };
+  for (let i = 0; i < 9; i++) Life.played(r, "6Mans", false, [], "s" + i);
+  const said = () => r.life.notes.filter((n) => /^Fatigue or tilt/.test(n.text)).length;
+  assert.equal(said(), 1);
+  r.life.energy = 100;
+  r.life.tilt = 0;
+  Life.played(r, "Ranked", true, [], "ok");
+  for (let i = 0; i < 9; i++) Life.played(r, "6Mans", false, [], "t" + i);
+  assert.equal(said(), 2, "the next tired spell is news again");
 });

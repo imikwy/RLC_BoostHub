@@ -43,3 +43,6 @@ html.rlc-ingame #toast-root { display: none !important; } /* the game's own mess
 .ig-screen > .ig-list:not(.g-head ~ .ig-list) { width: max-content; min-width: 330px; max-width: 470px; } .ig-screen > .ig-list:not(.g-head ~ .ig-list) .ig-item small { width: 0; min-width: 100%; }
 /* the screen before a match has its buttons in that corner: what is said stands above them */
 html.rlc-ingame.ig-covered #statusbar:not(.hidden) { bottom: 206px !important; } :host-context(html.rlc-ingame.ig-covered) .rlc-notes { bottom: 206px; }
+/* the small way out on the match screens (Cancel, Match stuck?, Leave the lobby): a button one sees, not a line of text */
+:is(#ig, #ig-over, .ig-lay) .v-link { padding: 9px 20px !important; border: 1px solid rgba(150, 184, 216, .34) !important; border-radius: 9px; background: rgba(16, 26, 38, .72) !important; color: #dbe6f0 !important; font-size: 19px; text-decoration: none !important; }
+:is(#ig, #ig-over, .ig-lay) .v-link:is(.rlc-gp-focus, .gp-focus, :hover) { border-color: #ffc0a4 !important; background: linear-gradient(180deg, rgba(226, 94, 74, .97), rgba(158, 50, 46, .97)) !important; color: #fff !important; outline: none; box-shadow: 0 0 24px rgba(255, 98, 76, .5); }
