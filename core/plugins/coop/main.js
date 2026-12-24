@@ -166,8 +166,10 @@ module.exports = function activate(ctx) {
     safe("party event", () => ctx.events.emit("coop:friend-party", { in: !!friend.party }));
   }
 
+  /** the hub is closing: nothing opens the net again (its sockets would stay open for good) */
+  let closing = false;
   async function startNet() {
-    if (pool || setting("enabled") === false) return;
+    if (closing || pool || setting("enabled") === false) return;
     const d = data();
     if (!d.hosting.length && !d.joined.length) return;
     const relays = String(setting("relays") || "")
@@ -2659,7 +2661,10 @@ module.exports = function activate(ctx) {
     linked: (id) => !!(link && link.linked(id.slice(0, 12))),
   });
 
-  ctx.events.on("core:stopping", () => safe("stop", () => stopNet()));
+  ctx.events.on("core:stopping", () => {
+    closing = true;
+    safe("stop", () => stopNet());
+  });
   setTimeout(() => startNet().catch((e) => log.warn("co-op: " + (e && e.message))), 0);
   log.info("ready");
   return { _internal: { view, lines, get link() { return link; }, get pool() { return pool; }, ensureFriendPlayer, startNet, stopNet } };

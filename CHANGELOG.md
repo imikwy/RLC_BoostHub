@@ -37,6 +37,7 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - The road reaches the friend over the direct link at once, not after the relays' seconds.
 - Fix: co-op switched off again within a moment of being switched on left an error in the log.
 - Fix: a co-op match that was called off and started again within two seconds never began.
+- Fix: a hub that was closing could open its co-op connection once more and leave it open (found on Windows, where the hub's tests then never ended). A closing hub opens nothing any more, and a port that opens after the stop is closed at once.
 
 **Every club complete, December 23** *(not released yet; all Node tests of World plus pass; the merge tried with the shipped packs on a made-up world of 112 clubs, not yet in RL Career Hub; for new careers)*
 - **212 clubs with their current rosters** (World plus) instead of 113. Most kept team pages on Liquipedia leave the roster to Liquipedia's database, so the pack never saw it: those clubs were missing, or had their founders and psychologists as players (FURIA). Rosters now come from the players' own pages, the team page and the line-ups of the RLCS 2026, checked against each other. Per region: Europe 76, North America 41, Middle East 22, Asia-Pacific 21 (4 before), South America 18, Oceania 18 (3), Sub-Saharan Africa 16 (2). Nobody plays for two clubs any more.
