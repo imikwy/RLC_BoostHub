@@ -1577,7 +1577,11 @@ test("the header: LIVE goes with the snapshot that ends it: another save, or a n
     // live again, then another save is opened
     await open();
     assert.equal(shown(), true);
+    // (and what was new on Y there is not new here)
+    win.emit("y-social:news", { count: 5 });
+    assert.equal(win.tabs.get("creator-hub.hub").badge(), 5);
     win.emit("game:career-loaded", {});
+    assert.equal(win.tabs.get("creator-hub.hub").badge(), 0);
     win.setSnapshot({ live: null });
     assert.equal(shown(), false);
     data.twitch.live = null;

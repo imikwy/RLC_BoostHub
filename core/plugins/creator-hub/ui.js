@@ -64,6 +64,7 @@ module.exports = function activate(ctx) {
     cache = null;
     liveSeen = null;
     uploadForm = null;
+    yNews = 0;
     for (const id of Object.keys(cleared)) delete cleared[id];
   });
 
