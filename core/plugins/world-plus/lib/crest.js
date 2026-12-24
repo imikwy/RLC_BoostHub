@@ -249,8 +249,10 @@ function drawCrest(c, spec, size, font) {
   c.textBaseline = "middle";
   // the text stands out on both colours: its own colour, a dark (or light) outline
   c.lineJoin = "round";
-  c.lineWidth = Math.max(2, px * 0.12);
-  c.strokeStyle = spec.text === "#ffffff" ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.55)";
+  // white letters over a white half (or dark ones over a dark half) would vanish: there the outline is a full one
+  const lost = spec.pattern !== "solid" && light(spec.colors[1]) === light(spec.text);
+  c.lineWidth = Math.max(2, px * (lost ? 0.2 : 0.12));
+  c.strokeStyle = spec.text === "#ffffff" ? `rgba(0,0,0,${lost ? 0.95 : 0.45})` : `rgba(255,255,255,${lost ? 0.95 : 0.55})`;
   c.strokeText(tag, w / 2, cy);
   c.fillStyle = spec.text;
   c.fillText(tag, w / 2, cy);
