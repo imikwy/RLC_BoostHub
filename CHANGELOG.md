@@ -9,8 +9,8 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**The garage inside Rocket League works** *(not released yet; tests pass (1400), the plugin's self test 1047; checked in the game, in the menu inside Rocket League: bodies, decals, wheels, paints of single parts and both colours picked one after another, each on the car at once, every change measured (longest picture 18 to 29 ms, once 159 ms when a car's files were read from disk for the first time; the car's parts counted after each); 2676 pictures read by the game and seen in the lists; a pro's look taken, made active and driven in a match the game hosts itself, with the preset's car. Not checked: a match against RLBot bots started by the hub (it did not come up in the test hub), a controller, other screen sizes than 1920x1080, a graphics card of another maker)*
-- **Fix: after two changes the game stuttered, the car glowed and boosted twice as hard.** Every look was put on the car that stood there, and Rocket League gave that car all its parts once more each time: six more effect actors a change, twice the boost and twice the force in the air. Now the look goes to you as the player, and one fresh car comes in the same place, built the way Rocket League builds every car. The fix of 0.3.0-beta.6 (a fresh car once you drive off) is no longer needed and is gone.
+**The garage inside Rocket League works** *(released in v0.3.0-beta.6; tests pass, the plugin's self test 1047; checked in the game, in the menu inside Rocket League: bodies, decals, wheels, paints of single parts and both colours picked one after another, each on the car at once, every change measured (longest picture 18 to 29 ms, once 159 ms when a car's files were read from disk for the first time; the car's parts counted after each); 2676 pictures read by the game and seen in the lists; a pro's look taken, made active and driven in a match the game hosts itself, with the preset's car. Not checked: a match against RLBot bots started by the hub (it did not come up in the test hub), a controller, other screen sizes than 1920x1080, a graphics card of another maker)*
+- **Fix: after two changes the game stuttered, the car glowed and boosted twice as hard.** Every look was put on the car that stood there, and Rocket League gave that car all its parts once more each time: six more effect actors a change, twice the boost and twice the force in the air. Now the look goes to you as the player, and one fresh car comes in the same place, built the way Rocket League builds every car.
 - **Fix: decals did not show.** They go on the car now, also the ones that move, and with their paint.
 - **Paints of single parts show on the car:** a crimson body, white wheels, a lime decal. Before, a part was always shown unpainted.
 - **Fix: the car's two colours did nothing.** BakkesMod paints every car in free play grey unless you switched that off there, and it painted over ours. While you look at a car in the garage its colours are the ones you picked, or your own of the team you are editing. When you leave, free play is as you had it.
@@ -1059,9 +1059,18 @@ Everything builds on the shared career system (condition, relationships, memory)
 
 ---
 
-## [0.3.0-beta.6] – The whole season and the Road to Pro for two, in the menu inside Rocket League (2026-12-24)
+## [0.3.0-beta.6] – A garage that works, the whole season and the Road to Pro for two, in the menu inside Rocket League (2026-12-24)
 
 For supporters and testers, like 0.3.0-beta.5: with your access code it comes by itself, otherwise Settings → Updates → **Enter a code**.
+
+**The garage inside Rocket League works**
+- **Pick a car, a decal, wheels, a paint or a colour, and it is on the car at once.** Before, decals did not show at all, the two colours did nothing, and after two changes the game stuttered, the car glowed and boosted twice as hard. A look now goes to you as the player and one fresh car comes in the same place, built the way Rocket League builds every car. It handles exactly like in Rocket League.
+- **Paints of single parts show:** a crimson body, white wheels, a lime decal. They are only offered for parts Rocket League can paint.
+- **Every item has its picture,** also every newer car, wheel and decal such as the Aston Martin DB5 or the Nissan Skyline: about a third were missing. Rocket League reads them itself and hands them over, once, in about three minutes while it is in its menu or in free play.
+- **A decal list shows the decals of your car,** no longer those of other cars.
+- **In a career match your preset's car comes along** (champ). Decal, wheels and paints did, the car itself stayed your own: a Fennec preset drove as your Octane.
+- **"Take this look" on a pro's design wears it at once;** before, the next match was played in the old car.
+- **The platform fits the car that stands on it.**
 
 **New**
 - **Everything of December 23 is in:** the fuller season calendar with drafted teams and other formats, Road to Pro with a friend, World plus with 212 clubs and drawn portraits. The details are under "In Progress" above.
@@ -1072,7 +1081,6 @@ For supporters and testers, like 0.3.0-beta.5: with your access code it comes by
 - **Socials open on Y**, where there is always something to read, and a post of today no longer says "today" in every line.
 
 **Fixes**
-- **In free play the car turned twice as fast in the air and boosted twice as hard.** Putting your car's look on gave it its boost and air control a second time. When you drive off you get a fresh car now, in the same look, and it handles exactly like in Rocket League. Matches were not affected.
 - **Joining a friend's career could load without end** (champ). When the friend had another career open than the one you share, the menu still offered to go in, and their hub never answered: the loading screen stayed for 90 seconds. The door is closed now and says why, a hub that cannot let you in says so at once, and after 20 seconds of silence you get a clear message. Only tried between stand-in hubs so far.
 - **A hub that was closing could open its co-op connection once more and leave it open.**
 - Tournaments in the gauntlet, lives and region against region formats showed an empty bracket page before their draw; a drafted team appeared under the name of the club that carries it.
