@@ -10,6 +10,7 @@
  */
 
 const { next, sceneOf, shotOf, arenaAfter, ARENAS } = require("./scene");
+const FILES = require("./files");
 
 /** the phases in which a drill (the game's drills.js) or a co-op game (our plugin's status) has Rocket League */
 const DRILL_BUSY = new Set(["preparing", "launching", "loading", "ready", "running", "choice", "between", "restarting", "closing"]);
@@ -29,6 +30,37 @@ const EPIC_MS = 25 * 1000;
 /** the player closed Rocket League: the hub in it ends too (it may be closed for a moment to be opened again) */
 const LEFT_MS = 12 * 1000;
 
+/** Windows' file windows would open behind the game: the menu asks instead (files.js) @param {any} ctx */
+function fileWindows(ctx) {
+  /** @type {any} */ let electron = null;
+  try {
+    electron = require("electron");
+  } catch (e) {
+    /* tests */
+  }
+  if (!electron || !electron.dialog || !electron.app) return null;
+  const dir = (/** @type {string} */ k) => {
+    try {
+      return electron.app.getPath(k);
+    } catch (e) {
+      return "";
+    }
+  };
+  const files = FILES.create({
+    dialog: electron.dialog,
+    nativeImage: electron.nativeImage,
+    dirs: () => ["downloads", "desktop", "documents", "pictures"].map(dir),
+    downloads: () => dir("downloads") || dir("documents"),
+    ask: (q) => ctx.ui.push("file.ask", q),
+    saved: (name) => ctx.ui.push("file.saved", { name }),
+    log: ctx.log,
+  });
+  ctx.actions.register("file.answer", (/** @type {any} */ q) => files.answer(q && q.id != null ? q.id : null), { duringMatch: true });
+  ctx.actions.register("file.list", (/** @type {any} */ q) => files.list(((q && q.exts) || []).map(String)), { duringMatch: true });
+  ctx.actions.register("file.read", (/** @type {any} */ q) => files.read(q && q.id), { duringMatch: true });
+  return files;
+}
+
 /** @param {any} ctx */
 module.exports = function activate(ctx) {
   const host = /** @type {any} */ (globalThis).__rlcIngameHost;
@@ -43,6 +75,7 @@ module.exports = function activate(ctx) {
   let visible = false;
   ctx.actions.register("state", () => ({ active: !!host, visible, needs: needs() }), { duringMatch: true });
   if (!host) return () => {};
+  const files = fileWindows(ctx);
   // the menu flies the camera (scene.js names the shots) and moves the car
   let arena = ""; // the one behind the menu now
   /** @type {any} */ let shot = null; // where the menu wants the camera: sent again when an arena is new
@@ -336,6 +369,7 @@ module.exports = function activate(ctx) {
   if (timer && typeof timer.unref === "function") timer.unref();
 
   return () => {
+    if (files) files.stop();
     clearInterval(timer);
     clearTimeout(opening);
     if (typeof offArena === "function") offArena();

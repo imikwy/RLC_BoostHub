@@ -9,6 +9,8 @@
  *
  * Game parts used (hooks, all undone when the plugin stops):
  *   engine:clubPreview      the new-career screen lists the merged world (new orgs, corrected rosters and logos)
+ *   main:worldEditorBase, main:worldEditorFreeAgents, main:worldContext, world:checkWorld, world:applyWorld
+ *                           the World editor and its worlds know every club of the packs (lib/worlds.js)
  *   engine:generateLeague   the career is made from the merged world (same copy as the screen showed)
  *   league:knownFollowers   while a career is made: followers a pack knows
  *   league:newClubManager   club coaches from the packs' staff when the game makes up a new one
@@ -30,6 +32,7 @@ const { fold, hash32, artKey } = require("./lib/util");
 const CREST = require("./lib/crest");
 const PORTRAIT = require("./lib/portrait");
 const mine = require("./lib/mine");
+const WORLDS = require("./lib/worlds");
 
 module.exports = function activate(ctx) {
   const store = ctx.store.define({
@@ -279,9 +282,14 @@ module.exports = function activate(ctx) {
     return Array.isArray(list) ? list.map((f) => ({ handle: f.handle, rating: f.rating })) : [];
   }
 
+  /** worlds of the World editor that were made from the merged world -> { real, report } */
+  const worldMade = new WeakMap();
+
   /** the merged copy of a real-data object (cached per object and settings), or null when nothing is switched on */
   function mergedFor(real) {
     if (!real || typeof real !== "object" || !Array.isArray(real.regions) || !active()) return null;
+    // a world of the World editor: made from the merged world, so everything is in it already
+    if (worldMade.has(real)) return worldMade.get(real);
     const onDate = startDay(real);
     const sig = signature(onDate);
     const hit = cache.get(real);
@@ -413,6 +421,58 @@ module.exports = function activate(ctx) {
     },
     { anyCareer: true }
   );
+
+  // the World editor: every club of the packs is in its lists, and a world is made from all of them
+  /** the merged world of a year, null when the packs are off or something fails (then the game's own 16 stay) */
+  const mergedOr = (/** @type {any} */ real) => {
+    try {
+      return mergedFor(real);
+    } catch (e) {
+      ctx.log.error("world merge failed (the World editor keeps the game's clubs):", e);
+      return null;
+    }
+  };
+  let inEditor = false;
+  if (["main:realFor", "main:worldEditorBase", "main:worldEditorFreeAgents", "main:worldContext", "world:checkWorld", "world:applyWorld"].every((id) => ctx.hooks.has(id))) {
+    const any = { anyCareer: true };
+    ctx.hooks.around("main:realFor", (next, ...a) => {
+      const real = next(...a);
+      const m = inEditor ? mergedOr(real) : null;
+      return m ? m.real : real;
+    }, any);
+    const listed = (/** @type {any} */ next, /** @type {any[]} */ a, /** @type {(list: any[], real: any) => any} */ dress) => {
+      const m = mergedOr(ctx.game.get("main", "realFor")(a[0] || 2026));
+      if (!m) return next(...a);
+      inEditor = true;
+      try {
+        return dress(next(...a), m.real);
+      } finally {
+        inEditor = false;
+      }
+    };
+    ctx.hooks.around("main:worldEditorBase", (next, ...a) => {
+      return listed(next, a, (list, real) => {
+        if (photosOn()) art.ensure(ArtBank.keysOf(real));
+        return WORLDS.dress(list, real);
+      });
+    }, any);
+    ctx.hooks.around("main:worldEditorFreeAgents", (next, ...a) => listed(next, a, WORLDS.dressFree), any);
+    ctx.hooks.around("main:worldContext", (next, world, ...a) => {
+      const c = next(world, ...a);
+      const year = Number(world && world.rosterYear) || 2026;
+      const m = mergedOr((c.bases && c.bases[year]) || c.base);
+      if (!m) return c;
+      return { ...c, base: m.real, bases: { ...c.bases, [year]: m.real }, market: WORLDS.marketOf(c.market, m.real), plus: m };
+    }, any);
+    ctx.hooks.around("world:checkWorld", (next, world, c, ...a) => next(c && c.plus ? WORLDS.follow(world, c.base, c.market, c.plus.report.replaced) : world, c, ...a), any);
+    ctx.hooks.around("world:applyWorld", (next, real, world, market, ...a) => {
+      const m = world ? mergedOr(real) : null;
+      if (!m) return next(real, world, market, ...a);
+      const out = WORLDS.finish(next(m.real, world, market, ...a), m.real);
+      worldMade.set(out, { real: out, report: m.report });
+      return out;
+    }, any);
+  } else ctx.log.warn("the game's World editor has changed: it shows the game's own clubs only");
 
   hook(
     "engine:generateLeague",

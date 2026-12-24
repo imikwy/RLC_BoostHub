@@ -116,7 +116,7 @@ module.exports = function activate(ctx) {
   function about(x) {
     return ig.panel(
       null,
-      h("div", { class: "tl-now" }, h("span", null, text(x.label)), h("b", { class: x.type === "num" || (x.type !== "text" && shown(x).length < 9) ? "" : "small" }, shown(x))),
+      h("div", { class: "tl-now" }, h("span", null, text(x.label)), h("b", { class: x.type === "num" || (x.type !== "text" && shown(x).length < 9) ? "" : "small" }, x.type === "go" ? "" : shown(x))),
       x.type === "num" && !x.amount ? h("div", { class: "tl-range" }, h("small", null, x.fmt ? x.fmt(x.min) : n0(x.min)), ig.track(share(x)), h("small", null, x.fmt ? x.fmt(x.max) : n0(x.max))) : null,
       x.type === "color" ? h("div", { class: "tl-big-paint", style: { background: x.value } }) : null,
       x.about ? h("p", { class: "s-text" }, text(x.about)) : null
@@ -205,7 +205,7 @@ module.exports = function activate(ctx) {
     ];
   }
   // "My world" (p-world.js) is made of the same rows
-  ig.tools = { values, turn, write, first, clubDraft, clubData, clubValues, chevron };
+  ig.tools = { values, turn, write, first, pick: (/** @type {[any, any[], any?]} */ ...a) => pick(...a), clubDraft, clubData, clubValues, chevron };
 
   /** the first data of a page: then its list is there, and the selection goes to it */
   async function first(page, load) {
@@ -454,9 +454,15 @@ module.exports = function activate(ctx) {
         // a search looks everywhere: who types a name does not have to know the region
         const fits = items.filter((x) => (q ? plain(x.title).includes(q) || plain(x.find).includes(q) : !at || x.group === at || x.group === "*"));
         if (q) fits.sort((a, b) => Number(plain(b.title).startsWith(q)) - Number(plain(a.title).startsWith(q)));
-        list.replaceChildren(...(fits.length ? fits.map((x, i) => ig.row({ key: "tl/pick/" + x.id, i, art: x.art ? x.art() : null, title: x.title, sub: x.sub, side: x.id === o.now ? tag(L("Aktuell", "Current")) : x.side, on: x.id === o.now, first: i === 0, run: () => win.close(x.id) })) : [ig.empty("info", L("Nichts gefunden", "Nothing found"))]));
+        rest = fits.length ? fits.map((x, i) => () => ig.row({ key: "tl/pick/" + x.id, i, art: x.art ? x.art() : null, title: x.title, sub: typeof x.sub === "function" ? x.sub() : x.sub, side: x.id === o.now ? tag(L("Aktuell", "Current")) : x.side, on: x.id === o.now, first: i === 0, run: () => win.close(x.id) })) : [() => ig.empty("info", L("Nichts gefunden", "Nothing found"))];
+        list.replaceChildren();
+        more();
         list.scrollTop = 0;
       }
+      // thousands of players: the next ones are drawn when the list gets near its end
+      /** @type {(() => any)[]} */ let rest = [];
+      const more = () => list.append(...rest.splice(0, 60).map((make) => make()));
+      list.addEventListener("scroll", () => rest.length && list.scrollTop + list.clientHeight * 2 > list.scrollHeight && more());
       function turnTo(id) {
         at = id;
         if (o.group == null) lastGroup = id;
@@ -520,32 +526,8 @@ module.exports = function activate(ctx) {
     return (names && names[id]) || (r && r.name) || id || "";
   };
 
-  /** a picture of this PC, picked with the menu's own keys; use(url) gets it small */
-  async function picture(use) {
-    const r = await ED().invoke("pictures").catch(() => null);
-    const list = (r && r.pictures) || [];
-    const o = ctx.ui.overlay({
-      kind: "wide",
-      title: L("Bild wählen", "Choose a picture"),
-      text: L("Deine neuesten Bilder aus Downloads, Desktop und Bilder", "Your newest pictures from Downloads, Desktop and Pictures"),
-      render: (el) =>
-        el.append(
-          list.length
-            ? h("div", { class: "tl-pictures" }, list.map((p, i) => h("button", { class: "tl-picture", "data-focus-key": "tl/pic/" + p.id, "data-focus-default": i ? null : "1", title: p.folder, onclick: () => take1(p) }, h("span", null, p.thumb ? h("img", { src: p.thumb, alt: "" }) : ctx.icon("news", 40)), h("small", null, p.name))))
-            : ig.empty("info", L("Keine Bilder gefunden", "No pictures found"), L("Lege ein PNG oder JPG in den Ordner Downloads.", "Put a PNG or JPG into your Downloads folder."))
-        ),
-      buttons: [{ label: L("Anderer Ordner (Windows)", "Another folder (Windows)"), onClick: () => void ED().pickPicture(use) }, { label: L("Abbrechen", "Cancel") }],
-    });
-    async function take1(p) {
-      o.close();
-      try {
-        const x = await ED().invoke("picture", { id: p.id });
-        use(await ED().shrinkUrl(x.url));
-      } catch (e) {
-        ctx.ui.toast(t(L("Dieses Bild geht nicht.", "That picture does not work.")), "error");
-      }
-    }
-  }
+  /** a picture of this PC, small (a file field: p-files.js shows the menu's own list for it) */
+  const picture = (use) => ED().pickPicture(use);
   async function logo(x) {
     const how = await ctx.ui.choice({
       title: L("Logo", "Logo"),

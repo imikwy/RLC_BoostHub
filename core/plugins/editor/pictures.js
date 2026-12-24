@@ -15,8 +15,8 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const PLAIN = 400 * 1024;
 const THUMB = 160;
 
-/** the newest pictures of the folders: [{ file, name, at, size }] @param {string[]} dirs */
-async function newest(dirs, max = MAX) {
+/** the newest pictures (or files of these kinds) of the folders: [{ file, name, at, size }] @param {string[]} dirs @param {number} [max] @param {string[]} [exts] */
+async function newest(dirs, max = MAX, exts = Object.keys(KIND)) {
   /** @type {{ file: string, name: string, at: number, size: number }[]} */
   const out = [];
   for (const dir of new Set(dirs.filter(Boolean))) {
@@ -26,7 +26,7 @@ async function newest(dirs, max = MAX) {
     } catch (e) {
       continue; // no such folder here
     }
-    const files = names.filter((n) => KIND[/** @type {keyof typeof KIND} */ (path.extname(n).toLowerCase())]);
+    const files = names.filter((n) => exts.includes(path.extname(n).toLowerCase()));
     await Promise.all(
       files.map(async (n) => {
         const file = path.join(dir, n);
@@ -38,25 +38,27 @@ async function newest(dirs, max = MAX) {
   return out.sort((a, b) => b.at - a.at).slice(0, max);
 }
 
-const dataUrl = async (/** @type {string} */ file) => `data:${KIND[/** @type {keyof typeof KIND} */ (path.extname(file).toLowerCase())]};base64,${(await fs.promises.readFile(file)).toString("base64")}`;
+const dataUrl = async (/** @type {string} */ file, /** @type {string} */ mime = KIND[/** @type {keyof typeof KIND} */ (path.extname(file).toLowerCase())]) => `data:${mime};base64,${(await fs.promises.readFile(file)).toString("base64")}`;
+
+/** a small preview, or null @param {{ file: string, size: number }} p @param {any} nativeImage */
+async function thumbOf(p, nativeImage) {
+  try {
+    const img = nativeImage && (await nativeImage.createThumbnailFromPath(p.file, { width: THUMB, height: THUMB }));
+    if (img && !img.isEmpty()) return img.toDataURL();
+  } catch (e) {
+    /* no preview from Windows */
+  }
+  return p.size <= PLAIN && KIND[/** @type {keyof typeof KIND} */ (path.extname(p.file).toLowerCase())] ? dataUrl(p.file).catch(() => null) : null;
+}
 
 /** @param {{ dirs: () => string[], nativeImage?: any }} deps */
 function create({ dirs, nativeImage }) {
   /** @type {{ file: string, name: string, at: number, size: number }[]} */
   let last = [];
-  const small = async (/** @type {{ file: string, size: number }} */ p) => {
-    try {
-      const img = nativeImage && (await nativeImage.createThumbnailFromPath(p.file, { width: THUMB, height: THUMB }));
-      if (img && !img.isEmpty()) return img.toDataURL();
-    } catch (e) {
-      /* no preview from Windows */
-    }
-    return p.size <= PLAIN ? dataUrl(p.file).catch(() => null) : null;
-  };
   return {
     async list() {
       last = await newest(dirs());
-      return { ok: true, pictures: await Promise.all(last.map(async (p, i) => ({ id: i, name: p.name, folder: path.basename(path.dirname(p.file)), thumb: await small(p) }))) };
+      return { ok: true, pictures: await Promise.all(last.map(async (p, i) => ({ id: i, name: p.name, folder: path.basename(path.dirname(p.file)), thumb: await thumbOf(p, nativeImage) }))) };
     },
     async read(/** @type {any} */ id) {
       const p = last[Number(id)];
@@ -66,4 +68,4 @@ function create({ dirs, nativeImage }) {
   };
 }
 
-module.exports = { create, newest };
+module.exports = { create, newest, thumbOf, dataUrl };

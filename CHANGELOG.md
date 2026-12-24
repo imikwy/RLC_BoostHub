@@ -9,7 +9,13 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**The editor can change everything, and you find it** *(not released yet; tests pass; used in a real career in the hub: regions, new players, 14 days played on; not yet in Rocket League itself)*
+**The World editor works in Rocket League, with every club** *(released in v0.3.0-beta.10; every button used in the hub with mouse and controller, not yet in Rocket League itself)*
+- **Fix: "Upload a logo" and "Import a world" did nothing.** Windows' file window opened behind Rocket League, where nobody saw it. The menu now shows the newest pictures and files from Downloads, Desktop, Documents and Pictures itself. The same for profile pictures, player photos and logos in the career editor. An export goes to Downloads.
+- **Fix: with a controller the World editor could hardly be used.** The selection jumped between the two columns, the regions and "Your players" could not be reached. "Your worlds" and the World editor are pages like all the others now: L1/R1 for the regions, a search for clubs and players, and a list to choose from for every swap.
+- **Every club of World plus is in the World editor,** 239 instead of 16 per region (Europe 76), with crest, faces and free agents. A career from your own world has all of them.
+- Worlds you made before stay as they are.
+
+**The editor can change everything, and you find it** *(released in v0.3.0-beta.10; used in a real career in the hub, not yet in Rocket League itself)*
 - **Whole regions stronger or weaker in one go** (SUiTRiC, trackscavein.): Editor → Regions, from −30 to +30 for every player of a region, new talents included. At 0 everybody is as strong as before.
 - **Every player has more to change:** name, country, contract, wage, role, injury, experience and the stats of this season and the ones before.
 - **Create players, remove them and bring them back.** Clubs also have their coach and the wage budget; your career has the coach's trust or the board's warnings.
@@ -18,10 +24,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: long lists in a window could not be scrolled** with the mouse, here and everywhere else in the menu.
 - The editor in the hub's own window can do all of it too.
 
-**The install says that it copies the bots** *(not released yet; tried with 2.4 GB of bots, cut off in the middle and started again)*
+**The install says that it copies the bots** *(released in v0.3.0-beta.10; tried with 2.4 GB of bots, cut off in the middle and started again)*
 - **Fix: Install.bat looked as if it hung at "Taking over saves and settings"** (jalon). It copied the community bots without a word: over 2 GB in 35,000 files. Your saves come first now, the bots have a line with percent, and a window that was closed goes on where it stopped.
 
-**A day that fails says so** *(not released yet)*
+**A day that fails says so** *(released in v0.3.0-beta.10)*
 - **"To the match" and "Days" tell you when a day could not be worked out.** (Reported by Plxityyyy.) The buttons jumped back with "Stopped on" and the same date, or "The game did not advance", again and again, and nothing in the log said why. Now the menu says it, and `logs\core.log` has the reason, so we can fix it from there.
 
 **The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
@@ -1162,6 +1168,31 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.10] – Editors that can do everything, and the World editor with every club (2026-12-24)
+
+Change every player, club and whole regions of your career, and build your own world with all the clubs of World plus.
+
+**The career editor**
+- **Whole regions stronger or weaker in one go,** from −30 to +30, new talents included.
+- **Every player has more to change:** name, country, contract, wage, role, injury, experience and stats.
+- **Create players, remove them and bring them back.** Clubs have their coach and wage budget too.
+- **You find it now:** Game menu → Editor, first in Settings → Career, and "Change in the editor" on every player's page.
+- **Choosing a club has a search and a tab for each region.**
+
+**The World editor** (main menu → More)
+- **Every club of World plus is in it:** 239 instead of 16 per region, with crests, faces and free agents. A career from your own world has all of them.
+- **Fix: "Upload a logo" and "Import a world" did nothing inside Rocket League.** The Windows window opened behind the game. The menu shows your newest pictures and files itself now, also for profile pictures and player photos. Exports go to Downloads.
+- **Fix: the buttons did not react or jumped around with a controller.** Both pages are new and work like the rest of the menu: L1/R1 for the regions, a search for clubs and players.
+
+**Fixes**
+- **Install.bat no longer looks as if it hangs.** Your saves come first, the community bots (over 2 GB) have a line with percent, and a window that was closed goes on where it stopped.
+- **A day that cannot be worked out says so,** and `logs\core.log` has the reason. Before, "To the match" and "Days" only jumped back.
+- **Long lists in a window can be scrolled with the mouse.**
+
+**Good to know**
+- It is a beta. The editors were tried in the hub with mouse and controller, not yet inside Rocket League itself.
+- **"To the match" still does not move on for you?** Send us `logs\core.log` from the folder "RL Career Core" in your Documents, and your save.
 
 ## [0.3.0-beta.9] – Rocket League runs smoothly behind the menu, and 83 fixes (2026-12-24)
 
