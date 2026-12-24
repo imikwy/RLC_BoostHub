@@ -616,7 +616,9 @@ module.exports = function activate(ctx) {
     if (state.front.startsWith("home/") && !state.drawer) return false; // the home shows the hub's own hints: they work
     return action === "aux" || action === "aux2" ? "stop" : "core";
   }, { first: true });
-  RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source) => (covers() ? false : handle(action, source)));
+  // (a window of its own over everything, the awards' ceremony: the keys are its own. Back turned the pages behind it, so
+  // the ceremony could not be skipped)
+  RLC.ui.onAction((/** @type {string} */ action, /** @type {string} */ source) => (covers() || modalUp() ? false : handle(action, source)));
 
   // the holds: the light on the edge fills while L2 is held
   ctx.input.onHold((e) => {

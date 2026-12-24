@@ -206,7 +206,8 @@ test("channel: one code binds host and friend, states and messages sealed, offli
   const other = new Channel({ pool: host.pool, secret: CODE.create().secret, key: C.newSecret(), role: "friend", now }).start();
   other.d.topic = host.ch.d.topic; // even on the same topic
   let strange = 0;
-  host.ch.on("state", () => strange++);
+  // (only what the stranger says: on a busy PC a late state of the friend can still come in now)
+  host.ch.on("state", (st) => st && st.name === "stranger" && strange++);
   other.setState({ online: true, name: "stranger" });
   await wait(150);
   assert.equal(strange, 0);

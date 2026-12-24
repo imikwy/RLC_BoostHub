@@ -67,11 +67,17 @@ module.exports = function activate(ctx) {
     return [cut(own), cut(other)];
   }
   const sign = (n) => (n > 0 ? "+" + n : String(n || 0));
+  /** a rating as the game shows it: a player who was never scouted has a range, or a question mark */
+  const seen = (/** @type {any} */ p) => {
+    const v = safe(() => ctx.game.get("viewOf")(p.id), null);
+    if (!v || p.isUser || v.ratingKnown !== false) return String(Math.round(p.rating));
+    return v.est ? `${v.est.ratingLo}–${v.est.ratingHi}` : "?";
+  };
   function card({ p, img, style }, side, i) {
     return h(
       "div",
       { class: ["v-card m-card", side], style: { "--i": i } },
-      h("div", { class: "v-head" }, face(img), h("span", null, h("b", null, p.name), h("small", null, style || p.nation || "")), h("strong", { class: "m-ovr" }, String(p.rating))),
+      h("div", { class: "v-head" }, face(img), h("span", null, h("b", null, p.name), h("small", null, style || p.nation || "")), h("strong", { class: "m-ovr" }, seen(p))),
       h("div", { class: "m-facts" }, h("span", null, t(L("Form", "Form")), h("b", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, sign(p.form))), p.morale != null ? h("span", null, t(L("Moral", "Morale")), h("b", null, String(Math.round(p.morale)))) : null, p.season && p.season.games ? h("span", null, t(L("Tore", "Goals")), h("b", null, String(p.season.goals))) : null)
     );
   }
@@ -117,7 +123,7 @@ module.exports = function activate(ctx) {
           h("button", { class: "g-chip g-glass", "data-focus-key": "match/back", onclick: () => press("big-close") }, ctx.icon("back", 18), ...ig.keys("back"), h("span", null, t(L("Zurück", "Back")))),
           h("span", { class: "gap" }),
           kick.length ? ig.btn2("match/kick", "flag", L("Anstoss", "Kickoff"), () => kickoffs()) : null,
-          q('[data-action="preview-side"]') ? ig.btn2("match/lineup", "users", label("preview-side"), () => press("preview-side")) : null,
+          q('[data-action="preview-side"]') && !(own.length && other.length) ? ig.btn2("match/lineup", "users", label("preview-side"), () => press("preview-side")) : null,
           (q('[data-action="preview-kit"]') || {}).disabled === false ? ig.btn2("match/kit", "shirt", label("preview-kit"), () => press("preview-kit")) : null,
           h("button", { class: "g-cta", "data-focus-key": "match/go", "data-focus-default": "1", onclick: () => (ig.car("go"), press("launch-match")) }, h("b", null, ctx.icon("play", 26), h("span", null, label("launch-match") || t(L("Match spielen", "Play match")))))
         )
@@ -258,7 +264,7 @@ module.exports = function activate(ctx) {
         name: p.name,
         sub: club.name || "",
         art: ig.kit ? ig.kit.face(p.id, p.id === c.userPlayerId) : null,
-        line: [h("b", null, "OVR " + Math.round(p.rating)), " • ", h("em", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, t(L("Form {n}", "Form {n}"), { n: sign(p.form) }))],
+        line: [h("b", null, "OVR " + seen(p)), " • ", h("em", { class: p.form > 0 ? "g-up" : p.form < 0 ? "g-down" : "" }, t(L("Form {n}", "Form {n}"), { n: sign(p.form) }))],
         foot: side,
       });
       const event = f.kickoff ? "Kick Off" : safe(() => ctx.game.get("eventById")(f.eventId).name, "") || (f.rlcEvent && f.rlcEvent.name) || t(L("Match", "Match"));

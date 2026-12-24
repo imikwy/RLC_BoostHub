@@ -76,3 +76,41 @@ test("a new career: no welcome back, no new titles for effects won long ago, mis
   assert.match(read("plugins", "titles", "main.js"), /award\(state, state\.userPlayerId, t, true\)\) n\+\+/);
   assert.match(read("plugins", "ingame", "ui", "start.js"), /if \(step\(\) !== "start"\) loading\(save\);\s+else flip\("base"\);/);
 });
+
+// ------------------------------------------------------------------ block 3: days, the season's end
+
+test("days: the click that starts them does not stop them again; a stop is done at once", () => {
+  const src = read("plugins", "career-ui", "ui.js");
+  const body = /advance: (\(\) => \{[^]*?\n {4}\}),/.exec(src.replace(/\r/g, ""))[1];
+  const run = (running) => {
+    const log = [];
+    const f = new Function("readAdvance", "pressAdvance", "setTimeout", "return " + body)(() => ({ running }), () => log.push("press"), (fn, ms) => log.push(["later", ms > 20]));
+    f();
+    return log;
+  };
+  // the game takes any click that is not on its own buttons for "stop": the start waits until the click is through
+  assert.deepEqual(run(false), [["later", true]]);
+  assert.deepEqual(run(true), ["press"]);
+});
+
+test("a window over everything (the awards) keeps its keys: back does not turn the pages behind it", () => {
+  assert.match(read("plugins", "ingame", "ui", "frame.js"), /\(covers\(\) \|\| modalUp\(\) \? false : handle\(action, source\)\)/);
+});
+
+test("the season's review is read as tiles, not as one line of text", () => {
+  const src = read("plugins", "ingame", "ui", "windows.js");
+  assert.match(src, /const PART = \[HEAD, TITLE, "\.statchips", "\.rv-grid", "\.rv-verdict"/);
+  assert.match(src, /k: "tiles", list:/);
+});
+
+test("the match screens show a rating as the game does: hidden until the player was scouted", () => {
+  const src = read("plugins", "ingame", "ui", "match.js").replace(/\r/g, "");
+  assert.ok(!/String\(p\.rating\)/.test(src), "no rating is written without asking");
+  const body = /const seen = (\([^]*?\n {2}\});/.exec(src)[1].replace(/\/\*\*.*?\*\//g, "");
+  const views = { 1: { ratingKnown: true }, 2: { ratingKnown: false }, 3: { ratingKnown: false, est: { ratingLo: 60, ratingHi: 70 } } };
+  const seen = new Function("safe", "ctx", "return " + body)((f, d) => { try { return f(); } catch (e) { return d; } }, { game: { get: () => (id) => views[id] } });
+  assert.equal(seen({ id: 1, rating: 85.4 }), "85");
+  assert.equal(seen({ id: 2, rating: 68 }), "?");
+  assert.equal(seen({ id: 3, rating: 68 }), "60–70");
+  assert.equal(seen({ id: 2, rating: 97, isUser: true }), "97");
+});

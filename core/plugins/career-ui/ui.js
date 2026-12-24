@@ -796,7 +796,15 @@ module.exports = function activate(ctx) {
     date: topDate,
     /** the match buttons of today: 0 = play, 1 = simulate */
     play: (/** @type {number} */ index) => press(".grid-home .match-choice [data-action]", index),
-    advance: () => pressAdvance(),
+    // from another menu's button: the click that asked for it still travels to the window, where the game takes any click
+    // that is not on a button of its own for "stop" (the days never went by in the menu inside Rocket League). So a start
+    // waits until that click is through; a stop is done at once, or the late one would start it again.
+    advance: () => {
+      const cur = readAdvance();
+      if (cur && cur.running) return pressAdvance();
+      // (60 ms: a page that was drawn again under the finger gets a second click some 10 ms later)
+      setTimeout(() => pressAdvance(), 60);
+    },
     next: () => pressNext(),
     nextSeason: () => pressNextSeason(),
     seasonOver: isSeasonOver,

@@ -33,6 +33,8 @@ module.exports = function activate(ctx) {
   const team = (c, id) => safe(() => g("teamById")(id), null) || list(c.teams).find((x) => x && x.id === id) || {};
   const logo = (x) => (x && x.logo ? safe(() => g("logoSrc")(x.logo), "") : "");
   const date = (iso) => safe(() => g("fmtDate")(iso), iso || "");
+  /** the event of a match; the RLCS 1v1 and 2v2, the World Cup and the hosted ones are no events of the league's list */
+  const eventOf = (/** @type {any} */ f) => safe(() => g("eventById")(f.eventId).name, "") || safe(() => g("compOf")(f).name, "") || (f.rlcEvent && f.rlcEvent.name) || "";
   /** who the player is, their club, date, money and next match */
   function facts() {
     const c = career();
@@ -57,7 +59,7 @@ module.exports = function activate(ctx) {
       date: date(c.currentDate),
       season: c.season || 1,
       money: c.mode === "player" ? c.wallet && c.wallet.balance : mine.budget,
-      next: next ? { date: date(next.date), days, event: safe(() => g("eventById")(next.eventId).name, ""), name: other.name || "", tag: other.tag || other.abbrev || other.short || other.name || "", logo: logo(other) } : null,
+      next: next ? { date: date(next.date), days, event: eventOf(next), name: other.name || "", tag: other.tag || other.abbrev || other.short || other.name || "", logo: logo(other) } : null,
     };
   }
   /** "today", "tomorrow", "in 4 days" */
