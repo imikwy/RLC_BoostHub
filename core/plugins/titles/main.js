@@ -442,6 +442,17 @@ module.exports = function activate(ctx) {
       if (item.type === "tournament:placings") {
         for (const x of R.eventPlacingTitles("tournaments", item.data.id, item.data.name, item.data.prestige, item.data.places)) {
           const team = Number(x.team);
+          // drafted rosters (the Captains Draft, All-Stars ...): the players of the team, not the club that carried it
+          const line = item.data.lineups && item.data.lineups[team];
+          if (Array.isArray(line)) {
+            for (const pid of line) award(state, pid, x.title);
+            continue;
+          }
+          // a clash of two regions: every club of the winning side is a champion
+          if (Array.isArray(item.data.champions) && x.place === 1) {
+            for (const id of item.data.champions) awardTeam(state, Number(id), x.title);
+            continue;
+          }
           if (Number.isFinite(team) && team < 90000) awardTeam(state, team, x.title); // a national team has no roster here
         }
         return;

@@ -19,6 +19,7 @@
  */
 
 const E = require("../ewc/engine");
+const MIX = require("./mixed");
 const { addDays, daysBetween, cmpDate } = E.dates;
 const LIB = E.bracketLib(null);
 
@@ -143,7 +144,8 @@ const PRESETS = {
 
 // "qualifier": a knockout that stops when `through` clubs are left (the played qualifier of an RLCS Open, made by
 // openQualifier below; not offered when the user makes a tournament)
-const FORMAT_TYPES = ["se", "de", "groups", "swiss", "open", "league", "qualifier"];
+// "ladder" (the gauntlet), "lives" and "clash" are the show formats without an upper and lower bracket (engine.js)
+const FORMAT_TYPES = ["se", "de", "groups", "swiss", "open", "league", "ladder", "lives", "clash", "qualifier"];
 
 /** a full config with every field (defaults from the preset, then what the user changed) */
 function baseConfig(preset) {
@@ -183,10 +185,11 @@ function normalize(input) {
   c.invite.regions = Array.isArray(c.invite.regions) ? c.invite.regions.filter((r) => typeof r === "string") : [];
   c.invite.picks = Array.isArray(c.invite.picks) ? c.invite.picks.map(Number).filter((x) => Number.isFinite(x)) : [];
   c.seeding = ["ranking", "random", "manual"].includes(c.seeding) ? c.seeding : "ranking";
-  const f = (c.format = Object.assign({ type: "se", groupKind: "rr", groups: 4, advance: 2, wins: 3, losses: 3, cutTo: 16, playoff: "se", third: true, reset: true }, c.format || {}));
+  const f = (c.format = Object.assign({ type: "se", groupKind: "rr", groups: 4, advance: 2, wins: 3, losses: 3, cutTo: 16, lives: 2, playoff: "se", third: true, reset: true }, c.format || {}));
   if (!FORMAT_TYPES.includes(f.type)) f.type = "se";
   f.groupKind = f.groupKind === "gsl" ? "gsl" : "rr";
-  f.playoff = f.playoff === "de" ? "de" : "se";
+  f.playoff = ["de", "ladder"].includes(f.playoff) ? f.playoff : "se";
+  f.lives = clamp(Math.round(Number(f.lives) || 2), 2, 3);
   f.third = !!f.third;
   f.reset = f.reset !== false;
   f.wins = clamp(Math.round(Number(f.wins) || 3), 2, 4);
@@ -206,6 +209,10 @@ function normalize(input) {
     warnings.push("openSmall");
   }
   if (f.type === "open" && f.cutTo >= c.size) f.cutTo = c.size / 2 >= 8 ? Math.min(16, c.size / 2) : 8;
+  if ((f.type === "ladder" && c.size > 10) || (f.type === "lives" && c.size > 16) || (f.type === "clash" && (c.size > 12 || c.size % 2))) {
+    f.type = "se";
+    warnings.push("showSize");
+  }
   if (f.type === "league" && c.size > 10) {
     f.type = "groups";
     warnings.push("leagueBig");
@@ -264,10 +271,13 @@ const PER_DAY = { 1: 5, 3: 3, 5: 2, 7: 2 };
 function stagesFor(cfg, n) {
   const f = cfg.format;
   const bo = cfg.bo;
-  const playoffs = (size) => ({ key: "p", type: f.playoff, third: f.third, reset: f.reset, bo: { all: bo.playoffs, semi: bo.semi, final: bo.final, third: bo.semi }, expect: size });
+  const playoffs = (size) => ({ key: "p", type: f.playoff === "ladder" && size > 8 ? "se" : f.playoff, third: f.third, reset: f.reset, bo: { all: bo.playoffs, semi: bo.semi, final: bo.final, third: bo.semi }, expect: size });
   let st;
   if (f.type === "se") st = [{ key: "p", type: "se", third: f.third, bo: { all: bo.playoffs, semi: bo.semi, final: bo.final, third: bo.semi }, expect: n }];
   else if (f.type === "de") st = [{ key: "p", type: "de", reset: f.reset, bo: { all: bo.playoffs, semi: bo.semi, final: bo.final }, expect: n }];
+  else if (f.type === "ladder") st = [{ key: "l", type: "ladder", bo: { all: bo.playoffs, semi: bo.semi, final: bo.final }, expect: n }];
+  else if (f.type === "lives") st = [{ key: "v", type: "lives", lives: f.lives, bo: { all: bo.swiss, semi: bo.semi, final: bo.final }, expect: n }];
+  else if (f.type === "clash") st = [{ key: "c", type: "clash", bo: { all: bo.groups, final: bo.final }, expect: n }];
   else if (f.type === "league") st = [{ key: "g", type: "rr", groups: 1, bo: { all: bo.groups }, expect: n }];
   else if (f.type === "qualifier") st = [{ key: "q", type: "se", advance: Math.min(f.through, Math.max(1, n - 1)), bo: { all: bo.qualifier }, expect: n }];
   else if (f.type === "groups") {
@@ -649,6 +659,8 @@ function formatBands(cfg, n) {
       if (s.type === "se" && s.advance) counts.push(s.advance, ...qualifierOut(m, s.advance));
       else if (s.type === "se") counts.push(...seCounts(m, s.third));
       else if (s.type === "de") counts.push(...deCounts(m));
+      else if (s.type === "clash") counts.push(Math.floor(m / 2), m - Math.floor(m / 2));
+      else if (s.type === "lives") counts.push(...seCounts(m, true));
       else for (let i = 0; i < m; i++) counts.push(1);
       continue;
     }
@@ -835,6 +847,12 @@ function stagePreview(st) {
     }
     return { kind: "de", rounds, names, lower: lower.filter((x) => x.matches >= 1), reset: !!st.reset };
   }
+  if (st.type === "ladder") {
+    // the gauntlet: seeds m and m-1 open, then every winner meets the next seed up
+    return { kind: "ladder", matches: Array.from({ length: m - 1 }, (_, i) => ({ a: { seed: m - 1 - i }, b: i ? { win: i - 1 } : { seed: m } })) };
+  }
+  if (st.type === "lives") return { kind: "lives", n: m, lives: st.lives || 2, rounds: E.livesWaves(m, st.lives || 2) };
+  if (st.type === "clash") return { kind: "clash", k: Math.floor(m / 2), points: Math.floor(m / 2) ** 2 };
   const g = Math.max(1, Number(st.groupCount) || 1);
   const sizes = Array.from({ length: g }, (_, i) => Math.floor(m / g) + (i < m % g ? 1 : 0));
   return { kind: "groups", groups: sizes.map((n, i) => ({ letter: String.fromCharCode(65 + i), n })), advance: st.advance || 0, gsl: st.type === "gsl" };
@@ -1331,6 +1349,7 @@ const TEXT = {
     swissSmall: L("Swiss braucht mindestens 8 Teams: K.-o. stattdessen.", "Swiss needs at least 8 teams: knockout instead."),
     openSmall: L("Eine Open-Qualifikation braucht mindestens 32 Teams: Swiss stattdessen.", "An Open qualifier needs at least 32 teams: Swiss instead."),
     leagueBig: L("Jeder gegen jeden geht bis 10 Teams: Gruppen stattdessen.", "Everyone against everyone works up to 10 teams: groups instead."),
+    showSize: L("Dieses Format geht nur mit kleinen Feldern (Gauntlet bis 10, Leben bis 16, Regionen-Duell gerade und bis 12): K.-o. stattdessen.", "This format needs a small field (gauntlet up to 10, lives up to 16, clash an even number up to 12): knockout instead."),
     gslSize: L("GSL braucht Gruppen von genau 4 oder 8 Teams: Jeder gegen jeden stattdessen.", "GSL needs groups of exactly 4 or 8 teams: round robin instead."),
     small: L("1v1/2v2: die Spieler pro Team sind die besten des Kaders.", "1v1/2v2: the players per team are the best of the roster."),
     prizeLow: L("Das Preisgeld liegt unter dem Minimum für dieses Feld ({min}).", "The prize pool is below the minimum for this field ({min})."),
@@ -1488,6 +1507,14 @@ const TEXT = {
     outBody: L("Dein Team ist in der Qualifikation ausgeschieden und spielt {open} nicht. Durch sind: {others}. Mehr RLCS-Punkte in den nächsten Events, und ihr seid gesetzt.", "Your team went out in the qualifier and will not play {open}. Through: {others}. More RLCS points in the next events, and you are seeded."),
     newsHead: L("{open}: die Qualifikanten stehen", "{open}: the qualifiers are set"),
     newsBody: L("Durch die Open-Qualifikation: {others}.", "Through the open qualifier: {others}."),
+  },
+  // show events of the circuit: drafted rosters, two camps
+  show: {
+    doneBody: L("{champ} gewinnt {name} ({players}). Dein Team wird {place}{prize}.", "{champ} win {name} ({players}). Your team finishes {place}{prize}."),
+    campWon: L("{champ} gewinnt {name} mit {score} gegen {runner}. Dein Club war dabei und bekommt seinen Anteil{prize}.", "{champ} win {name} {score} against {runner}. Your club was part of it and gets its share{prize}."),
+    campLost: L("{champ} gewinnt {name} mit {score} gegen {runner}. Dein Club stand auf der anderen Seite{prize}.", "{champ} win {name} {score} against {runner}. Your club was on the other side{prize}."),
+    newsBody: L("{players} schlagen {runner} im Final ({score}) und teilen sich {prize}.", "{players} beat {runner} in the final ({score}) and share {prize}."),
+    newsCamp: L("{champ} schlägt {runner} mit {score} Punkten. Am Sieg beteiligt: {players}.", "{champ} beat {runner} by {score} points. The winning clubs: {players}."),
   },
   aiDoneBody: L("{champ} gewinnt {name}. Dein Team wird {place}{prize}.", "{champ} win {name}. Your team finishes {place}{prize}."),
 };
@@ -1731,6 +1758,16 @@ function daily(state, data, env) {
   if (typeof env.hostEnv === "function") answerAsks(state, data, env);
   for (const t of data.list.slice()) {
     if (t.status !== "announced") continue;
+    if (t.mixed) mixedReseat(state, t, env);
+    // an answer or a pick of the user is still open shortly before the deadline: one reminder
+    if (t.ai && !t.reminded && daysBetween(today, t.startDate) <= 4) {
+      const row = t.invites.find((r) => r.teamId === state.userTeamId && r.userInvite);
+      const draft = !!t.mixed && MIX.onClock(t.mixed);
+      if (row && (row.status === "pending" || (row.status === "accepted" && draft))) {
+        t.reminded = true;
+        fx.note({ kind: "waiting", tournament: t.id, name: t.name, draft: row.status === "accepted", until: addDays(t.startDate, -1) });
+      }
+    }
     const info = env.info(t);
     const yes = [];
     const no = [];
@@ -1824,6 +1861,8 @@ function startPayment(t) {
  */
 function start(state, data, t, env) {
   const fx = env.fx;
+  // an event with drafted rosters: the user never answered (someone else plays), an unfinished draft is finished
+  if (t.mixed) mixedReady(state, t, env);
   for (const row of t.invites) if (row.status === "pending") Object.assign(row, { status: "late", answered: state.currentDate });
   const field0 = accepted(t);
   if (field0.length < MIN_FIELD) {
@@ -1851,19 +1890,21 @@ function start(state, data, t, env) {
   }
   for (const s of t.sponsors) if (s.status === "offered" || s.status === "future") s.status = "expired";
   const info = env.info(t);
-  const field = seedField(t.cfg, field0, info.cands(), t.order, env.rand(`tour:${t.id}:seeding`));
+  let field = seedField(t.cfg, field0, info.cands(), t.order, env.rand(`tour:${t.id}:seeding`));
+  if (t.camps) field = campField(t, field, info);
   const sch = schedule(Object.assign({}, t.cfg, { days: t.stagesPlan.map((s) => s.days) }), field.length);
   // the field may be smaller than planned: the stages are made for the real field, on the planned days
   const total = t.days;
   let at = 0;
   const stages = sch.stages.map((s, i) => {
     const days = i === sch.stages.length - 1 ? Math.max(1, total - at) : Math.min(s.days, Math.max(1, total - at - (sch.stages.length - 1 - i)));
-    const st = { key: s.key, type: s.type, prefix: `${t.id}${s.key.toUpperCase()}`, groups: s.groups, advance: s.advance, wins: s.wins, losses: s.losses, third: s.third, reset: s.reset, bo: s.bo, from: at, to: at + days - 1 };
+    const st = { key: s.key, type: s.type, prefix: `${t.id}${s.key.toUpperCase()}`, groups: s.groups, advance: s.advance, wins: s.wins, losses: s.losses, lives: s.lives, third: s.third, reset: s.reset, bo: s.bo, from: at, to: at + days - 1 };
     at += days;
     return st;
   });
   t.lineups = {};
-  if (t.cfg.teamSize < 3 || t.cfg.nations) for (const id of field) t.lineups[id] = info.lineup(id);
+  if (t.mixed) t.lineups = MIX.lineups(t.mixed);
+  else if (t.cfg.teamSize < 3 || t.cfg.nations) for (const id of field) t.lineups[id] = info.lineup(id);
   t.internal = !!env.internal(t);
   t.event = { id: t.id, name: t.name, startDate: t.startDate, endDate: t.endDate, stage: "live", field, stages, stageIndex: 0, slots: [], placings: [] };
   t.status = "running";
@@ -1876,6 +1917,82 @@ function start(state, data, t, env) {
     if (ownIn) fx.hostLoad(t.cfg.lan ? (t.cfg.production === "premium" ? 2.5 : 2) : 1);
   }
   return true;
+}
+
+// ------------------------------------------------------------------ drafted rosters (mixed.js) and two camps
+
+/** the invitations of an event with drafted rosters are its teams' carriers; the user's own row keeps its answer */
+function syncMixed(state, t, own) {
+  const today = state.currentDate;
+  const mine = own || t.invites.find((r) => r.teamId === state.userTeamId) || null;
+  t.order = MIX.order(t.mixed);
+  t.invites = t.order.map((teamId) => (teamId === state.userTeamId && mine ? mine : { teamId, why: "drafted", status: "accepted", sent: today, answerOn: today, answered: today }));
+}
+/** the user is out of an event with drafted rosters (declined, no answer): somebody else gets his place */
+function mixedWithoutUser(state, t, env) {
+  if (!MIX.withoutUser(state, t.mixed, { cands: candidates(state, 1) }, env.rand(`tour:${t.id}:draft:sub`))) return false;
+  syncMixed(state, t);
+  return true;
+}
+/**
+ * The user changed clubs since the event was announced: his drafted team goes with him, and his new club carries no
+ * other team. Without a club (or, as manager, without the player) he is out of it.
+ */
+function mixedReseat(state, t, env) {
+  const m = t.mixed;
+  const at = m.me ? m.teams[m.me.team] : null;
+  const mineNow = m.teams.find((x) => x.carrier === state.userTeamId) || null;
+  // a captain's team is known, a drafted one too; nobody's team at the user's club is wrong as well
+  if ((at || null) === mineNow) return;
+  const cands = candidates(state, 1);
+  const row = t.invites.find((r) => r.userInvite) || null;
+  const club = cands.some((c) => c.id === state.userTeamId);
+  const star = m.me ? playerOf(state, m.me.id) : null;
+  if (m.me && state.mode !== "player" && star && star.teamId !== state.userTeamId) m.me = null; // a manager at another club
+  if (m.me && !club) {
+    mixedWithoutUser(state, t, env);
+    return;
+  }
+  if (!m.me && m.draft && !m.draft.done) MIX.runDraft(state, m, env.rand(`tour:${t.id}:draft:moved`), false);
+  MIX.settleCarriers(state, m, { cands });
+  if (row) row.teamId = state.userTeamId;
+  syncMixed(state, t, m.me ? row : null);
+}
+function mixedReady(state, t, env) {
+  mixedReseat(state, t, env);
+  const row = t.invites.find((r) => r.teamId === state.userTeamId);
+  if (row && row.status === "pending") mixedWithoutUser(state, t, env);
+  if (t.mixed.draft && !t.mixed.draft.done) {
+    MIX.runDraft(state, t.mixed, env.rand(`tour:${t.id}:draft:late`), false);
+    syncMixed(state, t);
+  }
+}
+/** the user's pick in a draft; the other captains go on until his next turn */
+function draftPick(state, data, id, playerId, env) {
+  const t = byId(data, id);
+  if (!t || !t.mixed || t.status !== "announced") return { ok: false, error: "closed" };
+  const row = t.invites.find((r) => r.teamId === state.userTeamId);
+  if (!row || row.status !== "accepted") return { ok: false, error: "closed" };
+  const r = MIX.pick(state, t.mixed, playerId, env.rand(`tour:${t.id}:draft:${t.mixed.draft ? t.mixed.draft.at : 0}`));
+  if (r.ok) syncMixed(state, t);
+  return r;
+}
+
+/** a clash's field: camp A's clubs, then camp B's, the same number of each (each in seed order) */
+function campField(t, field, info) {
+  const regionOf = (id) => (info.cand(id) || {}).region;
+  const sides = t.camps.map((c) => field.filter((id) => regionOf(id) === c.key));
+  const k = Math.min(...sides.map((x) => x.length));
+  return sides.flatMap((x) => x.slice(0, k));
+}
+/** the next reserve club; in a clash one of the same camp as the club it replaces */
+function nextReserve(state, t, goneId) {
+  if (t.camps && goneId != null) {
+    const region = (id) => (teamOf(state, id) || {}).region;
+    const i = t.reserve.findIndex((id) => region(id) === region(goneId));
+    return i < 0 ? null : t.reserve.splice(i, 1)[0];
+  }
+  return t.reserve.shift();
 }
 
 /**
@@ -1916,6 +2033,8 @@ function resultMail(t, s, env) {
 function finalOf(ev) {
   const last = ev.stages[ev.stages.length - 1];
   const slots = ev.slots.filter((s) => s.stageKey === last.key);
+  if (last.type === "clash") return { score: E.clashTable(slots, last.seeds).points }; // the camps' points
+  if (last.type === "lives") return slots[slots.length - 1] || null;
   const reset = slots.find((s) => s.resetOf && !s.skipped);
   return reset || slots.find((s) => s.stage === "final" && !s.resetOf) || null;
 }
@@ -1979,6 +2098,9 @@ function finishQualifier(state, data, t, env) {
   archive(data, t);
 }
 
+/** the Midweek Series: points of a night by place (1st 10, 2nd 7, semis 5, quarters 3, everybody else who came 1) */
+const pointsFor = (place) => (place === 1 ? 10 : place === 2 ? 7 : place <= 4 ? 5 : place <= 8 ? 3 : 1);
+
 /** the end: placings, prize money, the real income, the money sheet and what it does to the career */
 function finish(state, data, t, env) {
   const fx = env.fx;
@@ -1990,7 +2112,8 @@ function finish(state, data, t, env) {
   if (t.openQual) return finishQualifier(state, data, t, env);
   const n = ev.field.length;
   const pays = payouts(ev.placings, t.cfg.prize, bandsOf(t.cfg, n), n);
-  const own = t.host.teamId;
+  // the user's club: the host of his own tournament; in another organizer's (the circuit, a club's cup) his club as a guest
+  const own = t.ai ? state.userTeamId : t.host.teamId;
   for (const p of pays) if (p.prize) fx.prize(p.teamId, p.prize, t, p.place, t.ai ? t.host.teamId : null);
   const fin = finalOf(ev);
   const champ = ev.placings[0] ? ev.placings[0].teamId : null;
@@ -1998,6 +2121,7 @@ function finish(state, data, t, env) {
   const score = fin && fin.score ? `${Math.max(...fin.score)}-${Math.min(...fin.score)}` : "";
   const mineP = pays.find((p) => p.teamId === own) || null;
   t.result = { champion: champ, runnerUp: runner, score, placings: pays, own: mineP };
+  if (t.mixed || t.camps) return finishShow(state, data, t, env, { pays, champ, runner, score, n });
   const vars = { name: t.name, champ: info.name(champ), runner: info.name(runner), score, prize: fx.money((pays[0] || {}).prize || 0), host: t.funder ? t.funder.name : t.host.name };
   // the final placings for every kind of event (hosted, an organizer's, a club's): the titles plugin gives the
   // champion, the finalist and, at a big event, the semi-finalists a title of the event
@@ -2019,6 +2143,12 @@ function finish(state, data, t, env) {
       // the season circuit: the next stage reads the places (Club Open -> Kick-Off and Club League -> Club Finale),
       // and the world hears who won
       const c = data.circuit;
+      if (c && c.year === t.circuit.year && t.circuit.points) {
+        // a night of the Midweek Series: points for the season's table
+        c.points = c.points || {};
+        for (const p of ev.placings) c.points[p.teamId] = (c.points[p.teamId] || 0) + pointsFor(p.place);
+        c.nights = (c.nights || 0) + 1;
+      }
       if (c && c.year === t.circuit.year) (c.results = c.results || {})[t.circuit.series] = ev.placings.map((p) => (p ? p.teamId : null)).filter((x) => x != null);
       if (champ != null) fx.news({ headline: fx.say(TEXT.newsDoneHead, vars), body: fx.say(TEXT.newsDoneBody, vars), teamId: champ < 90000 ? champ : null });
       if (champ != null && (t.circuit.tier === "rlcs" || t.circuit.tier === "intl")) fx.post({ teamId: champ, runnerId: runner, text: TEXT.postChampCircuit, vars });
@@ -2092,6 +2222,51 @@ function finish(state, data, t, env) {
   archive(data, t);
 }
 
+/**
+ * The end of a show event of the circuit (drafted rosters, or two camps): the players are what counts, not the clubs
+ * that carried them. Titles, memory and posts go to the players of the winning side.
+ */
+function finishShow(state, data, t, env, r) {
+  const fx = env.fx;
+  const info = env.info(t);
+  const own = state.userTeamId;
+  const m = t.mixed || null;
+  const mineP = r.pays.find((p) => p.teamId === own && (!m || m.me)) || null;
+  t.result.own = mineP;
+  const winners = r.pays.filter((p) => p.place === 1).map((p) => p.teamId);
+  const names = (id) => {
+    const x = m && MIX.teamOf(t, id);
+    return x ? x.players.map((pid) => (playerOf(state, pid) || { name: "?" }).name).join(", ") : info.name(id);
+  };
+  const share = m && mineP ? Math.floor(mineP.prize / Math.max(1, m.size)) : mineP ? mineP.prize : 0;
+  const lineupOfChamp = m ? names(r.champ) : winners.map((id) => info.name(id)).join(", ");
+  const vars = { name: t.name, champ: info.name(r.champ), runner: info.name(r.runner), score: r.score, players: lineupOfChamp, prize: fx.money(m ? (r.pays[0] || {}).prize || 0 : t.cfg.prize), host: t.host.name };
+  if (t.camps) {
+    const side = t.camps.findIndex((c) => c.key === (info.cand(r.champ) || {}).region);
+    Object.assign(vars, { champ: t.camps[side < 0 ? 0 : side].label, runner: t.camps[side === 0 ? 1 : 0].label });
+    t.result.camp = side;
+  }
+  const line = m ? m.teams.filter((x) => winners.includes(x.carrier)).flatMap((x) => x.players) : [];
+  const places = t.camps ? [r.champ] : t.event.placings.slice(0, 4).map((p) => (p ? p.teamId : null));
+  fx.remember({
+    type: "tournament:placings",
+    text: `${t.name}: won by ${vars.champ}`,
+    players: line,
+    teams: m ? [] : winners,
+    data: { id: t.id, name: t.name, preset: t.cfg.preset || "custom", prestige: (t.circuit && t.circuit.prestige) || 1, size: r.n, lan: !!t.cfg.lan, places, champions: t.camps ? winners : null, lineups: m ? MIX.lineups(m) : null, circuit: t.circuit ? t.circuit.series : null },
+  });
+  if (mineP) {
+    const prize = share ? ` (${fx.money(share)})` : "";
+    fx.mail(fx.say(TEXT.aiDoneTitle, vars), fx.say(t.camps ? (mineP.place === 1 ? TEXT.show.campWon : TEXT.show.campLost) : m.size === 2 ? TEXT.aiDoneBody : TEXT.show.doneBody, Object.assign({}, vars, { place: fx.ordinal(mineP.place), prize })));
+  }
+  if (r.champ != null) {
+    fx.news({ headline: fx.say(TEXT.newsDoneHead, vars), body: fx.say(t.camps ? TEXT.show.newsCamp : TEXT.show.newsBody, vars), teamId: null });
+    const author = m ? (MIX.teamOf(t, r.champ) || { players: [] }).players.find((id) => id !== state.userPlayerId) : null;
+    fx.post({ teamId: r.champ, authorId: author, text: TEXT.postChampCircuit, vars });
+  }
+  archive(data, t);
+}
+
 /** finished and cancelled tournaments: the last ones keep their brackets, older ones a short line */
 function archive(data, t) {
   const KEEP_FULL = 3;
@@ -2102,7 +2277,24 @@ function archive(data, t) {
     data.list.splice(data.list.indexOf(x), 1);
     data.archive.push(summaryOf(x));
   }
-  if (data.archive.length > 60) data.archive.splice(0, data.archive.length - 60);
+  trimArchive(data);
+}
+
+/**
+ * The archive's size: a season has up to 33 circuit events. The oldest ones the user had no part in go first; what he
+ * hosted or played stays much longer (My career reads his titles from here), his wins longest.
+ */
+const ARCHIVE_MAX = 60;
+const ARCHIVE_OWN_MAX = 200;
+function trimArchive(data) {
+  const place = (x) => (x.result && x.result.own ? x.result.own.place : null);
+  const drop = (test, max) => {
+    let over = data.archive.filter(test).length - max;
+    if (over > 0) data.archive = data.archive.filter((x) => !(over > 0 && test(x) && over--));
+  };
+  drop((x) => x.ai && place(x) == null, ARCHIVE_MAX);
+  drop((x) => !(x.ai && place(x) == null) && place(x) !== 1, ARCHIVE_OWN_MAX);
+  drop((x) => place(x) === 1, ARCHIVE_OWN_MAX);
 }
 
 /** a finished tournament in a few lines (the archive) */
@@ -2122,8 +2314,12 @@ function summaryOf(t) {
     startDate: t.startDate,
     endDate: t.endDate,
     lan: t.cfg.lan,
+    circuit: t.circuit ? { series: t.circuit.series, tier: t.circuit.tier, short: t.circuit.short, city: t.circuit.city || null, country: t.circuit.country || null } : undefined,
+    camps: t.camps || undefined,
+    names: t.mixed ? Object.fromEntries(t.mixed.teams.map((x) => [x.carrier, x.name])) : undefined,
+    mixed: t.mixed ? { kind: t.mixed.kind, me: t.mixed.me, limit: t.mixed.limit, ages: t.mixed.ages } : undefined,
     cfg: t.cfg,
-    result: t.result ? { champion: t.result.champion, runnerUp: t.result.runnerUp, score: t.result.score, own: t.result.own, flop: t.result.flop, placings: (t.result.placings || []).slice(0, 16) } : null,
+    result: t.result ? { champion: t.result.champion, runnerUp: t.result.runnerUp, score: t.result.score, own: t.result.own, camp: t.result.camp, flop: t.result.flop, placings: (t.result.placings || []).slice(0, 16) } : null,
     cancelled: t.cancelled || null,
     funder: t.funder ? { id: t.funder.id, kind: t.funder.kind, name: t.funder.name, fee: t.budget && t.budget.fee ? t.budget.fee : 0 } : null,
     money: t.ai ? null : { forecast: { cost: t.budget.forecast.cost, incomeLow: t.budget.forecast.incomeLow, incomeExp: t.budget.forecast.incomeExp, incomeHigh: t.budget.forecast.incomeHigh }, lines: t.budget.lines, net: t.budget.net != null ? t.budget.net : null, ownPrize: t.budget.ownPrize || 0 },
@@ -2150,9 +2346,17 @@ function answerInvite(state, data, id, yes, env) {
   if (!row) return { ok: false, error: "closed" };
   row.status = yes ? "accepted" : "declined";
   row.answered = state.currentDate;
+  if (t.mixed) {
+    // drafted rosters: a no gives the place to somebody else; a captain's yes opens the draft up to his first pick
+    const rand = env && env.rand ? env.rand : () => () => 0.5;
+    if (!yes) mixedWithoutUser(state, t, { rand });
+    else MIX.runDraft(state, t.mixed, rand(`tour:${t.id}:draft:0`), true);
+    if (yes) syncMixed(state, t, row);
+    return { ok: true, status: row.status, draft: MIX.onClock(t.mixed) };
+  }
   if (!yes && env && env.fx && t.host.teamId != null) env.fx.relate(`club:${t.host.teamId}`, `club:${state.userTeamId}`, -0.5, `tournaments: declined ${t.name}`);
   if (!yes) {
-    const next = t.reserve.shift();
+    const next = nextReserve(state, t, state.userTeamId);
     if (next != null && !t.invites.some((r) => r.teamId === next)) {
       t.invites.push(inviteRow(next, "replacement", state.currentDate, () => 0.3, t.startDate));
       t.order.push(next);
@@ -2551,6 +2755,9 @@ function cardOf(state, t, info) {
     status: t.status,
     ai: !!t.ai,
     circuit: t.circuit ? { tier: t.circuit.tier, series: t.circuit.series, city: t.circuit.city || t.circuit.country || null, short: t.circuit.short } : null,
+    format: t.cfg.format.type,
+    roster: t.mixed ? t.mixed.kind : t.camps ? "camps" : null,
+    turn: !!t.mixed && t.status === "announced" && MIX.onClock(t.mixed) && !!userRow && userRow.status === "accepted",
     host: t.host.name,
     hostId: t.host.teamId,
     preset: t.cfg.preset,
@@ -2569,7 +2776,7 @@ function cardOf(state, t, info) {
     userInvite: userRow && userRow.userInvite ? userRow.status : null,
     own: ownStanding,
     champion: t.result ? t.result.champion : null,
-    championName: t.result ? info.name(t.result.champion) : null,
+    championName: t.result ? (t.camps && t.camps[t.result.camp] ? t.camps[t.result.camp].label : info.name(t.result.champion)) : null,
     ownPlace: t.result && t.result.own ? t.result.own.place : null,
     net: t.budget && t.budget.net != null ? t.budget.net : null,
     flop: t.result ? !!t.result.flop : false,
@@ -2608,15 +2815,17 @@ function detail(state, data, id, env) {
         to: st.to,
         wins: st.wins,
         losses: st.losses,
+        lives: st.lives,
+        clash: st.drawn && st.type === "clash" ? E.clashTable(ev.slots.filter((s) => s.stageKey === st.key), st.seeds).points : null,
         advance: st.advance,
         expect: st.expect || (st.seeds || []).length || null,
-        preview: st.drawn ? null : stagePreview({ type: st.type, expect: st.expect || (st.seeds || []).length, wins: st.wins, losses: st.losses, third: st.third, reset: st.reset, groupCount: (st.groupsList || []).length || st.groups, advance: st.advance }),
+        preview: st.drawn ? null : stagePreview({ type: st.type, lives: st.lives, expect: st.expect || (st.seeds || []).length, wins: st.wins, losses: st.losses, third: st.third, reset: st.reset, groupCount: (st.groupsList || []).length || st.groups, advance: st.advance }),
         groups: (st.groupsList || []).map((g) => ({ letter: g.letter, kind: g.kind, prefix: g.prefix, table: st.drawn ? E.stageTable(ev, st, g, LIB) : [] })),
         slots: ev.slots
           .filter((s) => s.stageKey === st.key)
           .map((s) => ({ id: s.id, stage: s.stage, bracket: s.bracket || null, wave: s.wave, round: s.round, bestOf: s.bestOf, day: s.day, a: s.teamA != null ? s.teamA : null, b: s.teamB != null ? s.teamB : null, ra: s.a, rb: s.b, winner: s.winner != null ? s.winner : null, score: s.score || null, bye: !!s.bye, skipped: !!s.skipped, internal: !!s.internal, fixtureId: s.fixtureId || null })),
       }))
-    : planned.map((p) => ({ key: p.key, type: p.type, status: "pending", drawn: false, from: p.from, to: p.to, wins: p.wins, losses: p.losses, advance: p.advance, expect: p.expect, preview: stagePreview({ type: p.type, expect: p.expect, wins: p.wins, losses: p.losses, third: p.third, reset: p.reset, groupCount: p.groups, advance: p.advance }), groups: [], slots: [] }));
+    : planned.map((p) => ({ key: p.key, type: p.type, status: "pending", drawn: false, from: p.from, to: p.to, wins: p.wins, losses: p.losses, lives: p.lives, advance: p.advance, expect: p.expect, preview: stagePreview({ type: p.type, lives: p.lives, expect: p.expect, wins: p.wins, losses: p.losses, third: p.third, reset: p.reset, groupCount: p.groups, advance: p.advance }), groups: [], slots: [] }));
   return {
     id: t.id,
     card: cardOf(state, t, info),
@@ -2636,6 +2845,8 @@ function detail(state, data, id, env) {
     cancelled: t.cancelled || null,
     internal: !!t.internal,
     lineups: t.lineups || {},
+    mixed: MIX.view(state, t),
+    camps: t.camps || null,
     funder: t.funder ? { id: t.funder.id, kind: t.funder.kind, name: t.funder.name, fee: t.funder.fee || 0, titled: !!t.funder.titled } : null,
   };
 }
@@ -2644,7 +2855,7 @@ function detail(state, data, id, env) {
 function calendar(state, data) {
   return (data.list || [])
     .filter((t) => OPEN.has(t.status) || t.status === "done")
-    .map((t) => ({ id: t.id, name: t.name, startDate: t.startDate, endDate: t.endDate, stage: t.status === "running" ? (t.event && t.event.stageIndex < t.event.stages.length - 1 ? "groups" : "playoffs") : t.status === "done" ? "done" : "pending", page: "tournaments.main", mode: t.cfg.teamSize, source: "self", tier: t.circuit ? t.circuit.tier : t.ai ? "region" : "own", short: t.circuit ? t.circuit.short : null, lan: !!t.cfg.lan, city: t.circuit ? t.circuit.city || t.circuit.country : null, matchDays: t.circuit ? t.circuit.matchDays : null, mine: !!(t.invites || []).find((r) => r.teamId === state.userTeamId && r.status === "accepted") || (!t.ai && t.cfg.includeOwn !== false) }));
+    .map((t) => ({ id: t.id, name: t.name, startDate: t.startDate, endDate: t.endDate, stage: t.status === "running" ? (t.event && t.event.stageIndex < t.event.stages.length - 1 ? "groups" : "playoffs") : t.status === "done" ? "done" : "pending", page: "tournaments.main", mode: t.cfg.teamSize, source: "self", roster: t.mixed ? t.mixed.kind : t.camps ? "camps" : null, format: t.cfg.format.type, prize: t.cfg.prize, tier: t.circuit ? t.circuit.tier : t.ai ? "region" : "own", short: t.circuit ? t.circuit.short : null, lan: !!t.cfg.lan, city: t.circuit ? t.circuit.city || t.circuit.country : null, matchDays: t.circuit ? t.circuit.matchDays : null, mine: !!(t.invites || []).find((r) => r.teamId === state.userTeamId && r.status === "accepted") || (!t.ai && t.cfg.includeOwn !== false) }));
 }
 
 /** a store migration hook (version 1 is the first) */
@@ -2659,6 +2870,13 @@ module.exports = {
   announceOrganized,
   openQualifier,
   finishQualifier,
+  syncMixed,
+  mixedWithoutUser,
+  mixedReseat,
+  trimArchive,
+  draftPick,
+  pointsFor,
+  FORMAT_TYPES,
   MIGRATIONS,
   PRESETS,
   PRESET_KEYS,

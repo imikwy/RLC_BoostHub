@@ -9,6 +9,7 @@
  *   rlcs-top   Majors, Worlds, LCQ, Kick-Off, Club Finale: solid gold
  *   rlcs       Opens, the 1v1/2v2 Opens, Club Open, Club League match days: soft gold
  *   intl       international events of other organizers (EWC, World Cup, invitationals): gold outline
+ *   special    events with other rosters or rules (Captains Draft, All-Star Weekend, a clash of two regions): white
  *   region     cups and LANs of the user's region: neutral
  *   own        the user's own tournaments: light outline
  *   free       the free weeks the season leaves for the user's own tournament: dashed
@@ -20,7 +21,7 @@
  */
 
 const LANES = 2;
-const TIERS = ["rlcs-top", "rlcs", "intl", "region", "own", "free"];
+const TIERS = ["rlcs-top", "rlcs", "intl", "special", "region", "own", "free"];
 const ISO = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 const addDays = (d, n) => {
   const [y, m, dd] = String(d).slice(0, 10).split("-").map(Number);
@@ -168,7 +169,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":
  */
 function html(model, txt) {
   let grid = `<div class="rlc-cal-dows">${txt.dows.map((d) => `<span>${esc(d)}</span>`).join("")}</div><div class="rlc-cal-weeks" style="--weeks:${model.weeks.length}">`;
-  for (const w of model.weeks) {
+  model.weeks.forEach((w, wi) => {
     let cells = "";
     w.days.forEach((d, i) => {
       const cls = ["rlc-cal-day", d.out && "out", d.today && "today", d.past && "past", d.weekend && "weekend", d.window && "win", d.match && (d.match.played ? "played" : "match"), d.note && "note"].filter(Boolean).join(" ");
@@ -181,15 +182,16 @@ function html(model, txt) {
     const bars = w.bars
       .map((b) => {
         const cls = ["rlc-cal-bar", `t-${b.tier}`, b.contL && "cont-l", b.contR && "cont-r", b.mine && "mine", b.stage === "planned" && "planned"].filter(Boolean).join(" ");
-        const label = b.tier === "free" ? (b.span >= 3 ? txt.free : "") : b.label;
+        // one day is narrow: no cut-off name on the last day of an event the week above has named, no number behind it
+        const label = b.tier === "free" ? (b.span >= 3 ? txt.free : "") : b.span > 1 ? b.label : b.contL && wi > 0 ? "" : b.label.replace(/ #\d+$/, "");
         const title = b.tier === "free" ? txt.freeTitle || txt.free : b.title;
         return `<div class="${cls}" style="grid-column:${b.col} / span ${b.span};grid-row:${b.lane + 1}" title="${esc(title)}"><span>${esc(label)}</span></div>`;
       })
       .join("");
     grid += `<div class="rlc-cal-week">${cells}${bars}</div>`;
-  }
+  });
   grid += "</div>";
-  const order = ["rlcs-top", "rlcs", "intl", "region", "own", "free", "window", "match"];
+  const order = ["rlcs-top", "rlcs", "intl", "special", "region", "own", "free", "window", "match"];
   const legend = order
     .filter((k) => model.tiers.includes(k) && txt.legend[k])
     .map((k) => `<span class="rlc-cal-key k-${k}"><i></i>${esc(txt.legend[k])}</span>`)
@@ -243,7 +245,7 @@ function bigHtml(model, txt, cell) {
     grid += `<div class="rlc-calbig-week">${cells}${bars}</div>`;
   }
   grid += "</div>";
-  const order = ["rlcs-top", "rlcs", "intl", "region", "own", "free", "window", "match"];
+  const order = ["rlcs-top", "rlcs", "intl", "special", "region", "own", "free", "window", "match"];
   const legend = order
     .filter((k) => model.tiers.includes(k) && txt.legend[k])
     .map((k) => `<span class="rlc-cal-key k-${k}"><i></i>${esc(txt.legend[k])}</span>`)

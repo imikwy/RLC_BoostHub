@@ -210,11 +210,14 @@ function makeCareerPlay(api) {
     return !p ? 0 : e && typeof e.effRating === "function" ? e.effRating(p) : Number(p.rating) || 0;
   };
 
+  /** a match with drafted rosters (the Captains Draft, All-Stars ...): its line-ups are the draft's, nobody else's */
+  const drafted = (fx) => !!(fx && fx.rlcEvent && fx.rlcEvent.mixed);
+
   // ---- the line-up: the friends play
   if (ctx.hooks.has("league:sideLineup")) {
     ctx.hooks.around("league:sideLineup", (next, s, fx, ...rest) => {
       const list = next(s, fx, ...rest);
-      if (!on() || !Array.isArray(list) || !list.length) return list;
+      if (!on() || !Array.isArray(list) || !list.length || drafted(fx)) return list;
       return safe(
         "co-op line-up",
         () => {
@@ -234,7 +237,7 @@ function makeCareerPlay(api) {
   if (ctx.hooks.has("league:lineupFor")) {
     ctx.hooks.around("league:lineupFor", (next, s, team, fx, ...rest) => {
       const list = next(s, team, fx, ...rest);
-      if (!on() || !Array.isArray(list) || !list.length || !team || !fx) return list;
+      if (!on() || !Array.isArray(list) || !list.length || !team || !fx || drafted(fx)) return list;
       return safe(
         "co-op opposing line-up",
         () => {
