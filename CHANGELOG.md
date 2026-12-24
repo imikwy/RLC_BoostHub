@@ -28,6 +28,16 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: your place in the season circuit's events was never kept.** The result mail did not come and the tournament did not show your place.
 - One reminder when an answer or a draft of yours is still open four days before the start.
 
+**Road to Pro together, December 23** *(not released; all Node tests pass, 21 new ones, most with two hubs talking to each other; Rocket League itself was a stand-in in them: a series with two PCs still has to be played; host and friend need this version)*
+- **Walk the road with a friend, from the first day.** The career setup's "Play with friends" is there for Road to Pro now. Your friend starts beside you without a club, on your rank, in your team: a real player and never a bot. Nobody poaches them, no day simulates games for them, and the scene never writes in their name. A friend who joins later takes the free place, or one you clear for them.
+- **You play it together in Rocket League:** cups, 6Mans (always on your side, whatever their rank) and the trial with a club. A start that fails or a crash frees the cup at once and keeps the games already played. When your friend is away, the AI drives their car as before.
+- **One contract for each of you.** A club only calls when it has room for all of you, you sign together, and when the contract ends you can walk on together.
+- **New page "Together"** (Road to Pro): what you play next, your numbers side by side, the team's chat, your moments (first win, 0–2 turned around, first cup ...) and the last series. After every series both of you see the same recap.
+- **Your friend has a say.** Their own hub shows the road, also without a career of their own: the next match, open cups, offers, the chat. They suggest ("let's play", "enter this one", 6Mans, Ranked, next day), you say yes with one click. They vote on cups and offers, and hear of match days, offers and the contract.
+- The road reaches the friend over the direct link at once, not after the relays' seconds.
+- Fix: co-op switched off again within a moment of being switched on left an error in the log.
+- Fix: a co-op match that was called off and started again within two seconds never began.
+
 **Co-op, December 23** *(released in v0.3.0-beta.1; all Node, Python and plugin self tests pass; the leaderboards tried between two test hubs, nothing of it in Rocket League yet; host and friends need this version)*
 - **Fix: a co-op friend did not see the host on the leaderboards** (ale). A friend plays in a career of their own, and the host was not in it. Every hub now tells its paired friends its own ranked MMR (sealed, like everything in co-op), and the leaderboards show them at it, marked "Friend": in the list, or under it when they are below the top 100. The filter has "Friends" (them and you), and their profile shows their ranks. They take nobody's place, and the last known MMR stays while they are offline. Both hubs need this version.
 - **Fix: no Quick Chat box in a ranked 2v2 with a friend** (quindub). A co-op match is started in its own way, and that one never sent the Quick Chat settings to Rocket League. The host now has the same box as in every other ranked match, and the friends in the match see the host's lines.

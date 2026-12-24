@@ -4,10 +4,11 @@
  * The Road to Pro pages in a normal browser, on a made-up career (test/fixtures/road-lab.js) with the real Ranked and
  * Road plugins:
  *
- *   node scripts/road-preview.js [day1|season|club] [port] -> http://localhost:5179
+ *   node scripts/road-preview.js [day1|season|club|duo] [port] -> http://localhost:5179
  *
  * day1: the first morning. season (default): a team of three some weeks in, with cups, 6Mans, a trial and a permit to
- * ask for. club: signed. /?lang=de|en picks the language. POST /lab {days} advances the career. Data goes to dist/road-preview, never to
+ * ask for. club: signed. duo: with a friend (test/fixtures/road-duo.js); the friend's own hub is on the next port, and
+ * POST /lab {score: [3, 1]} ends the running game in the Rocket League stand-in. /?lang=de|en picks the language. POST /lab {days} advances the career. Data goes to dist/road-preview, never to
  * a real install; Rocket League and the game's own engine are not here, "Play in RL" therefore cannot start.
  */
 
@@ -22,6 +23,46 @@ const PORT = Number(process.argv[3] || process.env.PORT) || 5179;
 const SCENE = process.argv[2] || process.env.SCENE || "season";
 const OUT = path.join(ROOT, "dist", "road-preview", SCENE);
 const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+
+/** two hubs: some weeks with a friend, series played together, a suggestion and a chat open */
+async function together() {
+  const Duo = require("../test/fixtures/road-duo");
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+  const duo = await Duo.start({ base: OUT, log: true, plugins: ["career-ui"], friendName: "zen", season: undefined });
+  const r = duo.scene();
+  const lines = [{ nova_rl: { goals: 2, assists: 1, saves: 3, shots: 6, score: 540 }, zen_rl: { goals: 1, assists: 2, saves: 2, shots: 4, score: 480 } }, { nova_rl: { goals: 1, saves: 1, shots: 3, score: 310 }, zen_rl: { goals: 3, assists: 1, saves: 4, shots: 7, score: 690 } }];
+  const play = async (scores, n) => {
+    await duo.games(scores, lines[n % 2]);
+    await duo.wait(150);
+  };
+  const cup = (await duo.act("view")).scene.events.find((e) => e.mode === 2 && e.state.code === "open" && !e.eligibility && e.start > duo.state().currentDate);
+  await duo.act("cup", { type: "register", eventId: cup.id });
+  while (duo.state().currentDate < cup.start) duo.advance();
+  for (let i = 0; r.entries[cup.id] && i < 2; i++) {
+    const en = r.entries[cup.id];
+    await duo.act("cup", { type: "play", how: "rl", eventId: cup.id, round: en.rounds.length, stageIdx: en.stageIdx });
+    await play(Array.from({ length: Math.ceil((en.bestOf || 3) / 2) }, () => [3, 1]), i);
+  }
+  for (const scores of [[[0, 1], [1, 2], [3, 1], [2, 1], [4, 3]], [[1, 2], [0, 2], [1, 3]]]) {
+    duo.advance();
+    await duo.act("sixmans", { type: "queue" });
+    await duo.act("sixmans", { type: "play", how: "rl" });
+    await play(scores, scores.length);
+  }
+  await Duo.until(() => duo.road(), "road");
+  const pair = (await duo.mate()).id;
+  await duo.act("duo", { type: "say", text: "gg, das Halbfinale holen wir uns" });
+  await duo.wait(60);
+  await duo.coop("roadChat", { pair, text: "zweiter Pfosten war offen lol" });
+  await duo.wait(60);
+  await duo.coop("roadChat", { pair, text: "bin in 10 min wieder da" });
+  const more = await Duo.until(async () => (await duo.road()).cups.find((c) => !c.entered), "a cup");
+  await duo.coop("roadVote", { pair, key: "cup:" + more.id, yes: true });
+  await duo.coop("roadAsk", { pair, what: r.entries[cup.id] ? "cup" : "six", id: r.entries[cup.id] ? cup.id : "" });
+  await duo.wait(1200);
+  return duo;
+}
 
 async function career() {
   const plugins = ["ranked", "road-to-pro", "career-ui"];
@@ -67,7 +108,19 @@ async function career() {
 }
 
 (async () => {
-  const lab = await career();
+  if (SCENE === "duo") {
+    const duo = await together();
+    serve({ kernel: duo.host, state: duo.state, advance: duo.advance, duo }, PORT);
+    serve({ kernel: duo.friend, state: () => null, duo }, PORT + 1);
+    return;
+  }
+  serve(await career(), PORT);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
+
+function serve(lab, port) {
   const { kernel } = lab;
   const clients = new Set();
   const send = (name, data) => {
@@ -89,11 +142,12 @@ async function career() {
 <script>let S = ${JSON.stringify(snapshot()).replace(/</g, "\\u003c")}; function render() {}
 // the two screens of the game that Road to Pro adds to
 function openFullTime() {}
+function langButtonHtml() { return ""; }
 function freeAgentHtml() { return '<div class="fa"><h1>Your contract is up</h1><p>Choose a club</p></div>'; }</script>
 <script src="/bridge.js"></script><script src="/bundle.js?lang=${lang}"></script></body></html>`;
 
   function bundle(lang) {
-    const plugins = kernel.plugins.active().map((r) => {
+    const plugins = kernel.plugins.active().filter((r) => fs.existsSync(path.join(Lab.PLUGINS, r.id))).map((r) => {
       const dir = path.join(Lab.PLUGINS, r.id); // the repo's own file, so a reload shows changes
       const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
       return { id: r.id, info: { name: r.manifest.name, version: r.manifest.version, careers: r.manifest.careers, base: `/plugin/${r.id}` }, files: r.manifest.renderer.map((f) => ({ name: f, code: read(f) })), styles: r.manifest.styles.map(read) };
@@ -103,7 +157,7 @@ function freeAgentHtml() { return '<div class="fa"><h1>Your contract is up</h1><
       modules: coreRendererModules(path.join(ROOT, "core")),
       entry: "renderer/main",
       boot: { version: kernel.version, gameVersion: kernel.gameVersion, language: lang, languages: { list: [], active: lang, pack: null }, settings: kernel.settings.describe(), assets: "/assets" },
-      globals: ["S", "render", "openFullTime", "freeAgentHtml"],
+      globals: ["S", "render", "openFullTime", "freeAgentHtml", "langButtonHtml"],
       plugins,
     });
   }
@@ -137,7 +191,8 @@ function freeAgentHtml() { return '<div class="fa"><h1>Your contract is up</h1><
         for await (const chunk of req) body += chunk;
         const q = body ? JSON.parse(body) : {};
         if (url === "/lab" && req.method === "POST") {
-          lab.advance(Math.max(1, Math.min(60, Number(q.days) || 1)));
+          if (q.score && lab.duo) await lab.duo.games([q.score], q.lines);
+          else lab.advance(Math.max(1, Math.min(60, Number(q.days) || 1)));
           return reply(res, 200, "application/json", JSON.stringify({ date: lab.state().currentDate }));
         }
         if (url === "/invoke" && req.method === "POST") {
@@ -153,11 +208,8 @@ function freeAgentHtml() { return '<div class="fa"><h1>Your contract is up</h1><
         reply(res, 500, "text/plain", String(e && e.stack));
       }
     })
-    .listen(PORT, "127.0.0.1", () => console.log(`Road to Pro preview (${SCENE}, ${lab.state().currentDate}): http://localhost:${PORT}`));
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+    .listen(port, "127.0.0.1", () => console.log(`Road to Pro preview (${SCENE}, ${lab.state()?.currentDate || "the friend's hub"}): http://localhost:${port}`));
+}
 
 function reply(res, code, type, body) {
   res.writeHead(code, { "content-type": type + "; charset=utf-8", "cache-control": "no-store" });

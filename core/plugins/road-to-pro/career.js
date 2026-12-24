@@ -192,6 +192,7 @@ function lineup(state, r, e) {
     ? [...new Set([...(club.lineup || []), ...club.playerIds])]
         .map((id) => state.players.find((p) => p.id === id && id !== state.userPlayerId && p.teamId === club.id && !p.retired))
         .filter(Boolean)
+        .sort((a, b) => Number(Boolean(b.rlcCoop)) - Number(Boolean(a.rlcCoop))) // friends who signed with you play with you
     : (e.mode === 2 && r.stack.includes(r.cup2v2Partner) ? [r.cup2v2Partner] : r.stack).map((n) => findPlayer(state, r, n));
   const chosen = people.slice(0, e.mode - 1);
   if (

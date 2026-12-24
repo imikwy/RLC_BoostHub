@@ -202,6 +202,14 @@ function queueLobby(six, pool, userInfo, seedKey) {
     priority.unshift(partner);
   }
   delete six.priority;
+  // friends from co-op: always on your side, whatever rank their player has
+  const along=(userInfo.along||[]).slice(0,2);
+  for(const p of along) {
+    used.add(p.name.toLowerCase());
+    const at=priority.findIndex(x=>x.name===p.name);
+    if(at>=0) priority.splice(at,1);
+    picked.push({portraitFile:null,pro:false,club:null,clubTag:null,orgless:false,...p,human:true,sixRank:tier.id});
+  }
 
   for (const off of targetOffsets) {
     if (picked.length >= 5) break;
@@ -273,6 +281,7 @@ function queueLobby(six, pool, userInfo, seedKey) {
   for (let i = 0; i < picked.length; i++) {
     for (let j = i + 1; j < picked.length; j++) {
       if (partner && picked[i].name !== partner.name && picked[j].name !== partner.name) continue;
+      if (along.some((p) => p.name !== picked[i].name && p.name !== picked[j].name)) continue;
       const bSum = me.mmr + picked[i].mmr + picked[j].mmr;
       const oSum = picked.reduce((s, x, idx) => (idx === i || idx === j ? s : s + x.mmr), 0);
       const diff = Math.abs(bSum - oSum);
@@ -292,11 +301,11 @@ function queueLobby(six, pool, userInfo, seedKey) {
     teamRankLabel: `Rank ${tier.id}`,
     blue,
     orange,
-    captain:picked.slice().sort((a,b)=>Math.abs(a.mmr-me.mmr)-Math.abs(b.mmr-me.mmr))[0].name,
+    captain:picked.filter(p=>!p.human).sort((a,b)=>Math.abs(a.mmr-me.mmr)-Math.abs(b.mmr-me.mmr))[0].name,
     bestOf: 5,
     notablePros,
     // two who came together are not split up by a draft
-    ...(partner ? { partner: partner.name, drafted: true } : {}),
+    ...(partner || along.length ? { partner: (partner || along[0]).name, drafted: true } : {}),
     isStacks: false,
     fixtureId: null,
   };

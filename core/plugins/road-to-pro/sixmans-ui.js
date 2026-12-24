@@ -254,6 +254,7 @@ module.exports = function sixmansPage(ctx) {
           {
             class: "rlc-btn",
             onclick: async () => {
+              if (!(await road.duoSim((lobby?.blue || []).map((p) => p.name)))) return;
               const res = await act("sixmans", { id:lobby?.id, type: "play", how: "sim" });
               if (res?.ok && res.result) openSixOverlay("result", { lobby, rank: rankId, result: res.result });
             },
@@ -440,6 +441,7 @@ module.exports = function sixmansPage(ctx) {
       lobby
         ? h("button", { class: "rp-go", "data-focus-key": "rp/six/open", "data-focus-default": "", onclick: () => openSixOverlay("found", { lobby, rank: lobby.rank }) }, lobby.resume ? t(L(`Serie fortsetzen (${lobby.resume.homeWins}–${lobby.resume.awayWins})`, `Resume the series (${lobby.resume.homeWins}–${lobby.resume.awayWins})`)) : t(L("Zur Lobby", "Open the lobby")))
         : h("button", { class: "rp-go", "data-focus-key": "rp/six/queue", "data-focus-default": "", disabled: !daily.ok || searching, onclick: queue }, searching ? t(L("Suche läuft", "Searching")) : t(L("Lobby suchen", "Find a lobby"))),
+      road.duoLine(lobby ? lobby.blue.map((p) => p.name) : (sc.duo?.mates || []).filter((m) => m.inTeam && m.online).map((m) => m.name), "rp/six/party"),
       risk && !lobby && daily.ok ? h("p", { class: "rp-risk" }, ctx.icon("info", 16), X(risk)) : null,
       h("p", { class: "rp-sub" }, lobby ? t(L("Fünf Spieler warten auf dich.", "Five players are waiting for you.")) : daily.ok ? t(L(`${sc.waiting} Spieler deines Rangs sind da. Heute sind noch ${daily.remaining} Serien drin.`, `${sc.waiting} players of your rank are around. ${daily.remaining} more series today.`)) : t(L("Für heute ist Schluss. Morgen geht es weiter.", "That is it for today. You can queue again tomorrow.")))
     );

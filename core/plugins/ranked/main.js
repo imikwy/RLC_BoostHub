@@ -4833,6 +4833,17 @@ module.exports = function activate(ctx) {
       });
       commit(d,w);
     },
+    /** Road to Pro together: a co-op friend starts on the user's level ({ 1, 2, 3 }: MMR), as somebody new to the ladder */
+    levelFriend: (state, pid, mmrs) => safe("service levelFriend", () => {
+      const p = playerOf(state, pid);
+      if (!on(state) || !isCoop(p)) return false;
+      const d = data(state), w = world(state, d);
+      if (!w.pros[p.id]) W.syncPros(w, state.players.filter((x) => isPro(state, x)).map((x) => ({ id: x.id, rating: Number(x.rating) || 60, name: x.name })));
+      if (!w.pros[p.id]) return false;
+      for (const m of R.MODES) if (Number(mmrs?.[m]) > 0) W.setMode(w.pros[p.id], 0, m, { mmr: mmrs[m], u: 0.35, peak: mmrs[m], prev: mmrs[m], games: 0 });
+      commit(d, w);
+      return true;
+    }, false),
     /** one game with your party, simulated: the same queue, limits and rating changes as the button on the Ranked page */
     simParty: (stateArg, mode) => safe("service simParty", () => {
       const state = stateArg || ctx.game.state();

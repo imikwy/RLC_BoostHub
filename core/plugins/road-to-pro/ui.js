@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Road to Pro in the hub: its own section with six pages, the card on the home page, the match day sign in the
+ * Road to Pro in the hub: its own section with seven pages, the card on the home page, the match day sign in the
  * header, and what the pages do when the career moves on. The pages themselves are in the files before this one.
  */
 
@@ -35,12 +35,16 @@ module.exports = function roadToPro(ctx) {
           el.append(h("div", { class: "rlc-empty" }, t(L("Wird geladen", "Loading"))));
           return;
         }
+        const asks = def.id === TAB.discord ? null : road.duoAsks();
+        if (asks) el.append(asks);
         draw(el, api);
         return road.settle();
       },
     });
 
   page({ id: TAB.home, title: L("Übersicht", "Overview"), order: 1, banner: "career" }, road.renderOverview);
+  // the road with a friend (co-op): there as soon as the co-op plugin is
+  page({ id: TAB.duo, title: L("Zu zweit", "Together"), order: 1.5, visible: () => shown() && Boolean(road.scene()?.duo), badge: () => (road.scene()?.duo?.asks?.length || 0) + (road.scene()?.duo?.unread || 0), banner: "team" }, road.renderDuo);
   page({ id: TAB.discord, title: "Discord", order: 2, badge: waiting, banner: "career" }, (el, api) => {
     const n = waiting();
     api.head({ sub: n ? t(L(n === 1 ? "Eine ungelesene Nachricht." : `${n} ungelesene Nachrichten.`, n === 1 ? "One unread message." : `${n} unread messages.`)) : t(L("Mitspieler finden, Cups ankündigen, mit deinem Team reden.", "Find teammates, follow cups, talk to your team.")) });

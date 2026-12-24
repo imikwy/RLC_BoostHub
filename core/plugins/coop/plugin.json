@@ -2,7 +2,7 @@
   "id": "coop",
   "name": "Co-op",
   "title": { "de": "Co-op", "en": "Co-op" },
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": {
     "de": "Mit Freunden in deiner Karriere spielen: einmal einen Code schicken, ab dann seht ihr euch online und spielt Ranked zusammen. Du bist der Host: deine Karriere ist die eine Wahrheit, dein PC startet die Bots.",
     "en": "Play your career with friends: send a code once, from then on you see each other online and play ranked together. You are the host: your career is the one truth, your PC runs the bots."
@@ -25,6 +25,10 @@
       "en": "A direct, encrypted link from PC to PC"
     },
     {
+      "de": "Road to Pro zu zweit: im selben Team vom ersten Tag an, mit einer eigenen Ansicht für deinen Freund",
+      "en": "Road to Pro together: on the same team from day one, with a view of its own for your friend"
+    },
+    {
       "de": "Ranked zusammen: einladen, ein Klick zum Beitreten, gemeinsam suchen, das MMR zählt für beide",
       "en": "Ranked together: invite, one click to join, search together, the MMR counts for both"
     }
@@ -35,6 +39,7 @@
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
   "renderer": [
+    "road-ui.js",
     "ui.js"
   ],
   "styles": [
