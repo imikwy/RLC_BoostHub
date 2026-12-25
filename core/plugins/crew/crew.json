@@ -241,6 +241,22 @@
       "home": "na"
     },
     {
+      "name": "PaLeRider",
+      "role": "vanguard",
+      "rating": 80,
+      "age": 20,
+      "followers": 8000,
+      "home": "na"
+    },
+    {
+      "name": "Jalon",
+      "role": "vanguard",
+      "rating": 80,
+      "age": 20,
+      "followers": 8000,
+      "home": "eu"
+    },
+    {
       "name": "Milan",
       "role": "modsmith",
       "rating": 85,
