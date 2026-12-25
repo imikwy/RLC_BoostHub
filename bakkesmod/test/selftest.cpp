@@ -999,6 +999,12 @@ static void testCoop() {
 	CHECK(loginOptions(L"?Lan?Password=boosthub421?Name=P", L"boosthub42", L"abc").empty());
 	CHECK(loginOptions(L"?Lan?Name=P", L"boosthub42", L"abc").empty() && loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"").empty());
 	CHECK(loginOptions(L"?Lan?Password=boosthub42", L"boosthub42", L"a?b").empty());
+	// the lobby's own next game: none of the rules the player saved for private matches
+	CHECK(ownRules(L"Stadium_P?Game=X?Lan?Listen?GameTags=UnlimitedJumps,PlayerCount2", L"") == L"Stadium_P?Game=X?Lan?Listen?GameTags=PlayerCount2");
+	CHECK(ownRules(L"M?Lan?GameTags=Max1,PlayerCount4,UnlimitedBooster?Listen", L"") == L"M?Lan?GameTags=PlayerCount4?Listen");
+	CHECK(ownRules(L"M?Lan?GameTags=BotsHard,Max1,PlayerCount4", L"BotsHard,Foo") == L"M?Lan?GameTags=BotsHard,PlayerCount4");
+	CHECK(ownRules(L"M?Lan?GameTags=Max1?Listen", L"") == L"M?Lan?GameTags=?Listen");
+	CHECK(ownRules(L"M?Lan?GameTags=PlayerCount4?Listen", L"").empty() && ownRules(L"M?Lan?Listen", L"").empty() && ownRules(L"", L"").empty());
 	{
 		// host and friend: the same password from the same match
 		Order h, j;

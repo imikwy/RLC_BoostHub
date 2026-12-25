@@ -619,6 +619,7 @@ private:
 	void coopPasswordBack();                             // ... and its own value again after
 	void coopLogins(bool on);                             // game thread: friends get into our lobby whatever password the game has saved
 	bool coopLoginHook_ = false;
+	void initCoop();                                      // the hook for the game a lobby starts by itself after a match
 	bool coopPwSaved_ = false;
 	bool coopHadCar_ = false;                            // our game had a car in this co-op match (no team menu any more)
 	int coopBlueTries_ = 0;                              // "ChangeTeam 0" sent while the team menu was up

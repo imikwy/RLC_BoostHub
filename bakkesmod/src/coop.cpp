@@ -88,6 +88,22 @@ std::wstring loginOptions(const std::wstring& options, const std::wstring& ours,
 	return t;
 }
 
+std::wstring ownRules(const std::wstring& url, const std::wstring& ours) {
+	const std::wstring key = L"?GameTags=";
+	const size_t at = url.find(key);
+	if (at == std::wstring::npos) return L"";
+	const size_t from = at + key.size(), end = std::min(url.find(L'?', from), url.size());
+	std::wstring kept;
+	for (size_t i = from; i < end;) {
+		const size_t next = std::min(url.find(L',', i), end);
+		const std::wstring tag = url.substr(i, next - i);
+		if (tag.rfind(L"PlayerCount", 0) == 0 || (!tag.empty() && (L"," + ours + L",").find(L"," + tag + L",") != std::wstring::npos)) kept += (kept.empty() ? L"" : L",") + tag;
+		i = next + 1;
+	}
+	std::wstring t = url.substr(0, from) + kept + url.substr(end);
+	return t == url ? L"" : t;
+}
+
 bool canTravel(const std::string& where) { return where == "menu" || where == "freeplay"; }
 
 Json result(int match, int blue, int orange, bool overtime, const std::vector<Line>& lines) {

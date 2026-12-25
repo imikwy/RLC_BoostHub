@@ -66,6 +66,10 @@ std::string joinCommand(const Order& o);
 /** a login's options with the password the game wants in place of ours; "" when the login does not have ours (or needs nothing) */
 std::wstring loginOptions(const std::wstring& options, const std::wstring& ours, const std::wstring& wanted);
 
+/** the address of the game a lobby starts by itself after a match, without the rules (game tags) the player once saved for
+ *  private matches: only the player count and our own tags stay; "" when there is nothing to take out */
+std::wstring ownRules(const std::wstring& url, const std::wstring& ours);
+
 /** may the host or join command run now? only in the menu or free play (never in a match or online) */
 bool canTravel(const std::string& where);
 

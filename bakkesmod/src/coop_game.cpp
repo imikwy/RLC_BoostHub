@@ -156,6 +156,27 @@ void RLCareerCore::coopLogins(bool on) {
 	});
 }
 
+// A while after a match Rocket League's lobby starts the next game by itself, and takes its rules from the player's own
+// saved private match settings, whatever the lobby was opened with. Whoever once saved unlimited jumps there has them in
+// that game (found after PaLeRider's report of a cup; the game's log: "ProcessServerTravel: ...?Lan?Listen?GameTags=UnlimitedJumps,PlayerCount2").
+// They go out of the address before the game reads it; what is saved on this PC stays as it is. Emptying the lobby's
+// own MatchSettings does not help, the game reads the saved ones again (tried 2026-12-25).
+void RLCareerCore::initCoop() {
+	gameWrapper->HookEventWithCaller<ActorWrapper>("Function Engine.GameInfo.ProcessServerTravel", [this](ActorWrapper, void* params, std::string) {
+		// our lobby only: the match running now, or the one that just ended here
+		ServerWrapper sw = gameWrapper->GetGameEventAsServer();
+		const uintptr_t at = sw.IsNull() ? 0 : static_cast<uintptr_t>(sw.memory_address);
+		if (!params || !(coopRole_ == "host" || (at && at == coopDoneServer_))) return;
+		GameString s{};
+		if (!uobj::get(params, 0, &s)) return;
+		const std::wstring url = textOf(s), then = coop::ownRules(url, fromUtf8(coop_.tags));
+		if (url.find(L"?Lan") == std::wstring::npos || then.empty() || then.size() >= url.size()) return;
+		const int32_t n = static_cast<int32_t>(then.size() + 1);
+		if (uobj::write(s.text, then.c_str(), static_cast<size_t>(n) * sizeof(wchar_t)) && uobj::write(static_cast<uint8_t*>(params) + sizeof(wchar_t*), &n, sizeof n))
+			logLine("coop: host: the lobby's next game without this game's saved private match rules: " + toUtf8(then));
+	});
+}
+
 void RLCareerCore::handleCoop(const Json& c) {
 	coop::Order o;
 	std::string why;
