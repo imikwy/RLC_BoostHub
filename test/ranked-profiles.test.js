@@ -69,6 +69,13 @@ test("ranked profiles: banners that are done late do not land in the next match"
   assert.deepEqual(fs.readdirSync(b.dir), []);
 });
 
+test("ranked profiles: never the same picture twice in a match", async (t) => {
+  const b = boot(t);
+  const same = ["JiiYee", "Blaze.no"]; // one picture by their names alone
+  await b.make().wear([...same, "Zen", "nass"].map((name) => ({ name })));
+  assert.equal(new Set(["jiiyee", "blazeno", "zen", "nass"].map((k) => b.has(k + ".png"))).size, 4);
+});
+
 test("ranked profiles: no folder, nobody, no drawing: nothing happens", async (t) => {
   const b = boot(t, { banners: async () => [], image: () => null });
   assert.equal(await b.make().wear([{ name: "Zen" }, { name: "★" }, null]), 0);
@@ -81,6 +88,6 @@ test("ranked profiles: a banner by the name alone, every style in use, some keep
   assert.deepEqual(bannerOf("Zen"), bannerOf("zen"));
   const all = Array.from({ length: 2000 }, (_, i) => bannerOf("player" + i));
   const plain = all.filter((x) => !x).length;
-  assert.ok(plain > 300 && plain < 500, String(plain));
+  assert.ok(plain > 140 && plain < 260, String(plain));
   assert.equal(new Set(all.filter(Boolean).map((x) => x.style)).size, STYLES.length);
 });

@@ -22,7 +22,8 @@ function avatarFile(name) {
  *                        blue one
  * For a ranked match both are ours: the picture is one of BoostHub's 240 (scripts/road-avatars.js), the banner's
  * background is drawn here from shapes and colours, the name and the title on it by the game's own function. By the
- * name alone, so a player looks the same in every match. About every fifth keeps the standard banner, as online.
+ * name alone, so a player looks the same in every match (only two with the same picture in one match: the second takes
+ * another). About every tenth keeps the standard banner, as online.
  *
  * The files are the career's too: what was there is kept aside before and put back when any other match starts, when the
  * hub starts, and when the plugin stops.
@@ -49,7 +50,7 @@ const COLORS = [
 /** the look of a player's banner: { style, colors, seed }, or null for the standard one */
 function bannerOf(name) {
   const v = hash("banner:" + keyOf(name));
-  if (v % 5 === 0) return null;
+  if (v % 10 === 0) return null;
   return { style: STYLES[(v >>> 3) % STYLES.length], colors: COLORS[(v >>> 9) % COLORS.length], seed: v };
 }
 
@@ -250,9 +251,12 @@ module.exports = function makeProfiles(io) {
     fs.mkdirSync(io.keep(), { recursive: true });
     const worn = { dir, files: /** @type {any[]} */ ([]) };
     let n = 0;
+    const taken = new Set();
     for (const p of all) {
       if (p.own) continue;
-      const file = avatarFile(p.name);
+      let file = avatarFile(p.name);
+      for (let k = 2; file && taken.has(file) && k < 20; k++) file = avatarFile(p.name + "#" + k);
+      taken.add(file);
       const png = io.image && file ? io.image(path.join(io.assets, ...file.split("/"))) : null;
       if (png) put(dir, worn, `${p.key}.png`, png), n++;
     }
