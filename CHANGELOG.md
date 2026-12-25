@@ -9,7 +9,7 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**More frames in the menu, less load in a match** *(measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
+**More frames in the menu, less load in a match** *(released in v0.3.0-beta.13; measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
 - **The menu on a slow PC: 85 before, 317 frames a second now.** Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena now stands still as a picture as long as nothing moves in it. When the car or the page changes, it is drawn again. Settings → Menu in the game → "Still background": automatic, always or never.
 - **The hub itself takes much less of the processor** on such a PC: 13 % of a core instead of 153 % with the menu resting. Glows and sheens that never ended made a new picture 60 times a second; on a slow PC they rest, and the menu is drawn 30 times a second.
 - **Laptops with two graphics cards:** the hub now asks for the fast one, where Rocket League runs. On different cards every picture of the menu has to go through the memory. Not tried on such a laptop yet.
@@ -1190,6 +1190,25 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.13] – More frames in the menu, no lost first minute (2026-12-25)
+
+The menu inside Rocket League needs far less of a slow PC, and games with friends no longer start with a minute that does not count.
+
+**Performance**
+- **The menu on a slow PC: 85 frames a second before, 317 now** (measured on a PC made slow on purpose). Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena stands still as a picture until something moves. You choose it yourself in Settings → Menu in the game → **"Still background"**: automatic, always or never.
+- **The hub takes much less of the processor** on such a PC: 13 % of a core instead of 153 % while the menu rests.
+- **Laptops with two graphics cards:** the hub asks for the fast one now, where Rocket League runs.
+- **Less work during a match:** the item pictures for the garage wait until it is over, and the hub no longer reads its plugin file several times a second.
+- **Fix: on some PCs BoostHub asked Rocket League for the same 2733 item pictures every 90 seconds,** also in a match.
+
+**Playing with friends**
+- **Fix: with "Original bots" on, every game waited a full minute** for bots that never answer, and was then put back to 0:0. It is about 15 seconds now. The host needs this version.
+- While a game with friends runs, the hub goes before other programs, so the connection does not wait when your PC is busy.
+
+**Good to know**
+- It is a beta. The menu was measured in Rocket League; the shorter wait with "Original bots" and laptops with two graphics cards were not tried in the game yet.
+- Still low FPS or a bad connection? Tell us, and send us `logs\core.log` in a private message. With a friend: from **both** of you.
 
 ## [0.3.0-beta.12] – Cups and contracts with a friend (2026-12-25)
 
