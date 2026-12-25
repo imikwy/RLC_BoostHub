@@ -175,7 +175,14 @@ test("bot-tuning: steady strengths stay inside what the Python accepts and never
   // the game's Nexto points: from sampled to deterministic for a few ticks of delay
   const n = T.steadyNexto({ beta: 0.64, delay: 25, tickSkip: 13, commit: 0.5 }, 1);
   assert.equal(n.beta, 1);
-  assert.ok(n.delay > 25 && n.delay <= 35, JSON.stringify(n));
+  assert.ok(n.delay > 25 && n.delay <= 40, JSON.stringify(n));
+  // the weakest: measured in RocketSim, its best action every time is worth about 25 ticks (at 9 it won 25:4)
+  const weakest = T.steadyNexto({ beta: 0.5, delay: 30, tickSkip: 14, commit: 0.5 }, 1);
+  assert.equal(weakest.beta, 1);
+  assert.ok(weakest.delay >= 50 && weakest.delay <= 60, JSON.stringify(weakest));
+  // from beta 0.7 up (nearly every bot of "Professional") nothing on top: those bots play as before
+  assert.equal(T.weakNextoTicks(0.7, 1), 0);
+  assert.equal(T.steadyNexto({ beta: 0.724, delay: 18, tickSkip: 11, commit: 0.5 }, 1).delay, 24);
   assert.ok(T.steadyNexto({ beta: 0.64, delay: 25, tickSkip: 13, commit: 0.5 }, 0.5).beta < 1, "half the setting: half the way");
   // Nexto's beta and inverse temperature are the same thing (agent.py)
   for (const b of [0.1, 0.5, 0.64, 0.9]) assert.ok(Math.abs(T.nextoBeta(T.nextoK(b)) - b) < 1e-9);
@@ -876,6 +883,7 @@ test("bot-tuning: weaker bots like weaker people: below Champion the relay shape
   if (rank != null) {
     assert.ok(rank >= 0 && rank < 9, `a rank up to Gold III (from Platinum up the bots play as they are): ${rank}`);
     assert.equal(spec.hold, 0, "no pauses of our own while shaped");
+    assert.ok(Number.isFinite(spec.human.own), "the relay knows how late the bot sees the play already");
   }
   // a bot of the career's "Professional" players (Platinum and up): plays as it is (the owner: "they were dumb")
   game.main.run("state.players[4].rating = 90");
@@ -885,6 +893,24 @@ test("bot-tuning: weaker bots like weaker people: below Champion the relay shape
   kernel.settings.set("bot-tuning", "humanBots", false);
   const off = build();
   assert.ok(!off || !off.human, "off: no shaping");
+  kernel.stop();
+});
+
+test("bot-tuning: no cliff at Platinum: a weak Nexto is not given its rank's reaction on top of its own delay", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-bt-cliff-"));
+  const game = fakeGame(packLadder(), { tomlDir: dir, python: process.execPath });
+  const load = game.pb.load;
+  game.pb.load = () => {
+    const d = load();
+    d.ladders.scale = BOT_SCALE;
+    return d;
+  };
+  const kernel = start(game, { chemistry: false, rival: false, dayForm: "off", strengthOpponents: 0, lightBots: "off" });
+  game.main.run("state.players[4].rating = 45");
+  const file = game.main.run(`calls.length = 0; botTomlFor(state.players[4], 0, { botSystem: "players" }, "t1s1")`);
+  const spec = JSON.parse(fs.readFileSync(file.replace(/\.bot\.toml$/, ".bots.json"), "utf8"));
+  assert.ok(spec.human && spec.human.rank < 9, "still shaped like its rank");
+  assert.ok(spec.human.own > 0, `its own delay goes along: ${JSON.stringify(spec.human)}`);
   kernel.stop();
 });
 

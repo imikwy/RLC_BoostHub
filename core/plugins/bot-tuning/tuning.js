@@ -55,6 +55,17 @@ const SHARP_K = 4; // inverse temperature counted as deterministic: Ripple's flo
 const RIPPLE_SLOPE = 0.038; // theta a tick for Ripple when its ladder has no blend-1 stretch (v1.1 0.041, v1.0 0.036)
 const NEXTO_SLOPE = 0.05; // theta a tick for Nexto: no ladder; between Ripple's and the botpack's measured slopes
 
+// What playing without chance is really worth to a weak Nexto. SAMPLING_GAIN is Ripple's; for Nexto it was a guess, and
+// far too low at the bottom. Measured 2026-12-25 (Nexto 3v3 against itself in RocketSim, 40 minutes a pairing, goals):
+//   the game's rating 40 (beta 0.5, delay 30):  best action at delay 39 25:4, at 50 16:13, at 60 18:22 -> about 55
+//   the game's rating 61 (beta 0.65, delay 24): at 31 26:13, at 42 5:18                              -> about 35
+//   the game's rating 66 (beta 0.72, delay 18): at 24 20:13, at 32 9:11                              -> within the noise
+// So the more it rolled the dice, the more ticks come on top: NEXTO_WEAK_TICKS at beta 0.5, none from NEXTO_WEAK_TO up
+// (nearly every bot of the "Professional" difficulty stands there and plays as before).
+const NEXTO_WEAK_TICKS = 16;
+const NEXTO_WEAK_FROM = 0.5;
+const NEXTO_WEAK_TO = 0.7;
+
 // picking a bot by its own level
 const NEXTO_NATIVE = 90; // main.js STRENGTH_POINTS: the hub's Nexto at 90 and above is stock Nexto
 const OWN_SLACK = 15; // a pro keeps his own bot when it is natively at most this far above his rating
@@ -279,6 +290,11 @@ function nextoBeta(k) {
   return (e - 1) / (e + 1);
 }
 
+/** the ticks of delay a weak Nexto pays on top for playing `s` of the way without chance (NEXTO_WEAK_TICKS) */
+function weakNextoTicks(beta, s) {
+  return NEXTO_WEAK_TICKS * clamp((NEXTO_WEAK_TO - beta) / (NEXTO_WEAK_TO - NEXTO_WEAK_FROM), 0, 1) * s;
+}
+
 /**
  * Nexto's strength ({ beta, delay, tickSkip, commit }), steadier by `amount`: its sampling (beta below 1) traded for
  * delay; at 1 it plays its best action every time, as stock Nexto does. Tick skip and commit, steady already, stay.
@@ -294,7 +310,7 @@ function steadyNexto(strength, amount) {
   if (!(b > beta)) return strength;
   const out = { ...strength };
   out.beta = clamp(b, NEXTO.beta[0], NEXTO.beta[1]);
-  out.delay = clamp(Math.round(delay + add), NEXTO.delay[0], NEXTO.delay[1]);
+  out.delay = clamp(Math.round(delay + add + weakNextoTicks(beta, s)), NEXTO.delay[0], NEXTO.delay[1]);
   if (out.tickSkip != null) out.tickSkip = clamp(Math.round(Number(out.tickSkip) || 8), NEXTO.tickSkip[0], NEXTO.tickSkip[1]);
   if (out.commit != null) out.commit = clamp(Number(out.commit) || 0, NEXTO.commit[0], NEXTO.commit[1]);
   return out;
@@ -620,6 +636,7 @@ module.exports = {
   nextoK,
   nextoBeta,
   steadyNexto,
+  weakNextoTicks,
   tag,
   nativeLevel,
   pickNative,

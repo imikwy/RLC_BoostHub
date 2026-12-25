@@ -422,13 +422,23 @@ module.exports = function activate(ctx) {
 
   // ---------------------------------------------------------------- the strengths
 
+  /** how late the bot itself sees the play, in ticks: the first strength handed out is the one it plays (then come its
+   *  better and worse form) */
+  function noteDelay(strength) {
+    if (current && current.ownDelay == null && strength) current.ownDelay = Number(strength.delay) || 0;
+  }
   /** `main`: the strength the bot plays (its hold, if any, goes to our relay); form / worse keep only what is random */
   function steadied(strength, ladder, pb, main = false) {
-    if (!current || !strength || !(current.s > 0 || current.manual)) return strength;
+    if (!current || !strength) return strength;
+    if (!(current.s > 0 || current.manual)) {
+      if (main) noteDelay(strength);
+      return strength;
+    }
     try {
       // handicaps set by hand (a preset): the same for the strength and its form / worse, so the bot plays just that
       const kind = (ladder && ladder.kind === "ripple") || strength.blend != null || strength.temperature != null ? "ripple" : "pack";
       const out = current.manual ? P.manualStrength(strength, current.manual, kind) : T.steady(strength, ladder, current.s, { pooled: pooledSlope(pb) });
+      if (main) noteDelay(out);
       if (out && out.hold > 0) {
         if (main && current.relay && current.hold == null) current.hold = out.hold;
         else if (main && !current.relay) {
@@ -539,6 +549,7 @@ module.exports = function activate(ctx) {
       // main.js plays Nexto only up to its own level; above that its fallback is Ripple 1.1 anyway
       if (rating > T.NEXTO_NATIVE) return entry;
       current.pick = "Nexto (native first)";
+      current.nexto = true;
       return null;
     }
     const ladder = bots[id];
@@ -721,7 +732,9 @@ module.exports = function activate(ctx) {
       cwd: out.cwd,
       // people at that rank do not freeze: with the shaping on, no pauses of our own
       hold: p.hold > 0 && p.humanRank == null ? p.hold : 0,
-      human: p.humanRank != null ? { rank: p.humanRank } : null,
+      // a weak bot already sees the play late by its own strength: its rank's reaction is not put on top of that again
+      // (only where the shaping stands in for pauses, the whole of it)
+      human: p.humanRank != null ? { rank: p.humanRank, own: p.hold > 0 ? 0 : p.ownDelay || 0 } : null,
       rules: cfg.rules,
       chat: { amount: p.noChat ? "off" : cfg.chatAmount, lang, opponents: p.noChat ? false : cfg.chatOpponents, where: cfg.chatWhere, box: p.noChat ? null : chatBox(cfg), ranked: !p.noChat && Boolean(p.timeline), tier: p.humanRank != null ? p.humanRank : (p.tier != null ? p.tier : 19) },
       ready: { box: readyBox(cfg) },
@@ -1094,6 +1107,11 @@ module.exports = function activate(ctx) {
    * a bot weaker by itself, so its strength is lifted a little (HUMAN_LIFT steps at Bronze, less higher up) and the
    * pauses of the ladder's lowest rungs stay off. Setting "humanBots" (on).
    *
+   * The reaction of the rank is only filled up from the delay the bot plays with anyway (spec.human.own). Both on top
+   * of each other made a cliff at Platinum: shaped against unshaped at the same strength 1:77 goals, without the second
+   * reaction 17:19 (40 minutes of 3v3 each, RocketSim, 2026-12-25). A bot just below was no opponent at all, one just
+   * above it, a bit of form away, played everybody off the pitch.
+   *
    * Only up to Gold III (HUMAN_BELOW): the career's "Professional" bots stand for Platinum to Diamond on this scale,
    * and shaped there they stopped dribbling, hit late and lost their kickoffs (the owner: "they were dumb", every bot
    * of his matches shaped at rank 11 to 14). From Platinum up the bot plays as before.
@@ -1215,16 +1233,28 @@ module.exports = function activate(ctx) {
   if (ctx.hooks.has("main:strengthForRating")) {
     ctx.hooks.around("main:strengthForRating", (next, ...args) => {
       const r = next(...args);
-      if (!current || !(current.s > 0 || current.manual)) return r;
+      if (!current) return r;
+      if (current.nexto) {
+        // Nexto plays, whatever strength was worked out for another bot before: his own delay counts, and no hold
+        current.nexto = false; // the first call is the strength he plays, then come his better and worse form
+        current.ownDelay = null;
+        current.hold = null;
+      }
+      if (!(current.s > 0 || current.manual)) {
+        noteDelay(r);
+        return r;
+      }
       try {
         if (current.manual) {
           // handicaps set by hand: Nexto's pauses go to our relay (it has no hesitating of its own)
           const { hold, ...out } = P.manualStrength(r, current.manual, "nexto");
           if (hold > 0 && current.relay && current.hold == null) current.hold = hold;
+          noteDelay(out);
           noteChange("Nexto", r, out);
           return out;
         }
         const out = T.steadyNexto(r, current.s);
+        noteDelay(out);
         noteChange("Nexto", r, out);
         return out;
       } catch (e) {
