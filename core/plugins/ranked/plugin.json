@@ -2,7 +2,7 @@
   "id": "ranked",
   "name": "Ranked",
   "title": { "de": "Ranked", "en": "Ranked" },
-  "version": "0.5.33",
+  "version": "0.5.34",
   "description": {
     "de": "Eine lebendige Ranked-Welt neben deiner Karriere: Jeder Profi und tausend unbekannte Grinder haben ein MMR in 1v1, 2v2 und 3v3, spielen jeden Tag weiter, steigen auf und fallen ab. Du spielst Ranked in Rocket League gegen Bots in der Stärke deiner Gegner, kletterst die Ranglisten hoch, und das wirkt auf Fans, Coach, Freundschaften und Angebote.",
     "en": "A living ranked world next to your career: every pro and a thousand unknown grinders have an MMR in 1v1, 2v2 and 3v3, keep playing every day, rise and fall. You play ranked in Rocket League against bots at your opponents' strength, climb the leaderboards, and it reaches your fans, your coach, your friendships and your offers."
@@ -836,6 +836,24 @@
       "description": {
         "de": "So viele Spieler kannst du pro Tag in deine Ranked-Party einladen. Co-op-Freunde zählen nie mit.",
         "en": "This many players you can invite to your ranked party a day. Co-op friends never count."
+      }
+    },
+    {
+      "key": "friendGames",
+      "type": "boolean",
+      "default": true,
+      "scope": "save",
+      "section": {
+        "de": "Spielen",
+        "en": "Playing"
+      },
+      "label": {
+        "de": "Ranked bei Freunden zählt auch hier",
+        "en": "Ranked with friends counts here too"
+      },
+      "description": {
+        "de": "Spielst du Ranked in der Welt eines Freundes, bewegt das Spiel auch dein MMR in diesem Spielstand. Aus: Deine Welt und die deines Freundes bleiben getrennt, dort zählt es wie immer. In einer gemeinsamen Karriere zählt es immer.",
+        "en": "When you play ranked in a friend's world, the game also moves your MMR in this save. Off: your world and your friend's stay separate, there it counts as always. In a career together it always counts."
       }
     },
     {

@@ -36,6 +36,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
   - When Rocket League had to restart for a match, the look was not sent to the new game.
 - A preset with another look on orange follows the team you are put on.
 
+**Your world and your friend's can stay separate in ranked** (PaLeRider) *(tests pass; not yet with two PCs)*
+- **New setting: "Ranked with friends counts here too"** (Settings → Ranked → Playing, for each save). On as before: a ranked game in a friend's world moves your MMR in your own save as well. Off: it only counts in your friend's world, where your rank and MMR are kept anyway. In a career together it always counts, that save is the friend's world (ranked 0.5.34).
+
 **More frames in the menu, less load in a match** *(released in v0.3.0-beta.13; measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
 - **The menu on a slow PC: 85 before, 317 frames a second now.** Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena now stands still as a picture as long as nothing moves in it. When the car or the page changes, it is drawn again. Settings → Menu in the game → "Still background": automatic, always or never.
 - **The hub itself takes much less of the processor** on such a PC: 13 % of a core instead of 153 % with the menu resting. Glows and sheens that never ended made a new picture 60 times a second; on a slow PC they rest, and the menu is drawn 30 times a second.

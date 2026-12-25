@@ -1314,7 +1314,7 @@ module.exports = function activate(ctx) {
       // the end screen's notice again, now with our result in it
       flow.phase = "";
       // ranked counts it in our own save too (the game was ours as much as the host's)
-      ctx.events.emit("coop:friend-result", { ...b, host: hostName });
+      ctx.events.emit("coop:friend-result", { ...b, host: hostName, pair: id });
       friend.match = null;
       bmSend({ cmd: "coop", action: "stop", match: M.numOf(b.match) });
       ctx.ui.push("result", friend.result);
