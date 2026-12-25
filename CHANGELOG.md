@@ -9,6 +9,13 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: Rocket League felt slow when BoostHub had opened it** (ale, Riesxz) *(not released yet; measured and seen in Rocket League through Epic; not tried with Steam)*
+- **The cause: Rocket League ran without your account.** It then loads a guest's settings instead of yours: at most 60 frames a second, a field of view of 90, the standard camera, sensitivity and keys. Car, ball and clock are exactly as fast as in normal Rocket League (measured side by side), but it feels much slower, and it stayed so until Rocket League was closed.
+- **When Epic does not open the game,** BoostHub now tries once more. Before, the first match started it without an account.
+- **With Steam** BoostHub waits until you are signed in to Steam before it opens the game.
+- **A Rocket League that is open without your account** is no longer taken over: BoostHub opens it again, signed in, when it starts or before a match, never while you are in one.
+- **If it still happens, you see it:** a message, and the Rocket League button in the header turns gold; a click opens the game again, signed in. `core.log` says which settings Rocket League loaded (keep-rl-open 0.5.5).
+
 **Fix: replays of career matches were never saved** (Will) *(released in v0.3.0-beta.19; seen in Rocket League: a whole Kick Off match against a community bot, its replay lay in the folder afterwards; tests pass)*
 - **RL Career Hub saves every match it starts as a replay,** in Documents → RL Career Replays, a folder per career. It switches that on with two commands before each match, but its setup never put them on BakkesMod's list of allowed commands, so BakkesMod refused them and no file was written.
 - **BoostHub adds the two commands to the list** before a match (setup 0.2.6). Nothing to do for you. Matches with friends use a start of their own and are not saved yet.
