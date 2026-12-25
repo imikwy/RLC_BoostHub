@@ -193,7 +193,7 @@ function boot(game) {
   fs.writeFileSync(path.join(builtin, "bm-stub", "main.js"), `module.exports = { activate(ctx) { (${BM_STUB})(ctx); } };`);
   const logger = new Logger({ console: false });
   const kernel = new Kernel({ coreVersion: "0.1.0", gameVersion: "0.2.0-beta.38", dataDir: path.join(base, "data"), logger, pluginDirs: [{ path: builtin, source: "builtin" }] });
-  new GameAdapter({ kernel, scopes: { main: game.run, league: game.run }, engine: {}, logger: logger.child("game") }).attach();
+  new GameAdapter({ kernel, scopes: { main: game.main || game.run, league: game.run }, engine: game.engine || {}, logger: logger.child("game") }).attach();
   kernel.start();
   const p = kernel.plugins.get("training");
   assert.equal(p.status, "active", p.problems.join("; "));
@@ -618,6 +618,133 @@ test("training: drills suggest their map by the player's results, not by his car
   await kernel.settings.set("training", "enabled", false);
   assert.equal(mapOf("rings"), "rings-09");
   kernel.stop();
+});
+
+test("training model: a simulated drill's grade from what the player played himself", () => {
+  assert.equal(M.simGrade({}, "Easy"), null, "never played: the game's own roll");
+  assert.equal(M.simGrade(null, "Easy"), null);
+  assert.equal(M.simGrade({ Easy: "A" }, "Easy"), "A", "the best grade itself, not one below it");
+  assert.equal(M.simGrade({ Easy: "A" }, "Medium"), "B", "a level harder: one grade less");
+  assert.equal(M.simGrade({ Easy: "A" }, "Hard"), "C");
+  assert.equal(M.simGrade({ Easy: "D" }, "Hard"), "F", "never below the last grade");
+  assert.equal(M.simGrade({ Hard: "B" }, "Easy"), "B", "played on a harder map: counts as it is");
+  assert.equal(M.simGrade({ Easy: "A", Medium: "D" }, "Medium"), "B", "the better of the two");
+  assert.equal(M.simGrade({ Easy: "B" }, undefined), "B", "a map without a level");
+});
+
+/** the checks of a simulated drill, the same in the stand-in game and in the hub's own engine */
+async function simulatedDrills({ kernel, run, reset, easy, medium }) {
+  const sim = (map) => plain(run("simulateDrill(state, 'rings', __v)", map));
+  const week = () => run("state.drillWeek = null");
+  const play = (map, grade) => run("applyDrillSession(state, __v)", { kind: "rings", map, best: { grade, seconds: 20, completed: true } });
+  const mapOf = () => run("drillMapOf(state, 'rings').id");
+  reset();
+  assert.equal(sim(medium).result.grade, "F", "never played, a low rating, a medium map: the game's own F");
+  // an A on the easy map moves the player up; simulating on the suggested map then gave the F again
+  reset();
+  play(easy, "A");
+  assert.equal(mapOf(), medium);
+  week();
+  const r = sim(mapOf());
+  assert.equal(r.ok, true);
+  assert.equal(r.result.grade, "B");
+  assert.equal(r.result.playedBest, "B");
+  const mails = plain(run("state.inbox")).map((m) => m.body).join("\n");
+  assert.match(mails, /Your best runs in this drill are good for grade B on this map\./);
+  assert.doesNotMatch(mails, /one grade down/, "the game's sentence is gone");
+  assert.equal(mapOf(), medium, "a simulated B does not open the hard map");
+  week();
+  assert.equal(sim(easy).result.grade, "A", "the easy map: the A itself");
+  assert.doesNotMatch(plain(run("state.inbox")).map((m) => m.body).join("\n"), /A\+/, "no made-up grade in a mail");
+  // an A in the player's own training, after the club's drill, counts as well (the game's log does not have it)
+  reset();
+  play(easy, "F");
+  play(easy, "A");
+  week();
+  assert.equal(sim(easy).result.grade, "A");
+  // the game's way
+  reset();
+  await kernel.settings.set("training", "simulate", "game");
+  play(easy, "A");
+  week();
+  assert.equal(sim(medium).result.grade, "F");
+  week();
+  assert.equal(sim(easy).result.grade, "B", "one below the best run on this map");
+  kernel.stop();
+}
+
+const SIM_GAME = LEVELS_GAME + `
+  var SIM_GRADES = ["A", "B", "C", "D", "F"];
+  function tl(s, v) { return s.replace(/\\{(\\w+)\\}/g, (m, k) => v[k]); }
+  function bestPlayedGrade(s, map) {
+    return (s.drillLog || []).filter((e) => e.map === map && !e.simulated).map((e) => e.grade).sort()[0] || null;
+  }
+  function applyDrillSession(s, session) {
+    const grade = session.best.grade;
+    s.drillWeek = { key: "W", done: true };
+    s.drillLog = (s.drillLog || []).concat({ kind: session.kind, map: session.map, grade });
+    return { grade, xp: DRILL_PAY[grade], map: session.map };
+  }
+  function simulateDrill(s, kind, map) {
+    if (drillWeek(s).done) return { ok: false, error: "done" };
+    const rolled = "F";
+    const played = bestPlayedGrade(s, map);
+    const floor = played ? SIM_GRADES[Math.min(SIM_GRADES.length - 1, SIM_GRADES.indexOf(played) + 1)] : null;
+    const grade = floor && SIM_GRADES.indexOf(floor) < SIM_GRADES.indexOf(rolled) ? floor : rolled;
+    const result = { grade, map, xp: DRILL_PAY[grade] / 2, simulated: true, playedBest: grade === floor && grade !== rolled ? played : null };
+    s.drillWeek = { key: "W", done: true, result };
+    s.drillLog = (s.drillLog || []).concat({ kind, map, grade, simulated: true });
+    pushInbox(s, { type: "training", body: (result.playedBest ? tl("Graded on your best run on this map ({grade}), one grade down.", { grade: played }) + " " : "") + "Simulated." });
+    return { ok: true, result };
+  }
+`;
+
+test("training: a simulated drill gets the player's own best result, also on the next map", async () => {
+  const game = fakeGame(playerCareer(), SIM_GAME);
+  const { kernel } = boot(game);
+  const fresh = JSON.stringify(playerCareer());
+  await simulatedDrills({ kernel, run: game.run, reset: () => game.run("state = JSON.parse(__v)", fresh), easy: "rings-13", medium: "rings-14" });
+});
+
+const HUB_ASAR = path.join(process.env.LOCALAPPDATA || "", "Programs", "RL Career Hub", "resources", "app.asar");
+test("training: a simulated drill in the hub's own engine", { skip: !fs.existsSync(HUB_ASAR) && "RL Career Hub is not installed" }, async (t) => {
+  const asar = require("../installer/asar");
+  const { APPENDS, SCOPED } = require("../installer/patch");
+  const archive = asar.readArchive(HUB_ASAR);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-training-hub-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const walk = (node, p = "") => Object.entries(node.files || {}).flatMap(([k, v]) => (v.files ? walk(v, `${p}${k}/`) : [`${p}${k}`]));
+  for (const f of walk(archive.header || archive.tree || archive).filter((x) => /^(engine\/|setup\/[^/]+\.js$|data\/[^/]+\.json$|renderer\/(i18n\.js|lang\/))/.test(x))) {
+    const buf = asar.readFile(archive, f);
+    if (!buf) continue;
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    fs.writeFileSync(path.join(dir, f), Object.values(SCOPED).includes(f) ? buf.toString("utf8") + APPENDS[f] : buf);
+  }
+  const engine = require(path.join(dir, "engine", "league.js"));
+  const scope = globalThis.__rlcCoreScopes.league;
+  const maps = scope("mapsFor")("rings");
+  const id = (level) => maps.find((m) => m.difficulty === level).id;
+  let state = null;
+  const reset = () => {
+    state = playerCareer();
+    Object.assign(state, { startDate: "2026-01-05", season: 1, trust: 50, nextId: 1, drillLog: [], fixtures: [], events: [] });
+    state.players[0].rating = 50; // a Road to Pro start: the game's roll on the medium map is an F
+    state.players[0].isUser = true;
+  };
+  reset();
+  // the game's functions by name, called with the state of this test
+  const run = (code, v) => {
+    const call = /^(\w+)\(state(?:, '(\w+)')?(, __v)?\)(\.id)?$/.exec(code);
+    if (call) {
+      const out = scope(call[1])(state, ...(call[2] ? [call[2]] : []), ...(call[3] ? [v] : []));
+      return call[4] ? out.id : out;
+    }
+    if (code === "state.drillWeek = null") return (state.drillWeek = null);
+    if (code === "state.inbox") return state.inbox;
+    throw new Error(code);
+  };
+  const { kernel } = boot({ run: scope, main: (code) => (code.startsWith("typeof state") ? state : undefined), engine });
+  await simulatedDrills({ kernel, run, reset, easy: id("Easy"), medium: id("Medium") });
 });
 
 test("training: drill pace follows the match strength (rank -> pace -> the game's formula)", () => {

@@ -2,7 +2,7 @@
   "id": "training",
   "name": "Training",
   "title": { "de": "Training", "en": "Training" },
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": {
     "de": "Das Training des Spiels, neu: Freeplay zählt, Heatseeker gegen einen Bot, Rekorde für jeden Drill, Wochenziele und Drills, die du dir durch Leistung erspielst. Alles auf der Trainingsseite des Spiels.",
     "en": "The game's training, renewed: free play counts, Heatseeker against a bot, records for every drill, weekly goals and drills you earn by playing. All on the game's Training page."
@@ -23,6 +23,10 @@
     {
       "de": "Drills auf deiner Stufe: zuerst die leichte Map, die nächste, sobald du die Stufe darunter mit B oder besser spielst",
       "en": "Drills at your level: the easy map first, the next one once you play the level below at B or better"
+    },
+    {
+      "de": "Simulierte Drills mit deinem besten Ergebnis: wer ein A gespielt hat, bekommt beim Simulieren kein F",
+      "en": "Simulated drills with your best result: play an A once and simulating never gives you an F"
     },
     {
       "de": "Drills durch Leistung freischalten, Kaufen nur noch als günstige Abkürzung",
@@ -176,6 +180,39 @@
           "label": {
             "de": "Nach Bewertung (wie im Spiel)",
             "en": "By rating (as in the game)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "simulate",
+      "type": "select",
+      "default": "best",
+      "section": {
+        "de": "Training",
+        "en": "Training"
+      },
+      "label": {
+        "de": "Simulierte Drills",
+        "en": "Simulated drills"
+      },
+      "description": {
+        "de": "Welche Note ein simulierter Drill bekommt. Dein bestes Ergebnis: mindestens die Note, die du in diesem Drill selbst gespielt hast; auf einer schwereren Map eine Note weniger pro Stufe. Wie im Spiel: nach deiner Bewertung ausgelost. Simuliert zählt immer halb.",
+        "en": "Which grade a simulated drill gets. Your best result: at least the grade you have played in this drill yourself, one grade less per level on a harder map. As in the game: drawn by your rating. Simulated always counts for half."
+      },
+      "options": [
+        {
+          "value": "best",
+          "label": {
+            "de": "Dein bestes Ergebnis",
+            "en": "Your best result"
+          }
+        },
+        {
+          "value": "game",
+          "label": {
+            "de": "Wie im Spiel",
+            "en": "As in the game"
           }
         }
       ]

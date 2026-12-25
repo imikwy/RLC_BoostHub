@@ -95,6 +95,7 @@ const LINES = [
   [/^Ranked is busy\. Finish the open search or match there first\.$/, "Ranked ist beschäftigt. Beende dort zuerst die offene Suche oder das Match."],
   [/^No more simulated Ranked games today\.$/, "Für heute sind keine simulierten Ranked-Spiele mehr übrig."],
   [/^Finish or leave your current 6Mans lobby first\.$/, "Beende oder verlasse zuerst deine 6Mans-Lobby."],
+  [/^Overall (\d+) → (\d+) · (.+)$/, "Gesamtwertung $1 → $2 · $3"],
   [/^Tryout with (.+) finished$/, "Tryout mit $1 gespielt"],
   [/^Watched (.+) for a day$/, "$1 einen Tag lang zugesehen"],
   [/^The tryout with (.+) ran out$/, "Das Tryout mit $1 ist verfallen"],
