@@ -16,8 +16,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: no match together on a PC without IPv6.** The direct connection never opened there. It goes over IPv4 now.
 - **Choose how long a series is:** Settings → Career → Road to Pro. Cups outside the RLCS and 6Mans, each Bo1, Bo3 or Bo5. A series under way stays as it is; the RLCS follows the career's own "Series length".
 
-**Training starts in the open Rocket League** (PaLeRider) *(released in v0.3.0-beta.14; the way to it is tested, not yet in Rocket League itself)*
+**Training starts in the open Rocket League** (PaLeRider) *(released in v0.3.0-beta.14; seen in Rocket League: a shooting drill from the menu, back in the menu, then a ranked match; Heatseeker not yet)*
 - **Fix: "Rocket League is open in normal mode. Close the game"** at every drill, Heatseeker and free play, until you had played a match with bots. The menu inside Rocket League opens the game without the bots' server, which a drill needs. BoostHub starts it first now.
+- **After a drill the menu comes back by itself.** Rocket League stays open after it, and you stood in free play without the menu or a key to call it (found by ikwy while testing this version).
+- **A match right after a drill starts too.** The bots of that match got nothing of what they need from the server the drill had started, and you stayed a spectator in an empty arena.
 
 **Contracts for the whole team in Road to Pro** *(released in v0.3.0-beta.14; tests pass; not yet with two real PCs)*
 - **Fix: a club's offer to you and your friend together could be refused** ("Roster changed or a release is missing", PaLeRider's report led to it). It happened when somebody had left the team and come back, though it was the same people, and when the club had signed somebody since its offer. Now the people count, not their order, and the club lets its weakest reserves go for you. The same for your own contract with a club that is full by now.
@@ -1242,6 +1244,7 @@ Cups, contracts and rewards with a friend, training in the open Rocket League, a
 
 **Training**
 - **Fix: "Rocket League is open in normal mode"** at every drill, Heatseeker and free play, until you had played a match with bots.
+- **The menu comes back by itself after a drill,** and a match right after it starts as usual.
 
 **Garage and streams**
 - **Fix: a pro's look or another preset did not appear in the match** (champ). "Take this look" also makes it the active one at once. Friends who join a match still drive their own car from Rocket League.

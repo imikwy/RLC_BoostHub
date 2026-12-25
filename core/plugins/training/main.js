@@ -357,16 +357,22 @@ module.exports = function activate(ctx) {
       const w = rlWindow();
       return /** @type {any} */ (globalThis).__rlcIngameHost && w && typeof w.relink === "function" ? () => w.relink("for the training") : null;
     },
+    env: hubEnv,
     start: startServer,
     log,
   });
+  /** the hub's environment for RLBot and its bots (Nexto's numpy and torch), null when it is not there */
+  function hubEnv() {
+    const fn = mainGet("rlbotEnv");
+    return typeof fn === "function" ? safe("rlbotEnv", () => fn(), null) : null;
+  }
   /** RLBot's server, started with the hub's own Python (rlbot/server.py); true once it listens */
-  function startServer() {
+  function startServer(env) {
     const r = resources();
     if (testRun() || !r.python || !r.rlbotDir || !r.server) return Promise.resolve(false);
     const python = r.python;
     return new Promise((resolve) => {
-      execFile(python, [path.join(__dirname, "rlbot", "server.py"), r.rlbotDir, r.server], { cwd: path.dirname(python), windowsHide: true, timeout: 20000 }, (err, out, said) => {
+      execFile(python, [path.join(__dirname, "rlbot", "server.py"), r.rlbotDir, r.server], { cwd: path.dirname(python), windowsHide: true, timeout: 20000, env }, (err, out, said) => {
         for (const line of `${out || ""}\n${said || ""}`.split(/\r?\n/)) if (line.trim()) log.info(line.trim());
         resolve(!err);
       });
@@ -557,8 +563,7 @@ module.exports = function activate(ctx) {
     const files = { spec: path.join(dir, `${id}.json`), out: path.join(dir, `${id}-result.json`), live: path.join(dir, `${id}-live.json`) };
     const spec = { mode, rlbotDir: r.rlbotDir, serverPath: r.server.replace(/\\/g, "/"), launcher, map: mode === "freeplay" ? freeplayMap : "Stadium_P", matchLength: "FiveMinutes", bot: mode === "heatseeker" ? botFor(level, r.python, dir) : null, out: files.out, live: files.live };
     fs.writeFileSync(files.spec, JSON.stringify(spec, null, 1), "utf8");
-    const envFn = mainGet("rlbotEnv");
-    const env = typeof envFn === "function" ? safe("rlbotEnv", () => envFn(), null) : null;
+    const env = hubEnv();
     const script = path.join(__dirname, "rlbot", "training_match.py");
     const child = spawn(r.python, [script, files.spec], { cwd: path.dirname(r.python), windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: env || process.env });
     Object.assign(heat, { child, files });

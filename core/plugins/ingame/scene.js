@@ -78,10 +78,11 @@ const LOAD_MS = 45000;
 
 /**
  * What the plugin in Rocket League gets now.
- * @param {{ alive: boolean, where: string, busy: boolean, asked: boolean, menuFor: number, sentFor: number, fresh: boolean, first?: boolean }} s
+ * @param {{ alive: boolean, where: string, busy: boolean, asked: boolean, menuFor: number, sentFor: number, fresh: boolean, first?: boolean, left?: boolean }} s
  *   busy: a match, a drill or a co-op game is running or starting; asked: the hub wants to be seen (back after a series);
  *   menuFor / sentFor: ms in the main menu / since our arena was last asked for; fresh: this run of the game knows us;
- *   first: this run of the game has not had anything from us yet
+ *   first: this run of the game has not had anything from us yet; left: a drill of ours is over, and the game still
+ *   stands where it was
  * @returns {"" | "scene" | "wait"} "scene": load our arena; "wait": the hub is meant to show, but not over what runs
  */
 function next(s) {
@@ -90,9 +91,10 @@ function next(s) {
   if (s.sentFor < LOAD_MS && s.fresh) return "";
   if (s.where === "menu") return s.menuFor >= (s.first ? FIRST_MS : MENU_MS) ? "scene" : "";
   // after a series the game stands in the arena with the result: only when the hub is asked for
-  if (s.where === "offline-match" && s.asked) return "scene";
-  // the hub started again while its arena is still loaded
-  if (s.where === "freeplay" && !s.fresh) return "scene";
+  if (s.where === "offline-match" && (s.asked || s.left)) return "scene";
+  // the hub started again while its arena is still loaded; or a drill is over: Rocket League stays open after it, in a
+  // free play nobody asked for, and without this the player was stuck there with no menu
+  if (s.where === "freeplay" && (!s.fresh || s.left)) return "scene";
   return "";
 }
 

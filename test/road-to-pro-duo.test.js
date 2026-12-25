@@ -13,7 +13,9 @@ const ROAD = require("../core/plugins/coop/road");
 const { until, cupDay, playAsked } = Duo;
 
 // every story has two hubs, a relay and a career of its own and mostly waits for messages: side by side
-describe("road together", { concurrency: true }, () => {
+// four at a time: every story is two whole hubs in this one process, and with all of them at once beside the other files
+// of `npm test` a single step took longer than the 12 s it may wait
+describe("road together", { concurrency: 4 }, () => {
 it("the friend picked in the setup is in the team from day one, on the user's rank, a person and not a bot", async () => {
   const duo = await Duo.start();
   try {

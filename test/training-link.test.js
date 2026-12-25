@@ -17,7 +17,8 @@ function pc(o = {}) {
     running: async (exe) => (exe === "RocketLeague.exe" ? pcNow.game : pcNow.server),
     forUs: async () => pcNow.link,
     relink: o.menu ? async () => (did.push("relink"), (pcNow.link = o.relinks !== false)) : null,
-    start: async () => (did.push("server"), (pcNow.server = pcNow.starts)),
+    env: () => ("env" in o ? o.env : { RLCAREER_DEPS: "deps" }),
+    start: async (env) => (did.push("server"), (pcNow.env = env), (pcNow.server = pcNow.starts)),
     log: { info() {}, warn() {} },
   });
   return { link, did, now: pcNow };
@@ -30,6 +31,15 @@ test("training link: a Rocket League the hub opened gets RLBot's server before t
   assert.deepEqual(x.did, ["server"], "two presses are one");
   assert.equal(await x.link.ready(), "server");
   assert.deepEqual(x.did, ["server"], "it runs: nothing to do");
+});
+
+test("training link: the server gets the hub's environment, the bots of the next match live off it", async () => {
+  const x = pc();
+  await x.link.ready();
+  assert.deepEqual(x.now.env, { RLCAREER_DEPS: "deps" }, "without it no bot finds numpy, and the match never starts");
+  const none = pc({ env: null });
+  assert.equal(await none.link.ready(), "failed");
+  assert.deepEqual(none.did, [], "better no drill than a server that breaks every match after it");
 });
 
 test("training link: closed, or one that cannot be told, is left to the game", async () => {

@@ -21,10 +21,14 @@
  *   running: (exe: string) => Promise<boolean|null>,
  *   forUs: () => Promise<boolean|null>,
  *   relink?: (() => Promise<boolean>) | null,
- *   start: () => Promise<boolean>,
+ *   env: () => (Record<string, any>|null),
+ *   start: (env: Record<string, any>) => Promise<boolean>,
  *   log: any,
  * }} io  forUs: was the open game started with RLBot's link; relink: closes it and opens it with the link (only where
- *        the player has no way to do that: the menu inside Rocket League); start: starts the server, true once it listens
+ *        the player has no way to do that: the menu inside Rocket League); start: starts the server, true once it listens;
+ *        env: what the hub starts its own server with (rlbotEnv). The server stays for the matches after the training, and
+ *        every bot gets its environment from it: one started without it had bots that did not find numpy, and no match
+ *        came up any more until Rocket League was closed. So without it none is started
  */
 module.exports = function makeLink(io) {
   /** @type {Promise<string>|null} */
@@ -40,8 +44,9 @@ module.exports = function makeLink(io) {
       ours = await io.relink();
     }
     if (ours !== true) return "normal";
-    if (await io.start()) return "linked";
-    io.log.warn("training: RLBot's server did not start");
+    const env = io.env();
+    if (env && (await io.start(env))) return "linked";
+    io.log.warn(`training: RLBot's server did not start${env ? "" : ": the hub's environment for the bots was not found"}`);
     return "failed";
   }
 
