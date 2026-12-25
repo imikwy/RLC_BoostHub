@@ -9,6 +9,9 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Contracts for the whole team in Road to Pro** *(tests pass; not yet with two real PCs)*
+- **Fix: a club's offer to you and your friend together could be refused** ("Roster changed or a release is missing", PaLeRider's report led to it). It happened when somebody had left the team and come back, though it was the same people, and when the club had signed somebody since its offer. Now the people count, not their order, and the club lets its weakest reserves go for you. The same for your own contract with a club that is full by now.
+
 **Updates before the game, not in the middle of it** *(released in v0.3.0-beta.11; a separate install updated itself from GitHub in 7 seconds, not yet with Rocket League behind it)*
 - **An update goes in before Rocket League opens.** BoostHub looks for a new version when it starts, loads it and restarts by itself; the title shows how far it is. Before, Rocket League was open already when the update came, and both had to start again. No internet, a slow download or no patience ("Start without the update"): the game opens and the update goes in at the next start.
 - **Fix: the cursor jumped while you were writing** in the search of the settings, the market, the world stats, the garage and the editor: "Update" became "ateUpd". It stays where it is now, also in the middle of a word, and a space at the end stays too. No red lines under names any more.
