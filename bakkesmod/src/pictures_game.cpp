@@ -352,6 +352,22 @@ void RLCareerCore::picturesTick(int64_t now) {
 		return;
 	}
 	picLastAt_ = now;
+	// pictures handed to the graphics card's side that never come back (another overlay sits in the same place of the
+	// game's drawing): without this the queue stood still for good and the hub asked again every 90 seconds
+	const int waiting = g_waiting.load();
+	const bool quiet = where_ == Where::Menu || where_ == Where::Freeplay;
+	if (waiting != picStuck_ || waiting <= 0 || !quiet) picStuck_ = waiting, picStuckAt_ = now;
+	if (waiting > 0 && now - picStuckAt_ > 20000) {
+		picQueue_.clear(), picBatch_.clear();
+		picturesStop();
+		logLine("BoostHub: item pictures: the game's drawing hands none over here: given up until the next start");
+		Json p = Json::object();
+		p.set("made", Json::array());
+		p.set("none", Json::array());
+		p.set("off", true);
+		box_.sendEvent("game-thumbs", p);
+		return;
+	}
 	if (where_ != Where::Menu && where_ != Where::Freeplay) return;
 	if (!picturesReady()) {
 		if (!picSought_) return;  // the game is not that far yet

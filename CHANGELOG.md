@@ -15,6 +15,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Laptops with two graphics cards:** the hub now asks for the fast one, where Rocket League runs. On different cards every picture of the menu has to go through the memory. Not tried on such a laptop yet.
 - **The item pictures for the garage wait while a match runs.** The first time these are thousands, and they were made in the middle of a match too.
 - **The hub read the whole BakkesMod plugin several times a second** to see whether it was the right one, also in a match. Now only when it changed.
+- **Fix: with "Original bots" every game with friends began with a minute that did not count.** BoostHub waited 60 seconds for the bots to say they had loaded, and the original ones never do. Everybody played meanwhile, then it went back to 0:0. Now it is about 15 seconds. Found in a user's log, in all 17 of the evening's games; not yet played in Rocket League.
+- **Fix: on some PCs BoostHub asked Rocket League for the same 2733 item pictures every 90 seconds,** all evening and also in a match, without ever getting one. It asks twice at most now, and never in a match.
+- **"The menu is slow" in the log** no longer comes from the loading of a map.
 - **A game with a friend:** while it runs, the hub goes before other programs, so the game's packets do not wait when a series loads. Whether that was the bad ping in the first minutes of a series is not known yet.
 
 **Updates before the game, not in the middle of it** *(released in v0.3.0-beta.11; a separate install updated itself from GitHub in 7 seconds, not yet with Rocket League behind it)*

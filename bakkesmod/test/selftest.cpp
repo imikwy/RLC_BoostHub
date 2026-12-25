@@ -1442,6 +1442,10 @@ static void testStill() {
 		away.pause(t);
 		CHECK(!away.slow());
 	}
+	// 5 s of loading in between, twice, and 110 pictures a second otherwise (a user's log): not slow
+	Slow loads;
+	loads.restart(0);
+	for (int k = 0; k < 4; k++) CHECK(!run(loads, 10000 + k * 9000, 4000, 110));
 	CHECK(on(Always, false) && !on(Never, true) && on(Auto, true) && !on(Auto, false));
 
 	Stage st;

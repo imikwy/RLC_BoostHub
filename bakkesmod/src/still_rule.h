@@ -22,6 +22,8 @@ public:
 	void pause(int64_t now) { from_ = now > from_ ? now : from_, frames_ = 0; }
 	/** every picture of the game; true once it is known to be slow */
 	bool frame(int64_t now) {
+		if (now - last_ >= 1000) pause(now);  // the game stood (a map loads): that says nothing about its pictures
+		last_ = now;
 		if (slow_ || now < from_) return slow_;
 		frames_++;
 		if (now - from_ < kLookMs) return false;
@@ -33,7 +35,7 @@ public:
 	bool slow() const { return slow_; }
 
 private:
-	int64_t from_ = 0;
+	int64_t from_ = 0, last_ = 0;
 	int frames_ = 0, low_ = 0;
 	bool slow_ = false;
 };

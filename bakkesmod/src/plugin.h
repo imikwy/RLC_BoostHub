@@ -252,6 +252,8 @@ private:
 	bool picSought_ = false;
 	int picCount_ = 0;
 	int64_t picLastAt_ = 0;
+	int64_t picStuckAt_ = 0;
+	int picStuck_ = 0;
 	void picturesWanted(const Json& c);        // game thread
 	bool picturesReady();
 	void picturesTick(int64_t now);            // game thread, every tick
