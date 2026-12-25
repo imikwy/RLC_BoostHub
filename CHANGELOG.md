@@ -9,6 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: replays of career matches were never saved** (Will) *(released in v0.3.0-beta.19; seen in Rocket League: a whole Kick Off match against a community bot, its replay lay in the folder afterwards; tests pass)*
+- **RL Career Hub saves every match it starts as a replay,** in Documents → RL Career Replays, a folder per career. It switches that on with two commands before each match, but its setup never put them on BakkesMod's list of allowed commands, so BakkesMod refused them and no file was written.
+- **BoostHub adds the two commands to the list** before a match (setup 0.2.6). Nothing to do for you. Matches with friends use a start of their own and are not saved yet.
+
 **Everybody's MMR on the scoreboard** (Jalon) *(released in v0.3.0-beta.18; the names seen in Rocket League in two bot matches, on the scoreboard, at the end and on the podium; not yet in a whole career match, a 6Mans series or co-op)*
 - **The MMR stands left of the name,** then the clan tag, as the BakkesMod plugins for it did online: `[1650] [GG] slipz`. On Rocket League's own scoreboard (Tab), with the medals and on the podium. The names over the cars stay as they are.
 - **In ranked, 6Mans and the cups of Road to Pro.** In a club's matches nobody has an MMR, and nothing changes. In placement matches yours is not shown.
@@ -1290,6 +1294,15 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.19] – Replays of your matches (2026-12-25)
+
+One fix, found through a question from Will: replays of your matches are saved now.
+
+**Replays**
+- **Fix: replays of career matches were never saved.** RL Career Hub is meant to save every match it starts, but BakkesMod refused its commands for it. BoostHub now sees to that before each match.
+- **Where they are:** `Documents\RL Career Replays`, one folder per career, named after the teams.
+- **Matches with friends** are not saved yet. Matches you played before this update have no replay.
 
 ## [0.3.0-beta.18] – MMR on the scoreboard, Rank X in 6Mans (2026-12-25)
 

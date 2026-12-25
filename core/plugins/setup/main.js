@@ -17,6 +17,7 @@
 const path = require("path");
 const probe = require("./probe");
 const checks = require("./checks");
+const replays = require("./replay-commands");
 
 const L = (de, en) => ({ de, en });
 
@@ -88,6 +89,19 @@ function start(ctx, env) {
     const why = !ok && after && after.last && after.last.why ? L(`Nicht installiert: ${after.last.why}`, `Not installed: ${after.last.why}`) : null;
     return { ok, why };
   }
+
+  // the hub's commands that save a match's replay (replay-commands.js): before every match, for at the start the hub
+  // does not know BakkesMod's folder yet
+  const allowReplays = () => {
+    try {
+      const machine = hub.get("machine");
+      const added = replays.allow(machine && machine.bmDir);
+      if (added.length) ctx.log.info(`replays of career matches: BakkesMod now takes ${added.join(", ")}`);
+    } catch (e) {
+      ctx.log.warn("replays of career matches: BakkesMod's list of commands could not be extended:", e);
+    }
+  };
+  ctx.events.on("game:match-starting", allowReplays);
 
   ctx.actions.register("status", () => ({ done: !!data().done }));
   /**
