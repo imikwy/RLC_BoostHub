@@ -47,7 +47,7 @@ module.exports = function activate(ctx) {
   };
   const count = (n) => t(n === 1 ? L("1 Sicherung", "1 backup") : L("{n} Sicherungen", "{n} backups"), { n });
   const stateOf = (c) => (c.open ? t(L("gerade offen", "open now")) : c.deleted ? t(L("gelöscht", "deleted")) : c.club && c.club !== c.name ? c.club : "");
-  const label = (b) => (b.broken ? t(L("Nicht lesbar", "Not readable")) : `${B().day(b.date)}  ·  ${t(L("Saison {n}", "Season {n}"), { n: b.season })}`);
+  const label = (b) => (b.broken ? t(L("Nicht lesbar", "Not readable")) : `${B().day(b.date)}  ·  ${ig.seasonName(b.season)}`);
 
   const restore = async (b) => (await ask(t(L("Diesen Stand zurückholen?", "Restore this backup?")), t(L("Er kommt als neuer Spielstand zu deinen Spielständen. Dein jetziger bleibt, wie er ist.", "It is added to your saved games as a new save. Your current one stays as it is.")), t(L("Zurückholen", "Restore")))) && run("restore", { id: open, key: b.key }, (r) => t(L("Zurückgeholt: «{name}». Du findest ihn bei deinen Spielständen.", "Restored: \"{name}\". You find it in your saved games."), { name: r.name }));
   const remove = async (b) => (await ask(t(L("Diese Sicherung löschen?", "Delete this backup?")), `${label(b)}. ${t(L("Das lässt sich nicht rückgängig machen.", "This cannot be undone."))}`, t(L("Löschen", "Delete")), true)) && run("remove", { id: open, key: b.key }, () => t(L("Sicherung gelöscht", "Backup deleted")));

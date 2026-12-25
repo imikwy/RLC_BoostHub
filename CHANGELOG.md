@@ -9,6 +9,15 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
+- **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
+- **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.
+- **Your results count everywhere:** archive, records, world stats of every region, career history, the RLC Awards at the end of a season, titles with their real names ("RLCS Season 4 World Champion"), prize money, the board. After an event the page says who won it back then.
+- **Arenas and cars of the time:** no arena before it existed, and bots in the cars and decals their players drove. Both can be switched off (Settings → Tournaments & world → RLCS History).
+- **Bots of the time** (choice at the start): weaker in 2016, up to today's level in 2021/22.
+- **Crests and photos** come from your own "RLCS Historical Career" ZIP: leave it in Downloads and press "Load crests and photos of the time". BoostHub does not ship them, they belong to the clubs and photographers. Without the ZIP, BoostHub draws crests in the clubs' colours.
+- In such a career World plus, the Esports World Cup, the World Cup and the invented circuit stay out. Ranked, training, staff, lifestyle and your own tournaments work.
+
 **Playing with a friend, second round** (PaLeRider) *(released in v0.3.0-beta.14; tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
 - **Fix: the next cup started without your friend.** Your friend's BoostHub said "ready" only when that changed. After your own BoostHub had started again (an update is enough), or after a new invite, it waited three minutes for a game that stood there open. It is told before every match now.
 - **Fix: no MMR for the one who joins.** The host's matches count from 1 in every career, and your own career took the first ones of a new career for matches it had seen. Every game of ranked counts again.
@@ -1225,6 +1234,26 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.15] – RLCS History: a career through the real RLCS (2026-12-25)
+
+Start in Season 1 in April 2016, or in any season after it, and play your way to 2027.
+
+**RLCS History** (New career → RLCS History; asked for by PaLeRider)
+- **16 real seasons in one career,** from Season 1 to the 2027 Kick-Off, as a player or as the manager. Pick the season, the region and the club.
+- **Every season as it was:** clubs, players, regions, calendar, transfer windows and formats. Open qualifiers, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds.
+- **You change history:** your results decide who qualifies. After an event you see who won it back then.
+- **Everything BoostHub has works with it:** archive, records, world stats, career history, the RLC Awards, titles with their real names, prize money.
+- **Arenas, cars and decals of the time,** and bots that get better from season to season if you want.
+- **Crests and photos of the time** from your own "RLCS Historical Career" ZIP: leave it in Downloads and press "Load crests and photos of the time" on the start page. Without it BoostHub draws crests in the clubs' colours.
+
+**Thank you**
+- To the author of **RLCS Historical Career** for the permission to build on the season engine and the data, to the **Liquipedia** contributors for the records, and to **PaLeRider** for the idea.
+
+**Good to know**
+- It is a beta. All 16 seasons were simulated in one career and one match was watched in Rocket League; nobody has played a season by hand yet.
+- The 2027 season ends with the Kick-Off on December 13, 2026. The records end there, your save stays.
+- Ratings and prize money of the early years are estimates.
 
 ## [0.3.0-beta.14] – Playing with a friend, second round (2026-12-25)
 

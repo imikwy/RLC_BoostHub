@@ -79,7 +79,7 @@ module.exports = function activate(ctx) {
   /** pages that belong somewhere else than the rest of their section */
   const PAGE_OF = { "ranked.boards": "stats", "club-business.main": "wealth", "creator-hub.hub": "social", "hub.inbox": "social" };
   /** pages of the hub that are a part of another page here: never listed, and whatever opens one lands on that part */
-  const INSTEAD = { "tournaments.season": ["hub.season", "events"] };
+  const INSTEAD = { "tournaments.season": ["hub.season", "events"], "historical.season": ["hub.season", "events"] };
   /** one line per page, where the page has none of its own */
   const SUBS = {
     "club-offers.main": L("Angebote anderer Vereine", "Offers from other clubs"),

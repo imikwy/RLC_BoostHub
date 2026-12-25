@@ -156,7 +156,7 @@ in `%TEMP%\rlc-boosthub-uninstall.log`.
     <td width="50%"><img src="docs/images/ingame-records.jpg" alt="Records: single game, matches, season, career"><br><sub><b>Records.</b> Best games, seasons and careers, with a top 10.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/ingame-new-career.jpg" alt="New career: manager, player or Road to Pro"><br><sub><b>Three ways to start.</b> Run a club, play for one, or take the Road to Pro from the bottom.</sub></td>
+    <td width="50%"><img src="docs/images/ingame-new-career.jpg" alt="New career: manager, player or Road to Pro"><br><sub><b>Four ways to start.</b> Run a club, play for one, take the Road to Pro from the bottom, or play through the real RLCS from Season 1 in 2016 (RLCS History).</sub></td>
     <td width="50%"><img src="docs/images/ingame-kickoff.jpg" alt="Kick Off: any club against any other"><br><sub><b>Kick Off.</b> Any club against any other, in 1v1, 2v2 or 3v3.</sub></td>
   </tr>
   <tr>

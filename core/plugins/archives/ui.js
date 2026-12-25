@@ -180,6 +180,8 @@ module.exports = function activate(ctx) {
     // the tournaments plugin's events: their short name, else what they are
     if (ev.type === "tour") return ev.label || (ev.teamSize !== 3 ? `${ev.teamSize}v${ev.teamSize}` : t(ev.kind === "own" ? L("Eigenes", "Own") : ev.international ? L("International", "International") : L("Cup", "Cup")));
     if (ev.mode !== 3) return ev.mode === 2 ? "2v2" : "1v1";
+    // (a recorded season has qualifiers of many kinds, the LCQ is only one of them)
+    if (ev.kind === "lcq" && typeof RLC !== "undefined" && RLC.historical && RLC.historical.is()) return t(L("Qualifikation", "Qualifier"));
     return { open: "Open", major: "Major", lcq: "LCQ", worlds: "Worlds" }[ev.kind] || String(ev.kind || "").toUpperCase();
   }
   /** the trophy of the event's kind (core/assets/misc/trophy-*.png), or null */

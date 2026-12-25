@@ -1,0 +1,10 @@
+/* RLCS History: the start pages and the events of a recorded season */
+.hs-yr { font-size: 24px; font-weight: 600; color: var(--coral); }
+.hs-yr::before { content: "’"; opacity: 0.6; }
+.hs-club { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+.hs-club img { width: 84px; height: 84px; object-fit: contain; }
+.hs-club b { display: block; font-size: 28px; font-weight: 600; }
+.hs-club small { color: var(--dim); font-size: 18px; }
+.hs-own > div { flex-direction: column; align-items: stretch; }
+.hs-turn { margin: 0 0 12px; }
+.s-art.a3 .ig-cup { height: 230px; object-fit: contain; }

@@ -28,7 +28,7 @@ html.rlc-ingame #app .ko-leagues { top: 46px !important; }
 html.rlc-ingame #app .ko-play-big { bottom: 74px !important; top: auto !important; width: 460px !important; border-radius: 10px !important; font-size: 34px !important; font-weight: 700 !important; font-stretch: 82% !important; text-transform: uppercase; background: var(--cta) !important; box-shadow: 0 10px 34px rgba(255, 92, 70, .32), inset 0 0 0 1px rgba(255, 190, 172, .7) !important; }
 html.rlc-ingame #app .ko .pre-back, html.rlc-ingame #app .pre-keys .pre-back { position: absolute !important; opacity: 0 !important; pointer-events: none !important; }
 /* the four steps belong to a new career, not to the world editor of the main menu */
-html.rlc-ingame:is(.ig-page, .ig-worlds) .rlc-setup-steps { display: none !important; }
+html.rlc-ingame:is(.ig-page, .ig-worlds, .ig-history) .rlc-setup-steps { display: none !important; }
 /* the title is in the frame already */
 html.rlc-ingame #app .cu-ghead { display: none !important; }
 

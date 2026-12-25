@@ -1,0 +1,2 @@
+/* the new-career screen with a fourth tile */
+.pm-tiles.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }

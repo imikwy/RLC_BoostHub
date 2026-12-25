@@ -122,7 +122,7 @@ module.exports = function activate(ctx) {
       setTimeout(() => el.remove(), 420);
     }, 120);
   }
-  const saveLine = (s) => [t(s.mode === "player" ? L("Spielerkarriere", "Player career") : L("Managerkarriere", "Manager career")), t(L("Saison {n}", "Season {n}"), { n: s.season || 1 })].join(" · ");
+  const saveLine = (s) => [t(s.mode === "player" ? L("Spielerkarriere", "Player career") : L("Managerkarriere", "Manager career")), ig.seasonName(s.season || 1)].join(" · ");
   const nextLine = (s) => (s.next && s.next.opponent ? "vs " + s.next.opponent + (s.next.event ? " · " + s.next.event : "") : "");
 
   ig.screens.set("door", {
@@ -153,7 +153,7 @@ module.exports = function activate(ctx) {
         }
         items.push(...with4.filter((/** @type {any} */ x) => x !== on));
         items.push(
-          { id: "new", hero: !s && !on, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler oder Road to Pro", "Manager, player or Road to Pro"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
+          { id: "new", hero: !s && !on, icon: "trophy", title: L("Neue Karriere", "New career"), sub: L("Manager, Spieler, Road to Pro oder RLCS History", "Manager, player, Road to Pro or RLCS History"), run: () => (act({ action: "pre-career" }), goto("pre-new")) },
           ...(s ? [{ id: "load", icon: "save", title: L("Karriere laden", "Load career"), badge: (saves() || []).length > 1 ? (saves() || []).length : 0, run: () => goto("load") }] : []),
           { id: "kick", icon: "target", title: L("Kick Off", "Kick Off"), sub: L("Jeder Verein gegen jeden", "Any club against any other"), run: () => press("#app .pm-door-kick") },
           { id: "coop", icon: "users", title: L("Mit Freunden", "With friends"), sub: L("Mit Freunden in eine Karriere", "One career with friends"), run: () => (ig.friends && RLC.together ? ig.friends() : press("#app [data-rlc-coop-menu]")) },
@@ -271,6 +271,7 @@ module.exports = function activate(ctx) {
     if (i === 0) return h("span", { class: "ig-fan" }, ["NRG.png", "GentleMates.svg", "TeamVitality.png", "TeamFalcons.png", "FURIA.png"].map((n) => h("span", { class: "ig-crest" }, h("img", { src: `logos/${n}`, alt: "", onerror: (e) => e.target.parentElement.remove() }))));
     if (i === 1) return h("span", { class: "ig-faces" }, [["Atow", "68% 41%"], ["Vatira", "52% 41%"], ["zen", "55% 31%"]].map(([n, at]) => h("span", { style: { backgroundImage: `url("players/${n}.jpg")`, backgroundPosition: at } })));
     if (i === 2) return h("span", { class: "ig-climb" }, ["bronze-1", "gold-1", "diamond-1", "champion-1", "supersonic-legend"].map((r) => h("img", { src: ig.rank(r), alt: "" })));
+    if (i === 3) return h("img", { class: "ig-cup", src: ctx.ui.asset("misc/trophy-worlds.png"), alt: "" });
     return null;
   }
   ig.screens.set("mode", {
@@ -278,8 +279,8 @@ module.exports = function activate(ctx) {
     sig: () => $$("#app .pm-tile").map((x) => x.className.replace(/rlc-gp-focus/g, "") + x.textContent).join("|"),
     draw(el) {
       const tiles = $$("#app .pm-tile");
-      const ICONS = ["briefcase", "user", "star"];
-      const LINES = [L("Du führst den Verein", "You run the club"), L("Du spielst selbst", "You play the matches"), L("Von ganz unten nach oben", "From the bottom to the top")];
+      const ICONS = ["briefcase", "user", "star", "calendar"];
+      const LINES = [L("Du führst den Verein", "You run the club"), L("Du spielst selbst", "You play the matches"), L("Von ganz unten nach oben", "From the bottom to the top"), L("Die echte RLCS ab 2016", "The real RLCS since 2016")];
       const name = (b) => (b.querySelector(".pm-title") || b).textContent.trim();
       const panel = h("div", { class: "g-panel g-glass s-mode mv" });
       const cards = [];

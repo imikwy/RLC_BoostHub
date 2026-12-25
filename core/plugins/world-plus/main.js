@@ -478,7 +478,7 @@ module.exports = function activate(ctx) {
     "engine:generateLeague",
     "around",
     (next, opts, ...rest) => {
-      if (!opts || !opts.real) return next(opts, ...rest);
+      if (!opts || !opts.real || opts.historical) return next(opts, ...rest); // (an RLCS History career brings its own clubs)
       let m = null;
       try {
         m = mergedFor(opts.real);
@@ -555,7 +555,7 @@ module.exports = function activate(ctx) {
    *    this region, or null), userRegion }
    */
   function openPlan(state, ev, regionId) {
-    if (!ev || ev.kind !== "open" || !state || !Array.isArray(state.teams)) return null;
+    if (!ev || ev.kind !== "open" || !state || state.historical || !Array.isArray(state.teams)) return null;
     const region = regionId || state.userRegion;
     if (!region) return null;
     // the team of a free agent (Road to Pro) is no club: it plays the Opens in its own scene, from the open bracket on
