@@ -1790,6 +1790,33 @@ test("ranked: a co-op game in a friend's party counts in your own save too, once
   kernel.stop();
 });
 
+test("ranked: a friend's world and your own can be kept apart; your life in a friend's career always counts", async () => {
+  const game = fakeGame(playerCareer());
+  const { kernel, inv } = boot(game, { placements: 1 });
+  assert.ok((await inv("start", { tier: R.CHAMP1 })).ok);
+  const mmr = () => W.userMode(game.state().rlcCore.plugins.ranked.data.me, 2).mmr;
+  const before = mmr();
+  const play = (match, pair) => kernel.events.emit("coop:friend-result", { match, mode: 2, won: true, score: [3, 1], teamMmr: before, oppMmr: before, host: "ikwy", pair });
+  assert.equal(kernel.settings.get("ranked", "friendGames", game.state()), true, "on by default");
+  kernel.settings.set("ranked", "friendGames", false);
+  play("rk80", "pair1");
+  assert.equal(mmr(), before, "off: your own MMR stays");
+  // on again: only what is played from now on
+  kernel.settings.set("ranked", "friendGames", true);
+  play("rk81", "pair1");
+  const on = mmr();
+  assert.ok(on > before);
+  // this save is the life in pair1's career: there it is the same world
+  kernel.settings.set("ranked", "friendGames", false);
+  game.state().rlcCore.plugins.together = { v: 1, data: { role: "member", link: "pair1" } };
+  play("rk82", "pair1");
+  const lives = mmr();
+  assert.ok(lives > on, "a career together always counts");
+  play("rk83", "pair2");
+  assert.equal(mmr(), lives, "another friend's world is another one");
+  kernel.stop();
+});
+
 test("ranked: forfeit profiles: weak players give up early, pros rarely, at 10:0 everybody; a team votes", () => {
   const pro = F.teamProfile([{ name: "nory", rating: 93, pro: true, mind: 70, form: 0 }], { seed: "t1" });
   const weak = F.teamProfile([{ name: "rookie", rating: 62, form: -1 }], { seed: "t1" });

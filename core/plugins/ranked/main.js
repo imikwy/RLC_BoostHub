@@ -3787,6 +3787,11 @@ module.exports = function activate(ctx) {
       if (p && p.coop && p.id === ev.match && p.started && p.coop.stage === "playing") coopStarted(p.id, { ok: false, why: ev.why });
     })
   );
+  /** is this save our life in that friend's career (plugin together)? Then their world is this one, and it always counts */
+  const livesWith = (state, pair) => {
+    const t = (((state.rlcCore || {}).plugins || {}).together || {}).data;
+    return !!t && t.role === "member" && (pair == null || t.link === pair);
+  };
   // a friend in someone's co-op party: the host counted the game in their career; it counts in our own save as well
   // (Wingzxyy: "MMR only affecting host, not the party's MMR in their own save"). Our own MMR moves by our own rules:
   // our MMR against the match's sides as the host saw them.
@@ -3797,6 +3802,8 @@ module.exports = function activate(ctx) {
       if (ev.kind === "career") return; // a career match together: the host's career counts it, not ranked
       const d = data(state);
       if (!d.me.start) return; // ranked not begun in this career: nothing to move
+      // two worlds kept apart (setting "friendGames", PaLeRider): the host's career has our MMR there, ours stays
+      if (setting("friendGames", state) === false && !livesWith(state, ev.pair)) return;
       d.me.coopSeen = Array.isArray(d.me.coopSeen) ? d.me.coopSeen : [];
       if (d.me.coopSeen.includes(ev.match)) return;
       d.me.coopSeen = [ev.match, ...d.me.coopSeen].slice(0, 30);
