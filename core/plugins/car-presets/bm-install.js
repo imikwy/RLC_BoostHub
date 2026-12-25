@@ -22,7 +22,17 @@ const NAME = "rlcareercore";
 const LINE = "plugin load " + NAME;
 const LINE_RE = /^\s*plugin\s+load\s+rlcareercore\s*$/i;
 
-const sha1 = (file) => crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex");
+/** a file's hash, read again only when the file changed: the state is asked for several times a second, also in a match */
+const hashes = new Map();
+function sha1(file) {
+  const st = fs.statSync(file);
+  const mark = `${st.size} ${st.mtimeMs} ${st.ctimeMs}`;
+  const had = hashes.get(file);
+  if (had && had.mark === mark) return had.hash;
+  const hash = crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex");
+  hashes.set(file, { mark, hash });
+  return hash;
+}
 const exists = (p) => {
   try {
     fs.statSync(p);

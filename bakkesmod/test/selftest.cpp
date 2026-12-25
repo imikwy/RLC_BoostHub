@@ -40,6 +40,7 @@
 #include "preset.h"
 #include "protocol.h"
 #include "scene.h"
+#include "still_rule.h"
 #include "stage.h"
 #include "depth.h"
 #include "util.h"
@@ -1424,6 +1425,45 @@ static void testGameMenu() {
 	CHECK(std::fabs(h.kmh() - 36.f) < 0.01f && std::fabs(h.km() - 0.01f) < 0.0001f);
 }
 
+static void testStill() {
+	using namespace still;
+	const auto run = [](Slow& s, int64_t from, int64_t ms, int fps) {
+		bool slow = s.slow();
+		for (int64_t t = 0; t < ms; t += 1000 / fps) slow = s.frame(from + t);
+		return slow;
+	};
+	Slow fast, slow, once, away;
+	fast.restart(0), slow.restart(0), once.restart(0), away.restart(0);
+	CHECK(!run(fast, 0, 60000, 62));
+	CHECK(!run(slow, 0, 13000, 15) && run(slow, 13000, 8000, 15));
+	CHECK(run(slow, 30000, 9000, 200));  // known once, it stays: with the picture it is fast
+	CHECK(!run(once, 0, 9000, 4) && !run(once, 9000, 40000, 62));  // the arena still loads
+	for (int64_t t = 10000; t < 60000; t += 100) {
+		away.pause(t);
+		CHECK(!away.slow());
+	}
+	// 5 s of loading in between, twice, and 110 pictures a second otherwise (a user's log): not slow
+	Slow loads;
+	loads.restart(0);
+	for (int k = 0; k < 4; k++) CHECK(!run(loads, 10000 + k * 9000, 4000, 110));
+	CHECK(on(Always, false) && !on(Never, true) && on(Auto, true) && !on(Auto, false));
+
+	Stage st;
+	CHECK(st.draw(false, false) == Stage::Live && !st.away());
+	CHECK(st.draw(true, false) == Stage::Take && st.away());
+	CHECK(st.draw(true, true) == Stage::Held && st.away());
+	// something moves: the camera is back first, the picture goes when the arena is on the screen again
+	CHECK(st.draw(false, true) == Stage::Held && !st.away());
+	int held = 0;
+	while (held < 20 && st.draw(false, true) == Stage::Held) held++;
+	CHECK(held == Stage::kWakeFrames - 1 && !st.away());
+	CHECK(st.draw(true, true) == Stage::Take);
+	// the picture could not be taken, or has another size now
+	CHECK(st.draw(true, false) == Stage::Live && !st.away());
+	st.draw(true, false), st.reset();
+	CHECK(!st.away());
+}
+
 static void testTitleFx() {
 	using namespace titlefx;
 	auto list = parse(Json::parse(R"({"cmd":"title-fx","list":[{"key":"@you","text":"RLCS WORLD CHAMPION","fx":"glitch","color":"#e5b453","glow":"#8a5a10"},
@@ -1538,6 +1578,7 @@ int main(int argc, char** argv) {
 	testUObj();
 	testGameMenu();
 	testTitleFx();
+	testStill();
 	{  // the scene behind the menu: the car stands, drives off or drives in, and never slides
 		using namespace scene;
 		Pose a, side = a, b;

@@ -20,7 +20,7 @@ struct Sum {
 	std::atomic<uint32_t> times{0};
 };
 inline Sum g_sum[Parts];
-inline std::atomic<int64_t> g_last{0}, g_since{0}, g_worstGap{0};
+inline std::atomic<int64_t> g_last{0}, g_since{0}, g_worstGap{0}, g_stood{0};
 inline std::atomic<uint32_t> g_pictures{0};
 
 inline int64_t ticks() {
@@ -65,6 +65,7 @@ inline void picture() {
 	const int64_t now = ticks(), was = g_last.exchange(now);
 	if (!g_since.load()) g_since = now;
 	if (was) most(g_worstGap, now - was);
+	if (was && ms(now - was) >= 1000.0) g_stood += now - was;  // a map loads: no pictures, but not a slow PC either
 	g_pictures++;
 }
 
@@ -79,7 +80,9 @@ inline Report take() {
 	const uint32_t n = g_pictures.exchange(0);
 	const double gap = ms(g_worstGap.exchange(0));
 	r.seconds = since ? ms(now - since) / 1000.0 : 0;
-	r.fps = r.seconds > 0 ? n / r.seconds : 0;
+	const double stood = ms(g_stood.exchange(0)) / 1000.0, ran = r.seconds - stood;
+	r.fps = ran > 0.5 ? n / ran : 0;
+	if (ran <= 0.5) r.seconds = 0;  // nothing to say about it
 	char b[96];
 	std::snprintf(b, sizeof b, "%.0f fps (longest wait %.0f ms), ms per picture:", r.fps, gap);
 	r.text = b;

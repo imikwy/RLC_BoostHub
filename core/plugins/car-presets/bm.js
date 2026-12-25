@@ -1128,6 +1128,7 @@ module.exports = function bakkes(ctx, api) {
   let thumbTotal = 0;
   let swept = false;
   /** a full pass is running: its result is logged once when the worker runs dry */
+  let held = false; // the worker waits for the end of a match
   let sweeping = false;
   /** pictures that cannot be made from this Rocket League (other encryption, no picture inside): not tried again */
   const unmakeable = new Set();
@@ -1168,6 +1169,7 @@ module.exports = function bakkes(ctx, api) {
     }
     if (worker.unref) worker.unref();
     workerIdleAt = 0;
+    held = false;
     worker.on("message", (m) => {
       if (m && m.idle) {
         workerIdleAt = Date.now();
@@ -1236,6 +1238,7 @@ module.exports = function bakkes(ctx, api) {
   const gameAsked = new Map(); // package (lower case) -> when it was asked
   const gameNone = new Set(); // the game has no picture for these either
   let gameOff = false; // this Rocket League gives no way to its pictures
+  let gameQuiet = 0; // asked so many times in a row without one word back
   let gameEventAt = 0;
   let gameMade = 0;
   let gameSoon = null;
@@ -1256,7 +1259,10 @@ module.exports = function bakkes(ctx, api) {
     const f = files();
     const idx = items();
     const cooked = cookedFiles();
-    if (!f || !idx || !cooked || !installed().dll || !link.readStatus(f).alive) return;
+    if (!f || !idx || !cooked || !installed().dll) return;
+    // only where the plugin works on them: in a match the 2700 names alone made the game wait, every 90 seconds
+    const st = link.readStatus(f);
+    if (!st.alive || (st.where !== "menu" && st.where !== "freeplay")) return;
     const thumbsMod = require("./thumbs");
     const now = Date.now();
     // asked, and the plugin went quiet since (the game was closed with pictures still waiting): asked again
@@ -1279,6 +1285,13 @@ module.exports = function bakkes(ctx, api) {
         want.push({ id: x[0], pkg });
       }
     if (!want.length) return;
+    if (gameQuiet >= 2) {
+      // a user's log: 221 times in one evening, and never an answer
+      gameOff = true;
+      log.info("item pictures: Rocket League does not answer: not asked again until the next start");
+      return;
+    }
+    gameQuiet++;
     for (let i = 0; i < want.length; i += 250) link.send(f, "game-thumbs", { want: want.slice(i, i + 250) });
     for (const w of want) gameAsked.set(w.pkg.toLowerCase(), now);
     gameEventAt = now;
@@ -1288,6 +1301,7 @@ module.exports = function bakkes(ctx, api) {
   /** the plugin made pictures (raw files) or found none */
   function gamePictures(ev) {
     gameEventAt = Date.now();
+    gameQuiet = 0;
     if (ev.off) {
       gameOff = true;
       log.info("item pictures: this Rocket League gives no way to the pictures in its closed packages");
@@ -1309,6 +1323,17 @@ module.exports = function bakkes(ctx, api) {
       }),
     });
     if (ev.left === 0) log.info(`item pictures: Rocket League read ${gameMade + made.length} itself so far`);
+  }
+
+  /** thousands of pictures the first time: they wait while a match runs, and while one starts */
+  function holdPictures() {
+    if (!worker) return;
+    const s = files() ? link.readStatus(files()) : { alive: false };
+    const st = ctx.game.state();
+    const hold = !!((st && st.pendingMatch != null) || (s.alive && s.where && s.where !== "menu" && s.where !== "freeplay"));
+    if (hold === held) return;
+    held = hold;
+    worker.postMessage({ hold });
   }
 
   function idleWorker() {
@@ -1334,6 +1359,7 @@ module.exports = function bakkes(ctx, api) {
   });
   every(800, poll);
   every(5000, askGame);
+  every(2000, holdPictures);
   every(1000, sendMatchBinds);
   every(1000, sendNotices);
   every(1000, sendKeys);

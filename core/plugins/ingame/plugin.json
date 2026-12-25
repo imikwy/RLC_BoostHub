@@ -82,7 +82,8 @@
     "css/fields.css",
     "css/pages.css",
     "css/select.css",
-    "css/y.css"
+    "css/y.css",
+    "css/slow.css"
   ],
   "defaultEnabled": true,
   "settings": [
@@ -267,6 +268,42 @@
           "label": {
             "de": "DFH Stadium (Nebel)",
             "en": "DFH Stadium (fog)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "still",
+      "type": "select",
+      "default": "auto",
+      "label": {
+        "de": "Ruhiger Hintergrund (mehr FPS)",
+        "en": "Still background (more FPS)"
+      },
+      "description": {
+        "de": "Die Arena hinter dem Menü steht als Bild still, solange sich nichts darin bewegt. Automatisch: nur, wenn sie auf deinem PC unter 55 FPS läuft.",
+        "en": "The arena behind the menu stands still as a picture while nothing moves in it. Automatic: only when it runs below 55 FPS on your PC."
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "de": "Automatisch",
+            "en": "Automatic"
+          }
+        },
+        {
+          "value": "on",
+          "label": {
+            "de": "Immer",
+            "en": "Always"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "de": "Nie",
+            "en": "Never"
           }
         }
       ]

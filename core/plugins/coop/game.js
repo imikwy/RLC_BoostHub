@@ -195,7 +195,19 @@ function makeGame({ ctx, log, bm }) {
     });
   }
 
-  return { prepare, spawnBots, pluginStatus, running, resources };
+  /** how many of these bots tell the plugin when they have loaded: the ones with our relay in front that was told where */
+  function reports(cars) {
+    return cars.filter((c) => {
+      try {
+        const spec = JSON.parse(fs.readFileSync(String(c.botToml).replace(/\.bot\.toml$/i, ".bots.json"), "utf8"));
+        return fs.readFileSync(c.botToml, "utf8").includes("#bots_relay") && !!(spec.ready && spec.ready.box);
+      } catch (e) {
+        return false; // no relay: an original bot, one of the game's own
+      }
+    }).length;
+  }
+
+  return { prepare, spawnBots, reports, pluginStatus, running, resources };
 }
 
 module.exports = { makeGame, testRun };
