@@ -2108,7 +2108,7 @@ module.exports = function activate(ctx) {
           st.edit = v.index;
           st.view = "cats";
           st.preview = null;
-          ctx.ui.toast(t(L("Übernommen: {name}", "Added: {name}"), { name: presetName(data().presets[v.index]) }));
+          ctx.ui.toast(t(L("Aktiv: {name}", "Active: {name}"), { name: presetName(data().presets[v.index]) }));
           if (els) drawAll();
         })
         .catch(() => ctx.ui.toast(t(L("Das hat nicht geklappt.", "That did not work.")), "error"));

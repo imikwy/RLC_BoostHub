@@ -26,7 +26,7 @@ const board = require("./board");
 const { boardPictures } = require("./board-picture");
 
 /** commands that belong to one match (payload.match): sent again when Rocket League restarted before it */
-const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu"]);
+const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu", "match-look"]);
 
 /**
  * @param {any} ctx the plugin's ctx
@@ -257,6 +257,12 @@ module.exports = function bakkes(ctx, api) {
         sendBoard(null, fixtureId);
         return true;
       },
+      /** your equipped preset for a match together that this PC hosts (co-op: no exportLocker there either);
+       *  fx: the career fixture, or nothing (ranked, training) */
+      wearPreset(fx) {
+        api.wearTogether(fx || null);
+        return true;
+      },
       /** a ranked match together (ranked's coop.js): its board here and for the friends, m: { mode, rank, opp,
        *  clans }; false when the plugin is off or not there */
       sendRankedBoard: (m) => sendRankedBoard(m),
@@ -440,12 +446,15 @@ module.exports = function bakkes(ctx, api) {
   /**
    * The preset of the coming match as its item mod code ("" = your own car): our plugin puts it on the car as well.
    * BakkesMod's item mod (the base game's locker) brings decal, wheels and paints, but no longer the car's body, so
-   * a Fennec preset drove as your own Octane. The command waits in the inbox when Rocket League starts only now.
+   * a Fennec preset drove as your own Octane. The command waits in the inbox when Rocket League starts only now, and
+   * goes out again when Rocket League is restarted for that match (matchId: the pending career match, if it is one).
    */
-  function matchLook(code) {
+  function matchLook(code, matchId) {
     const f = files();
     if (!f || !enabled() || !installed().dll) return;
-    link.send(f, "match-look", { code: typeof code === "string" ? code : "" });
+    const p = { code: typeof code === "string" ? code : "" };
+    if (matchId != null) sendForMatch(f, "match-look", p, matchId);
+    else link.send(f, "match-look", p);
   }
 
   /** stop the live look before a career match (the hub's Locker owns the item mod then); waits up to 1.5 s */

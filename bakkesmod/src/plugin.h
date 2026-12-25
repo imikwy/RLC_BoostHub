@@ -223,8 +223,11 @@ private:
 	struct MatchLook {                        // the preset for a career match (the hub's item mod code)
 		std::string code;
 		int64_t at = 0;                       // when the hub sent it
+		uintptr_t before = 0;                 // the match that was open when it came, if any
+		uintptr_t server = 0;                 // the match we are in
 		uintptr_t pri = 0;                    // the player that wears it
-		bool applied = false;
+		int team = -1;                        // on this team (a preset can differ on orange)
+		bool done = false;                    // worn in a match that is over
 	};
 	std::optional<MatchLook> matchLook_;
 	void matchLook(const Json& c);            // game thread

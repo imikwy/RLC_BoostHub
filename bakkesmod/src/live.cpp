@@ -410,28 +410,49 @@ void RLCareerCore::matchLook(const Json& c) {
 	MatchLook m;
 	m.code = code;
 	m.at = nowMs();
+	ServerWrapper sw = where_ == Where::Offline ? gameWrapper->GetGameEventAsServer() : ServerWrapper(0);
+	m.before = sw.IsNull() ? 0 : sw.memory_address;
 	matchLook_ = m;
 }
 
+/**
+ * The code comes before the match it is for, and often while the match before it is still open: the next game of a
+ * series, "next match" on the end screen, a match the hub starts a second time. Then it was worn in the old match, and
+ * dropped when Rocket League passed the menu on its way to the new one. So leaving a match alone does not end it: it
+ * goes with the match it was worn to the end in, or when no match came for a while.
+ */
 void RLCareerCore::matchLookTick(int64_t now) {
 	if (!matchLook_) return;
 	MatchLook& m = *matchLook_;
 	if (where_ != Where::Offline) {
-		// the match is over (the next game of a series sends its code again), or it never came
-		if (m.applied || now - m.at > 180000) matchLook_.reset();
+		m.pri = m.server = m.before = 0;  // the next arena brings other objects, maybe at the same addresses
+		if (m.done || now - m.at > 5 * 60 * 1000) matchLook_.reset();
 		return;
 	}
-	if (!uobjReady() || gameWrapper->IsInOnlineGame() || gameWrapper->GetGameEventAsServer().IsNull()) return;
+	if (!uobjReady() || gameWrapper->IsInOnlineGame()) return;
+	ServerWrapper sw = gameWrapper->GetGameEventAsServer();
+	if (sw.IsNull()) return;
+	if (sw.memory_address != m.server) {  // from one match right into the next, without the menu in between
+		m.server = sw.memory_address;
+		m.pri = 0;
+	}
 	PriWrapper pri = localPri();
-	if (pri.IsNull() || pri.memory_address == m.pri) return;
+	if (pri.IsNull()) return;
+	if (matchOver(sw)) {
+		// worn in this one: its work is done. No fresh car on an end screen, and a match that was open already when the
+		// look came may be the one before (given up, so not over yet): the look is still for the match to come
+		if (pri.memory_address == m.pri && m.server != m.before) m.done = true;
+		return;
+	}
 	const int team = pri.GetTeamNum();
 	if (team != 0 && team != 1) return;  // no team yet
+	if (pri.memory_address == m.pri && team == m.team) return;
 	const auto code = decodeLoadout(m.code);
 	if (!code) return matchLook_.reset();
 	const CodeTeam look = team == 1 && code->orange ? *code->orange : code->blue;
 	if (!putDirect(&look, team == 1, nullptr, true)) return;  // the player's own lists are not there yet: the next tick
 	m.pri = pri.memory_address;
-	m.applied = true;
+	m.team = team;
 	logLine("BoostHub: your preset is on your car for this match");
 }
 

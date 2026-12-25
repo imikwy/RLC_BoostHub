@@ -364,7 +364,8 @@ test("pros: the career's first, a look added as a preset", () => {
   assert.deepEqual(pro.looks[0].preset.orange, { wheels: { id: 376, paint: 0 } });
   const v = g.actions.addPro({ key: "squishymuffinz", id: "001" });
   assert.equal(v.index, 1);
-  assert.equal(v.data.presets[1].name, "Squishy Fennec");
+  assert.equal(v.data.presets[1].name, "Squishy Fennec"); // "take this look": it is the one you drive from now on
+  assert.equal(v.data.active, 1);
   const r = g.actions.addPro({ key: "squishymuffinz", id: "001", replace: 0 });
   assert.equal(r.index, 0);
   assert.equal(r.data.presets.length, 2);

@@ -1739,6 +1739,9 @@ module.exports = function activate(ctx) {
     bmSend({ cmd: "bot-names", match: run.num, mine: named(0), theirs: named(1) });
     if (run.blueName && run.orangeName) bmSend({ cmd: "team-names", blue: run.blueName, orange: run.orangeName });
     coopMenu(run.mode, true, run.kind, run.label, run, true);
+    // our own car: the preset from the garage (after freshPlugin: a plugin put in anew has forgotten it)
+    const cars = bmSvc();
+    if (cars && typeof cars.wearPreset === "function") safe("your preset", () => cars.wearPreset(m.fixture));
     // the link: these friends' game data goes to our Rocket League (we host this one, whoever made the code)
     if (link) for (const f of run.friends) link.openHost(String(f.id).slice(0, 12));
     const r = await M.hostMatch(run, {

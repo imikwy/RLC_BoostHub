@@ -262,7 +262,7 @@ A preset has the core's shape:
 | `dump` | – | writes `items.json` (only if the products changed) |
 | `preview` | `preset`, `team` (`blue`/`orange`) | shows the preset on your car (freeplay only, `rlcc_live` on); the newest wins |
 | `stop` | `reason` | ends the live look; your own item mod values come back |
-| `match-look` | `code` (an item mod code, `""` for none) | the preset of the coming career match. BakkesMod's item mod (the base game's locker) puts decal, wheels and paints on, but no longer the car's body; the plugin writes the same code into the player's lists in the offline match, body included. Kept for 3 minutes until the match loads, once for every game of a series; ignored when it was sent more than 10 minutes ago |
+| `match-look` | `code` (an item mod code, `""` for none) | the preset of the coming career match. BakkesMod's item mod (the base game's locker) puts decal, wheels and paints on, but no longer the car's body; the plugin writes the same code into the player's lists in the offline match, body included. Sent once for every game of a series; ignored when it was sent more than 10 minutes ago. A look that comes while a match is still open is also for the match after it, through the menu or straight on; it ends with the match it was worn to the end in, or 5 minutes after it came when no match follows |
 | `edit` | `career`, `careerName`, `active`, `index` (-1 new, -2 active), `team`, `presets`, optional `preset` | opens the editor; refused online (event `refused`) |
 | `close` | – | closes the editor without saving |
 | `presets` | – | reads `presets.json` again |
