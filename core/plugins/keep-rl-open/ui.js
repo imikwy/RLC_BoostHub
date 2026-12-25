@@ -57,6 +57,9 @@ module.exports = function activate(ctx) {
     guest: L("Rocket League läuft nicht angemeldet: höchstens 60 Bilder pro Sekunde und die Standard-Kamera, es fühlt sich langsam an. Klicken, um es angemeldet neu zu öffnen.", "Rocket League is not signed in: at most 60 pictures a second and the standard camera, it feels slow. Click to open it again, signed in."),
   };
 
+  // the message, in the window and in the menu inside Rocket League (there is no button up there)
+  const SAY_GUEST = L("Rocket League läuft ohne dein Konto: höchstens 60 Bilder pro Sekunde und die Standard-Kamera, es fühlt sich langsam an. Schliess Rocket League und starte BoostHub neu.", "Rocket League runs without your account: at most 60 pictures a second and the standard camera, it feels slow. Close Rocket League and start BoostHub again.");
+
   let v = { state: "closed" };
   let asked = false;
   let told = false; // the guest profile, once for each start of the game
@@ -67,7 +70,7 @@ module.exports = function activate(ctx) {
     if (JSON.stringify(v) !== before && ui.update) ui.update();
     if (v.guest && !told && ui.toast) {
       told = true;
-      ui.toast(ctx.t(TIP.guest), "error");
+      ui.toast(ctx.t(SAY_GUEST), "error");
     }
     if (v.state === "closed") told = false;
   };
