@@ -74,6 +74,11 @@ void RLCareerCore::handleIngame(const Json& c) {
 		igPose_ = scene::safe(readPose(c, igPose_));
 		igDirector_.start(igPose_);
 	}
+	if (c.has("still")) {
+		const std::string m = c["still"].str("auto");
+		igStillMode_ = m == "on" ? still::Always : m == "off" ? still::Never : still::Auto;
+		igMoves(600);
+	}
 	if (c.has("match")) igMatch_ = c["match"].asBool();
 	if (c.has("map")) igMap_ = c["map"].str();
 	if (c.has("on")) {
@@ -287,6 +292,8 @@ void RLCareerCore::ingameTick(int64_t now, bool ready) {
 	if (!ours) return;
 	if (ready && igMine_ && !showroom_) {
 		igSceneAt_ = now;
+		igSlow_.restart(now);
+		igMoves(3500);  // the car settles, the arena's last pictures come
 		setShowroom(true);
 	}
 	bool open;
@@ -308,11 +315,16 @@ void RLCareerCore::ingameCommands(int64_t now) {
 		const std::string t = c["t"].str("");
 		if (t == "shot") {
 			// every shot says all it needs: what it leaves out is the scene's normal
-			igDirector_.shot(readPose(c, scene::Pose{}), now, static_cast<int>(c["ms"].asNumber(1200)), c["in"].asNumber(0) > 0);
+			// a slow PC goes there at once: a flight is the whole arena again, for two seconds each time
+			if (igStillOn()) igDirector_.start(scene::safe(readPose(c, scene::Pose{})));
+			else igDirector_.shot(readPose(c, scene::Pose{}), now, static_cast<int>(c["ms"].asNumber(1200)), c["in"].asNumber(0) > 0);
+			igMoves(450);
 		} else if (t == "car" && c["what"].str("") == "go") {
 			igDirector_.go(now);
+			igMoves(1500);
 		} else if (t == "car" && c["what"].str("") == "boost") {
 			igBoostTill_ = now + 700;
+			igMoves(1200);
 		} else if (t == "rumble") {
 			ingameRumble(c["big"].asNumber(0), c["small"].asNumber(0), static_cast<int>(c["ms"].asNumber(0)));
 		} else if (t == "free") {
@@ -347,6 +359,9 @@ void RLCareerCore::ingameCommands(int64_t now) {
 void RLCareerCore::sceneTick(int64_t now, float dt) {
 	ingameCommands(now);
 	const scene::Director::Frame f = igDirector_.at(now);
+	if (igAway_ || !igFront_) igSlow_.pause(now);
+	else if (igSlow_.frame(now) && !igSlowSaid_) igSlowSaid_ = true, logLine("ingame: the arena is slow on this PC: the menu's background stands still while nothing moves in it");
+	igStillWant_ = igStillOn() && now >= igStillFrom_ && igDirector_.still(now, 250) && now >= igBoostTill_;
 	igPose_ = f.pose;
 	igMove_ = f.move;
 	igDip_ = f.dip;
@@ -478,6 +493,7 @@ void RLCareerCore::ingameInput() {
 	DWORD pid = 0;
 	if (HWND fg = GetForegroundWindow()) GetWindowThreadProcessId(fg, &pid);
 	const bool front = pid == GetCurrentProcessId();
+	igFront_ = front;
 	perf::Scope padTime(perf::Pad);
 	XINPUT_STATE xs{};
 	bool found = false;
@@ -509,13 +525,18 @@ void RLCareerCore::renderIngame() {
 	if (igRumbleTill_ && nowMs() >= igRumbleTill_) ingameRumble(0.f, 0.f, 0);
 	ImGuiIO& io = ImGui::GetIO();
 	ImDrawList* dl = ImGui::GetBackgroundDrawList();
-	if (showroom_) {
+	const still::Stage::State how = showroom_ ? igStill_.draw(igStillWant_, igPicture_.have(io.DisplaySize)) : (igStill_.reset(), still::Stage::Live);
+	igAway_ = showroom_ && igStill_.away();
+	if (showroom_ && how == still::Stage::Held) {
+		igPicture_.draw(dl, io.DisplaySize);
+	} else if (showroom_) {
 		renderStage();
+		if (how == still::Stage::Take) igPicture_.take(dl, io.Fonts->TexID);
 	} else {
 		// an arena is loading (or the main menu is behind us): our own ground instead
 		dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, 255));
 	}
-	if (showroom_ && igDip_ > .004f) dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, static_cast<int>(igDip_ * 255.f)));
+	if (showroom_ && how == still::Stage::Live && igDip_ > .004f) dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(8, 11, 18, static_cast<int>(igDip_ * 255.f)));
 	{
 		perf::Scope p(perf::Page);
 		if (void* t = igView_.texture(io.Fonts->TexID)) {

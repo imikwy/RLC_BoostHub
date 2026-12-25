@@ -64,6 +64,8 @@ function fileWindows(ctx) {
 /** @param {any} ctx */
 module.exports = function activate(ctx) {
   const host = /** @type {any} */ (globalThis).__rlcIngameHost;
+  /** the arena, and whether it may stand still as a picture @param {string} map */
+  const sceneNow = (map) => ({ ...sceneOf(map), still: String(ctx.settings.get("still")) });
   // what the choice of the menu needs to know: which one is on, and whether the other one can work on this PC
   const needs = () => {
     const link = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
@@ -117,7 +119,7 @@ module.exports = function activate(ctx) {
       if (!ready()) return false;
       const map = String(p.map || "");
       if (/^[A-Za-z0-9_]{3,48}$/.test(map) && map.toLowerCase() !== arena.toLowerCase()) {
-        const o = sceneOf(map);
+        const o = sceneNow(map);
         if (!bm().send("ingame", shot ? { ...o, ...shotOf(shot, map), t: undefined } : o)) return false;
         arena = map;
         sentAt = Date.now();
@@ -329,6 +331,7 @@ module.exports = function activate(ctx) {
       return host.electron.app.quit();
     }
     cover(s, now);
+    if (typeof host.setSlow === "function") host.setSlow(!!s.alive && s.still === true);
     if (typeof host.tell === "function") host.tell(!s.alive && now - quietSince > (closed ? CLOSED_MS : STUCK_MS));
     if (!link || typeof link.status !== "function") return;
     // a match of ours is on: the plugin keeps the menu's "match found" up until the game stands (ingameCurtain)
@@ -341,7 +344,7 @@ module.exports = function activate(ctx) {
     if (what !== "scene") return;
     const last = arena || ARENAS[Math.floor(Math.random() * ARENAS.length)];
     const map = arenaAfter(String(ctx.settings.get("arena")), last);
-    const o = sceneOf(map);
+    const o = sceneNow(map);
     if (!link.send("ingame", shot ? { ...o, ...shotOf(shot, map), t: undefined } : o)) return;
     arena = map;
     ctx.events.emit("ingame:scene", { arena: map });
@@ -383,6 +386,7 @@ module.exports = function activate(ctx) {
   };
   let slowSaid = "";
   const offArena = ctx.settings.onChange((/** @type {any} */ e) => {
+    if (e && e.key === "still" && bm()) bm().send("ingame", { still: String(ctx.settings.get("still")) });
     if (!e || e.key !== "arena") return;
     sentAt = 0;
     pid = 0; // the new arena at once when ours is loaded

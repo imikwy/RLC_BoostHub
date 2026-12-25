@@ -114,6 +114,7 @@ const rl = globalThis.__roadDuo.get(${JSON.stringify(key)});
 module.exports = { makeGame: () => ({
   prepare: async () => (rl.open = true, { ok: true }),
   spawnBots: async (cars) => { rl.cars = cars; if (rl.coop) rl.coop.bots = rl.coop.botsReady = cars.length; return { ok: true }; },
+  reports: (cars) => cars.length, // our bots, they all say when they have loaded
   pluginStatus: () => rl.status(), running: async () => rl.open,
 }) };`;
 

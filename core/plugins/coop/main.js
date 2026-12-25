@@ -919,6 +919,7 @@ module.exports = function activate(ctx) {
       freeplay: freeplayAfter(),
       prepare: (sayIt, cancelled) => game.prepare("host", sayIt, cancelled),
       spawnBots: (c, map) => game.spawnBots(c, run.num, map),
+      reports: (c) => game.reports(c),
       bmSend,
       status: () => game.pluginStatus(),
       // "join now" to the friends goes through the host (we are not paired with them); their game port opens here
@@ -1761,6 +1762,7 @@ module.exports = function activate(ctx) {
       freeplay: freeplayAfter(),
       prepare: (sayIt, cancelled) => game.prepare("host", sayIt, cancelled),
       spawnBots: (cars, map) => game.spawnBots(cars, run.num, map),
+      reports: (cars) => game.reports(cars),
       bmSend,
       status: () => game.pluginStatus(),
       tell,

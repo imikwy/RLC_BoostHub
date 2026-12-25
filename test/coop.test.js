@@ -1152,3 +1152,29 @@ test("co-op: no relay at all is our own internet, not a friend who is away", asy
   for (let i = 0; i < 100 && !pool.down; i++) await new Promise((r) => setTimeout(r, 30));
   assert.equal(pool.down, true);
 });
+
+test("link: the hub goes before other programs only while a game together runs", () => {
+  const { Link, AHEAD_MS } = require("../core/plugins/coop/link");
+  let now = 1e12;
+  const said = [];
+  const link = new Link({ port: 0, now: () => now, goAhead: (on) => said.push(on) });
+  link.peers.set("a", { id: "a", role: "host", punch: [], until: 0, addr: null, heard: 0, q: null });
+  link.tick();
+  assert.deepEqual(said, [], "linked friends alone change nothing");
+  link.openHost("a");
+  link.tick();
+  link.tick();
+  assert.deepEqual(said, [true], "from the start of the match on, said once");
+  now += AHEAD_MS - 1000;
+  link.peers.get("a").flow = now; // the game's packets come
+  now += AHEAD_MS - 1000;
+  link.tick();
+  assert.deepEqual(said, [true]);
+  now += 2000;
+  link.tick();
+  assert.deepEqual(said, [true, false], "as before a minute after the last packet");
+  link.openHost("a");
+  link.tick();
+  link.stop();
+  assert.deepEqual(said, [true, false, true, false]);
+});

@@ -21,6 +21,7 @@
  */
 
 const dgram = require("dgram");
+const os = require("os");
 const { EventEmitter } = require("events");
 const C = require("./crypto");
 const NET = require("./net");
@@ -48,6 +49,25 @@ const GAME_PORT = 7777;
 /** what binding "::" says on a PC without IPv6 */
 const NO_V6 = new Set(["EAFNOSUPPORT", "EADDRNOTAVAIL", "EPROTONOSUPPORT", "EINVAL"]);
 
+/** the hub goes before other programs while a game together runs, and for this long after its last packet */
+const AHEAD_MS = 60 * 1000;
+
+/**
+ * This process before the normal ones (true) or as it was. Rocket League and the bots take every core while a series
+ * loads, and the game's packets then waited in our queue: that is ping for the friend. The link itself needs almost
+ * nothing, so nobody loses by it.
+ * @param {boolean} on
+ */
+function goAhead(on) {
+  try {
+    const { PRIORITY_NORMAL, PRIORITY_ABOVE_NORMAL } = os.constants.priority;
+    const now = os.getPriority();
+    if (on ? now === PRIORITY_NORMAL : now === PRIORITY_ABOVE_NORMAL) os.setPriority(on ? PRIORITY_ABOVE_NORMAL : PRIORITY_NORMAL);
+  } catch (e) {
+    /* not allowed here: as always */
+  }
+}
+
 /** a period of the link's numbers */
 function newQuality(now) {
   return { since: now, in: 0, out: 0, last: 0, gaps: 0, longest: 0, rtt: [] };
@@ -74,6 +94,8 @@ class Link extends EventEmitter {
    */
   constructor(o = {}) {
     super();
+    this.first = false;
+    this.goAhead = o.goAhead || goAhead;
     this.port = o.port == null ? 7790 : o.port;
     this.gamePort = o.gamePort || GAME_PORT;
     this.log = o.log || { info() {}, warn() {}, debug() {} };
@@ -131,6 +153,7 @@ class Link extends EventEmitter {
     clearInterval(this.timer);
     for (const p of this.peers.values()) this.closeGame(p);
     this.peers.clear();
+    this.ahead(this.now());
     if (this.forward) this.forward.remove();
     this.forward = null;
     try {
@@ -220,8 +243,18 @@ class Link extends EventEmitter {
     for (const a of p.punch) this.sendTo(b, a);
   }
 
+  /** does a game together run now (or one that starts)? the hub goes ahead then */
+  ahead(now) {
+    let on = false;
+    for (const p of this.peers.values()) if (now - Math.max(p.asked || 0, p.flow || 0) < AHEAD_MS) on = true;
+    if (on === this.first) return;
+    this.first = on;
+    this.goAhead(on);
+  }
+
   tick() {
     const now = this.now();
+    this.ahead(now);
     for (const p of this.peers.values()) {
       if (!this.linked(p.id) && p.punch.length && now < p.until) this.hello(p);
       if (p.q && now - p.q.since >= REPORT_MS) this.report(p, now);
@@ -256,6 +289,7 @@ class Link extends EventEmitter {
       p.heard = this.now();
       if (same) p.addrAt = this.now();
       inbound(p.q, this.now());
+      p.flow = this.now();
       this.toGame(p, buf.subarray(9));
       return;
     }
@@ -315,6 +349,7 @@ class Link extends EventEmitter {
   openHost(id) {
     const p = this.peers.get(id);
     if (!p) return false;
+    p.asked = this.now();
     if (p.gameRole !== "host") {
       this.closeGame(p);
       p.gameRole = "host";
@@ -327,6 +362,7 @@ class Link extends EventEmitter {
     // both games on this PC (a test with two of them, bakkesmod/src/twin.h): the host's own port is right here
     if (process.env.BOOSTHUB_TWIN) return true;
     const p = this.peers.get(id);
+    if (p) p.asked = this.now();
     if (p && this.gameRoleOf(p) !== "friend") {
       this.closeGame(p);
       p.gameRole = "friend";
@@ -413,4 +449,4 @@ class Link extends EventEmitter {
   }
 }
 
-module.exports = { Link, T, GAME_PORT, PUNCH_FOR_MS, GONE_MS, GAP_MS, fits };
+module.exports = { Link, T, GAME_PORT, PUNCH_FOR_MS, GONE_MS, GAP_MS, AHEAD_MS, fits };
