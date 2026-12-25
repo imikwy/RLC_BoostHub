@@ -30,7 +30,7 @@ class Side extends EventEmitter {
   constructor(o) {
     super();
     this.o = o;
-    this.now = o.now || Date.now;
+    this.now = o.now || (() => (o.pool && o.pool.now ? o.pool.now() : Date.now()));
     this.d = CODE.derive(o.secret);
     this.me = C.hex(C.publicKey(o.key));
     this.role = "host";
@@ -41,12 +41,15 @@ class Side extends EventEmitter {
     this.sub = this.o.pool.subscribe([{ kinds: [KIND_STATE], "#d": [this.d.topic] }]);
     this.on1 = (/** @type {any} */ e) => this.handle(e);
     this.o.pool.on("event", this.on1);
+    this.on2 = () => this.card && this.leave(this.card);
+    this.o.pool.on("clock", this.on2);
     return this;
   }
   stop() {
     clearInterval(this.timer);
     if (this.sub) this.o.pool.unsubscribe(this.sub);
     if (this.on1) this.o.pool.off("event", this.on1);
+    if (this.on2) this.o.pool.off("clock", this.on2);
   }
   /** what lies at the door for the other side; the relays keep it, now and then it is laid there again */
   leave(/** @type {any} */ card) {
