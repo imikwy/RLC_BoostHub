@@ -1129,6 +1129,23 @@ module.exports = function activate(ctx) {
   /** the rows of the season: under the five acts with the plugin's calendar, else the game's events under their splits */
   const seasonItems = (list) => {
     const items = [];
+    if (C().historical) {
+      // a recorded season: its splits, or one list (the seasons of one league)
+      const NAME = { fall: L("Herbst", "Fall"), winter: L("Winter", "Winter"), spring: L("Frühling", "Spring") };
+      const many = new Set(list.map((e) => e.split)).size > 1;
+      let last = null;
+      for (const e of list) {
+        const word = (/fall|winter|spring/.exec(e.key || "") || [])[0];
+        const now = !many || !e.key ? last : e.kind === "worlds" ? "end" : word || "s" + e.split;
+        if (now !== last) items.push({ id: "part-" + now, head: now === "end" ? L("Saisonabschluss", "Season finale") : NAME[now] || t(L("Split {n}", "Split {n}"), { n: e.split }) });
+        last = now;
+        items.push(e);
+      }
+      // tournaments of your own beside it
+      const more = sea.d ? sea.d.acts.flatMap((/** @type {any} */ x) => x.events).filter((/** @type {any} */ r) => r.source !== "game") : [];
+      if (more.length) items.push({ id: "part-more", head: L("Weitere Turniere", "More tournaments") }, ...more.map((/** @type {any} */ r) => ({ id: r.id, sea: r })));
+      return items;
+    }
     if (!sea.d) {
       let split = null;
       for (const e of list) {

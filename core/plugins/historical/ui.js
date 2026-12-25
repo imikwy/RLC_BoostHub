@@ -5,7 +5,7 @@
  *
  *  - a tile on the new-career screen; season, region, club and details in a window of ours (inside Rocket League:
  *    the menu's own pages, ingame/ui/p-history.js)
- *  - Competitions → RLCS History: every event of the season with its groups, Swiss tables, brackets and qualifier pools
+ *  - Competitions → RLCS History: every event of the season with its groups, Swiss tables and brackets
  *  - RLC.historical: the same for other plugins' pages
  */
 
@@ -21,7 +21,7 @@ module.exports = function activate(ctx) {
   ctx.i18n.add({ de: { "historical.section": "Historische Karriere" }, en: { "historical.section": "Historical career" } });
 
   const REGION = { eu: L("Europa", "Europe"), na: L("Nordamerika", "North America"), oce: L("Ozeanien", "Oceania"), sam: L("Südamerika", "South America"), mena: L("Naher Osten & Nordafrika", "Middle East & North Africa"), apac: L("Asien-Pazifik", "Asia-Pacific"), apacn: L("Asien-Pazifik Nord", "Asia-Pacific North"), apacs: L("Asien-Pazifik Süd", "Asia-Pacific South"), ssa: L("Subsahara-Afrika", "Sub-Saharan Africa") };
-  const STAGE = { groups: L("Gruppen", "Groups"), swiss: L("Swiss", "Swiss stage"), tree: L("Bracket", "Bracket"), pool: L("Deine Quali-Gruppe", "Your qualifier pool") };
+  const STAGE = { groups: L("Gruppen", "Groups"), swiss: L("Swiss", "Swiss stage"), tree: L("Bracket", "Bracket"), open: L("Offenes Bracket", "Open bracket"), playoffs: L("Playoffs", "Playoffs"), pool: L("Deine Quali-Gruppe", "Your qualifier pool") };
   const ROUND = { final: L("Final", "Final"), semi: L("Halbfinals", "Semi-finals"), quarter: L("Viertelfinals", "Quarter-finals"), round: L("Runde {n}", "Round {n}") };
   /** what each season was about, in one line */
   const ABOUT = {
@@ -57,10 +57,12 @@ module.exports = function activate(ctx) {
       return "";
     }
   };
+  /** some real crests are black: a thin light around them, as the game does it at the kickoff (our drawn ones have an edge) */
+  const light = (logo) => (logo && !/^custom:/.test(logo) ? "filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 3px rgba(255,255,255,.4))" : null);
   /** a crest World plus is still drawing has no file yet: looked for again a moment later */
   const crestImg = (logo, cls) => {
     let left = 4;
-    const img = h("img", { class: cls || null, src: src(logo), alt: "" });
+    const img = h("img", { class: cls || null, src: src(logo), alt: "", style: light(logo) });
     img.addEventListener("load", () => (img.style.visibility = ""));
     img.addEventListener("error", () => {
       img.style.visibility = "hidden";
@@ -70,29 +72,6 @@ module.exports = function activate(ctx) {
   };
   const career = () => (ctx.game.snapshot() || {}).career || null;
   const is = () => !!(career() && career().historical);
-
-  // ------------------------------------------------------------------ pictures of the time
-
-  const WHY = {
-    none: L("Keine ZIP gefunden. Lade «RLCS Historical Career» herunter und lass sie im Ordner Downloads.", "No ZIP found. Download \"RLCS Historical Career\" and leave it in your Downloads folder."),
-    file: L("In dieser Datei sind keine passenden Bilder.", "There are no matching pictures in this file."),
-    folder: L("Der Bilder-Ordner des Spiels wurde nicht gefunden.", "The game's picture folder was not found."),
-    read: L("Die Bilder konnten nicht gelesen werden.", "The pictures could not be read."),
-    busy: L("Läuft schon.", "Already running."),
-  };
-  async function bringPictures(pick) {
-    let r;
-    try {
-      r = await ctx.invoke("bringPictures", { pick: !!pick });
-    } catch (e) {
-      r = { ok: false, error: "read" };
-    }
-    if (r && r.ok) {
-      ctx.ui.toast(t(r.added ? L("{n} Bilder dazugekommen", "{n} pictures added") : L("Alle Bilder sind schon da", "Every picture is there already"), { n: r.added }), "success");
-      if (is()) ctx.game.refresh();
-    } else if (r && r.error !== "cancelled") ctx.ui.toast(t(WHY[r && r.error] || WHY.read), "error");
-    return r;
-  }
 
   // ------------------------------------------------------------------ a new career: the tile
 
@@ -206,17 +185,11 @@ module.exports = function activate(ctx) {
             field(L("Serienlänge", "Series length"), pick("seriesLength", opts.seriesLength)),
             field(L("Schwierigkeit", "Difficulty"), pick("difficulty", opts.difficulty)),
             field(L("Bots", "Bots"), pick("eraBots", opts.eraBots)),
-            field(L("Spiellänge", "Match length"), pick("matchLength", opts.matchLength)),
-            pictureRow(info)
+            field(L("Spiellänge", "Match length"), pick("matchLength", opts.matchLength))
           )
         )
       );
       body.querySelector(".rlch-clubs").scrollTop = at;
-    }
-    function pictureRow(i) {
-      const p = i.pictures;
-      if (!p || p.have >= p.all * 0.9) return null;
-      return kit.button(p.found ? L("Logos und Fotos der Zeit laden", "Load crests and photos of the time") : L("ZIP mit Logos und Fotos wählen", "Pick the ZIP with crests and photos"), { icon: "save", key: "hist/pics", onClick: async () => { const r = await bringPictures(!p.found); if (r && r.ok) { info.pictures = r; load(); } } });
     }
     const o = ctx.ui.overlay({
       kind: "full",
@@ -268,7 +241,7 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ the season as a page
 
   const club = (c, id) => (c.teams || []).find((x) => x.id === id) || { id, name: "?" };
-  const mark = (x) => (x.logo ? h("img", { class: "rlch-logo", src: src(x.logo), alt: "", loading: "lazy" }) : h("i", { class: "rlch-logo" }));
+  const mark = (x) => (x.logo ? h("img", { class: "rlch-logo", src: src(x.logo), alt: "", loading: "lazy", style: light(x.logo) }) : h("i", { class: "rlch-logo" }));
   const side = (c, m, which) => {
     const id = which ? m.b : m.a;
     const x = id == null ? null : club(c, id);
@@ -279,7 +252,7 @@ module.exports = function activate(ctx) {
   const roundName = (col, i) => t(ROUND[col.key] || ROUND.round, { n: i + 1 });
 
   function stageNode(c, s) {
-    if (s.kind === "groups") return h("div", { class: "rlch-groups" }, s.groups.map((g) => kit.card({ title: s.groups.length > 1 ? t(L("Gruppe {g}", "Group {g}"), { g: g.name }) : t(STAGE.groups), body: table(c, g.table) })));
+    if (s.kind === "groups") return h("div", { class: "rlch-groups" }, s.groups.map((g) => kit.card({ title: s.groups.length > 1 ? t(L("Gruppe {g}", "Group {g}"), { g: g.name }) : t(STAGE[s.name] || STAGE.groups), body: table(c, g.table) })));
     if (s.kind === "swiss") return h("div", { class: "rlch-groups" }, kit.card({ title: STAGE.swiss, body: table(c, s.table) }), h("div", { class: "rlch-tree" }, s.rounds.map((r, i) => h("div", { class: "rlch-col" }, h("h4", null, t(ROUND.round, { n: i + 1 })), r.list.map((m) => matchBox(c, m))))));
     return h("div", { class: "rlch-tree" }, s.cols.map((col, i) => h("div", { class: "rlch-col" }, h("h4", null, roundName(col, i)), col.list.map((m) => matchBox(c, m)))));
   }
@@ -306,7 +279,7 @@ module.exports = function activate(ctx) {
           h("h3", null, now.name),
           h("p", null, `${day(now.startDate)} – ${day(now.endDate)}`, place ? " · " + t(L("Platz {n}", "Place {n}"), { n: place.placement }) : "", now.open ? " · " + t(L("{n} Teams angemeldet", "{n} teams entered"), { n: now.open.field }) : ""),
           RLC.historical.realWinner(c.season, now) ? h("p", null, t(L("Damals gewannen {n}", "Back then {n} won"), { n: RLC.historical.realWinner(c.season, now) })) : null,
-          go.length ? h("p", { class: "rlch-go" }, go.map((x) => (x.take ? t(L("Top {n} → {e}", "Top {n} → {e}"), { n: x.take, e: x.name }) : t(L("Punkte für {e}", "Points towards {e}"), { e: x.name }))).join(" · ")) : null,
+          go.length ? h("p", { class: "rlch-go" }, go.map((x) => (x.from ? t(L("Platz {a}–{b} → {e}", "Places {a}–{b} → {e}"), { a: x.from, b: x.take, e: x.name }) : x.take ? t(L("Top {n} → {e}", "Top {n} → {e}"), { n: x.take, e: x.name }) : t(L("Punkte für {e}", "Points towards {e}"), { e: x.name }))).join(" · ")) : null,
           st.length ? st.map((s) => stageNode(c, s)) : kit.empty({ icon: "bracket", title: now.open ? L("Du warst nicht dabei", "You were not in it") : L("Noch nicht ausgelost", "Not drawn yet"), size: "small" })
         )
       )
@@ -349,7 +322,7 @@ module.exports = function activate(ctx) {
       label: (n) => (ctx.snapshot() && (ctx.snapshot().labels || {})[n]) || null,
       stages: V.stages,
       leadsTo: V.leadsTo,
-      /** who won an event for real, once it is played here: "Turbopolsa, Kaydop, ViolentPanda", or null */
+      /** who won an event for real, once it is played here: "Gale Force eSports (ViolentPanda, Kaydop, Turbopolsa)", or null */
       realWinner: (season, ev) => (ev && ev.stage === "done" && ctx.snapshot() && (ctx.snapshot().real || {})[`${season}/${ev.key}`]) || null,
       call: (a, p) => ctx.invoke(a, p),
       on: (name, fn) => ctx.on(name, fn),
@@ -357,7 +330,6 @@ module.exports = function activate(ctx) {
       options,
       defaults,
       create,
-      bringPictures,
       crestImg,
       openNew,
     };

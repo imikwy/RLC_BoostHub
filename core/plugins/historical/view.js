@@ -2,8 +2,9 @@
 
 /**
  * An event of the recorded RLCS as pages can draw it (game window, pure): its stages in order, each one groups, a
- * Swiss table, a bracket or the pools of an open qualifier. Shared by the hub's window and the menu inside Rocket
- * League. A match's id says where it belongs: E<event><stage letter><group letter>-<place>, "Q<n>P<pool>-" for a pool.
+ * Swiss table or a bracket. Shared by the hub's window and the menu inside Rocket League. A match's id says where it
+ * belongs: E<event><stage letter><group letter>-<place>. (Seasons played with v0.3.0-beta.15 also have the pools of an
+ * open qualifier: "Q<n>P<pool>-".)
  */
 
 const list = (x) => (Array.isArray(x) ? x : []);
@@ -12,6 +13,7 @@ const num = (x) => Number(x) || 0;
 /** the games won on both sides of a match: [a, b], or null without a result */
 function scoreOf(slot, fixtures) {
   if (slot.winner == null) return null;
+  if (slot.score) return slot.score;
   if (slot.winsW != null) return slot.winner === slot.teamA ? [slot.winsW, slot.winsL] : [slot.winsL, slot.winsW];
   const ids = slot.seriesIds && slot.seriesIds.length > 1 ? slot.seriesIds : null;
   if (ids) {
@@ -88,6 +90,16 @@ function keyOf(col, i, n) {
   return "round";
 }
 
+/** what a stage is called: "open" (the bracket a crowded event begins with), "swiss", "groups" or "playoffs"; null: as it looks */
+function nameOf(kinds, key) {
+  const t = kinds.get(key);
+  if (!t) return null;
+  if (t === "swiss") return "swiss";
+  if (t === "rr" || t === "gsl") return "groups";
+  const all = [...kinds.keys()];
+  return all.length > 1 && (key === "P" || all.indexOf(key) === all.length - 1) ? "playoffs" : all.length > 1 && all[0] === key ? "open" : "tree";
+}
+
 /**
  * @param {any} ev the event @param {any[]} fixtures the season's series
  * @returns {{ key: string, kind: "groups"|"swiss"|"tree"|"pool", groups?: any[], table?: any[], rounds?: any[], cols?: any[], done: boolean, live: boolean }[]}
@@ -96,22 +108,24 @@ function stages(ev, fixtures) {
   const fx = fixtures instanceof Map ? fixtures : new Map(list(fixtures).map((f) => [f && f.id, f]));
   const by = new Map();
   list(ev && ev.slots).forEach((s, i) => {
-    if (!s || !s.id) return;
+    if (!s || !s.id || s.bye) return;
     const at = placeOf(s.id);
     if (!by.has(at.stage)) by.set(at.stage, []);
     const f = fx.get(s.fixtureId);
     by.get(at.stage).push({ id: s.id, i, a: s.teamA == null ? null : s.teamA, b: s.teamB == null ? null : s.teamB, winner: s.winner == null ? null : s.winner, score: scoreOf(s, fx), bestOf: s.bestOf || null, round: num(s.round), side: s.stage, group: at.group, pool: at.pool, date: (f && f.date) || s.date || null, fixtureId: f ? f.id : null, sets: !!(s.seriesIds && s.seriesIds.length) });
   });
+  // (a stage says itself what it is; seasons of beta.15 are read off their matches)
+  const kinds = new Map(list(ev && ev.stages).filter((s) => s && s.t && s.key).map((s) => [s.key, s.t]));
   const order = (k) => (k[0] === "Q" ? num(k.slice(1)) - 100 : k.charCodeAt(0));
   const out = [];
   for (const [key, matches] of [...by].sort((a, b) => order(a[0]) - order(b[0]))) {
     const done = matches.every((m) => m.winner != null);
-    const base = { key, done, live: !done && matches.some((m) => m.winner != null) };
+    const base = { key, done, live: !done && matches.some((m) => m.winner != null), name: nameOf(kinds, key) };
     if (key[0] === "Q") out.push({ ...base, kind: "pool", pool: matches[0].pool, cols: treeOf(matches) });
-    else if (matches.some((m) => m.group)) {
-      const letters = [...new Set(matches.map((m) => m.group))].sort();
-      const seeds = (l) => (list(ev.groups).find((g) => String(g.prefix || "").endsWith(key + l)) || {}).seeds;
-      out.push({ ...base, kind: "groups", groups: letters.map((l) => ({ name: l, matches: matches.filter((m) => m.group === l), table: tableOf(matches.filter((m) => m.group === l), seeds(l)) })) });
+    else if (matches.some((m) => m.group) || kinds.get(key) === "rr") {
+      const letters = [...new Set(matches.map((m) => m.group || ""))].sort();
+      const seeds = (l) => (list(ev.groups).find((g) => String(g.prefix || "").endsWith(key + l) || String(g.prefix || "") === `E${ev.id}${key}${l}`) || {}).seeds;
+      out.push({ ...base, kind: "groups", groups: letters.map((l) => ({ name: l, matches: matches.filter((m) => (m.group || "") === l), table: tableOf(matches.filter((m) => (m.group || "") === l), seeds(l)) })) });
     } else if (matches.every((m) => m.side === "group")) {
       const rounds = [...new Set(matches.map((m) => m.round))].sort((a, b) => a - b);
       out.push({ ...base, kind: "swiss", table: tableOf(matches), rounds: rounds.map((r) => ({ round: r, list: matches.filter((m) => m.round === r) })) });
@@ -120,14 +134,16 @@ function stages(ev, fixtures) {
   return out;
 }
 
-/** where the best of an event go on to: [{ name, take }], from the season's other events */
+const covers = (/** @type {string} */ pattern, /** @type {string} */ key) => (pattern[0] === "*" ? key.endsWith(pattern.slice(1)) : pattern.endsWith("*") ? key.startsWith(pattern.slice(0, -1)) : key === pattern);
+/** where the clubs of an event go on to: [{ name, take, from? }] (the best `take`, or the places `from` to `take`) */
 function leadsTo(ev, events) {
   const out = [];
   for (const x of list(events)) {
     if (!x || x.key === ev.key || x.qualificationSkipped) continue;
-    const refs = [...list(x.entries), ...(Array.isArray(x.from) ? x.from : x.from ? [x.from] : [])].filter((r) => (typeof r === "string" ? r : r && (r.from || r.id)) === ev.key);
-    if (refs.length) out.push({ id: x.id, name: x.name, take: refs.reduce((n, r) => n + num(r && r.take), 0) || null });
-    else if (list(x.pointsFrom).concat(list(x.pointSources)).some((r) => (typeof r === "string" ? r : r && (r.from || r.id)) === ev.key)) out.push({ id: x.id, name: x.name, take: null, points: true });
+    const refs = list(x.entries).filter((r) => r && r.from === ev.key);
+    if (refs.length) out.push({ id: x.id, name: x.name, take: Math.max(0, ...refs.map((r) => num(r.skip) + num(r.take))) || null, ...(refs.some((r) => !num(r.skip)) ? {} : { from: Math.min(...refs.map((r) => num(r.skip))) + 1 }) });
+    // points count for what is decided next: the finals of its split and of the season, not for every Open after it
+    else if (["major", "worlds"].includes(x.kind) && x.stage !== "done" && list(x.pointsFrom).some((r) => typeof r === "string" && covers(r, ev.key))) out.push({ id: x.id, name: x.name, take: null, points: true });
   }
   return out;
 }

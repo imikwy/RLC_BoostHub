@@ -51,17 +51,6 @@ module.exports = function activate(ctx) {
     ig.leaveOver();
     ig.openSave(r.id);
   }
-  /** the crests and photos of the time: loaded from the ZIP the player has */
-  async function pictures() {
-    const p = info.pictures;
-    const r = await H().bringPictures(!(p && p.found));
-    if (r && r.ok) info.pictures = r;
-    if (step === "club") await loadClubs();
-    draw();
-  }
-  const picturesLeft = () => info.pictures && info.pictures.have < info.pictures.all * 0.9;
-  const pictureBtn = () => (picturesLeft() ? ig.btn2("hist/pics", "save", info.pictures.found ? L("Logos und Fotos der Zeit laden", "Load crests and photos of the time") : L("ZIP mit Logos und Fotos wählen", "Pick the ZIP with crests and photos"), pictures) : null);
-
   const seasonView = () => {
     const ld = ig.listDetail({
       id: "hist/season",
@@ -72,7 +61,6 @@ module.exports = function activate(ctx) {
       run: (x) => ((f.era = x.key), toClubs()),
       detail: (x) => [
         ig.panel(x.label, ig.line(H().text.ABOUT[x.key]), ig.kv([[L("Beginn", "Starts"), day(x.start)], [L("Ende", "Ends"), day(x.end)], [L("Regionen", "Regions"), x.regions.length], [L("Events", "Events"), x.events], x.rivals ? ["Rival Series", t(L("Ja, mit Auf- und Abstieg", "Yes, with promotion"))] : null])),
-        picturesLeft() ? ig.panel(L("Logos und Fotos der Zeit", "Crests and photos of the time"), ig.line(info.pictures.found ? L("Deine ZIP von RLCS Historical Career liegt bereit.", "Your RLCS Historical Career ZIP is ready.") : L("Sie kommen aus der ZIP von RLCS Historical Career. Ohne sie zeichnet BoostHub Wappen in den Farben der Clubs.", "They come from the RLCS Historical Career ZIP. Without it BoostHub draws crests in the clubs' colours."), "dim"), h("div", { class: "g-btns" }, pictureBtn())) : null,
       ],
     });
     return { left: { title: L("Mit welcher Saison fängst du an?", "Which season do you start with?"), nodes: ig.scroll("hist/season", ld.list) }, right: { nodes: ld.detail } };
@@ -177,8 +165,8 @@ module.exports = function activate(ctx) {
     const fixtures = () => (typeof src2.fixtures === "function" ? src2.fixtures() : src2.fixtures);
     const stages = () => H().stages(ev(), fixtures());
     const word = (/** @type {any} */ s, /** @type {number} */ i, /** @type {any[]} */ all) => {
-      const same = all.filter((x) => x.kind === s.kind);
-      return t(H().text.STAGE[s.kind]) + (same.length > 1 ? " " + (same.indexOf(s) + 1) : "");
+      const same = all.filter((x) => (x.name || x.kind) === (s.name || s.kind));
+      return t(H().text.STAGE[s.name] || H().text.STAGE[s.kind]) + (same.length > 1 ? " " + (same.indexOf(s) + 1) : "");
     };
     const box = (/** @type {any} */ m) => {
       const side = (/** @type {any} */ id, /** @type {number} */ k) => ({ team: id == null ? null : src2.team(id), me: id != null && id === src2.me ? id : null, label: "–", score: m.score ? m.score[k] : null, win: m.winner != null && m.winner === id });
@@ -245,7 +233,7 @@ module.exports = function activate(ctx) {
     return [
       e.championId != null ? ig.panel(e.noTitle ? L("Platz 1", "First place") : L("Sieger", "Champion"), h("div", { class: "c-champ" }, X().mark(src2.team(e.championId)), h("b", null, X().nameOf(src2.team(e.championId))))) : null,
       H().realWinner(src2.season, e) ? ig.panel(L("So war es damals", "Back then"), ig.line(H().realWinner(src2.season, e))) : null,
-      go.length || e.open ? ig.panel(go.length ? L("Wie es weitergeht", "Where it leads") : null, ig.kv([...go.map((x) => [x.name, x.take ? `Top ${x.take}` : t(L("Punkte", "Points"))]), e.open ? [L("Angemeldete Teams", "Teams entered"), String(e.open.field)] : null])) : null,
+      go.length || e.open ? ig.panel(go.length ? L("Wie es weitergeht", "Where it leads") : null, ig.kv([...go.map((x) => [x.name, x.from ? t(L("Platz {a}–{b}", "Places {a}–{b}"), { a: x.from, b: x.take }) : x.take ? `Top ${x.take}` : t(L("Punkte", "Points"))]), e.open ? [L("Angemeldete Teams", "Teams entered"), String(e.open.field)] : null])) : null,
     ].filter(Boolean);
   }
 

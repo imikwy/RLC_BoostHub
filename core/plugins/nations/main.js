@@ -44,7 +44,7 @@ module.exports = function activate(ctx) {
   const isCareer = (state) => !!state && Array.isArray(state.players) && ctx.game.runsFor(state);
 
   function ensure(state) {
-    if (!on() || !isCareer(state)) return 0;
+    if (!on() || !isCareer(state) || state.historical) return 0; // (RLCS History has the people of its own time and no World Cup)
     const make = league("makePlayer");
     if (!make) return 0;
     const d = store.get(state);

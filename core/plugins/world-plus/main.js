@@ -702,6 +702,8 @@ module.exports = function activate(ctx) {
       return "custom:" + key;
     },
     wearsCrest: (t) => wearsCrest(t),
+    /** a drawn portrait for a player without a photo: its key (player.customPhoto) */
+    portrait: (name) => portraitFor(name),
     /** is World plus on for new careers (an org of your own needs it) */
     activeForNew: () => !!active(),
     /** a staff name from the packs that `used` does not have yet, or null (the caller then uses its own pool) */
