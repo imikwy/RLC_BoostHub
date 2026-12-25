@@ -238,6 +238,7 @@ void RLCareerCore::onLoad() {
 		clanDirty_ = !clanNames_.empty();
 		clanRecheckAt_ = clanDirty_ ? nowMs() + 350 : 0;
 		refreshClanHud();
+		tfxAt_ = 0, tfxChecked_.clear();  // Rocket League puts its own titles back now: ours again in the next frame
 		portraitCheckAt_ = 0;
 	});
 	gameWrapper->HookEvent("Function TAGame.GFxData_GameEvent_TA.OnCloseScoreboard", [this](std::string) {

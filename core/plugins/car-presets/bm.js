@@ -26,7 +26,7 @@ const board = require("./board");
 const { boardPictures } = require("./board-picture");
 
 /** commands that belong to one match (payload.match): sent again when Rocket League restarted before it */
-const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu", "match-look"]);
+const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu", "match-look", "title-fx"]);
 
 /**
  * @param {any} ctx the plugin's ctx

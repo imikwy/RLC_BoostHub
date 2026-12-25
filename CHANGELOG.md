@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Everybody's title on the scoreboard** (Super Shad) *(not released yet; seen in Rocket League in bot matches with the reset set off by hand, a drafted match only with the game's engine; not yet in a whole career match)*
+- **Fix: only your own title showed on Rocket League's scoreboard,** though a goal's replay had the others' too. Rocket League puts its own titles back when the scoreboard opens. Yours came back at once, a bot's only after up to three seconds, when the scoreboard was closed again. Now all of them are there from the first moment.
+- **Fix: players without a title in drafted and small matches** (Mixed Duos, the Captains Draft, ranked, cups, showmatches). BoostHub took the titles of the two clubs' squads, but there a club only lends its name to players of other clubs. It goes by who is on the pitch now.
+- **Fix: titles could be missing for a whole match when Rocket League had to restart for it.** They went to the game that was just closing. The new one gets them now.
+
 **RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
 - **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
 - **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.

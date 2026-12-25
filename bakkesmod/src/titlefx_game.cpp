@@ -214,12 +214,8 @@ void RLCareerCore::titleFxFrame(int64_t now) {
 		// written again when the frame changed, when Rocket League put its own title back (opening the scoreboard
 		// does: the titles flickered between ours and the one equipped in Rocket League), and now and then anyway
 		// (its colour can go back alone)
-		bool due = last != sig || now - wrote >= (held ? 3000 : 1000);
-		if (!due) {
-			const std::string shown = reflect_->string(row, "XPTitle");
-			due = !shown.empty() && shown != f.text;
-		}
-		if (!due) continue;
+		// (held titles come by here four times a second: that often an open scoreboard gets them, see titlefx::again)
+		if (last == sig && !titlefx::again(f.text, reflect_->string(row, "XPTitle"), now - wrote, held, scoreboardOpen_)) continue;
 		wrote = now;
 		// the row's table, its index, and the store
 		void* shell = reflect_->object(row, "Shell");

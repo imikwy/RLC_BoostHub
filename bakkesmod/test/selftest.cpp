@@ -1501,6 +1501,12 @@ static void testTitleFx() {
 	CHECK(frame(p, 0).color != frame(p, 400).color);
 	CHECK(keyOf("Atow. #1") == "atow1" && gameColor(0xe5b453) == 0xe5b453);
 	CHECK(std::string(effectName(effectOf("eternal"))) == "eternal");
+	// a title written already: again when Rocket League put its own back
+	const std::string want = "RLCS 2026 WORLD CHAMPIONSHIP CONTENDER";
+	CHECK(again(want, "SEASON 1 VETERAN", 100, true, false));                          // the user's: the one equipped there
+	CHECK(!again(want, "", 2900, true, false) && again(want, "", 3000, true, false));  // a bot's (none): now and then
+	CHECK(again(want, "", 250, true, true));                                          // but at once on an open scoreboard
+	CHECK(!again(want, want, 900, false, true) && again(want, want, 1000, false, true));  // an effect moves by itself
 }
 
 int main(int argc, char** argv) {
