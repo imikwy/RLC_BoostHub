@@ -4,6 +4,9 @@
 // the friend's join, reading the scoreboard, and ranked's side of it. No game, no network, no process.
 
 const test = require("node:test");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const assert = require("node:assert/strict");
 const P = require("../core/plugins/coop/party");
 const M = require("../core/plugins/coop/match");
@@ -434,6 +437,50 @@ test("host start: the kickoff waits for the bots to have loaded, at most a minut
   const r = await M.hostMatch(MATCH, f.io);
   assert.equal(r.ok, true, "it goes on after the wait");
   assert.deepEqual(f.sent.map((b) => b.action), ["host", "start"]);
+});
+
+test("host start: bots that never say they have loaded do not hold the kickoff for a minute", async () => {
+  // the original bots: 17 of 17 co-op matches of a user played a minute, and were put back to 0:0 then
+  const run = async (o, says) => {
+    const f = fakeHost(o);
+    let t = 0;
+    f.io.sleep = async (ms) => void (t += ms);
+    f.io.now = () => t;
+    if (says != null) f.io.reports = () => says;
+    const r = await M.hostMatch(MATCH, f.io);
+    assert.equal(r.ok, true);
+    return t;
+  };
+  const silent = await run({ botsLoad: false }, 0);
+  assert.ok(silent >= 15000 && silent < 20000, `about 15 s to load: ${silent}`);
+  const all = await run({}, 99);
+  assert.ok(all < 5000, `everybody has said it: at once (${all})`);
+  const lost = await run({ botsLoad: false }, 1);
+  assert.ok(lost >= 60000 && lost < 65000, `one that should say it and does not: the minute (${lost})`);
+});
+
+test("host start: which bots will say they have loaded is read from their files", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-reports-"));
+  try {
+    const car = (n, toml, spec) => {
+      const f = path.join(dir, `${n}.bot.toml`);
+      fs.writeFileSync(f, toml);
+      if (spec) fs.writeFileSync(path.join(dir, `${n}.bots.json`), JSON.stringify(spec));
+      return { type: "rlbot", botToml: f };
+    };
+    const relay = 'run_command = "python #bots_relay"';
+    const cars = [
+      car("ours", relay, { ready: { box: "C:\\box" } }),
+      car("watched", relay, { ready: { box: null } }), // an original bot in ranked: the relay only looks
+      car("old", 'run_command = "python"', { ready: { box: "C:\\box" } }), // the relay's file of an earlier match
+      car("original", 'run_command = "python"'),
+      { type: "psyonix", skill: "Pro" },
+    ];
+    const g = require("../core/plugins/coop/game").makeGame({ ctx: { game: { get: () => null }, log: { info() {}, warn() {} } }, log: { info() {}, warn() {} } });
+    assert.equal(g.reports(cars), 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("party state: each mate's rank as the host has it, bounded", () => {

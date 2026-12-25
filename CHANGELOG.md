@@ -12,6 +12,17 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 **Nobody's private match rules in a match with friends** *(seen in Rocket League with one player: ten jumps before, a normal double jump after; not yet with two PCs)*
 - **Fix: unlimited jumps in a lobby with a friend** (after PaLeRider's report of a cup). About a minute after a match Rocket League starts the lobby's next game by itself, with the mutators the host once saved for private matches. They stay out now, all of them, not only the jumps. What you saved for your own private matches stays as it is.
 
+**More frames in the menu, less load in a match** *(released in v0.3.0-beta.13; measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
+- **The menu on a slow PC: 85 before, 317 frames a second now.** Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena now stands still as a picture as long as nothing moves in it. When the car or the page changes, it is drawn again. Settings → Menu in the game → "Still background": automatic, always or never.
+- **The hub itself takes much less of the processor** on such a PC: 13 % of a core instead of 153 % with the menu resting. Glows and sheens that never ended made a new picture 60 times a second; on a slow PC they rest, and the menu is drawn 30 times a second.
+- **Laptops with two graphics cards:** the hub now asks for the fast one, where Rocket League runs. On different cards every picture of the menu has to go through the memory. Not tried on such a laptop yet.
+- **The item pictures for the garage wait while a match runs.** The first time these are thousands, and they were made in the middle of a match too.
+- **The hub read the whole BakkesMod plugin several times a second** to see whether it was the right one, also in a match. Now only when it changed.
+- **Fix: with "Original bots" every game with friends began with a minute that did not count.** BoostHub waited 60 seconds for the bots to say they had loaded, and the original ones never do. Everybody played meanwhile, then it went back to 0:0. Now it is about 15 seconds. Found in a user's log, in all 17 of the evening's games; not yet played in Rocket League.
+- **Fix: on some PCs BoostHub asked Rocket League for the same 2733 item pictures every 90 seconds,** all evening and also in a match, without ever getting one. It asks twice at most now, and never in a match.
+- **"The menu is slow" in the log** no longer comes from the loading of a map.
+- **A game with a friend:** while it runs, the hub goes before other programs, so the game's packets do not wait when a series loads. Whether that was the bad ping in the first minutes of a series is not known yet.
+
 **Updates before the game, not in the middle of it** *(released in v0.3.0-beta.11; a separate install updated itself from GitHub in 7 seconds, not yet with Rocket League behind it)*
 - **An update goes in before Rocket League opens.** BoostHub looks for a new version when it starts, loads it and restarts by itself; the title shows how far it is. Before, Rocket League was open already when the update came, and both had to start again. No internet, a slow download or no patience ("Start without the update"): the game opens and the update goes in at the next start.
 - **Fix: the cursor jumped while you were writing** in the search of the settings, the market, the world stats, the garage and the editor: "Update" became "ateUpd". It stays where it is now, also in the middle of a word, and a space at the end stays too. No red lines under names any more.
@@ -1182,6 +1193,25 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.13] – More frames in the menu, no lost first minute (2026-12-25)
+
+The menu inside Rocket League needs far less of a slow PC, and games with friends no longer start with a minute that does not count.
+
+**Performance**
+- **The menu on a slow PC: 85 frames a second before, 317 now** (measured on a PC made slow on purpose). Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena stands still as a picture until something moves. You choose it yourself in Settings → Menu in the game → **"Still background"**: automatic, always or never.
+- **The hub takes much less of the processor** on such a PC: 13 % of a core instead of 153 % while the menu rests.
+- **Laptops with two graphics cards:** the hub asks for the fast one now, where Rocket League runs.
+- **Less work during a match:** the item pictures for the garage wait until it is over, and the hub no longer reads its plugin file several times a second.
+- **Fix: on some PCs BoostHub asked Rocket League for the same 2733 item pictures every 90 seconds,** also in a match.
+
+**Playing with friends**
+- **Fix: with "Original bots" on, every game waited a full minute** for bots that never answer, and was then put back to 0:0. It is about 15 seconds now. The host needs this version.
+- While a game with friends runs, the hub goes before other programs, so the connection does not wait when your PC is busy.
+
+**Good to know**
+- It is a beta. The menu was measured in Rocket League; the shorter wait with "Original bots" and laptops with two graphics cards were not tried in the game yet.
+- Still low FPS or a bad connection? Tell us, and send us `logs\core.log` in a private message. With a friend: from **both** of you.
 
 ## [0.3.0-beta.12] – Cups and contracts with a friend (2026-12-25)
 
