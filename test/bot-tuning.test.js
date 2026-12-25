@@ -666,6 +666,36 @@ test("bot-tuning: the toml the game writes is chained through our relay, with a 
   kernel.stop();
 });
 
+test("bot-tuning: the team-mates' quick chat follows the setting in tournaments too (Jalon: silent bots at \"A lot\")", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-bt-chat-"));
+  const game = fakeGame(packLadder(), { tomlDir: dir, python: process.execPath });
+  const kernel = start(game, { chatAmount: "many", chatOpponents: true, chemistry: false, rival: false });
+  kernel.services.provide("bm-plugin", "car-presets", { linkDir: () => "C:/BM/data/rlcareercore" });
+  const spec = () => JSON.parse(fs.readFileSync(game.main.run(`botTomlFor(state.players[1], 0, {}, "t0s0")`).replace(/\.bot\.toml$/, ".bots.json"), "utf8"));
+  const chat = () => {
+    const c = spec().chat;
+    return [c.amount, c.opponents, c.box, c.ranked];
+  };
+  const talks = ["many", true, "C:/BM/data/rlcareercore", false];
+  const silent = ["off", false, null, false];
+  // every event of a club career is one of these
+  for (const kind of ["open", "major", "lcq", "worlds", "ewc", "qualifier"]) {
+    game.main.run(`state.events = [{ id: 77, kind: "${kind}" }]; state.fixtures[0].eventId = 77`);
+    assert.deepEqual(chat(), talks, kind);
+    kernel.settings.set("bot-tuning", "chatPro", false);
+    assert.deepEqual(chat(), silent, `${kind}, switched off there`);
+    kernel.settings.set("bot-tuning", "chatPro", true);
+  }
+  // a big Road to Pro cup: the lines come, the user's Quick Chat box and the banter stay out
+  game.main.run(`state.events = []; Object.assign(state.fixtures[0], { rlcRoadCup: { tier: "S", timeline: "${"d".repeat(32)}" }, lineups: { 20: [4, 5] } })`);
+  assert.deepEqual(chat(), talks);
+  assert.equal(spec().quick, undefined);
+  // off is off everywhere
+  kernel.settings.set("bot-tuning", "chatAmount", "off");
+  assert.equal(chat()[0], "off");
+  kernel.stop();
+});
+
 // ------------------------------------------------------------------ light bots
 
 test("bot-tuning: light bots: the setting wins, auto goes by the PC and the menu's performance mode", () => {

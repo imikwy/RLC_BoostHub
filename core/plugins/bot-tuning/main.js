@@ -104,6 +104,7 @@ module.exports = function activate(ctx) {
       chatAmount: pick("chatAmount", AMOUNTS, "normal"),
       chatLanguage: pick("chatLanguage", ["game", "de", "en"], "game"),
       chatOpponents: get("chatOpponents") === true,
+      chatPro: on("chatPro"),
       chatWhere: pick("chatWhere", ["game", "rlbot"], "game"),
       dayForm: pick("dayForm", Object.keys(T.FORM_STRENGTH), "normal"),
       light: lightNow(pick("lightBots", ["auto", ...T.LIGHT_LEVELS], "auto")),
@@ -354,7 +355,8 @@ module.exports = function activate(ctx) {
       manual: null, // handicaps set by hand (presets.js manualStrength)
       preset: "",
     };
-    // Disable Quick Chat completely in RLCS / EWC pro events (both user wheel & bots); enable for Ranked, 6Mans, and Community/D/C/B cups!
+    // RLCS / EWC pro events: no Quick Chat box and no banter. The bots' own lines follow the user's setting: every event of
+    // a club career is one of these kinds, so switching them off here left the whole career silent (Jalon).
     const evObj = fx && Array.isArray(state?.events) ? state.events.find((e) => e && e.id === fx.eventId) : null;
     const isProTourney = Boolean(
       fx &&
@@ -362,7 +364,8 @@ module.exports = function activate(ctx) {
           (fx.rlcEvent && fx.rlcEvent.owner === "ewc") ||
           (evObj && ["open", "major", "lcq", "worlds", "ewc", "qualifier"].includes(evObj.kind)))
     );
-    out.noChat = isProTourney;
+    out.pro = isProTourney;
+    out.noChat = isProTourney && !cfg.chatPro;
     const token = fx?.rlcRanked?.timeline || fx?.rlcSixMans?.timeline || fx?.rlcRoadCup?.timeline;
     if (token && /^[a-f0-9]{32}$/.test(token) && fx.lineups?.[fx.awayId]?.[0] === player.id)
       out.timeline = path.join(require("os").tmpdir(), "boosthub-" + token + ".json");
@@ -736,7 +739,7 @@ module.exports = function activate(ctx) {
       // (only where the shaping stands in for pauses, the whole of it)
       human: p.humanRank != null ? { rank: p.humanRank, own: p.hold > 0 ? 0 : p.ownDelay || 0 } : null,
       rules: cfg.rules,
-      chat: { amount: p.noChat ? "off" : cfg.chatAmount, lang, opponents: p.noChat ? false : cfg.chatOpponents, where: cfg.chatWhere, box: p.noChat ? null : chatBox(cfg), ranked: !p.noChat && Boolean(p.timeline), tier: p.humanRank != null ? p.humanRank : (p.tier != null ? p.tier : 19) },
+      chat: { amount: p.noChat ? "off" : cfg.chatAmount, lang, opponents: p.noChat ? false : cfg.chatOpponents, where: cfg.chatWhere, box: p.noChat ? null : chatBox(cfg), ranked: !p.pro && Boolean(p.timeline), tier: p.humanRank != null ? p.humanRank : (p.tier != null ? p.tier : 19) },
       ready: { box: readyBox(cfg) },
       // an arena with other boost pads than the usual: the learned bots get the field they know (relay/pads.py)
       pads: p.ownPads ? "own" : "usual",

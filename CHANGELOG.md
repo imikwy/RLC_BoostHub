@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: silent bots in every tournament match** (Jalon) *(not released yet; the cause reproduced in a test, the lines seen in Rocket League in a short 3v3 bot match; not yet in a whole career match)*
+- **Your team-mates talk in the Opens, Majors, LCQ, Worlds and the EWC again.** Since v0.2.0-beta.74 the bots' quick chat was off in all of them, whatever the setting said. In a club career every tournament is one of these.
+- **New switch "Also in RLCS and EWC tournaments"** (Settings → Bots → Quick chat), on by default. The Quick Chat box for your own lines stays out of these matches, as before.
+- **The setting says who talks:** your team-mates. Opponents only with "Opponents too", so in 1v1 nobody does without it (bots 0.5.4).
+
 **Fix: replays of career matches were never saved** (Will) *(released in v0.3.0-beta.19; seen in Rocket League: a whole Kick Off match against a community bot, its replay lay in the folder afterwards; tests pass)*
 - **RL Career Hub saves every match it starts as a replay,** in Documents → RL Career Replays, a folder per career. It switches that on with two commands before each match, but its setup never put them on BakkesMod's list of allowed commands, so BakkesMod refused them and no file was written.
 - **BoostHub adds the two commands to the list** before a match (setup 0.2.6). Nothing to do for you. Matches with friends use a start of their own and are not saved yet.
