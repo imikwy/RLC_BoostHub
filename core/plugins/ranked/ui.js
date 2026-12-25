@@ -1234,7 +1234,8 @@ module.exports = function activate(ctx) {
   /** a card window of the game (the picture it renders for Rocket League): no screens of ours there */
   const isCard = () => typeof location !== "undefined" && /[?&]card=/.test(String(location.search || ""));
   const many = (n, one, more) => t(Number(n) === 1 ? one : more, { n });
-  const orgOf = (e) => (e.org ? e.org : t(L("Free Agent", "Free agent")));
+  // noClub: free agents are out of ranked (the setting), so somebody without an org is an unknown or a real player
+  const orgOf = (e) => (e.org ? e.org : t(e.noClub === "real" ? L("echter Spieler", "real player") : e.noClub ? L("unbekannt", "unknown") : L("Free Agent", "Free agent")));
   const regionOf = (e) => REGION[e.region] || "";
 
   let ms = null; // { o, stage, v, busy, t0, until, timer, refs, err, errAt, cdUntil, cdTotal, cancelling, locking, closing }
@@ -2622,6 +2623,8 @@ module.exports = function activate(ctx) {
     return h("button", { class: ["rk-tab", on ? "on" : ""], "data-focus-key": key, onclick: run }, label);
   }
   /** who the list shows: everyone, free agents, pros, unknown players; "real" opens the panel for a pasted list */
+  // without free agents in ranked (the setting) their filter and the one of the unknown players go
+  const lbShows = (v, k) => (k === "fa" ? !v || v.freeAgents !== false : k === "unknown" ? !v || (v.showRandoms !== false && v.freeAgents !== false) : k === "friends" ? !!(v && v.hasFriends) : true);
   const LB_FILTERS = [
     ["all", L("Alle", "All")],
     ["fa", L("Free Agents", "Free agents")],
@@ -2630,7 +2633,7 @@ module.exports = function activate(ctx) {
     ["friends", L("Freunde", "Friends")],
   ];
   function lbFilter(v) {
-    const opts = LB_FILTERS.filter(([k]) => (k === "unknown" ? !v || v.showRandoms !== false : k === "friends" ? q.filter === "friends" || !!(v && v.hasFriends) : true));
+    const opts = LB_FILTERS.filter(([k]) => lbShows(v, k) || (k === "friends" && q.filter === "friends"));
     const realLabel = v && v.real && v.real.count ? t(L("Echte Spieler ({n}) …", "Real players ({n}) …"), { n: v.real.count }) : t(L("Echte Spieler einfügen …", "Paste real players …"));
     return h(
       "label",
@@ -3225,6 +3228,7 @@ module.exports = function activate(ctx) {
       actions: profileActions,
       real: (/** @type {number} */ mode, /** @type {string} */ text) => call("realList", { mode, text }),
       filters: LB_FILTERS,
+      shows: lbShows,
       REGION, crewBadge, peakText, dayOf,
     },
   };

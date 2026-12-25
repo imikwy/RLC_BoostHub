@@ -65,7 +65,7 @@ module.exports = function activate(ctx) {
       art: R.emblem(placed ? e.tier : -1, 60),
       line: [h("b", null, "MMR: " + num(e.mmr)), streak || rec ? " • " : null, streak || rec],
       more,
-      foot: `${me === "opp" ? t(L("Gast", "Away")) : t(L("Heim", "Home"))} • ${e.org || t(ORG)}`,
+      foot: `${me === "opp" ? t(L("Gast", "Away")) : t(L("Heim", "Home"))} • ${e.org || t(e.noClub === "real" ? L("echter Spieler", "real player") : e.noClub ? L("unbekannt", "unknown") : ORG)}`,
     };
   }
   // a screen of ours in an overlay stands alone: the menu below is gone for as long as one is up

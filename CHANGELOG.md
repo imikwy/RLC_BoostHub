@@ -28,6 +28,19 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **A result that is already there counts.** Before BoostHub gives a match up, it looks once more for its result.
 - **"Match stuck?"** no longer stops a match that is still loading. After two minutes it does.
 - Leaving a match for the menu is noticed as before, within seconds. If you leave before every car is there, it takes about half a minute.
+**Ranked without free agents** (1ocal) *(not released yet; tests pass, leaderboard, search and switch seen in the hub; not yet played in Rocket League)*
+- **New setting: "Free agents in ranked"** (Settings → General → Ranked; in the menu inside Rocket League under Settings → Ranked & online). Off: only players with a club, and your co-op friends, are on the leaderboards and in your matches. Players without a club are out, the BoostHub crew among them as long as they have none, and so are the unknown grinders. Your team-mates, invites and rivals from ranked follow it too.
+- Below the pros' level nameless opponents fill the match, so you never meet only players far above you. The bots play as strong as before at the same MMR.
+- With fewer players on the ladder your own place is higher. Nobody is deleted: switched on again, everybody is back with their MMR (ranked 0.5.35).
+
+**RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
+- **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
+- **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.
+- **Your results count everywhere:** archive, records, world stats of every region, career history, the RLC Awards at the end of a season, titles with their real names ("RLCS Season 4 World Champion"), prize money, the board. After an event the page says who won it back then.
+- **Arenas and cars of the time:** no arena before it existed, and bots in the cars and decals their players drove. Both can be switched off (Settings → Tournaments & world → RLCS History).
+- **Bots of the time** (choice at the start): weaker in 2016, up to today's level in 2021/22.
+- **Crests and photos** come from your own "RLCS Historical Career" ZIP: leave it in Downloads and press "Load crests and photos of the time". BoostHub does not ship them, they belong to the clubs and photographers. Without the ZIP, BoostHub draws crests in the clubs' colours.
+- In such a career World plus, the Esports World Cup, the World Cup and the invented circuit stay out. Ranked, training, staff, lifestyle and your own tournaments work.
 
 **Playing with a friend, second round** (PaLeRider) *(released in v0.3.0-beta.14; tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
 - **Fix: the next cup started without your friend.** Your friend's BoostHub said "ready" only when that changed. After your own BoostHub had started again (an update is enough), or after a new invite, it waited three minutes for a game that stood there open. It is told before every match now.

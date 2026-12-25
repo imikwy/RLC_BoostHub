@@ -66,6 +66,7 @@ module.exports = function activate(ctx) {
       ffOpen: null, // the fixture whose forfeit profile went to our BakkesMod plugin and is not cleared yet
       holdOpen: null, // the fixture whose first kickoff our BakkesMod plugin holds for the user (not released yet)
       creatorSeen: {}, // creator id -> the day the user last met them in ranked (they do not come again right away)
+      noFree: false, // the free agents were out of ranked at the last look at the #1 (the setting "freeAgents")
       season: null, // the ranked season: { n, start (date), career (the career's season at its start) }
     }),
   });
@@ -218,6 +219,14 @@ module.exports = function activate(ctx) {
   const isPro = (state, p) => !!p && !p.retired && !p.isUser && p.id !== state.userPlayerId;
   /** a co-op friend's player (coop plugin): a human, never moved by ranked's AI (coop.js) */
   const isCoop = (p) => !!(p && p.rlcCoop);
+  /** the setting "Free agents in ranked" is off: nobody without a club on the leaderboards or in the search */
+  const noFree = (state) => setting("freeAgents", state) === false;
+  /** a player ranked leaves out because of it: no club (Road to Pro's club of the clubless is none); a co-op friend never */
+  function isOut(state, p) {
+    if (!p || !noFree(state) || isCoop(p)) return false;
+    const t = teamOf(state, p.teamId);
+    return !t || !!t.rlcFreeAgent;
+  }
   let coopApi = null;
   const CO = () =>
     coopApi ||
@@ -252,6 +261,7 @@ module.exports = function activate(ctx) {
     let w = worlds.get(d);
     if (w) {
       syncTop(state, d, w);
+      syncOnly(state, w);
       return w;
     }
     if (d.world) w = W.unpack(d.world);
@@ -269,7 +279,20 @@ module.exports = function activate(ctx) {
     }
     syncTop(state, d, w);
     syncReal(state, d, w);
+    syncOnly(state, w);
     return w;
+  }
+  /**
+   * Who is in ranked (world.js ladder): everyone, or without free agents the players with a club and the co-op friends.
+   * Only for the moment, never in the save: looked up anew each time, so a signing or a release counts at once.
+   */
+  function syncOnly(state, w) {
+    if (!noFree(state)) {
+      w.only = null;
+      return;
+    }
+    const clubs = new Set(state.teams.filter((t) => t && !t.rlcFreeAgent).map((t) => t.id));
+    w.only = new Set(state.players.filter((p) => p && (isCoop(p) || (p.teamId >= 0 && clubs.has(p.teamId)))).map((p) => p.id));
   }
   /**
    * The career's pros in the world: new ones seeded, gone ones out, every pro ranked in all three modes (an older
@@ -783,7 +806,7 @@ module.exports = function activate(ctx) {
       m.again = null;
       const p = playerOf(state, again.pid);
       const rand = ctx.career.rand(`ranked:again:${today}:${again.pid}`);
-      if (!m.party && setting("parties", state) !== false && W.daysBetween(again.date, today) <= 2 && isPro(state, p) && !isCoop(p) && w.pros[p.id] && rand() < 0.45 && !m.invites.some((x) => x.pid === p.id))
+      if (!m.party && setting("parties", state) !== false && W.daysBetween(again.date, today) <= 2 && isPro(state, p) && !isCoop(p) && !isOut(state, p) && w.pros[p.id] && rand() < 0.45 && !m.invites.some((x) => x.pid === p.id))
         askUser(state, d, p, again.mode === 3 ? 3 : 2, "again");
     }
     if (!m.invites.length && !m.party && setting("parties", state) !== false) {
@@ -797,7 +820,7 @@ module.exports = function activate(ctx) {
           .map((r) => ({ r, p: playerOf(state, Number(r.from)) }))
           .filter(({ r, p }) => p && r.score >= (u.teamId >= 0 && p.teamId === u.teamId ? 10 : fans.has(p.id) ? 15 : 30))
           .map(({ p }) => p)
-          .filter((p) => isPro(state, p) && w.pros[p.id] && !isCoop(p))
+          .filter((p) => isPro(state, p) && w.pros[p.id] && !isCoop(p) && !isOut(state, p))
           .filter((p) => {
             const s = W.statsOf(w, "p" + p.id, 2);
             return s && Math.abs(s.mmr - mine) <= 350;
@@ -836,6 +859,11 @@ module.exports = function activate(ctx) {
 
   /** a new #1 in a mode makes the news (at most once a week) */
   function newsOfNo1(state, d, w) {
+    // the free agents went out of ranked or came back (the setting): whoever is #1 now did not take it from anybody
+    if (!!d.noFree !== noFree(state)) {
+      d.noFree = noFree(state);
+      d.no1 = {};
+    }
     for (const mode of R.MODES) {
       const top = W.ladder(w, mode, { extra: isPlayer(state) ? [userLadderEntry(state, d, mode)] : [] })[0];
       if (!top) continue;
@@ -1282,6 +1310,8 @@ module.exports = function activate(ctx) {
         div: R.rankOf(e.mmr, p.mode).div,
         org: e.org || null,
         orgName: e.orgName || null,
+        // without free agents in ranked an unknown player is not called one ("real": of the user's list)
+        noClub: noFree(state) && (e.kind === "a" || e.kind === "r") ? (e.kind === "r" && W.isReal(w, e.id) ? "real" : "unknown") : null,
         region: reg,
         peak: st ? st.peak : null,
         peakRank: st ? peakRank(st.peak, p.mode) : null,
@@ -1698,6 +1728,8 @@ module.exports = function activate(ctx) {
     for (const [id, why] of ids) {
       const p = playerOf(state, id);
       if (!isPro(state, p) || !w.pros[id] || isCoop(p)) continue;
+      // no free agents in ranked: only one who is in the party, has asked the user, or is his friend from Discord
+      if (isOut(state, p) && !p.rlcDiscordFriend && !partyIds(d).includes(id) && !d.me.invites.some((x) => x.pid === id)) continue;
       const s = W.statsOf(w, "p" + id, mode);
       const t = teamOf(state, p.teamId);
       const c = ctx.career.peekCondition(p);
@@ -1960,7 +1992,7 @@ module.exports = function activate(ctx) {
     let best = null;
     for (const id of ids) {
       const p = playerOf(state, id);
-      if (!isPro(state, p) || !w.pros[id] || isCoop(p)) continue;
+      if (!isPro(state, p) || !w.pros[id] || isCoop(p) || isOut(state, p)) continue;
       const s = W.statsOf(w, "p" + id, mode);
       if (!s || Math.abs(s.mmr - mmr) > 200) continue;
       const c = W.palChance(chemOf(u.id, id));
@@ -1983,7 +2015,7 @@ module.exports = function activate(ctx) {
     if (!d.groupSeen || typeof d.groupSeen !== "object") d.groupSeen = {};
     const near = (id) => {
       const p = playerOf(state, id);
-      if (skip.has(id) || !isPro(state, p) || !w.pros[id] || isCoop(p)) return null;
+      if (skip.has(id) || !isPro(state, p) || !w.pros[id] || isCoop(p) || isOut(state, p)) return null;
       const s = W.statsOf(w, "p" + id, mode);
       return s && Math.abs(s.mmr - mmr) <= 250 ? { key: "p" + id, kind: "p", id, mmr: s.mmr } : null;
     };
@@ -2886,9 +2918,12 @@ module.exports = function activate(ctx) {
     return pool[W.hash(`${p.id}:${state.currentDate}`) % pool.length];
   }
 
-  /** the top of a ranked mode: the #5 of the world plays like the five best pros of the career (their match rating) */
+  /**
+   * The top of a ranked mode: the #5 of the world plays like the five best pros of the career (their match rating). Of
+   * the whole world, with the free agents too when they are out of ranked: the same MMR always means the same bots.
+   */
   function topAnchor(state, w, mode) {
-    const list = W.ladder(w, mode);
+    const list = W.ladder(w, mode, { all: true });
     const at = list[Math.min(4, list.length - 1)];
     const best = state.players
       .filter((p) => isPro(state, p))
@@ -4019,6 +4054,8 @@ module.exports = function activate(ctx) {
         if (resize(s, d, w)) commit(d, w);
       });
     }
+    // the pages show the ladder without (or with) the free agents at once
+    if (key === "freeAgents") safe("push", () => ctx.ui.push("party", { kind: "settings" }));
   });
 
   // ------------------------------------------------------------------ the window
@@ -4121,7 +4158,7 @@ module.exports = function activate(ctx) {
     const r = R.rankOf(e.mmr, Number(e.mode) || 2);
     let fa = false;
     if (e.kind === "p") fa = !info.org;
-    else if (e.kind === "r") fa = true;
+    else if (e.kind === "r") fa = !noFree(state);
     const p = e.kind === "p" ? playerOf(state, e.id) : null;
     return {
       pos,
@@ -4173,7 +4210,9 @@ module.exports = function activate(ctx) {
     const w = world(state, d);
     const mode = R.MODES.includes(Number(q && q.mode)) ? Number(q.mode) : 2;
     const region = q && W.REGIONS.includes(q.region) ? q.region : null;
-    const filter = ["fa", "pros", "unknown", "friends"].includes(q && q.filter) ? q.filter : "all";
+    const freeAgents = !noFree(state);
+    const asked = ["fa", "pros", "unknown", "friends"].includes(q && q.filter) ? q.filter : "all";
+    const filter = !freeAgents && (asked === "fa" || asked === "unknown") ? "all" : asked;
     const limit = R.clamp(Number(q && q.limit) || 100, 10, 200);
     const showRandoms = setting("showRandoms", state) !== false;
     const reg = regionMap(state, w);
@@ -4220,7 +4259,7 @@ module.exports = function activate(ctx) {
     }
     const realOf = d.real && Array.isArray(d.real[mode]) ? d.real[mode] : [];
     const real = { count: realOf.length, on: setting("realPlayers", state) !== false, at: (d.real && d.real.at) || null };
-    return { mode, region, filter, rows: out, me: mine, friends, hasFriends: pals.length > 0, total: list.length, showRandoms, real, career: isPlayer(state) ? "player" : "manager", season: state.season };
+    return { mode, region, filter, rows: out, me: mine, friends, hasFriends: pals.length > 0, total: list.length, showRandoms, freeAgents, real, career: isPlayer(state) ? "player" : "manager", season: state.season };
   }
 
   /** a profile: a pro ("p<id>"), an unknown player ("r<id>") or the user ("u") */
@@ -4319,8 +4358,9 @@ module.exports = function activate(ctx) {
         continue;
       }
       const sorted = W.ladder(w, mode).map((e) => e.mmr);
+      const inIt = W.isIn(w, key); // no place for one who is out of ranked (no free agents)
       const r = R.rankOf(s.mmr, mode);
-      out.modes[mode] = { mmr: s.mmr, tier: r.i, div: r.div, peak: s.peak, peakRank: peakRank(s.peak, mode), games: s.games, trend: s.mmr - s.prev, pos: R.position(s.mmr, sorted.filter((x, i) => i !== sorted.indexOf(s.mmr)), mode, { dense: W.denseOf(w), top: w.top }) };
+      out.modes[mode] = { mmr: s.mmr, tier: r.i, div: r.div, peak: s.peak, peakRank: peakRank(s.peak, mode), games: s.games, trend: s.mmr - s.prev, pos: !inIt ? null : R.position(s.mmr, sorted.filter((x, i) => i !== sorted.indexOf(s.mmr)), mode, { dense: W.denseOf(w), top: w.top }) };
     }
     for (const [season, modes] of Object.entries(w.hall || {}).sort((a, b) => Number(b[0]) - Number(a[0]))) {
       const row = { s: Number(season), m: {} };
@@ -4931,6 +4971,7 @@ module.exports = function activate(ctx) {
             w.day || "",
             w.top || "",
             showRandoms ? 1 : 0,
+            w.only ? w.only.size : "all",
             w.rnd?.length || 0,
             d.me?.modes?.[1]?.mmr ?? "",
             d.me?.modes?.[2]?.mmr ?? "",
@@ -5421,7 +5462,7 @@ module.exports = function activate(ctx) {
             tier: r.i,
             div: r.div,
             rank: { de: R.rankName(r, "de"), en: R.rankName(r, "en") },
-            pos: R.position(s.mmr, W.ladder(w, m).map((e) => e.mmr).filter((x) => x !== s.mmr), m, { dense: W.denseOf(w), top: w.top }),
+            pos: !W.isIn(w, "p" + Number(pid)) ? null : R.position(s.mmr, W.ladder(w, m).map((e) => e.mmr).filter((x) => x !== s.mmr), m, { dense: W.denseOf(w), top: w.top }),
           };
         },
         null

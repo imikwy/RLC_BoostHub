@@ -195,6 +195,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - In the high ranks you run into pros you know.
   - Players climb, reach their peak or fall off; unknown talents rise and fade.
   - Orgs sign free agents and grinders off the ladder; as a manager you invite them to a trial.
+  - Only want pros you know? "Free agents in ranked" off: only players with a club on the leaderboards and in your matches (idea: 1ocal).
 - ✅ **Creators in ranked.** Now and then a content creator whose rank fits your MMR is on the other team: streamers, YouTubers, newcomers who just started Rocket League. After the game they may post about it on Y.
 - ✅ **Coach and team see your ranked.** Good ranked form brings trust; too much grinding costs load. Milestones bring followers, fans, news and Y posts.
 - 📋 **Warm-up before the match.** 1v1 or 2v2 against a teammate, freeplay or a pack. The coach sees whether you prepare.
