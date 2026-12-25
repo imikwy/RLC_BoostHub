@@ -4823,6 +4823,8 @@ module.exports = function activate(ctx) {
   });
 
   ctx.services.provide("ranked", {
+    /** does what the player plays in a friend's world count in this save as well? (setting; the Road to Pro asks too) */
+    friendGames: (stateArg) => setting("friendGames", stateArg || ctx.game.state()) !== false,
     /** Real pro & semi-pro peers at matching 2v2 MMR for Road to Pro Evaluated Rating anchoring */
     peers: (stateArg) =>
       safe(

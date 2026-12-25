@@ -848,12 +848,12 @@
         "en": "Playing"
       },
       "label": {
-        "de": "Ranked bei Freunden zählt auch hier",
-        "en": "Ranked with friends counts here too"
+        "de": "Spiele bei Freunden zählen auch hier",
+        "en": "Games with friends count here too"
       },
       "description": {
-        "de": "Spielst du Ranked in der Welt eines Freundes, bewegt das Spiel auch dein MMR in diesem Spielstand. Aus: Deine Welt und die deines Freundes bleiben getrennt, dort zählt es wie immer. In einer gemeinsamen Karriere zählt es immer.",
-        "en": "When you play ranked in a friend's world, the game also moves your MMR in this save. Off: your world and your friend's stay separate, there it counts as always. In a career together it always counts."
+        "de": "Ranked, 6Mans und Cups in der Welt eines Freundes zählen auch in diesem Spielstand: dein MMR, deine 6Mans-Punkte und dein Anteil am Preisgeld. Aus: Deine Welt und die deines Freundes bleiben getrennt, dort zählt es wie immer. In einer gemeinsamen Karriere zählt es immer.",
+        "en": "Ranked, 6Mans and cups in a friend's world count in this save as well: your MMR, your 6Mans points and your share of the prize money. Off: your world and your friend's stay separate, there it counts as always. In a career together it always counts."
       }
     },
     {

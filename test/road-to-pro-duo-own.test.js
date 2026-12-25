@@ -78,6 +78,26 @@ it("another series length counts from the next series on; the RLCS keeps the car
     if (duo.state().currentDate < r.entries[id].event.end) duo.advance();
     assert.equal((await playAsked(duo, id)).ok, true);
     assert.equal(duo.state().fixtures.at(-1).bestOf, 1);
+    // called off: the start waits up to three minutes for the friend's game, and this file with it
+    await duo.act("cancelLive");
+  } finally {
+    await duo.stop();
+  }
+});
+
+it("the friend keeps the two worlds apart: the same series counts on the host's road only", async () => {
+  const duo = await Duo.start({ own: true });
+  try {
+    duo.friend.settings.set("ranked", "friendGames", false);
+    duo.host.settings.set("road-to-pro", "sixLength", "1", duo.state());
+    const mine = duo.ownScene(), before = JSON.stringify([mine.six.points, mine.six.wins, mine.cash || 0, mine.standing.points]), host = duo.scene().six.wins;
+    const { lobby } = await duo.act("sixmans", { type: "queue" });
+    assert.equal((await duo.act("sixmans", { type: "play", how: "rl", id: lobby.id })).ok, true);
+    await duo.games([[3, 1]]);
+    const x = await until(async () => (await duo.mate()).roadRecap, "the friend's recap");
+    assert.deepEqual([x.won, x.own], [true, { why: "none" }]);
+    assert.equal(JSON.stringify([mine.six.points, mine.six.wins, mine.cash || 0, mine.standing.points]), before);
+    assert.equal(duo.scene().six.wins, host + 1, "the host's road has it");
   } finally {
     await duo.stop();
   }

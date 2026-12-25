@@ -3419,6 +3419,9 @@ module.exports = function activate(ctx) {
     // the career of a friend we live in (together): the series counts in it already
     const tg = ctx.services.has("together") ? ctx.services.get("together") : null;
     if (tg && typeof tg.role === "function" && tg.role() === "member") return { why: "none" };
+    // two worlds kept apart (Ranked's setting "Games with friends count here too"): nothing of it comes over
+    const rk = rankedSvc();
+    if (rk && typeof rk.friendGames === "function" && !rk.friendGames(state)) return { why: "none" };
     const r = ensureScene(state);
     if (!r || !x?.id || !x.live || !["six", "cup"].includes(x.kind) || !(x.lines || []).some((l) => l.you)) return { why: "none" };
     const id = `with:${x.road || host || ""}:${x.id}`;
