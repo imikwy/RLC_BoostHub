@@ -1509,9 +1509,16 @@ module.exports = function activate(ctx) {
    * was seen running, back in the menu (or free play, training, online) for 6 s means it is over and the game
    * recorded no result (left after a forfeit, left the match): the screen ends by itself. The plugin gone for
    * 6 s (Rocket League closed or crashed) does what "Rocket League crashed?" does. Never in a co-op match.
+   * "Seen running" is only what the game itself says about this match (r.match): right after a start Rocket League
+   * still stands in the last match's arena, and the loading screen after it looks like the menu. Taken for a match
+   * that was left, the game stopped recording, and a match played to the end had no result (PaLeRider).
    */
   const WHERE_EVERY = 2000;
   const WHERE_OUT = 3;
+  /** loaded, but not every car was there yet: longer (the game itself gives up after 90 s and closes Rocket League) */
+  const WHERE_OUT_LOADED = 15;
+  /** "Match stuck?" while the match still loads: this long the answer is to wait */
+  const LOAD_PATIENCE = 120000;
   const OUT_OF_MATCH = new Set(["menu", "freeplay", "training", "online"]);
   async function watchWhere() {
     const self = ms;
@@ -1530,7 +1537,8 @@ module.exports = function activate(ctx) {
     watch.whereBusy = false;
     if (ms !== self || self.watch !== watch || self.cancelling || !r || r.coop || !r.started || (self.stage !== "loading" && self.stage !== "live")) return;
     if (r.plugin && r.where === "offline-match") {
-      watch.seenIn = true;
+      if (r.match) watch.seenIn = true;
+      if (r.match === "live") watch.live = true;
       watch.outN = 0;
       watch.goneN = 0;
       return;
@@ -1538,7 +1546,7 @@ module.exports = function activate(ctx) {
     if (!watch.seenIn) return;
     watch.outN = r.plugin && OUT_OF_MATCH.has(r.where) ? (watch.outN || 0) + 1 : 0;
     watch.goneN = r.plugin ? 0 : (watch.goneN || 0) + 1;
-    if ((watch.outN || 0) >= WHERE_OUT) {
+    if ((watch.outN || 0) >= (watch.live ? WHERE_OUT : WHERE_OUT_LOADED)) {
       watch.outN = 0;
       endedWithoutResult();
     } else if ((watch.goneN || 0) >= WHERE_OUT) {
@@ -2100,7 +2108,10 @@ module.exports = function activate(ctx) {
       } catch (e) {
         where = null;
       }
-      if (where && where.plugin && OUT_OF_MATCH.has(where.where)) return endedWithoutResult();
+      if (!ms || ms.busy || ms.cancelling) return;
+      // the match still loads (that looks like the menu): stopped now, it would be played without a result
+      const loads = where && !where.match && !(ms.watch && ms.watch.seenIn) && Date.now() - (ms.launchAt || ms.t0) < LOAD_PATIENCE;
+      if (!loads && where && where.plugin && OUT_OF_MATCH.has(where.where)) return endedWithoutResult();
       ctx.ui.toast(t(L("Rocket League läuft noch: Spiel das Match zu Ende. Hängt es, schliesse Rocket League und drücke dann nochmals hier.", "Rocket League is still running: finish the match. If it hangs, close Rocket League, then press here again.")));
       return;
     }

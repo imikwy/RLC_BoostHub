@@ -18,6 +18,12 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Crests and photos** come from your own "RLCS Historical Career" ZIP: leave it in Downloads and press "Load crests and photos of the time". BoostHub does not ship them, they belong to the clubs and photographers. Without the ZIP, BoostHub draws crests in the clubs' colours.
 - In such a career World plus, the Esports World Cup, the World Cup and the invented circuit stay out. Ranked, training, staff, lifestyle and your own tournaments work.
 
+**Fix: "No result recorded" after a ranked match you had played to the end** (PaLeRider) *(not released yet; reproduced and fixed in tests; not yet seen in Rocket League)*
+- **The next match was taken for one you had left, while it was still loading.** Rocket League stands in the last match's arena when the next one starts, and its loading screen looks like the menu. When loading took more than about 4 to 6 seconds, BoostHub stopped recording. The match went on, but nothing of it counted. Now only a match the game itself reports as running can end that way.
+- **A result that is already there counts.** Before BoostHub gives a match up, it looks once more for its result.
+- **"Match stuck?"** no longer stops a match that is still loading. After two minutes it does.
+- Leaving a match for the menu is noticed as before, within seconds. If you leave before every car is there, it takes about half a minute.
+
 **Playing with a friend, second round** (PaLeRider) *(released in v0.3.0-beta.14; tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
 - **Fix: the next cup started without your friend.** Your friend's BoostHub said "ready" only when that changed. After your own BoostHub had started again (an update is enough), or after a new invite, it waited three minutes for a game that stood there open. It is told before every match now.
 - **Fix: no MMR for the one who joins.** The host's matches count from 1 in every career, and your own career took the first ones of a new career for matches it had seen. Every game of ranked counts again.
