@@ -49,8 +49,10 @@ function build(opts) {
   for (const e of state.events || []) {
     if (!e || !e.startDate) continue;
     const champ = Array.isArray(e.standings) ? e.standings.find((x) => x && Number(x.placement) === 1) : null;
-    const top = ["major", "worlds", "lcq"].includes(e.kind);
-    push({ id: `g${e.id}`, source: "game", kind: e.kind, tier: top ? "rlcs-top" : "rlcs", name: e.name || e.kind, start: e.startDate, end: e.endDate || e.startDate, lan: e.kind === "major" || e.kind === "worlds", size: 3, mine: mineOfGame(e, own), champion: champ ? nameOf(champ.teamId) : null });
+    // (a qualifier of a recorded season is a small event, and no title: plugin "historical")
+    const past = !!e.key;
+    const top = ["major", "worlds", ...(past && e.type !== "lcq" ? [] : ["lcq"])].includes(e.kind);
+    push({ id: `g${e.id}`, source: "game", kind: e.kind, tier: top ? "rlcs-top" : "rlcs", name: e.name || e.kind, start: e.startDate, end: e.endDate || e.startDate, lan: e.kind === "major" || e.kind === "worlds", size: 3, mine: mineOfGame(e, own), noTitle: past && e.kind === "lcq", champion: champ ? nameOf(champ.teamId) : null });
   }
   const region = ((state.teams || []).find((t) => t && t.id === own) || {}).region || null;
   for (const e of (state.duels && state.duels.events) || []) {
@@ -158,7 +160,7 @@ function build(opts) {
     acts,
     focus: (live || wait || next || events[events.length - 1] || {}).id || null,
     waiting: events.filter((r) => r.status === "ahead" && (r.turn || (r.mine && r.mine.state === "invited"))).length,
-    totals: { events: events.length, done: events.filter((r) => r.status === "done").length, played: played.length, titles: places.filter((p) => p === 1).length, best: places.length ? Math.min(...places) : null },
+    totals: { events: events.length, done: events.filter((r) => r.status === "done").length, played: played.length, titles: played.filter((r) => r.mine.place === 1 && !r.noTitle).length, best: places.length ? Math.min(...places) : null },
     midweek: table(opts),
   };
 }

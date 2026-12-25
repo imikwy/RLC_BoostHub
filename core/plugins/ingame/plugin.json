@@ -5,7 +5,7 @@
     "de": "Menü im Spiel",
     "en": "Menu in the game"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": {
     "de": "Der Hub direkt in Rocket League: dein Auto in der Arena als Hintergrund, das Menü darüber. Mit Controller, Tastatur und Maus. Braucht BakkesMod.",
     "en": "The hub right inside Rocket League: your car in the arena as the background, the menu over it. With controller, keyboard and mouse. Needs BakkesMod."
@@ -46,6 +46,7 @@
     "ui/p-together.js",
     "ui/p-plans.js",
     "ui/p-setup.js",
+    "ui/p-history.js",
     "ui/windows.js",
     "ui/after.js",
     "ui/p-log.js",
@@ -77,6 +78,7 @@
     "css/p-settings.css",
     "css/p-together.css",
     "css/p-plans.css",
+    "css/p-history.css",
     "css/dialogs.css",
     "css/start.css",
     "css/fields.css",

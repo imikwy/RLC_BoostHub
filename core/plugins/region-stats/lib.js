@@ -317,7 +317,8 @@ function regionResolver(state, all, opts) {
  */
 function compute(state, opts) {
   const o = opts || {};
-  const estimate = o.estimate !== false;
+  // (a career through the recorded RLCS plays every region game by game: nothing to estimate)
+  const estimate = o.estimate !== false && !state.historical;
   const all = seasons(state);
   const calib = calibrate(all);
   const cur = all[all.length - 1];

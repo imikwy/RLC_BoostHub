@@ -12,7 +12,7 @@ module.exports = function activate(ctx) {
   const S = () => ctx.game.snapshot() || {};
   const n0 = (n) => (n == null ? "–" : ctx.ui.number(n));
   const pct = (a, b) => (b ? Math.round((100 * a) / b) + " %" : "–");
-  const SEASON = (n) => t(L("Saison {n}", "Season {n}"), { n });
+  const SEASON = (n) => ig.seasonName(n);
 
   // ------------------------------------------------------------------ pages inside pages
 

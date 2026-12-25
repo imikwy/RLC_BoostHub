@@ -222,5 +222,7 @@ module.exports = function activate(ctx) {
   document.body.append(root);
   // pages of this plugin inside the core's frame (settings, Ranked) get the same styles as this layer
   ctx.ig = { h, L, t, $, $$, safe, g, career, firstDay, team, logo, list, date, facts, when, rank, act, press, keys, hint, shot, car, menuList, crest, root, on: new Set() };
+  /** "Season 3"; a career through the recorded RLCS says its season's own name ("2021/22") */
+  ctx.ig.seasonName = (/** @type {any} */ n) => (window.RLC && RLC.historical && RLC.historical.label(n)) || t(L("Saison {n}", "Season {n}"), { n });
   Object.defineProperty(ctx.ig, "lite", { get: () => document.documentElement.classList.contains("rlc-lite") });
 };

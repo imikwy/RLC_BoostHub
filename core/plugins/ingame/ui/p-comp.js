@@ -342,12 +342,13 @@ module.exports = function activate(ctx) {
     const top = x.stage === "done" ? (x.standings && x.standings.length ? x.standings.map((r) => ({ id: r.teamId, p: r.placement, prize: r.prize })) : (x.placings || []).map((r) => ({ id: r.teamId, p: r.place, prize: r.prize }))).slice(0, 4) : [];
     const group = x.stage === "groups" ? (x.groups || []).find((gr) => (gr.seeds || []).some((id) => mineIn(x, id))) || (x.groups || [])[0] : null;
     const semis = x.stage === "playoffs" ? slotsOf(x).filter((s) => s.teamA != null && s.teamB != null).slice(-4) : [];
-    const w = !e.duel && x.stage === "pending" ? wayTo() : null;
+    const past = ig.history && ig.history.is(x);
+    const w = !e.duel && x.stage === "pending" && !past ? wayTo() : null;
     return [
       ig.panel(
         null,
-        h("div", { class: "c-evhead" }, e.duel ? h("b", { class: "c-mode big" }, `${e.mode}v${e.mode}`) : cup(KIND[e.kind] || "regional"), h("div", null, h("b", null, x.name || e.name), h("small", null, `${days(x.startDate, x.endDate)} · ${x.stage === "pending" ? (x.international || x.kind === "finals" ? tl("All seven regions") : call("myRegionName") || "") : stageOf(x)}`)), mine ? h("strong", { class: (mine.placement || mine.place) <= 3 ? "c-gold" : "" }, place(mine.placement || mine.place)) : null),
-        x.stage === "pending" ? ig.line(meaning(x), "dim") : null,
+        h("div", { class: "c-evhead" }, e.duel ? h("b", { class: "c-mode big" }, `${e.mode}v${e.mode}`) : cup(KIND[e.kind] || "regional"), h("div", null, h("b", null, x.name || e.name), h("small", null, `${days(x.startDate, x.endDate)} · ${x.stage === "pending" ? (past && x.international ? t(L("International", "International")) : x.international || x.kind === "finals" ? tl("All seven regions") : call("myRegionName") || "") : stageOf(x)}`)), mine ? h("strong", { class: (mine.placement || mine.place) <= 3 ? "c-gold" : "" }, place(mine.placement || mine.place)) : null),
+        x.stage === "pending" && !past ? ig.line(meaning(x), "dim") : null,
         next ? h("div", { class: "g-box c-nextm" }, mark(next.opp), h("span", null, h("small", null, t(L("Dein nächstes Spiel", "Your next match"))), h("b", null, nameOf(next.opp))), h("em", null, "Bo" + (next.slot.bestOf || 3))) : null,
         top.length ? h("div", { class: "c-top" }, top.map((r) => h("div", { class: mineIn(x, r.id) ? "me" : "" }, h("em", null, place(r.p)), mark(club(r.id)), h("b", null, nameOf(club(r.id))), h("small", null, r.prize ? cash(r.prize) : "")))) : null,
         x.stage === "done" && x.myShare ? ig.line(t(L("Dein Anteil am Preisgeld: {m}", "Your share of the prize money: {m}"), { m: cash(x.myShare) }), "dim") : null,
@@ -357,7 +358,8 @@ module.exports = function activate(ctx) {
       group ? ig.panel(t(L("Gruppe {g}", "Group {g}"), { g: letter(group) }), groupTable(x, group, 0, 8, true)) : null,
       semis.length ? ig.panel(L("Playoffs", "Playoffs"), h("div", { class: "c-mini" }, semis.map((s) => miniMatch(x, s)))) : null,
       w ? wayPanel(w) : null,
-    ];
+      past ? ig.history.about(x, { team: club, season: C().season, events: events() }).slice(x.championId != null ? 1 : 0) : null,
+    ].flat();
   };
   const scoreOf = (e, s, id) => {
     const r = call("tieScore", s, id);
@@ -369,6 +371,8 @@ module.exports = function activate(ctx) {
 
   /** one event: groups, playoffs, final standing (and the finals of the 1v1/2v2 as their own part) */
   const eventPage = (page, e) => {
+    // a career through the recorded RLCS: its events have stages of any kind
+    if (ig.history && ig.history.is(e)) return ig.history.eventPage(page, e, { fixtures: () => C().fixtures || [], team: club, me: me(), season: C().season, events: events(), now: () => events().find((x) => x.id === e.id) });
     const both = e.duel ? [e.m.open, e.m.finals].filter((x) => x && !x.skipped).map((x) => call("duelFull", x.id) || x) : [events().find((x) => x.id === e.id) || e];
     const of = (part) => (e.duel && part.startsWith("fin") ? both.find((x) => x.kind === "finals") : both[0]) || both[0];
     const first = both[0];
@@ -449,7 +453,8 @@ module.exports = function activate(ctx) {
     });
     return bracket({ id: "comp/tree/" + ev.id, cols: used, marks });
   };
-  const standing = (ev) => {
+  const standing = (ev, club = (/** @type {any} */ id) => (id == null ? {} : ig.team(C(), id)), my = me()) => {
+    const mineIn = (/** @type {any} */ e, /** @type {any} */ id) => id === my || (e.mode && club(id).entry);
     const done = (ev.standings || []).length ? ev.standings.map((r) => ({ id: r.teamId, p: r.placement, pts: r.points, prize: r.prize })) : (ev.placings || []).map((r) => ({ id: r.teamId, p: r.place, prize: r.prize }));
     if (done.length) return ig.panel(null, ig.table([{ label: "#", w: "52px" }, { label: L("Team", "Team"), left: true }, ...(ev.standings && ev.standings.length ? [{ label: L("Punkte", "Points"), w: "90px" }] : []), { label: L("Preisgeld", "Prize"), w: "120px" }], done.map((r, i) => ({ me: mineIn(ev, r.id), key: "comp/st/" + r.id, first: !i, run: () => showClub(r.id), cells: [place(r.p), h("span", null, mark(club(r.id)), nameOf(club(r.id))), ...(ev.standings && ev.standings.length ? [r.pts ? "+" + r.pts : "–"] : []), r.prize ? cash(r.prize) : "–"] }))));
     return ig.panel(null, ig.table([{ label: "#", w: "52px" }, { label: L("Team", "Team"), left: true }, { label: L("Setzung", "Seed"), w: "110px" }], (ev.field || []).map((id, i) => ({ me: mineIn(ev, id), key: "comp/st/" + id, first: !i, run: () => showClub(id), cells: [i + 1, h("span", null, mark(club(id)), nameOf(club(id))), call("seedLabel", ev, id) || "–"] }))));
@@ -460,6 +465,8 @@ module.exports = function activate(ctx) {
     const mvp = (C().players || []).find((p) => p && p.id === ev.mvpId);
     return [ig.panel(L("Sieger", "Champion"), h("div", { class: "c-champ" }, mark(club(id)), h("b", null, nameOf(club(id))), mvp ? h("small", null, "MVP · " + mvp.name) : null))];
   };
+
+  ig.comp = { bracket, match, mark, nameOf, day, days, place, standing, showClub, matchPage: (/** @type {any} */ f) => matchPage(f) };
 
   // ------------------------------------------------------------------ one match
 
@@ -836,7 +843,7 @@ module.exports = function activate(ctx) {
       ...STATS.map(([k, title, icon]) => ({ id: k, k, title, icon })),
       { id: "hd2", head: L("Archiv", "Archive") },
       { id: "honours", icon: "trophy", title: player() ? L("Deine Karriere", "Your career") : L("Titel des Clubs", "Club honours"), sub: (C().honours || []).length ? t(L("{n} Erfolge", "{n} honours"), { n: C().honours.length }) : "" },
-      ...h0.map((x) => ({ id: "s" + x.season, x, icon: "calendar", title: t(L("Saison {n}", "Season {n}"), { n: x.season }), sub: x.startDate ? days(x.startDate, x.endDate) : "" })),
+      ...h0.map((x) => ({ id: "s" + x.season, x, icon: "calendar", title: ig.seasonName(x.season), sub: x.startDate ? days(x.startDate, x.endDate) : "" })),
     ];
     const leaders = (k) => pl.slice().sort((a, b) => ((b.season || {})[k] || 0) - ((a.season || {})[k] || 0)).filter((p) => (p.season || {})[k] > 0).slice(0, 10);
     const ld = ig.listDetail({
@@ -867,7 +874,7 @@ module.exports = function activate(ctx) {
   const pastDetail = (x) => {
     const p = pastOf(x);
     const evs = (x.events || []).filter((e) => e && !e.mode);
-    return [ig.panel(t(L("Saison {n}", "Season {n}"), { n: x.season }), evs.length ? h("div", { class: "c-top" }, evs.map((e) => { const r = p.mine(e); const w = p.team(e.championId); return h("div", null, h("em", { class: r && r.placement === 1 ? "c-gold" : "" }, r ? place(r.placement) : "–"), h("b", null, e.name), e.championId != null ? h("small", null, mark(w), w.name || "") : null); })) : ig.line(L("Die Saison liegt im Archiv.", "The season is in the archive."), "dim"))];
+    return [ig.panel(ig.seasonName(x.season), evs.length ? h("div", { class: "c-top" }, evs.map((e) => { const r = p.mine(e); const w = p.team(e.championId); return h("div", null, h("em", { class: r && r.placement === 1 ? "c-gold" : "" }, r ? place(r.placement) : "–"), h("b", null, e.name), e.championId != null ? h("small", null, mark(w), w.name || "") : null); })) : ig.line(L("Die Saison liegt im Archiv.", "The season is in the archive."), "dim"))];
   };
   const seasonPage = (page, x) => {
     const p = pastOf(x);
@@ -889,7 +896,7 @@ module.exports = function activate(ctx) {
       return [...by.values()];
     };
     return {
-      title: t(L("Saison {n}", "Season {n}"), { n: x.season }),
+      title: ig.seasonName(x.season),
       parts: [{ id: "ev", title: L("Events", "Events") }, { id: "pl", title: L("Spieler", "Players") }],
       action: (a) => {
         if (a !== "aux" || page.part !== "pl") return false;
@@ -900,7 +907,7 @@ module.exports = function activate(ctx) {
       },
       hints: (v, part) => (part === "pl" ? [["aux", L("Sortieren", "Sort")]] : []),
       view: (v, part) => {
-        const title = t(L("Saison {n}", "Season {n}"), { n: x.season });
+        const title = ig.seasonName(x.season);
         const sub = x.startDate ? days(x.startDate, x.endDate) : "";
         if (pending) return { title, sub, left: { nodes: [ig.empty("calendar", L("Wird geladen …", "Loading …"))] } };
         if (part === "pl") {
@@ -923,7 +930,7 @@ module.exports = function activate(ctx) {
       },
     };
   };
-  const pastEvent = (page, full, team, e) => ({
+  const pastEvent = (page, full, team, e) => ig.history && ig.history.is(e) ? ig.history.eventPage(page, e, { fixtures: full.fixtures || [], team, me: full.userTeamId, season: full.season, events: full.events || [] }) : ({
     title: e.name,
     view: () => {
       const plan = call("bracketPlanFor", e) || [];
@@ -1246,10 +1253,10 @@ module.exports = function activate(ctx) {
     sub: (v, part) => {
       const race = call("racePoints");
       const all = part === "events" && sea.d ? sea.d.totals : null;
-      return [t(L("Saison {n}", "Season {n}"), { n: C().season }), ig.date(C().currentDate), race && events().length ? t(race.of(me()) === 1 ? L("1 Punkt", "1 point") : L("{n} Punkte", "{n} points"), { n: nf(race.of(me())) }) : null, all ? t(L("{n} Events", "{n} events"), { n: all.events }) : null, all && all.titles ? t(all.titles === 1 ? L("1 Titel", "1 title") : L("{n} Titel", "{n} titles"), { n: all.titles }) : all && all.best ? t(L("bester Platz: {p}", "best place: {p}"), { p: place(all.best) }) : null].filter(Boolean).join(" · ");
+      return [ig.seasonName(C().season), ig.date(C().currentDate), race && events().length && (!C().historical || race.of(me())) ? t(race.of(me()) === 1 ? L("1 Punkt", "1 point") : L("{n} Punkte", "{n} points"), { n: nf(race.of(me())) }) : null, all ? t(L("{n} Events", "{n} events"), { n: all.events }) : null, all && all.titles ? t(all.titles === 1 ? L("1 Titel", "1 title") : L("{n} Titel", "{n} titles"), { n: all.titles }) : all && all.best ? t(L("bester Platz: {p}", "best place: {p}"), { p: place(all.best) }) : null].filter(Boolean).join(" · ");
     },
     // a league without RLCS events keeps its table in front, the calendar's events come after it
-    parts: () => [!strip().length && sea.d ? { id: "table", title: L("Tabelle", "Table") } : null, { id: "events", title: L("Events", "Events") }, { id: "cal", title: L("Kalender", "Calendar") }, { id: "matches", title: L("Matches", "Matches") }, { id: "rank", title: L("Rangliste", "Standings") }, S().intl ? { id: "cup", title: L("World Cup", "World Cup"), badge: !player() && S().intl.offers.length } : null, { id: "hist", title: L("Verlauf", "History") }].filter(Boolean),
+    parts: () => [!strip().length && sea.d ? { id: "table", title: L("Tabelle", "Table") } : null, { id: "events", title: L("Events", "Events") }, { id: "cal", title: L("Kalender", "Calendar") }, { id: "matches", title: L("Matches", "Matches") }, { id: "rank", title: L("Rangliste", "Standings") }, S().intl && !C().historical ? { id: "cup", title: L("World Cup", "World Cup"), badge: !player() && S().intl.offers.length } : null, { id: "hist", title: L("Verlauf", "History") }].filter(Boolean),
     view: (v, part, page) => ({ table: leagueView, cal: calendarView, matches: matchesView, rank: rankingView, cup: wcView, hist: historyView })[part]?.(page) || seasonView(page),
     action: (a, page) => {
       const n = a === "aux" ? -1 : a === "aux2" ? 1 : 0;
@@ -1539,8 +1546,8 @@ module.exports = function activate(ctx) {
       p.chem != null && (p.pal || Math.abs(p.chem) >= 5) ? [L("Chemie", "Chemistry"), String(p.chem)] : null,
       p.follows ? [L("Folgt dir auf Y", "Follows you on Y"), t(L("Ja", "Yes"))] : null,
       p.fromRanked ? [L("Kam über Ranked in die Szene", "Came up through ranked"), ""] : null,
-      ...(p.hall || []).filter((x) => Object.keys(x.m).length).slice(-3).map((x) => [t(L("Saison {n}", "Season {n}"), { n: x.s }), Object.entries(x.m).map(([m, y]) => `${MODE[m]} #${y[0]}`).join("  ")]),
-      ...(p.seasons || []).slice(-3).map((s) => [t(L("Saison {n}", "Season {n}"), { n: s.s }), Object.entries(s.m).map(([m, y]) => `${MODE[m]} ${y[2] >= 0 ? R().rankLabel(y[2], 0, false) : "–"}`).join("  ")]),
+      ...(p.hall || []).filter((x) => Object.keys(x.m).length).slice(-3).map((x) => [ig.seasonName(x.s), Object.entries(x.m).map(([m, y]) => `${MODE[m]} #${y[0]}`).join("  ")]),
+      ...(p.seasons || []).slice(-3).map((s) => [ig.seasonName(s.s), Object.entries(s.m).map(([m, y]) => `${MODE[m]} ${y[2] >= 0 ? R().rankLabel(y[2], 0, false) : "–"}`).join("  ")]),
     ].filter(Boolean);
     return [
       ig.panel(
@@ -2383,7 +2390,7 @@ module.exports = function activate(ctx) {
       return v && [v.today, v.list.map((c) => [c.id, c.status, c.accepted, c.offers, c.day]), (v.asks || []).map((a) => [a.id, a.status])];
     },
     parts: () => [{ id: "now", title: L("Aktuell", "Current") }, { id: "done", title: L("Beendet", "Finished") }],
-    sub: () => { const v = TR().view(); return v && v.circuit && v.circuit.year ? t(L("Saison {n}", "Season {n}"), { n: C().season }) : ""; },
+    sub: () => { const v = TR().view(); return v && v.circuit && v.circuit.year ? ig.seasonName(C().season) : ""; },
     view: (x, part, page) => {
       const v = TR().view();
       const cta = { key: "comp/tour/host", title: L("Turnier hosten", "Host a tournament"), run: () => page.open(templates(page)) };

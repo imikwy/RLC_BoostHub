@@ -104,7 +104,7 @@ test("ingame: the hub's windows hand over to the menu's own pages", () => {
 test("ingame: the season calendar is a part of the Saison page, with the tournaments plugin's own words", () => {
   const frame = read("frame.js");
   // never a page of its own in this menu: not listed, and whatever opens it lands on the season's events
-  assert.match(frame, /const INSTEAD = \{ "tournaments\.season": \["hub\.season", "events"\] \};/);
+  assert.match(frame, /const INSTEAD = \{ "tournaments\.season": \["hub\.season", "events"\], "historical\.season": \["hub\.season", "events"\] \};/);
   assert.match(frame, /if \(INSTEAD\[[^\]]+\]\) continue;/);
   assert.match(frame, /const to = INSTEAD\[[^\]]+\];\s+if \(to\) \[id, part\] = to;/);
   assert.match(frame, /if \(moved\) return openPage\(moved\[0\], moved\[1\]\);/);

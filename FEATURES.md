@@ -340,7 +340,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 📋 **Tournament builder.** Your own events as a package (community cups, showmatches) with format, prize money and banner.
 - 📋 **Home advantage.** A fixed home arena per club with its own goal anthem.
 - 📋 **Meta patches per split.** Slightly different rules per split (ball speed, boost, arena pool).
-- 📋 **Historical mode.** Start in RLCS Season 1 with the teams of that time.
+- 🛠️ **RLCS History.** A career through the real RLCS: 16 seasons from Season 1 (2016) to the 2027 Kick-Off with the clubs, players, regions, calendars and formats of the time, open qualifiers and the Rival Series with promotion and relegation included. Archive, records, awards, titles and prize money work across every season; arenas and cars of the time. Crests and photos come from your own "RLCS Historical Career" ZIP. Idea: **PaLeRider**; season engine and data: the author of **RLCS Historical Career**, used with permission.
 
 ## 🚗 Match & Rocket League
 - ✅ **Steady bots.** Until now, weaker bots are made weaker by randomness: sometimes they play like pros, sometimes completely clueless, and a different bot plays at every kickoff. Now they pick their best action, stay the same per player and are evenly weaker (reacting later instead of randomly missing).

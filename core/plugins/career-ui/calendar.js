@@ -33,6 +33,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400
 function tierOf(e) {
   if (!e) return "region";
   if (e.tier && TIERS.includes(e.tier)) return e.tier === "rlcs" && isTop(e) ? "rlcs-top" : e.tier;
+  if (e.kind === "lcq" && e.key && e.type !== "lcq") return "rlcs"; // a qualifier of a recorded season
   if (["major", "worlds", "lcq"].includes(e.kind)) return "rlcs-top";
   if (e.kind === "open") return "rlcs";
   if (e.kind === "worldcup") return "intl";

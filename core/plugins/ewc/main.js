@@ -33,7 +33,7 @@ module.exports = function activate(ctx) {
   ctx.services.provide("events-engine", engine);
 
   const isManager = (state) => !!state && ctx.game.careerType(state) === "manager";
-  const on = (state) => isManager(state) && ctx.settings.get("enabled", state) !== false;
+  const on = (state) => isManager(state) && !state.historical && ctx.settings.get("enabled", state) !== false;
 
   // ------------------------------------------------------------------ texts in the game's language
 

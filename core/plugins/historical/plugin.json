@@ -1,0 +1,44 @@
+{
+  "id": "historical",
+  "name": "RLCS History",
+  "title": { "de": "RLCS-Historie", "en": "RLCS History" },
+  "version": "1.0.0",
+  "description": {
+    "de": "Eine Karriere durch die echte RLCS: Start in einer von 16 Saisons (2016 bis 2027) mit den Clubs, Spielern, Regionen und Formaten von damals, samt Rival Series, Auf- und Abstieg und offenen Qualifikationen.",
+    "en": "A career through the real RLCS: start in one of 16 seasons (2016 to 2027) with the clubs, players, regions and formats of the time, Rival Series, promotion and open qualifiers included."
+  },
+  "features": [
+    { "de": "16 Saisons von Season 1 bis 2027, eine nach der anderen in einer Karriere", "en": "16 seasons from Season 1 to 2027, one after another in one career" },
+    { "de": "Die Regionen, Kalender und Formate jeder Saison: am Anfang nur Europa und Nordamerika", "en": "Each season's regions, calendar and formats: at first only Europe and North America" },
+    { "de": "Rival Series mit Auf- und Abstieg, Gruppen und offene Qualifikationen", "en": "Rival Series with promotion and relegation, groups and open qualifiers" },
+    { "de": "Archiv, Rekorde, Awards und Statistiken über alle Saisons", "en": "Archive, records, awards and stats across every season" },
+    { "de": "Arenen und Autos der Zeit", "en": "Arenas and cars of the time" }
+  ],
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": ["view.js", "ui.js"],
+  "styles": ["setup.css"],
+  "provides": ["historical-career"],
+  "defaultEnabled": true,
+  "settings": [
+    {
+      "key": "arenas",
+      "type": "boolean",
+      "default": true,
+      "section": "historical.section",
+      "label": { "de": "Arenen der Zeit", "en": "Arenas of the time" },
+      "description": { "de": "In historischen Karrieren kommen nur Arenen dran, die es damals gab.", "en": "Historical careers only use arenas that existed back then." }
+    },
+    {
+      "key": "cars",
+      "type": "boolean",
+      "default": true,
+      "section": "historical.section",
+      "label": { "de": "Autos der Zeit", "en": "Cars of the time" },
+      "description": { "de": "Bots fahren die Autos, die ihre Spieler damals hatten.", "en": "Bots drive the cars their players had back then." }
+    }
+  ]
+}
