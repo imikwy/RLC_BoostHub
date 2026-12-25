@@ -40,7 +40,7 @@ module.exports = function roadUi(ctx) {
     .coop-r .down { color: var(--rlc-bad); }
     .coop-r b.gold, .coop-r small.gold, .coop-r span.gold { color: var(--rlc-gold); }
     .coop-r-talk { display: flex; flex-direction: column; min-height: 0; padding-left: 34px; border-left: 1px solid var(--rlc-line); }
-    .coop-r-chat { display: flex; flex-direction: column; gap: 9px; height: 320px; overflow-y: auto; scrollbar-width: thin; padding-right: 6px; }
+    .coop-r-chat { display: flex; flex-direction: column; gap: 9px; height: 320px; overflow-y: auto; padding-right: 6px; }
     .coop-r-chat > div { align-self: flex-start; max-width: 88%; }
     .coop-r-chat > div.me { align-self: flex-end; text-align: right; }
     .coop-r-chat small { color: var(--rlc-text-faint); font-size: 12.5px; }

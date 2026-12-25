@@ -4439,3 +4439,9 @@ html.cu-on #app .obj-status.good { color: #f2cf83 !important; }
   max-height: 100%;
   object-fit: contain;
 }
+
+/* the World Cup's match rows: the game keeps 52px for the date, in this font it broke onto a second line */
+#app .wc-m,
+#office-root .wc-m { grid-template-columns: 88px minmax(0, 1fr) 46px minmax(0, 1fr); }
+#app .wc-mdate,
+#office-root .wc-mdate { white-space: nowrap; }

@@ -1607,6 +1607,9 @@ module.exports = function activate(ctx) {
     .shb-face.sm { width: 34px; height: 34px; }
     .shb-face.lg { width: 64px; height: 64px; border: 2px solid rgba(255,255,255,.12); }
     .shb-face img, .shb-face > * { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    /* no picture: the game's face box holds two letters, its own styles do not reach this page */
+    .shb-face-in:not(img) { display: grid; place-items: center; font-weight: 800; color: var(--rlc-text-dim); font-size: 13px; }
+    .shb-face.lg .shb-face-in:not(img) { font-size: 20px; }
     .shb-face img[src*="logos/"] { object-fit: contain; border-radius: 0; padding: 4px; box-sizing: border-box; }
     .shb-initials { display: grid !important; place-items: center; font-weight: 800; color: var(--rlc-text-dim); font-size: 13px; }
 
