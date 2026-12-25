@@ -68,6 +68,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Fix: no club's offer could be accepted** as soon as a friend was in your Road to Pro team ("roster?.includes is not a function").
 - **Fix: the days did not go by** with a friend who only stood in the menu inside Rocket League: they counted as "in training".
 
+**Streams stay in their own career**
+- **Fix: LIVE was still shown after you opened another save.** A stream belongs to the career it was started in: in another one the sign is gone at once, in the hub and in Rocket League, and a stream there starts with an empty chat. The same sign could also stay after a new day had ended the stream. The number of new things on Y at "Socials" stays in its save too.
+
 **The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
 - **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
 - **The menu takes far less of your processor.** Its pictures now stay on the graphics card instead of being copied through the processor: about a third of a core instead of almost two. BoostHub tries it by itself and uses it from the second start on. Where it does not work, everything stays as it was.
