@@ -4601,12 +4601,22 @@ module.exports = function activate(ctx) {
             clearTimeout(ffWait.timer);
             ffWait = null;
           }
+          const said = safe("match status", () => ctx.game.get("main", "matchStatus"), null) || {};
+          // played to the end after all, and the game has not read the result yet: it counts. The game's own cancel
+          // looks there first too ("paused": a match that was left stays without a result)
+          const read = mainFn("tryApplyResultFile");
+          const own = rankedFixtures(state).find((f) => f.id === p.fixtureId);
+          if (read && own) safe("last result", () => read({ paused: true }));
+          if (own && own.played) {
+            ctx.log.info(`ranked: the result of fixture ${own.id} was there when the match was to be stopped: it counts`);
+            return saved({ ok: true, counted: true });
+          }
           pause();
           if (state.pendingMatch != null) return { ok: true, live: true };
           if (countReport(state, d, rankedFixtures(state).find((f) => f.id === p.fixtureId))) return saved({ ok: true, counted: true });
           clearForfeit(d, "manual exit");
           purge(state, d);
-          ctx.log.info("ranked match aborted after manual exit: Rocket League stays open for relaunch");
+          ctx.log.info(`ranked match aborted after manual exit: Rocket League stays open for relaunch (the game's status: ${said.phase || "-"}/${said.step || "-"})`);
           return saved({ ok: true, kept: !!d.pending, live: false });
         }
         if (!keep) p.abort = true;
@@ -4757,7 +4767,9 @@ module.exports = function activate(ctx) {
    */
   /**
    * Where Rocket League is, from our BakkesMod plugin's status (cheap, read often while a ranked match is on):
-   * { plugin: the plugin answers, where: "menu" | "offline-match" | ..., live: our match is on in the game }.
+   * { plugin: the plugin answers, where: "menu" | "offline-match" | ..., match: how far the game is with our match:
+   * "live" (every car is there, it counts), "loaded" (it stands, the cars come), "" (not yet: Rocket League may
+   * still be in the last match's arena, and a loading screen looks like the menu to the plugin) }.
    * The window notices with it that a match is over without a result (back in the menu, Rocket League gone).
    */
   ctx.actions.register(
@@ -4768,7 +4780,10 @@ module.exports = function activate(ctx) {
       const p = d && d.pending;
       const bm = safe("bm status", () => ctx.services.get("bm-plugin"), null);
       const st = bm && typeof bm.status === "function" ? safe("bm status", () => bm.status(), null) : null;
-      return { ok: true, plugin: !!(st && st.alive), where: st && st.alive ? String(st.where || "unknown") : null, started: !!(p && p.started), coop: !!(p && p.coop) };
+      const ours = !!(p && p.started && p.fixtureId != null && state.pendingMatch === p.fixtureId);
+      const said = (ours && safe("match status", () => ctx.game.get("main", "matchStatus"), null)) || {};
+      const match = !ours ? "" : state.liveGame === true || said.phase === "inmatch" ? "live" : said.phase === "starting" && said.step === "kickoff" ? "loaded" : "";
+      return { ok: true, plugin: !!(st && st.alive), where: st && st.alive ? String(st.where || "unknown") : null, match, started: !!(p && p.started), coop: !!(p && p.coop) };
     },
     READ
   );

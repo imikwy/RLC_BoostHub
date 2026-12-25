@@ -1976,7 +1976,7 @@ test("ranked: you forfeit and the game records no result: the stopped match coun
   const r = await inv("play", { how: "rl" });
   assert.ok(r.ok);
   const mmr0 = (await inv("view")).modes[2].mmr;
-  assert.deepEqual(await inv("liveWhere"), { ok: true, plugin: true, where: "offline-match", started: true, coop: false });
+  assert.deepEqual(await inv("liveWhere"), { ok: true, plugin: true, where: "offline-match", match: "", started: true, coop: false });
   // the user gave up in the pause menu; the match ended, but the game recorded nothing and the user went to the menu
   kernel.events.emit("bm:forfeit", { match: r.fixtureId, team: "blue", score: [0, 3], elapsed: 180 });
   where = "menu";
@@ -2013,6 +2013,129 @@ test("ranked: you forfeit and the game records no result: the stopped match coun
   assert.ok(v3.pending && !v3.pending.started, "kept, not on any more");
   assert.equal(r3.fixtureId != null, true);
   kernel.stop();
+});
+
+/** a ranked 2v2 started from the window, with our BakkesMod plugin's place and the game's own launch status to steer */
+async function startedMatch(fn) {
+  const game = fakeGame(playerCareer());
+  game.run("var matchStatus = null; var paused = 0; function pauseUnfinishedMatch() { paused++; state.pendingMatch = null; state.liveGame = false; }");
+  const { kernel, inv } = boot(game, { placements: 1, autoStart: 0 });
+  const at = { alive: true, where: "offline-match" };
+  kernel.services.provide("bm-plugin", "test", { status: () => ({ ...at }) });
+  const realNow = Date.now;
+  let skew = 0;
+  Date.now = () => realNow() + skew;
+  const timers = [];
+  const realSI = global.setInterval;
+  global.setInterval = (...args) => {
+    const id = realSI(...args);
+    timers.push(id);
+    return id;
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = fakeWindow(kernel);
+  process.env.RLC_RANKED_RL_RUNNING = "1";
+  try {
+    await inv("start", { tier: "skill" });
+    await inv("queue", { mode: 2 });
+    await inv("found");
+    require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
+    const host = win.mk("div");
+    win.tabs.find((d) => d.id === "ranked.play").render(host);
+    await wait(1350);
+    if (!win.top()) await win.click(host, "ranked/match/open");
+    await wait(60);
+    await win.click(win.top().body, "ranked/ms/go");
+    await wait(100);
+    assert.match(win.text(), /Rocket League is loading/);
+    // the window looks every 2 s where Rocket League is: n looks from there
+    const looks = async (n, where) => {
+      if (where) at.where = where;
+      for (let k = 0; k < n; k++) {
+        skew += 2100;
+        await wait(190);
+      }
+    };
+    // what the game says about its match (main.matchStatus, and the window's copy of it)
+    const status = (phase, step) => {
+      game.run(`matchStatus = ${phase ? JSON.stringify({ phase, msg: "", step }) : "null"}; state.liveGame = ${phase === "inmatch"};`);
+      win.status = phase ? { phase, step, msg: "" } : null;
+    };
+    await fn({ game, inv, win, at, looks, status, wait, fid: () => game.state().fixtures.find((f) => f.rlcRanked).id });
+  } finally {
+    delete process.env.RLC_RANKED_RL_RUNNING;
+    Date.now = realNow;
+    global.setInterval = realSI;
+    for (const id of timers) clearInterval(id);
+    win.dead = true;
+    kernel.stop();
+  }
+}
+
+test("ranked: the next match loads out of the last one's arena, however long: it is not taken for a match that was left", async () => {
+  await startedMatch(async ({ game, inv, win, looks, status, fid }) => {
+    // Rocket League still stands on the podium of the match before
+    status("launching", "bots");
+    await looks(2, "offline-match");
+    // the new arena loads: no match for our plugin, for as long as the PC needs
+    await looks(8, "menu");
+    assert.equal((await inv("view")).live, true, "the match is still on");
+    assert.equal(game.run("paused"), 0, "the game's result capture was not stopped");
+    assert.doesNotMatch(win.text(), /No result recorded/);
+    // "Match stuck?" pressed meanwhile does not stop it either
+    await win.click(win.top().body, "ranked/ms/crash");
+    assert.equal((await inv("view")).live, true);
+    assert.ok(win.toasts.some((m) => /still running/.test(m)));
+    // loaded, then live, played to the end: the result counts
+    status("starting", "kickoff");
+    await looks(2, "offline-match");
+    status("inmatch", "live");
+    await looks(2);
+    assert.match(win.text(), /Live in Rocket League/);
+    game.run(`resultIn(${fid()}, 3, 1)`);
+    const v = await inv("view");
+    assert.equal(v.pending, null);
+    assert.deepEqual(v.log[0].score, [3, 1]);
+  });
+});
+
+test("ranked: left for the menu while it was on: noticed within seconds; left before every car was there: after half a minute", async () => {
+  await startedMatch(async ({ game, inv, win, looks, status }) => {
+    status("inmatch", "live");
+    await looks(2, "offline-match");
+    await looks(4, "menu");
+    assert.match(win.text(), /No result recorded/);
+    assert.equal(game.run("paused"), 1);
+    assert.ok((await inv("view")).pending.failed, "kept: start again or simulate");
+  });
+  await startedMatch(async ({ game, win, looks, status }) => {
+    status("starting", "kickoff");
+    await looks(2, "offline-match");
+    await looks(6, "menu");
+    assert.equal(game.run("paused"), 0);
+    await looks(12);
+    assert.equal(game.run("paused"), 1);
+    assert.match(win.text(), /No result recorded/);
+  });
+});
+
+test("ranked: a finished match whose result still lies unread counts when the window notices the menu", async () => {
+  await startedMatch(async ({ game, inv, win, looks, status, fid }) => {
+    // the game's own reading, as its cancel does it: { paused: true }, only for the match that is on
+    game.run(`var file = null; var asked = []; function tryApplyResultFile(o) { asked.push(!!(o && o.paused)); if (!file || state.pendingMatch !== file.matchId) return false; resultIn(file.matchId, file.teamGoals, file.oppGoals); return true; }`);
+    status("inmatch", "live");
+    await looks(2, "offline-match");
+    game.run(`file = { matchId: ${fid()}, teamGoals: 1, oppGoals: 4 }`);
+    await looks(4, "menu");
+    assert.deepEqual([...game.run("asked")], [true]);
+    assert.equal(game.run("paused"), 0, "nothing thrown away");
+    const v = await inv("view");
+    assert.equal(v.pending, null);
+    assert.equal(v.log.length, 1, "counted once");
+    assert.deepEqual(v.log[0].score, [1, 4]);
+    assert.ok(!win.overlays.some((o) => /rk-ms-ov/.test(o.def.className)), "the match screen went");
+    assert.ok(win.overlays.some((o) => /rk-rs-ov/.test(o.def.className)), "the result screen came");
+  });
 });
 
 test("ranked: matchmaking comes from the user's region; other regions only fill what it cannot", () => {
