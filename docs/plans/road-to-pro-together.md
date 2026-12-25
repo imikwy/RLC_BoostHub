@@ -33,6 +33,11 @@ every mate as one of its own characters.
    keeps the score by games.
 6. **Friends move together:** `sign()` takes them along (a full club lets its weakest reserve go), `goFree()` brings
    them back onto the road.
+7. **The friend's own career gets their part** (creditGuest in road-to-pro/main.js, on the friend's hub, from the
+   recap). The host's career stays the truth of the series: bracket, team, trials and contracts are only there. In the
+   career the friend has open count their 6Mans points, their share of the prize money and their standing with the
+   scene, each series once (`scene.guest`). Not in a career they live in together: there it counts already.
+8. **"Ready" is said whenever the host may not know it** (sayGame in coop/main.js), not only when it changes.
 
 ## Try it
 

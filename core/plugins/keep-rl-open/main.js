@@ -684,6 +684,19 @@ module.exports = function activate(ctx) {
       }
       return true;
     },
+    /** closes one that has no RLBot link and opens it with the link; true once it is there */
+    relink: async (/** @type {string} */ why) => {
+      if (again || opening) return false;
+      again = true;
+      try {
+        ctx.log.info(`Rocket League with the hub: once more, with RLBot's link (${why || "asked"})`);
+        await module.exports.quitRocketLeague();
+        await openWithHub(true);
+      } finally {
+        again = false;
+      }
+      return (await module.exports.startedForRlbot()) === true;
+    },
     /** opens Rocket League the way the hub does (nothing when it is open) */
     open: () => {
       openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));

@@ -274,7 +274,7 @@ function buildScoutEvaluations(r, _clubList, peers = []) {
     const index=targets.indexOf(t);
     const focus=["Ranked pace","6Mans consistency","Tournament readiness"][index];
     const sample=[r.rankedGamesPlayed||0,r.six?.totalPlayed||0,r.cupGames||0][index];
-    const next=["Play ranked placements","Complete a Bo5","Submit a verified 3v3 series"][index];
+    const next=["Play ranked placements","Complete a 6Mans series","Submit a verified 3v3 series"][index];
     const confidence=sample>=12?"High":sample>=4?"Medium":"Low";
     return {club:t.name,...ev,focus,next,confidence};
   });

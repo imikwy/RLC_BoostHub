@@ -35,20 +35,21 @@ module.exports = function activate(ctx) {
   let cache = null;
   /**
    * Are you live? The page's own view knows it right after "Go live" / "End stream"; the snapshot (what the header
-   * reads) only with the game's next redraw. So the view's answer counts until the snapshot moves on (a new day
-   * ended the stream): then the snapshot knows better.
+   * reads) only with the game's next redraw. So the view's answer counts for the snapshot it was given with and no
+   * longer: every newer one knows better (a new day ended the stream, another career is open now).
    */
-  let liveSeen = { sig: undefined, live: null };
-  const snapLive = () => {
-    const snap = typeof ctx.snapshot === "function" ? ctx.snapshot() : null;
-    return (snap && snap.live) || null;
+  /** @type {{ snap: any, live: any } | null} */
+  let liveSeen = null;
+  const snapNow = () => (typeof ctx.snapshot === "function" ? ctx.snapshot() : null);
+  const liveNow = () => {
+    const snap = snapNow();
+    return liveSeen && liveSeen.snap === snap ? liveSeen.live : (snap && snap.live) || null;
   };
-  const liveNow = () => (liveSeen.sig === undefined || (snapLive() ? 1 : 0) !== liveSeen.sig ? snapLive() : liveSeen.live);
   function setCache(v) {
     cache = v;
     const was = JSON.stringify(liveNow());
     const l = v && v.twitch && v.twitch.live;
-    liveSeen = { sig: snapLive() ? 1 : 0, live: l ? { title: l.title, viewers: Math.round(Number(l.viewers) || 0) } : null };
+    liveSeen = { snap: snapNow(), live: l ? { title: l.title, viewers: Math.round(Number(l.viewers) || 0) } : null };
     if (JSON.stringify(liveNow()) !== was) {
       if (typeof ctx.ui.update === "function") ctx.ui.update();
       // and a fresh snapshot, so every other screen knows it too (the header reads it after this page is gone)
@@ -58,6 +59,14 @@ module.exports = function activate(ctx) {
   let host = null;
   /** the upload form while it is being filled (kept across the collab page) */
   let uploadForm = null;
+  // another career: nothing of the last one's channels, stream or half-filled video stays on the page
+  ctx.events.on("game:career-loaded", () => {
+    cache = null;
+    liveSeen = null;
+    uploadForm = null;
+    yNews = 0;
+    for (const id of Object.keys(cleared)) delete cleared[id];
+  });
 
   // ------------------------------------------------------------------ what is new on each platform
 

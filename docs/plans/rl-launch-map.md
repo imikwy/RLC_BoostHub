@@ -35,8 +35,8 @@ keep-rl-open's `prepareCareerLaunch` (basic bots, Epic), training (training/main
 | Career, basic bots (3v3) | RCON `rlcareer_set_bots/set_teams/arm/start_match` | Any open RL with BakkesMod and the career plugin |
 | Ranked | fixture → `playMatch` → `playMatchRlbot` | Same as career (1v1/2v2 RLBot only) |
 | Kick Off | `kickoff-start` → `playMatch` | Same as career |
-| Drills | `start_drill.py` | An open RL needs RLBotServer running; new drill maps need a restart |
-| Training plugin | `training_match.py` | An open RL needs RLBotServer running |
+| Drills | `start_drill.py` | An open RL needs RLBotServer running (training/link.js starts it before the drill); new drill maps need a restart |
+| Training plugin | `training_match.py` | An open RL needs RLBot's link; training/link.js starts RLBotServer for it |
 | Co-op | `coop_bots.py` (ContinueAndSpawn, NoLaunch) | Plugin alive, plus `openedByUs`, RLBotServer, or `-rlbot` on the command line |
 
 ## Window switches

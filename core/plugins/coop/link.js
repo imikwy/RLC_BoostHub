@@ -46,6 +46,9 @@ const HOST_QUIET_MS = 10 * 1000;
 const RESTART_MS = 3000;
 const FRESH_MS = 60 * 1000;
 const GAME_PORT = 7777;
+/** what binding "::" says on a PC without IPv6 */
+const NO_V6 = new Set(["EAFNOSUPPORT", "EADDRNOTAVAIL", "EPROTONOSUPPORT", "EINVAL"]);
+
 /** the hub goes before other programs while a game together runs, and for this long after its last packet */
 const AHEAD_MS = 60 * 1000;
 
@@ -100,6 +103,7 @@ class Link extends EventEmitter {
     this.stunServers = o.stunServers;
     this.dns = o.dns;
     this.sock = null;
+    this.v4 = false; // the socket speaks IPv4 only
     /** @type {Map<string, any>} pairing id (hex 12) -> peer */
     this.peers = new Map();
     this.timer = null;
@@ -110,11 +114,16 @@ class Link extends EventEmitter {
   start() {
     this.stopped = false;
     return new Promise((resolve, reject) => {
-      const bind = (port, fallback) => {
-        const s = dgram.createSocket({ type: "udp6", ipv6Only: false });
+      // one socket for IPv4 and IPv6. A PC without IPv6 (switched off in Windows, some networks) has no such socket: there
+      // was no link at all then, and nobody could join a match; IPv4 alone carries it as well
+      const bind = (port, fallback, v4 = false) => {
+        const s = dgram.createSocket(v4 ? { type: "udp4" } : { type: "udp6", ipv6Only: false });
         s.once("error", (e) => {
           s.close();
-          if (fallback) bind(0, false);
+          if (!v4 && NO_V6.has(String(/** @type {any} */ (e).code))) {
+            this.log.info(`link: no IPv6 on this PC (${/** @type {any} */ (e).code}), it goes over IPv4`);
+            bind(port, fallback, true);
+          } else if (fallback) bind(0, false, v4);
           else reject(e);
         });
         s.bind(port, () => {
@@ -128,6 +137,7 @@ class Link extends EventEmitter {
           s.on("error", (e) => this.log.warn("link socket: " + (e && e.message)));
           s.on("message", (buf, rinfo) => this.onPacket(buf, rinfo));
           this.sock = s;
+          this.v4 = v4;
           this.port = s.address().port;
           this.timer = setInterval(() => this.tick(), PUNCH_MS);
           this.timer.unref && this.timer.unref();
@@ -157,7 +167,7 @@ class Link extends EventEmitter {
   /** where the other side can try us: STUN, UPnP (unless `upnp` is false), IPv6, LAN */
   async addresses({ upnp = true } = {}) {
     const found = [];
-    const pub = await NET.stun({ send: (b, port, host) => this.sock.send(b, port, host), dns: this.dns }, this.stunServers).catch(() => null);
+    const pub = await NET.stun({ send: (b, port, host) => this.out(b, port, host), dns: this.dns }, this.stunServers).catch(() => null);
     if (upnp && !this.forward) this.forward = await NET.upnpForward(this.port).catch(() => null);
     if (this.forward) found.push(this.forward.addr);
     if (pub) found.push(pub);
@@ -217,10 +227,16 @@ class Link extends EventEmitter {
   sendTo(buf, a) {
     if (!this.sock) return;
     try {
-      this.sock.send(buf, a.port, NET.sendIp(a.ip));
+      this.out(buf, a.port, NET.sendIp(a.ip));
     } catch (e) {
       /* unreachable family etc.: the other addresses still go */
     }
+  }
+  /** onto the wire; ip as NET.sendIp writes it. An IPv4 socket takes the plain address, and nothing goes to an IPv6 one */
+  out(buf, port, ip) {
+    if (!this.v4) return this.sock.send(buf, port, ip);
+    const plain = String(ip).replace(/^::ffff:/i, "");
+    if (!plain.includes(":")) this.sock.send(buf, port, plain);
   }
   hello(p) {
     const b = this.sealed(p, T.HELLO, { at: this.now(), role: p.role });

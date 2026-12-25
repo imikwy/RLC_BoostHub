@@ -90,7 +90,7 @@ test("the overview shows the count and goes to a team page", async () => {
 
 | | |
 | --- | --- |
-| `sections`, `tabs`, `cards` | what your plugin added (Maps by id) |
+| `sections`, `tabs`, `cards`, `headerItems` | what your plugin added (Maps by id) |
 | `render(tabId)` | draw a tab like the menu does (runs the last page's cleanup first); returns the element |
 | `leave()` | leave the open tab (runs its cleanup) |
 | `renderCard(id)` | draw a home card's popup |
@@ -99,6 +99,7 @@ test("the overview shows the count and goes to a team page", async () => {
 | `page` | the open tab id (after `ctx.ui.select`, a sub-page `open`, ...) |
 | `setSnapshot(data)` | change what `ctx.snapshot()` gives |
 | `toasts`, `overlays`, `notes`, `logs` | what your plugin showed |
+| `emit(name, data)` | send an event your plugin hears with `ctx.events.on(name)`, e.g. `game:career-loaded` |
 | `push(name, data)` | send the window what the main part pushes (`ctx.ui.push`) to `ctx.on(name)` |
 | `restore()` | always call it at the end |
 

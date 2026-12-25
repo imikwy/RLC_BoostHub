@@ -83,7 +83,7 @@ function series(r, pids, x) {
     const p = d.people[pid];
     if (p) (p.series = (p.series || 0) + 1), (p.wins = (p.wins || 0) + Number(x.won));
   }
-  const recap = { id: x.id, fixtureId: x.fixtureId ?? null, kind: x.kind, date: r.day, title: x.title || "", stage: x.stage || "", opp: x.opp || "", won: Boolean(x.won), score: x.score, live: false, lines: [], best: "" };
+  const recap = { id: x.id, fixtureId: x.fixtureId ?? null, kind: x.kind, date: r.day, title: x.title || "", stage: x.stage || "", opp: x.opp || "", won: Boolean(x.won), score: x.score, live: false, lines: [], best: "", road: d.key, tier: x.tier || "", bestOf: x.bestOf || 0 };
   d.recaps.unshift(recap);
   d.recaps.splice(RECAPS);
   if (x.won) {
@@ -104,7 +104,7 @@ function cupOver(r, x, pids = []) {
     for (const pid of pids) if (d.people[pid]) (d.people[pid].stats ||= num()).cash = (d.people[pid].stats.cash || 0) + Math.round(x.money);
   }
   const recap = d.recaps.find((y) => y.kind === "cup" && String(y.id).startsWith(x.id + "/"));
-  if (recap) Object.assign(recap, { champion: Boolean(x.champion), place: x.place || null, money: Math.round(x.money || 0) });
+  if (recap) Object.assign(recap, { champion: Boolean(x.champion), place: x.place || null, deep: Boolean(x.deep), money: Math.round(x.money || 0) });
   if (x.champion) moment(r, "cup:" + x.id, "cup", { x: x.title });
   if (x.money > 0) moment(r, "money", "money", { n: Math.round(x.money) });
 }

@@ -10,24 +10,12 @@ const D = require("../core/plugins/road-to-pro/duo");
 const Discord = require("../core/plugins/road-to-pro/discord");
 const SixMans = require("../core/plugins/road-to-pro/sixmans");
 const ROAD = require("../core/plugins/coop/road");
-const { until } = Duo;
-
-/** the career up to the morning of a 2v2 cup the two are entered in; the id of the cup */
-async function cupDay(duo, mode = 2) {
-  const v = await duo.act("view");
-  const e = v.scene.events.find((x) => x.mode === mode && x.state.code === "open" && !x.eligibility && x.start > v.date);
-  assert.ok(e, "a cup to enter");
-  assert.equal((await duo.act("cup", { type: "register", eventId: e.id })).ok, true);
-  while (duo.state().currentDate < e.start) duo.advance();
-  return e.id;
-}
-const playAsked = (duo, id) => {
-  const en = duo.scene().entries[id];
-  return duo.act("cup", { type: "play", how: "rl", eventId: id, round: en.rounds.length, stageIdx: en.stageIdx });
-};
+const { until, cupDay, playAsked } = Duo;
 
 // every story has two hubs, a relay and a career of its own and mostly waits for messages: side by side
-describe("road together", { concurrency: true }, () => {
+// four at a time: every story is two whole hubs in this one process, and with all of them at once beside the other files
+// of `npm test` a single step took longer than the 12 s it may wait
+describe("road together", { concurrency: 4 }, () => {
 it("the friend picked in the setup is in the team from day one, on the user's rank, a person and not a bot", async () => {
   const duo = await Duo.start();
   try {
@@ -355,6 +343,60 @@ it("one player, one place: from another club, out of a buyout, paired anew, or c
     assert.equal(res.ok, true, JSON.stringify(res));
     assert.equal(again.teamId, -1);
     assert.ok(s.players.every((p) => p.teamId === -1 || s.teams.some((t) => t.id === p.teamId)));
+  } finally {
+    await duo.stop();
+  }
+});
+
+it("a club's offer to the whole team: signed by both after the friend left the party, came back into the team and the club filled up", async () => {
+  const duo = await Duo.start();
+  try {
+    const s = duo.state(), r = duo.scene(), zen = duo.zen(), d = duo.data();
+    const club = s.teams.find((t) => t.name === "Kestrel"), bot = s.players.find((x) => x.name === "mirow");
+    const fill = (n) => {
+      while (club.playerIds.length < n) {
+        const p = s.players.find((x) => x.teamId === -1 && x !== bot && !club.playerIds.includes(x.id));
+        p.teamId = club.id;
+        club.playerIds.push(p.id);
+      }
+    };
+    r.contacts.push({ id: "p:" + bot.id, playerId: bot.id, name: bot.name, mmr: 1560, type: "quiet" });
+    r.stack = ["zen", bot.name];
+    d.offer = { id: 9, clubId: club.id, club: club.name, role: "starter", wage: 900, seasons: 1, expires: "2099-01-01", evalOvr: 72, buyout: true, roster: [zen.id, bot.id] };
+    for (const k of Object.keys(r.entries)) delete r.entries[k];
+    await duo.coop("partyLeave");
+    await until(async () => !(await duo.hostCoop("view")).mates[0].inParty, "out of the party");
+    r.stack = [bot.name, "zen"]; // out of the team and in again: now the last one
+    fill(7);
+    const were = [...club.playerIds];
+    // the game says no: everybody is where they were
+    duo.game.run("var realJoin = joinFreeAgentClub; joinFreeAgentClub = function () { return { ok: false }; }");
+    assert.equal((await duo.act("sign")).ok, false);
+    assert.deepEqual([...club.playerIds], were);
+    assert.ok(were.every((id) => s.players.find((p) => p.id === id).teamId === club.id));
+    duo.game.run("joinFreeAgentClub = realJoin");
+    const res = await duo.act("sign");
+    assert.equal(res.ok, true, JSON.stringify(res));
+    assert.equal(club.playerIds.length, 7, "never more than seven");
+    for (const id of [s.userPlayerId, zen.id, bot.id]) assert.ok(club.playerIds.includes(id));
+    assert.ok(s.players.every((p) => p.teamId === -1 || s.teams.some((t) => t.id === p.teamId && t.playerIds.includes(p.id))));
+    assert.ok(!s.teams.some((t) => t.rlcFreeAgent));
+  } finally {
+    await duo.stop();
+  }
+});
+
+it("a contract for the whole team is only for the people it was offered to", async () => {
+  const duo = await Duo.start();
+  try {
+    const s = duo.state(), r = duo.scene(), zen = duo.zen();
+    const club = s.teams.find((t) => t.name === "Kestrel"), [a, b] = ["mirow", "tessel"].map((n) => s.players.find((x) => x.name === n));
+    for (const p of [a, b]) r.contacts.push({ id: "p:" + p.id, playerId: p.id, name: p.name, mmr: 1560, type: "quiet" });
+    r.stack = ["zen", b.name];
+    for (const k of Object.keys(r.entries)) delete r.entries[k];
+    duo.data().offer = { id: 9, clubId: club.id, club: club.name, role: "starter", wage: 900, seasons: 1, expires: "2099-01-01", evalOvr: 72, buyout: true, roster: [zen.id, a.id] };
+    assert.equal((await duo.act("sign")).why, "roster");
+    assert.ok(!club.playerIds.includes(s.userPlayerId));
   } finally {
     await duo.stop();
   }

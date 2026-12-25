@@ -3787,6 +3787,11 @@ module.exports = function activate(ctx) {
       if (p && p.coop && p.id === ev.match && p.started && p.coop.stage === "playing") coopStarted(p.id, { ok: false, why: ev.why });
     })
   );
+  /** is this save our life in that friend's career (plugin together)? Then their world is this one, and it always counts */
+  const livesWith = (state, pair) => {
+    const t = (((state.rlcCore || {}).plugins || {}).together || {}).data;
+    return !!t && t.role === "member" && (pair == null || t.link === pair);
+  };
   // a friend in someone's co-op party: the host counted the game in their career; it counts in our own save as well
   // (Wingzxyy: "MMR only affecting host, not the party's MMR in their own save"). Our own MMR moves by our own rules:
   // our MMR against the match's sides as the host saw them.
@@ -3797,9 +3802,14 @@ module.exports = function activate(ctx) {
       if (ev.kind === "career") return; // a career match together: the host's career counts it, not ranked
       const d = data(state);
       if (!d.me.start) return; // ranked not begun in this career: nothing to move
+      // two worlds kept apart (setting "friendGames", PaLeRider): the host's career has our MMR there, ours stays
+      if (setting("friendGames", state) === false && !livesWith(state, ev.pair)) return;
       d.me.coopSeen = Array.isArray(d.me.coopSeen) ? d.me.coopSeen : [];
-      if (d.me.coopSeen.includes(ev.match)) return;
-      d.me.coopSeen = [ev.match, ...d.me.coopSeen].slice(0, 30);
+      // the same result twice (link and relay): once. Not by the match's number alone: every career of a host counts its
+      // matches from 1, and after they began a new one no game together counted here any more (PaLeRider)
+      const seen = [ev.match, ev.host || "", ev.won ? 1 : 0, (ev.score || []).join("-"), ev.teamMmr | 0, ev.oppMmr | 0, ev.mmr ? ev.mmr.before : "", (ev.lines || []).map((/** @type {any} */ l) => l.score | 0).join(",")].join("|");
+      if (d.me.coopSeen.includes(seen)) return;
+      d.me.coopSeen = [seen, ...d.me.coopSeen].slice(0, 30);
       const mode = Number(ev.mode) === 3 ? 3 : 2;
       const mm = W.userMode(d.me, mode);
       const teamMmr = ev.teamMmr > 0 ? W.sideMmr(mm.mmr, ev.teamMmr) : mm.mmr;
@@ -4813,6 +4823,8 @@ module.exports = function activate(ctx) {
   });
 
   ctx.services.provide("ranked", {
+    /** does what the player plays in a friend's world count in this save as well? (setting; the Road to Pro asks too) */
+    friendGames: (stateArg) => setting("friendGames", stateArg || ctx.game.state()) !== false,
     /** Real pro & semi-pro peers at matching 2v2 MMR for Road to Pro Evaluated Rating anchoring */
     peers: (stateArg) =>
       safe(

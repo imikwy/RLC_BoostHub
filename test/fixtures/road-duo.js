@@ -163,10 +163,15 @@ async function start(opts = {}) {
   const relay = await fakeRelay();
   const game = Lab.fakeGame(opts.state || Lab.makeState(opts));
   game.run(GAME);
-  const friendGame = Lab.fakeGame(null);
+  // opts.own: the friend has a Road career of their own open while they play along ("closed": the plugins, no career)
+  const own = opts.own && opts.own !== "closed" ? Lab.makeState({}) : null;
+  if (own) own.players.find((p) => p.id === own.userPlayerId).name = opts.friendName || "zen";
+  const friendGame = Lab.fakeGame(own);
+  if (own) friendGame.run(GAME);
   const host = (rl.host.kernel = boot(game, tag + "h", ["ranked", "road-to-pro", "coop", ...(opts.plugins || [])], path.join(root, "host"), opts.log));
-  const friend = (rl.friend.kernel = boot(friendGame, tag + "f", ["coop"], path.join(root, "friend"), opts.log));
+  const friend = (rl.friend.kernel = boot(friendGame, tag + "f", opts.own ? ["ranked", "road-to-pro", "coop"] : ["coop"], path.join(root, "friend"), opts.log));
   host.settings.set("ranked", "worldSize", "small");
+  if (own) friend.settings.set("ranked", "worldSize", "small");
   net(host, relay);
   net(friend, relay);
   const plain = (x) => (x === undefined ? null : JSON.parse(JSON.stringify(x)));
@@ -177,6 +182,11 @@ async function start(opts = {}) {
     state: () => game.state(),
     data: () => game.state().rlcCore.plugins["road-to-pro"].data || game.state().rlcCore.plugins["road-to-pro"],
     scene: () => duo.data().scene,
+    /** the friend's own career (opts.own) */
+    ownScene: () => {
+      const box = friendGame.state().rlcCore.plugins["road-to-pro"];
+      return (box.data || box).scene;
+    },
     zen: () => game.state().players.find((p) => p.rlcCoop),
     /** the road as the friend's hub has it now */
     road: async () => (await duo.coop("view")).mates[0]?.road || null,
@@ -212,6 +222,12 @@ async function start(opts = {}) {
     until, wait,
   };
   try {
+    if (own) {
+      const mine = friend.services.get("road-to-pro").startNew(friendGame.state(), { mmr1: 1180, mmr2: 1540, mmr3: 1500 });
+      if (!mine.ok) throw new Error("startNew (friend): " + JSON.stringify(mine));
+      friend.events.emit("game:career-loaded", { state: friendGame.state(), type: "player" });
+      await friend.invoke("ranked", "start", { tier: 17 });
+    }
     await duo.coop("setName", { name: opts.friendName || "zen" });
     const road = host.services.get("road-to-pro");
     // the setup's start step: a code, the friend enters it before the career begins; then the career with the friend
@@ -249,4 +265,20 @@ const startDuo = async (opts) => {
   return duo;
 };
 
-module.exports = { start: startDuo, until, wait };
+/** the career up to the morning of a 2v2 cup the two are entered in; the id of the cup */
+async function cupDay(duo, mode = 2) {
+  const v = await duo.act("view");
+  const e = v.scene.events.find((x) => x.mode === mode && x.state.code === "open" && !x.eligibility && x.start > v.date);
+  if (!e) throw new Error("no cup to enter");
+  const reg = await duo.act("cup", { type: "register", eventId: e.id });
+  if (!reg.ok) throw new Error("register: " + JSON.stringify(reg));
+  while (duo.state().currentDate < e.start) duo.advance();
+  return e.id;
+}
+const playAsked = (duo, id) => {
+  const en = duo.scene().entries[id];
+  return duo.act("cup", { type: "play", how: "rl", eventId: id, round: en.rounds.length, stageIdx: en.stageIdx });
+};
+
+
+module.exports = { start: startDuo, until, wait, cupDay, playAsked };

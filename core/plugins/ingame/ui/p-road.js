@@ -126,6 +126,7 @@ module.exports = function activate(ctx) {
         ig.big([{ label: x.champion ? L("Cup gewonnen", "Cup won") : x.won ? L("Serie gewonnen", "Series won") : L("Serie verloren", "Series lost"), value: `${(x.score || [])[0] || 0}–${(x.score || [])[1] || 0}`, cls: x.won ? "good" : "" }]),
         ig.line([x.stage ? safe(() => D().stageOf(x.stage), x.stage) : null, x.opp ? T("gegen {o}", "against {o}", { o: x.opp }) : null, x.champion ? null : x.place > 1 ? `Top ${x.place}` : null, x.money ? T("${n} für jeden", "${n} each", { n: Math.round(Number(x.money) || 0).toLocaleString(ctx.i18n.locale()) }) : null].filter(Boolean).join(" · "), "dim")
       ),
+      ...(x.own && RLC.coop && RLC.coop.ownText(x.own) ? [ig.panel(null, note(RLC.coop.ownText(x.own)))] : []),
       ...(x.lines && x.lines.length
         ? [ig.panel(opt.team || L("Dein Team", "Your team"), ig.table(cols, rows(0))), rows(1).length ? ig.panel(x.opp || L("Gegner", "Opponent"), ig.table(cols, rows(1))) : null]
         : [ig.panel(null, note(L("Diese Serie lief ohne euch beide in Rocket League, darum gibt es keine Zahlen.", "This series was not played by both of you in Rocket League, so there are no numbers.")))]),
@@ -296,7 +297,7 @@ module.exports = function activate(ctx) {
     ];
   };
   function seriesPage(g) {
-    return { title: L("6Mans-Serie", "6Mans series"), sub: `${R().fmtDateShort(g.date)} • ${T(`Rang ${g.rank}, Best of 5`, `Rank ${g.rank}, best of 5`)}`, left: { nodes: seriesNodes(g) } };
+    return { title: L("6Mans-Serie", "6Mans series"), sub: `${R().fmtDateShort(g.date)} • ${T(`Rang ${g.rank}, Best of ${g.bestOf || 5}`, `Rank ${g.rank}, best of ${g.bestOf || 5}`)}`, left: { nodes: seriesNodes(g) } };
   }
 
   /** the way through a cup, round by round */
@@ -623,7 +624,10 @@ module.exports = function activate(ctx) {
   own("sixmans", "road-to-pro.sixmans", {
     place: "ranked",
     title: "6Mans",
-    sub: L("Zu sechst, zwei Teams, Best of 5", "Six players, two teams, best of 5"),
+    sub: (v) => {
+      const n = safe(() => v.scene.six.bestOf, 5) || 5;
+      return T(`Zu sechst, zwei Teams, Best of ${n}`, `Six players, two teams, best of ${n}`);
+    },
     parts: () => [{ id: "play", title: L("Spielen", "Play") }, { id: "table", title: L("Tabelle", "Table") }, { id: "series", title: L("Serien", "Series") }],
     view(v, part, page) {
       const sc = v.scene;

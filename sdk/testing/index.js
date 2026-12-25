@@ -373,6 +373,7 @@ function loadWindow(dir, opts = {}) {
   const sections = new Map();
   const tabs = new Map();
   const cards = new Map();
+  const headerItems = new Map();
   const toasts = /** @type {{ message: string, kind?: string }[]} */ ([]);
   const overlays = /** @type {any[]} */ ([]);
   const notes = /** @type {any[]} */ ([]);
@@ -381,6 +382,8 @@ function loadWindow(dir, opts = {}) {
   const settingValues = { ...(opts.settings || {}) };
   /** @type {{ name: string, fn: Function }[]} what ctx.on listens to */
   const pushes = [];
+  /** @type {{ name: string, fn: Function }[]} what ctx.events listens to (win.emit) */
+  const listeners = [];
   let page = /** @type {string|null} */ (null);
   let lastCleanup = /** @type {Function|null} */ (null);
   let snap = opts.snapshot === undefined ? null : opts.snapshot;
@@ -396,7 +399,7 @@ function loadWindow(dir, opts = {}) {
     addTab: add(tabs),
     addPage: add(tabs),
     addHomeCard: add(cards),
-    addHeaderItem: () => () => {},
+    addHeaderItem: add(headerItems),
     addMenuItem: () => () => {},
     setContextHints() {},
     holdInput() {},
@@ -469,7 +472,14 @@ function loadWindow(dir, opts = {}) {
     },
     input: {},
     focus: { pushModal: () => () => {}, onMark: () => () => {} },
-    events: { on: () => () => {}, emit() {} },
+    events: {
+      on: (/** @type {string} */ name, /** @type {Function} */ fn) => {
+        const x = { name, fn };
+        listeners.push(x);
+        return () => void (listeners.includes(x) && listeners.splice(listeners.indexOf(x), 1));
+      },
+      emit() {},
+    },
     on: (/** @type {string} */ name, /** @type {Function} */ fn) => {
       const x = { name, fn };
       pushes.push(x);
@@ -520,6 +530,7 @@ function loadWindow(dir, opts = {}) {
     sections,
     tabs,
     cards,
+    headerItems,
     toasts,
     overlays,
     notes,
@@ -530,6 +541,10 @@ function loadWindow(dir, opts = {}) {
     /** send the window what the main part pushes with ctx.ui.push(name, data) */
     push(/** @type {string} */ name, /** @type {any} */ data) {
       pushes.filter((x) => x.name === name).forEach((x) => x.fn(data));
+    },
+    /** send an event the window's plugins hear with ctx.events.on ("game:career-loaded", ...) */
+    emit(/** @type {string} */ name, /** @type {any} */ payload) {
+      listeners.filter((x) => x.name === name).forEach((x) => x.fn(payload));
     },
     /** change what ctx.snapshot() gives */
     setSnapshot(/** @type {any} */ v) {

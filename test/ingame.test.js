@@ -164,6 +164,47 @@ test("ingame: the hub ends with Rocket League, not in a match, and says it when 
   }
 });
 
+test("ingame: after a drill the menu comes back by itself, once, and never into the player's own free play", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1e6 });
+  const scenes = [];
+  const status = { alive: true, where: "menu", pid: 5, ingame: true, showroom: false };
+  let phase = null;
+  const services = { "bm-plugin": { status: () => status, send: (c, p) => (p.map && scenes.push(p.map), true) }, "rl-window": { closed: () => false, open() {}, toGame() {} } };
+  const ctx = {
+    actions: { register() {} }, log: { info() {}, warn: (m, e) => assert.fail(m + e) },
+    services: { has: (n) => n in services, get: (n) => services[n] },
+    events: { emit() {}, on() {} }, settings: { get: () => "Paname_Dusk_P", set() {}, onChange: () => () => {} },
+    game: { state: () => ({ pendingMatch: null }), get: (_s, n) => (n === "drills" ? { status: () => ({ phase }) } : null) },
+  };
+  globalThis.__rlcIngameHost = { on: {}, electron: { app: { quit() {} } }, tell() {} };
+  const pass = (s) => { for (let i = 0; i < s; i++) t.mock.timers.tick(1000); };
+  try {
+    const stop = activate(ctx);
+    pass(3);
+    assert.equal(scenes.length, 1, "the menu's arena");
+    Object.assign(status, { where: "freeplay", showroom: true });
+    pass(60);
+    // a drill that is called off before it took the game: our arena still stands
+    phase = "preparing";
+    pass(3);
+    phase = null;
+    pass(60);
+    assert.equal(scenes.length, 1);
+    phase = "running";
+    status.showroom = false;
+    pass(60);
+    assert.equal(scenes.length, 1, "never into a drill");
+    phase = null;
+    pass(2);
+    assert.equal(scenes.length, 2, "the drill is over");
+    pass(120);
+    assert.equal(scenes.length, 2, "once: whoever drives in free play after that wants to");
+    stop();
+  } finally {
+    delete globalThis.__rlcIngameHost;
+  }
+});
+
 test("ingame: our arena loads only when nothing is played", () => {
   const base = { alive: true, where: "menu", busy: false, asked: false, menuFor: 9000, sentFor: 1e9, fresh: false };
   const n = (o) => S.next({ ...base, ...o });
@@ -177,6 +218,8 @@ test("ingame: our arena loads only when nothing is played", () => {
   assert.equal(n({ where: "offline-match", asked: true }), "scene", "until the hub comes back");
   assert.equal(n({ where: "online", asked: true }), "", "never out of an online game");
   assert.equal(n({ where: "freeplay", fresh: true }), "", "ours, or the player's own training");
+  assert.equal(n({ where: "freeplay", fresh: true, left: true }), "scene", "a drill of ours ended there");
+  assert.equal(n({ where: "online", fresh: true, left: true }), "", "never out of an online game");
   assert.ok(S.sceneOf("NeoTokyo_Standard_P").tint < S.sceneOf("Paname_Dusk_P").tint, "a dark arena gets less evening");
   assert.equal(S.sceneOf("Paname_Dusk_P").map, "Paname_Dusk_P");
 });

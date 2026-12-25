@@ -621,12 +621,6 @@ module.exports = function activate(ctx) {
       page.sub = null;
       page.part = "car";
       ig.car("boost");
-      // "take this look" means wear it: the new preset is the active one at once (it sat there "not active yet",
-      // and the next match was played in the old car)
-      if (st.v.data.active !== v.index) {
-        st.v.data.active = v.index;
-        await save();
-      }
       ctx.ui.toast(t(L("Aktiv: {name}", "Active: {name}"), { name: cp().presetName(presets()[v.index]) }), "success");
     });
   }

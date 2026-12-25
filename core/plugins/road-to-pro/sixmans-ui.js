@@ -520,7 +520,7 @@ module.exports = function sixmansPage(ctx) {
   function renderSixMans(el, api) {
     const v = road.view;
     const view = VIEWS.some((x) => x.id === road.pageView.sixmans) ? road.pageView.sixmans : "play";
-    api.head({ sub: t(L("Zu sechst, zwei Teams, Best of 5. Punkte zählen nur hier und nur für diesen Monat.", "Six players, two teams, best of 5. Points count here only, and only this month.")), center: kit.pills({ key: "rp/six/view", value: view, items: VIEWS, onSelect: (id) => ((road.pageView.sixmans = id), ctx.ui.refresh()) }) });
+    api.head({ sub: t(L(`Zu sechst, zwei Teams, Best of ${v.scene.six.bestOf || 5}. Punkte zählen nur hier und nur für diesen Monat.`, `Six players, two teams, best of ${v.scene.six.bestOf || 5}. Points count here only, and only this month.`)), center: kit.pills({ key: "rp/six/view", value: view, items: VIEWS, onSelect: (id) => ((road.pageView.sixmans = id), ctx.ui.refresh()) }) });
     el.append(h("div", { class: ["rp-page", view !== "play" && "fill"] }, view === "play" ? play(v) : view === "table" ? table(v) : series(v)));
   }
 

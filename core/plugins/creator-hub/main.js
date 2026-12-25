@@ -1,5 +1,6 @@
 "use strict";
 
+const { randomUUID } = require("crypto");
 const M = require("./model");
 const X = require("./texts");
 const V = require("./videos");
@@ -741,11 +742,13 @@ module.exports = function activate(ctx) {
    * this stream (none comes twice); `visitors`: the pros and creators who came in; `fixture`: the hub's match being
    * played in Rocket League right now; `announced`: fixtures the chat talked about before they started.
    */
-  const newChat = (id) => ({ streamId: id, lines: [], seq: 0, recent: new Set(), used: new Set(), cast: null, visitors: [], fixture: null, announced: new Set(), match: null, lastMatch: null, tuned: new Set(), waves: [], signed: new Set(), teamId: null, drift: 1, rl: null, rlDone: [] });
+  const newChat = (key) => ({ streamKey: key, lines: [], seq: 0, recent: new Set(), used: new Set(), cast: null, visitors: [], fixture: null, announced: new Set(), match: null, lastMatch: null, tuned: new Set(), waves: [], signed: new Set(), teamId: null, drift: 1, rl: null, rlDone: [] });
   let chat = newChat(null);
+  /** which stream it is: the number alone starts at 1 in every career (streams from before the uid have only that) */
+  const keyOf = (stream) => stream.uid || `${stream.id}:${stream.date}:${stream.title}`;
   function chatOf(stream) {
     if (!stream) return null;
-    if (chat.streamId !== stream.id) chat = newChat(stream.id);
+    if (chat.streamKey !== keyOf(stream)) chat = newChat(keyOf(stream));
     return chat;
   }
   /** the channel's regulars: the same people every stream (seeded by the channel's owner), more on a bigger channel */
@@ -824,7 +827,7 @@ module.exports = function activate(ctx) {
     const p = me.kind === "player" ? playerOf(state, me.id) : null;
     const viewers = S.startViewers({ followers: tw.followers, y: me.followers, rating: p ? Number(p.rating) || 0 : 0, club: club ? Number(club.followers) || 0 : 0, hype }, rand);
     const title = String((o && o.title) || "").replace(/\s+/g, " ").trim().slice(0, 80) || S.defaultTitle(lang(), rand); // de/en: the title shows in the BakkesMod overlay
-    const stream = { id: tw.seq, title, date: state.currentDate, viewers, floor: Math.max(3, Math.round(viewers * 0.35)), peak: viewers, sumViewers: viewers, samples: 1, games: 0, wins: 0, follows: 0, subs: 0, raids: 0, ranked: 0, seen: {} };
+    const stream = { id: tw.seq, uid: randomUUID(), title, date: state.currentDate, viewers, floor: Math.max(3, Math.round(viewers * 0.35)), peak: viewers, sumViewers: viewers, samples: 1, games: 0, wins: 0, follows: 0, subs: 0, raids: 0, ranked: 0, seen: {} };
     markSeen(state, stream, me.teamId);
     tw.live = stream;
     chatOf(stream).teamId = me.teamId;
@@ -1504,7 +1507,8 @@ module.exports = function activate(ctx) {
   }
   const beatTimer = setInterval(() => safe("stream beat", beat, null), 3000);
   if (beatTimer && typeof beatTimer.unref === "function") beatTimer.unref();
-  ctx.events.on("game:career-closed", () => safe("overlay off", () => pushOverlay(true), null));
+  // another career or none: its own stream, or the overlay goes off at once
+  for (const name of ["game:career-loaded", "game:career-closed"]) ctx.events.on(name, () => safe("overlay of this career", () => pushOverlay(true), null));
 
   function visibilityOf(state) {
     const me = owner(state);

@@ -312,6 +312,48 @@ test("bm main: the preset of a career match also goes to our own plugin, as the 
   }
 });
 
+test("bm main: the preset goes out again when Rocket League restarts for the match, and to a match together", () => {
+  const after = {};
+  const provided = {};
+  const services = { provide: (name, x) => (provided[name] = x), has: () => false, get: () => null };
+  const timers = [];
+  const realSet = global.setInterval;
+  // @ts-ignore: the plugin's own timers, run by hand
+  global.setInterval = (fn, ms) => (timers.push([fn, ms]), { unref() {} });
+  let g;
+  try {
+    g = hubWithBakkes({}, services, { has: (id) => id === "main:exportLocker", after: (id, fn) => (after[id] = fn), around() {} });
+  } finally {
+    global.setInterval = realSet;
+  }
+  try {
+    fs.writeFileSync(path.join(g.bm, "plugins", install.DLL), "dll");
+    g.actions.save({ active: 0, presets: [{ name: "Fennec", items: { body: { id: 23 }, wheels: { id: 376, paint: 1 } } }] });
+    const alive = (pid) => link.writeJsonAtomic(g.p.status, { v: 1, kind: "rlcareercore-status", at: Date.now(), loaded: true, where: "freeplay", pid });
+    const looks = () =>
+      fs
+        .readdirSync(g.p.inbox)
+        .map((n) => JSON.parse(fs.readFileSync(path.join(g.p.inbox, n), "utf8")))
+        .filter((c) => c.cmd === "match-look");
+    const seconds = () => timers.filter(([, ms]) => ms === 1000).forEach(([fn]) => fn());
+    g.state.pendingMatch = 7;
+    alive(100);
+    after["main:exportLocker"](undefined, [{ id: 7, homeId: 10 }]);
+    seconds();
+    assert.equal(looks().length, 1, "the same game: once");
+    alive(200);
+    seconds();
+    assert.equal(looks().length, 2, "another game process for the same match: again");
+    assert.equal(looks()[1].code, looks()[0].code);
+    // a match with friends never passes exportLocker: co-op asks for the look itself, with or without a fixture
+    provided["bm-plugin"].wearPreset({ id: 7, homeId: 10 });
+    provided["bm-plugin"].wearPreset();
+    assert.deepEqual(looks().slice(2).map((c) => c.code), [looks()[0].code, looks()[0].code]);
+  } finally {
+    g.inst.deactivate();
+  }
+});
+
 test("bm main: live and edit need the plugin running; commands carry the look", () => {
   const g = hubWithBakkes();
   try {

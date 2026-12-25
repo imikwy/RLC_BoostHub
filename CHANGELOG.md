@@ -9,6 +9,38 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Playing with a friend, second round** (PaLeRider) *(released in v0.3.0-beta.14; tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
+- **Fix: the next cup started without your friend.** Your friend's BoostHub said "ready" only when that changed. After your own BoostHub had started again (an update is enough), or after a new invite, it waited three minutes for a game that stood there open. It is told before every match now.
+- **Fix: no MMR for the one who joins.** The host's matches count from 1 in every career, and your own career took the first ones of a new career for matches it had seen. Every game of ranked counts again.
+- **What you play on a friend's Road to Pro counts in your own career too:** your 6Mans points and rank, your share of the prize money, and what clubs have seen of you, so invitations can come from it. Have your own career open when you join; the end of a series says what it brought.
+- **Fix: no match together on a PC without IPv6.** The direct connection never opened there. It goes over IPv4 now.
+- **Choose how long a series is:** Settings → Career → Road to Pro. Cups outside the RLCS and 6Mans, each Bo1, Bo3 or Bo5. A series under way stays as it is; the RLCS follows the career's own "Series length".
+
+**Training starts in the open Rocket League** (PaLeRider) *(released in v0.3.0-beta.14; seen in Rocket League: a shooting drill from the menu, back in the menu, then a ranked match; Heatseeker not yet)*
+- **Fix: "Rocket League is open in normal mode. Close the game"** at every drill, Heatseeker and free play, until you had played a match with bots. The menu inside Rocket League opens the game without the bots' server, which a drill needs. BoostHub starts it first now.
+- **After a drill the menu comes back by itself.** Rocket League stays open after it, and you stood in free play without the menu or a key to call it (found by ikwy while testing this version).
+- **A match right after a drill starts too.** The bots of that match got nothing of what they need from the server the drill had started, and you stayed a spectator in an empty arena.
+
+**Contracts for the whole team in Road to Pro** *(released in v0.3.0-beta.14; tests pass; not yet with two real PCs)*
+- **Fix: a club's offer to you and your friend together could be refused** ("Roster changed or a release is missing", PaLeRider's report led to it). It happened when somebody had left the team and come back, though it was the same people, and when the club had signed somebody since its offer. Now the people count, not their order, and the club lets its weakest reserves go for you. The same for your own contract with a club that is full by now.
+
+**Nobody's private match rules in a match with friends** *(released in v0.3.0-beta.14; seen in Rocket League with one player: ten jumps before, a normal double jump after; not yet with two PCs)*
+- **Fix: unlimited jumps in a lobby with a friend** (after PaLeRider's report of a cup). About a minute after a match Rocket League starts the lobby's next game by itself, with the mutators the host once saved for private matches. They stay out now, all of them, not only the jumps. What you saved for your own private matches stays as it is.
+
+**Two new testers** *(released in v0.3.0-beta.14; tests pass)*
+- **PaLeRider | Tester** and **Jalon | Tester** join the crew (crew 0.3.10), also in careers you already play. Thanks for testing! Where PaLeRider plays already (World plus has him), that player gets the tag: nobody is added twice.
+
+**Your preset is on your car in every match** *(released in v0.3.0-beta.14; checked in Rocket League in two bot matches in a row, blue and orange; matches with friends not yet)*
+- **Fix: a pro's look or another preset did not appear in the match** (champ). It got lost in four places:
+  - "Take this look" in the garage of the hub's window only added the look, and you drove on in the old car. Now it is the active one at once, as in the menu inside Rocket League.
+  - When the next match was started while the last one was still open and Rocket League went through the menu in between, the look stayed with the old match.
+  - In matches with friends (career, ranked, team training) your preset was never sent. The host wears it now; friends who join still drive their own car from Rocket League.
+  - When Rocket League had to restart for a match, the look was not sent to the new game.
+- A preset with another look on orange follows the team you are put on.
+
+**Your world and your friend's can stay separate** (PaLeRider) *(released in v0.3.0-beta.14; tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
+- **New setting: "Games with friends count here too"** (Settings → Ranked → Playing, for each save). On: ranked, 6Mans and cups in a friend's world count in your own save as well (MMR, 6Mans points, prize money). Off: they only count in your friend's world, where your rank and MMR are kept anyway. In a career together they always count, that save is the friend's world (ranked 0.5.34).
+
 **More frames in the menu, less load in a match** *(released in v0.3.0-beta.13; measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
 - **The menu on a slow PC: 85 before, 317 frames a second now.** Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena now stands still as a picture as long as nothing moves in it. When the car or the page changes, it is drawn again. Settings → Menu in the game → "Still background": automatic, always or never.
 - **The hub itself takes much less of the processor** on such a PC: 13 % of a core instead of 153 % with the menu resting. Glows and sheens that never ended made a new picture 60 times a second; on a slow PC they rest, and the menu is drawn 30 times a second.
@@ -51,6 +83,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **A start that fails says why,** in words you can do something with, and you can start again right away.
 - **Fix: no club's offer could be accepted** as soon as a friend was in your Road to Pro team ("roster?.includes is not a function").
 - **Fix: the days did not go by** with a friend who only stood in the menu inside Rocket League: they counted as "in training".
+
+**Streams stay in their own career**
+- **Fix: LIVE was still shown after you opened another save.** A stream belongs to the career it was started in: in another one the sign is gone at once, in the hub and in Rocket League, and a stream there starts with an empty chat. The same sign could also stay after a new day had ended the stream. The number of new things on Y at "Socials" stays in its save too.
 
 **The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
 - **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
@@ -1190,6 +1225,37 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.14] – Playing with a friend, second round (2026-12-25)
+
+Cups, contracts and rewards with a friend, training in the open Rocket League, and your preset in every match. **You both need this version.**
+
+**Playing with a friend** (reported by PaLeRider)
+- **Fix: the next cup started without your friend** after your own BoostHub had been restarted, for example by an update.
+- **Fix: a contract for you and your friend together could be refused** ("Roster changed or a release is missing"), or the club said it had no place left.
+- **Fix: no MMR for the one who joins** after the host had started a new career.
+- **What you play on a friend's Road to Pro counts in your own career too:** 6Mans points and rank, your share of the prize money, and what clubs have seen of you. Have your own career open when you join.
+- **Or keep your world and your friend's separate:** Settings → Ranked → Playing → "Games with friends count here too", on by default.
+- **Fix: unlimited jumps in a lobby with a friend.** The host's saved private match rules stay out now.
+- **Fix: no connection on a PC without IPv6.**
+
+**Road to Pro**
+- **Choose how long a series is:** Settings → Career → Road to Pro. Cups outside the RLCS and 6Mans, each Bo1, Bo3 or Bo5. The RLCS follows the career's own "Series length".
+
+**Training**
+- **Fix: "Rocket League is open in normal mode"** at every drill, Heatseeker and free play, until you had played a match with bots.
+- **The menu comes back by itself after a drill,** and a match right after it starts as usual.
+
+**Garage and streams**
+- **Fix: a pro's look or another preset did not appear in the match** (champ). "Take this look" also makes it the active one at once. Friends who join a match still drive their own car from Rocket League.
+- **Fix: LIVE stayed on** after you opened another save.
+
+**Thank you**
+- **PaLeRider** and **Jalon** join the crew as testers.
+
+**Good to know**
+- It is a beta. Matches with friends were tried with a stand-in for Rocket League, not yet with two PCs.
+- Something does not work with a friend? Send us `logs\core.log` of **both** of you, in a private message.
 
 ## [0.3.0-beta.13] – More frames in the menu, no lost first minute (2026-12-25)
 

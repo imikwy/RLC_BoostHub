@@ -170,6 +170,9 @@ module.exports = function activate(ctx) {
     const st = ctx.game.state();
     if (st && st.pendingMatch != null) return true;
     if (status.coop && COOP_BUSY.has(String(status.coop.phase))) return true;
+    return drilling();
+  }
+  function drilling() {
     try {
       const drills = ctx.game.get("main", "drills");
       const d = drills && typeof drills.status === "function" ? drills.status() : null;
@@ -178,6 +181,9 @@ module.exports = function activate(ctx) {
       return false;
     }
   }
+
+  let drilled = false; // a drill had the game at the last look
+  let left = false; // and is over: the game still stands in its arena
 
   /** the next ranked match is offered or searched from the end screen (hold Square / X): the player stays there */
   function searchesInGame() {
@@ -340,7 +346,12 @@ module.exports = function activate(ctx) {
     if (told.playing && !playing) endedAt = now;
     if (s.alive && (playing !== told.playing || (playing && told.pid !== (s.pid || 0))) && link.send("ingame", { match: playing })) told = { playing, pid: s.pid || 0 };
     menuSince = s.alive && s.where === "menu" ? menuSince || now : 0;
-    const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000 && now - endedAt >= PODIUM_MS && !searchesInGame(), menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000), first: !!s.pid && s.pid !== pid && !told.playing });
+    const drill = drilling();
+    if (drilled && !drill) left = true;
+    // something else has the game now, or our arena never went (a drill that did not start)
+    if (left && (busy(s) || s.showroom === true)) left = false;
+    drilled = drill;
+    const what = next({ alive: !!s.alive, where: String(s.where), busy: busy(s), asked: now - askedAt < 60000 && now - endedAt >= PODIUM_MS && !searchesInGame(), menuFor: menuSince ? now - menuSince : 0, sentFor: now - sentAt, fresh: !!s.pid && s.pid === pid && (s.ingame !== false || now - sentAt < 8000), first: !!s.pid && s.pid !== pid && !told.playing, left });
     if (what !== "scene") return;
     const last = arena || ARENAS[Math.floor(Math.random() * ARENAS.length)];
     const map = arenaAfter(String(ctx.settings.get("arena")), last);
@@ -351,6 +362,7 @@ module.exports = function activate(ctx) {
     ctx.log.info(`the hub shows in Rocket League (${arena}, from: ${s.where})`);
     sentAt = now;
     askedAt = 0;
+    left = false;
     pid = s.pid || 0;
   }
 

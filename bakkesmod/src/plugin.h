@@ -223,8 +223,11 @@ private:
 	struct MatchLook {                        // the preset for a career match (the hub's item mod code)
 		std::string code;
 		int64_t at = 0;                       // when the hub sent it
+		uintptr_t before = 0;                 // the match that was open when it came, if any
+		uintptr_t server = 0;                 // the match we are in
 		uintptr_t pri = 0;                    // the player that wears it
-		bool applied = false;
+		int team = -1;                        // on this team (a preset can differ on orange)
+		bool done = false;                    // worn in a match that is over
 	};
 	std::optional<MatchLook> matchLook_;
 	void matchLook(const Json& c);            // game thread
@@ -634,6 +637,7 @@ private:
 	void coopPasswordBack();                             // ... and its own value again after
 	void coopLogins(bool on);                             // game thread: friends get into our lobby whatever password the game has saved
 	bool coopLoginHook_ = false;
+	void initCoop();                                      // the hook for the game a lobby starts by itself after a match
 	bool coopPwSaved_ = false;
 	bool coopHadCar_ = false;                            // our game had a car in this co-op match (no team menu any more)
 	int coopBlueTries_ = 0;                              // "ChangeTeam 0" sent while the team menu was up

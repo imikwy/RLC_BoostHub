@@ -251,6 +251,17 @@ module.exports = function roadUi(ctx) {
     return true;
   }
 
+  /** what a series on a friend's road brought in the career open here (road-to-pro creditGuest); "": nothing to say */
+  function ownText(o) {
+    if (!o) return "";
+    if (o.why === "career") return t("Öffne deine eigene Karriere, bevor du beitrittst: dann zählen eure Serien auch dort.", "Open your own career before you join: then your series count there too.");
+    if (o.six) {
+      const vars = { n: `${o.six.delta >= 0 ? "+" : ""}${o.six.delta}`, r: o.six.rank };
+      return o.six.promoted ? t("In deiner Karriere: {n} Punkte in 6Mans, jetzt Rang {r}", "In your own career: {n} points in 6Mans, now Rank {r}", vars) : t("In deiner Karriere: {n} Punkte in 6Mans", "In your own career: {n} points in 6Mans", vars);
+    }
+    return o.cash ? t("In deiner Karriere: ${n} Preisgeld", "In your own career: ${n} prize money", { n: fmt(o.cash) }) : "";
+  }
+
   /** the series that just ended, as both of them see it */
   function recap(x, host) {
     if (ingame().coopRecap) return ingame().coopRecap(x, host, pair);
@@ -260,7 +271,7 @@ module.exports = function roadUi(ctx) {
       kicker: t("Mit {name}", "With {name}", { name: host || "?" }),
       title: x.title,
       render: (body) => body.append(h("div", { class: "coop-r" },
-        h("div", { class: ["coop-r-big", x.won ? "up" : "down"] }, h("b", { class: "num" }, `${x.score[0]}–${x.score[1]}`), h("span", null, x.champion ? t("Cup gewonnen", "Cup won") : x.won ? t("Serie gewonnen", "Series won") : t("Serie verloren", "Series lost")), h("p", null, [stage(x.stage), x.opp ? t("gegen {o}", "against {o}", { o: x.opp }) : "", x.money ? t("${n} für jeden", "${n} each", { n: fmt(x.money) }) : ""].filter(Boolean).join(" · "))),
+        h("div", { class: ["coop-r-big", x.won ? "up" : "down"] }, h("b", { class: "num" }, `${x.score[0]}–${x.score[1]}`), h("span", null, x.champion ? t("Cup gewonnen", "Cup won") : x.won ? t("Serie gewonnen", "Series won") : t("Serie verloren", "Series lost")), h("p", null, [stage(x.stage), x.opp ? t("gegen {o}", "against {o}", { o: x.opp }) : "", x.money ? t("${n} für jeden", "${n} each", { n: fmt(x.money) }) : ""].filter(Boolean).join(" · ")), ownText(x.own) ? h("p", null, ownText(x.own)) : null),
         x.lines.length ? h("div", null, h("div", { class: "coop-r-l th" }, h("span", null, ""), [t("Tore", "Goals"), t("Vorl.", "Assists"), t("Paraden", "Saves"), t("Schüsse", "Shots"), t("Punkte", "Score")].map((y) => h("span", null, y))), x.lines.map(line)) : null)),
       buttons: [{ label: L("Weiter", "Continue"), kind: "gold", onClick: () => (setTimeout(() => open(pair), 0), true) }],
       onClose: () => ctx.invoke("roadOpen", { pair, seen: true }).catch(() => {}),
@@ -311,5 +322,5 @@ module.exports = function roadUi(ctx) {
     }
   });
 
-  ctx.coopRoad = { update, card, open, recap };
+  ctx.coopRoad = { update, card, open, recap, ownText };
 };

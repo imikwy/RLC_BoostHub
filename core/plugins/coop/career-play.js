@@ -549,6 +549,7 @@ function makeCareerPlay(api) {
         kind: "career",
         label,
         map: arena && arena.upk,
+        fixture: fx,
       });
       if (!r || !r.ok) {
         run.cancelled = true;
