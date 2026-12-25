@@ -155,7 +155,7 @@ module.exports = function person(ctx) {
     const side = (s) => (g.players || []).filter((p) => p.side === s);
     const col = (s, title) => h("div", { class: ["rp-side", s] }, h("small", null, t(title)), side(s).map((p) => h("div", null, p.isUser ? h("b", { class: "gold" }, p.name) : nameBtn(p.name, "series"), h("span", { class: "num" }, fmtNum(p.mmr)))));
     open(L("6Mans-Serie", "6Mans series"), `${g.score}`, () => [
-        h("p", { class: "rp-note" }, `${fmtDateShort(g.date)} · ${t(L(`Rang ${g.rank}, Best of 5`, `Rank ${g.rank}, best of 5`))}`),
+        h("p", { class: "rp-note" }, `${fmtDateShort(g.date)} · ${t(L(`Rang ${g.rank}, Best of ${g.bestOf || 5}`, `Rank ${g.rank}, best of ${g.bestOf || 5}`))}`),
         g.players ? h("div", { class: "rp-sides" }, col("blue", L("Blau", "Blue")), col("orange", L("Orange", "Orange"))) : road.note(L("Von dieser alten Serie ist nur das Ergebnis gespeichert.", "Only the result of this old series was kept.")),
         g.delta != null ? road.kv(L("Deine Punkte", "Your points"), signed(g.delta), g.won ? "up" : "down") : null
       ]

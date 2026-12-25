@@ -75,7 +75,7 @@ const LINES = [
   [/^Could not form Ranked party.*$/, "Die Ranked-Party kam nicht zustande. Beende zuerst eine laufende Suche."],
   [/^Draft already closed$/, "Die Wahl ist schon vorbei"],
   [/^The lobby changed or has already started\.$/, "Die Lobby hat sich geändert oder läuft schon."],
-  [/^Daily 6Mans limit reached \((\d+) Bo5 matches\/day\)\..*$/, "Tagesgrenze erreicht: $1 Serien pro Tag. Morgen geht es weiter."],
+  [/^Daily 6Mans limit reached \((\d+) series\/day\)\..*$/, "Tagesgrenze erreicht: $1 Serien pro Tag. Morgen geht es weiter."],
   [/^Choice expired\. Refresh the team page\.$/, "Diese Wahl gilt nicht mehr."],
   [/^Existing booking pending\.$/, "Es gibt schon eine offene Verabredung."],
   [/^Roster changed\.$/, "Das Team hat sich geändert."],

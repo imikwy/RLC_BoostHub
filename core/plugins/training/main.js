@@ -344,6 +344,35 @@ module.exports = function activate(ctx) {
     });
   }
 
+  const rlWindow = () => (ctx.services.has("rl-window") ? safe("rl-window", () => ctx.services.get("rl-window"), null) : null);
+  /** the open Rocket League made ready for RLBot (link.js) */
+  const link = require("./link")({
+    running,
+    forUs: async () => {
+      const w = rlWindow();
+      return w && typeof w.forUs === "function" ? w.forUs() : null;
+    },
+    // the menu inside Rocket League: the player cannot close the game without closing the hub
+    get relink() {
+      const w = rlWindow();
+      return /** @type {any} */ (globalThis).__rlcIngameHost && w && typeof w.relink === "function" ? () => w.relink("for the training") : null;
+    },
+    start: startServer,
+    log,
+  });
+  /** RLBot's server, started with the hub's own Python (rlbot/server.py); true once it listens */
+  function startServer() {
+    const r = resources();
+    if (testRun() || !r.python || !r.rlbotDir || !r.server) return Promise.resolve(false);
+    const python = r.python;
+    return new Promise((resolve) => {
+      execFile(python, [path.join(__dirname, "rlbot", "server.py"), r.rlbotDir, r.server], { cwd: path.dirname(python), windowsHide: true, timeout: 20000 }, (err, out, said) => {
+        for (const line of `${out || ""}\n${said || ""}`.split(/\r?\n/)) if (line.trim()) log.info(line.trim());
+        resolve(!err);
+      });
+    });
+  }
+
   /**
    * The bot of a level: BoostHub's Heatseeker bot (rlbot/heatseeker_bot.py) at that level, run with the hub's Python
    * like the hub's own bots (a bot file of its own, the command shell-free: the script's path and arguments as data).
@@ -473,15 +502,17 @@ module.exports = function activate(ctx) {
     if (state.pendingMatch != null || drillBusy()) return { ok: false, error: "busy" };
     const r = resources();
     if (!r.python || !r.rlbotDir || !r.server) return { ok: false, error: "rlbot" };
-    const rl = await running("RocketLeague.exe");
-    if (rl) {
-      const server = await running("RLBotServer.exe");
-      if (server === false) return { ok: false, error: "normal" }; // started by hand: RLBot cannot use it
-    }
+    heat.child = { pending: true }; // a second press meanwhile starts nothing
+    const how = await link.ready().catch((e) => (log.warn("training: Rocket League could not be looked at:", e), "server"));
+    heat.child = null;
+    if (how === "normal") return { ok: false, error: "normal" }; // started by hand: RLBot cannot use it
+    if (how === "failed") return { ok: false, error: "rlbot" };
+    if (state.pendingMatch != null || drillBusy()) return { ok: false, error: "busy" };
+    const rl = how !== "closed";
     // from here on it takes a while (the game may have to open): the window gets its answer now
     Object.assign(heat, { child: { pending: true }, mode, level: mode === "heatseeker" ? level : null, live: { stage: "starting" }, startedState: state, files: null, error: null, startedAt: Date.now() });
     push(mode === "heatseeker" ? "heat" : "freeplay", { stage: "starting", level });
-    start(mode, level, r, !!rl).catch((e) => {
+    start(mode, level, how === "linked" ? { ...r, launcher: "NoLaunch" } : r, rl).catch((e) => {
       log.warn(`${mode} could not start:`, (e && e.message) || e);
       heat.child = null;
       heat.live = { stage: "failed" };
@@ -990,6 +1021,14 @@ module.exports = function activate(ctx) {
   };
 
   ctx.actions.register("view", () => view(current()));
+  /** before a drill of the game starts (ui.js): never a reason not to try, the game says what it does not like */
+  ctx.actions.register("drill-ready", async () => {
+    const state = ctx.game.state();
+    if (testRun() || !on(state) || state.pendingMatch != null || drillBusy() || heat.child) return { ok: true };
+    const how = await link.ready().catch((e) => (log.warn("training: Rocket League could not be looked at:", e), "server"));
+    if (how !== "server" && how !== "closed") log.info(`a drill starts in the open Rocket League: ${how}`);
+    return { ok: true, how };
+  });
   ctx.actions.register("heat-start", async (q) => {
     const r = await launch("heatseeker", q && q.level);
     if (r.ok === false && HEAT_WHY[r.error]) r.text = T(HEAT_WHY[r.error]);

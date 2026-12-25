@@ -472,6 +472,22 @@ module.exports = function activate(ctx) {
     });
   } else ctx.log.warn("the game's training screen (drillCardsHtml) was not found: training shows nowhere");
 
+  // a drill in a Rocket League that is open already: RLBot's server beside it first, else the game refuses the drill
+  // (link.js). The hub's own page and the menu inside Rocket League both start it here
+  if (ctx.game.has("startTrainingDrill")) {
+    ctx.hooks.around("hub:startTrainingDrill", async (next, ...args) => {
+      const slow = setTimeout(() => ctx.ui.toast(L("Rocket League wird für das Training bereit gemacht …", "Getting Rocket League ready for the training …")), 1200);
+      try {
+        await ctx.invoke("drill-ready");
+      } catch (e) {
+        ctx.log.warn("before the drill:", e);
+      } finally {
+        clearTimeout(slow);
+      }
+      return next(...args);
+    });
+  } else ctx.log.warn("the game's drill start (startTrainingDrill) was not found: a drill in an open Rocket League may be refused");
+
   // ------------------------------------------------------------------ clicks
 
   const redraw = () => {

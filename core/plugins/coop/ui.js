@@ -1088,6 +1088,8 @@ module.exports = function activate(ctx) {
       roadAsk: (pair, what, extra) => ctx.invoke("roadAsk", { pair, what, ...(extra || {}) }),
       roadVote: (pair, key, yes) => ctx.invoke("roadVote", { pair, key, yes }),
       roadChat: (pair, text) => ctx.invoke("roadChat", { pair, text }),
+      /** what a series on their road brought in the career open here ("" for nothing) */
+      ownText: (own) => (ctx.coopRoad ? ctx.coopRoad.ownText(own) : ""),
       /** the answer to a host's invite into their party */
       answer: (id, yes) => ctx.invoke("answer", { id, yes: !!yes }),
     };

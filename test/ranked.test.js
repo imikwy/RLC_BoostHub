@@ -1787,6 +1787,10 @@ test("ranked: a co-op game in a friend's party counts in your own save too, once
   assert.equal(W.userMode(d().me, 2).mmr, after, "the same match counts once");
   kernel.events.emit("coop:friend-result", { ...ev, match: "rk78", won: false });
   assert.ok(W.userMode(d().me, 2).mmr < after, "a loss moves it down");
+  // the host began a new career: its matches count from 1 again, and are other matches all the same
+  const low = W.userMode(d().me, 2).mmr;
+  kernel.events.emit("coop:friend-result", { ...ev, score: [2, 0], teamMmr: before - 40 });
+  assert.ok(W.userMode(d().me, 2).mmr > low, "the number alone does not make it the same match");
   kernel.stop();
 });
 

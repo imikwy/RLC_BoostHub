@@ -3798,8 +3798,11 @@ module.exports = function activate(ctx) {
       const d = data(state);
       if (!d.me.start) return; // ranked not begun in this career: nothing to move
       d.me.coopSeen = Array.isArray(d.me.coopSeen) ? d.me.coopSeen : [];
-      if (d.me.coopSeen.includes(ev.match)) return;
-      d.me.coopSeen = [ev.match, ...d.me.coopSeen].slice(0, 30);
+      // the same result twice (link and relay): once. Not by the match's number alone: every career of a host counts its
+      // matches from 1, and after they began a new one no game together counted here any more (PaLeRider)
+      const seen = [ev.match, ev.host || "", ev.won ? 1 : 0, (ev.score || []).join("-"), ev.teamMmr | 0, ev.oppMmr | 0, ev.mmr ? ev.mmr.before : "", (ev.lines || []).map((/** @type {any} */ l) => l.score | 0).join(",")].join("|");
+      if (d.me.coopSeen.includes(seen)) return;
+      d.me.coopSeen = [seen, ...d.me.coopSeen].slice(0, 30);
       const mode = Number(ev.mode) === 3 ? 3 : 2;
       const mm = W.userMode(d.me, mode);
       const teamMmr = ev.teamMmr > 0 ? W.sideMmr(mm.mmr, ev.teamMmr) : mm.mmr;

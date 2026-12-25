@@ -235,16 +235,12 @@ test("channel: one code binds host and friend, states and messages sealed, offli
 // ------------------------------------------------------------------ the direct link
 
 const dgram = require("dgram");
-/**
- * The direct link binds one dual-stack UDP socket (udp6 on "::"). A machine without IPv6 in its network stack (some
- * Linux containers; Windows always has it) cannot open one, so the tests that bring a link up are skipped there,
- * like the tests that need the game.
- */
+/** the tests that use IPv6 addresses need it on this machine (some containers have none); the link itself then takes IPv4 */
 const NO_IPV6 = Object.values(require("os").networkInterfaces())
   .flat()
   .some((a) => a && (a.family === "IPv6" || a.family === 6))
   ? false
-  : "this machine has no IPv6, the link's dual-stack socket cannot be opened";
+  : "this machine has no IPv6";
 const NET = require("../core/plugins/coop/net");
 const { Link } = require("../core/plugins/coop/link");
 
@@ -289,7 +285,36 @@ function freePort() {
   });
 }
 
-test("link: hole punching on 127.0.0.1, then the game tunnel both ways (a fake LAN server echoes)", { skip: NO_IPV6 }, async () => {
+test("link: a PC without IPv6 gets a link over IPv4, and reaches one that has both", async () => {
+  const real = dgram.createSocket;
+  // what Node says there: the socket for both families cannot be bound
+  dgram.createSocket = /** @type {any} */ ((/** @type {any} */ o, /** @type {any[]} */ ...r) => {
+    const s = real.call(dgram, (o && o.type) === "udp6" ? "udp4" : o, ...r);
+    if (o && o.type === "udp6") s.bind = () => (setImmediate(() => s.emit("error", Object.assign(new Error("bind EAFNOSUPPORT ::"), { code: "EAFNOSUPPORT" }))), s);
+    return s;
+  });
+  const a = new Link({ port: 0 });
+  const b = new Link({ port: 0 });
+  try {
+    const ap = await a.start();
+    dgram.createSocket = real;
+    const bp = await b.start();
+    assert.equal(a.v4, true);
+    const key = Buffer.alloc(32, 7), id = "a1b2c3d4e5f6";
+    const up = Promise.all([new Promise((r) => a.once("up", r)), new Promise((r) => b.once("up", r))]);
+    // an address it cannot reach does not get in the way
+    a.connect(id, key, "host", ["[2001:db8::1]:7790", `127.0.0.1:${bp}`]);
+    b.connect(id, key, "friend", [`127.0.0.1:${ap}`]);
+    await up;
+    assert.ok(a.linked(id) && b.linked(id));
+  } finally {
+    dgram.createSocket = real;
+    a.stop();
+    b.stop();
+  }
+});
+
+test("link: hole punching on 127.0.0.1, then the game tunnel both ways (a fake LAN server echoes)", async () => {
   // the host's "Rocket League": a LAN server that answers every packet
   const server = dgram.createSocket("udp4");
   await new Promise((r) => server.bind(0, "127.0.0.1", r));
@@ -408,7 +433,7 @@ test("co-op manifest: valid, German with ss", () => {
   for (const f of ["plugin.json", "ui.js", "main.js"]) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "core", "plugins", "coop", f), "utf8"), /ß/, f);
 });
 
-test("co-op end to end: invite, the friend enters the code, both online, the friend joins the host's team, the link comes up, the host ends it", { skip: NO_IPV6 }, async () => {
+test("co-op end to end: invite, the friend enters the code, both online, the friend joins the host's team, the link comes up, the host ends it", async () => {
   const relay = await fakeRelay();
   const hostGame = fakeGame(career("ikwy", 74));
   const friendGame = fakeGame(career("quindub", 71));
@@ -569,7 +594,7 @@ test("link: each side first picked another of the other's addresses (IPv6 one wa
   }
 });
 
-test("link: a friend paired with two hosts: joining the second host's match frees the port the first one's tunnel held", { skip: NO_IPV6 }, async () => {
+test("link: a friend paired with two hosts: joining the second host's match frees the port the first one's tunnel held", async () => {
   const joinPort = await freePort();
   const friend = new Link({ port: 0, gamePort: joinPort });
   await friend.start();
@@ -717,7 +742,7 @@ test("co-op: a friend's ranks are read with fixed fields and bounds only", () =>
   assert.deepEqual(P.cleanRanks({ region: "eu<script>", org: 5, modes: { 1: { mmr: 99999, games: -4 }, 2: { mmr: "no" }, 3: { mmr: 1500, peak: 1200 }, 9: { mmr: 5 } }, more: 1 }), { region: "eu<s", org: "5", modes: { 1: { mmr: 5000, peak: 5000, games: 0 }, 3: { mmr: 1500, peak: 1500, games: 0 } } });
 });
 
-test("link: the side that entered the code hosts the match (game roles per match): the other one's game reaches its server", { skip: NO_IPV6 }, async () => {
+test("link: the side that entered the code hosts the match (game roles per match): the other one's game reaches its server", async () => {
   const server = dgram.createSocket("udp4");
   await new Promise((r) => server.bind(0, "127.0.0.1", r));
   server.on("message", (m, r) => server.send(Buffer.concat([Buffer.from("echo:"), m]), r.port, r.address));
@@ -777,7 +802,7 @@ test("link: the other side's state again and again (every heartbeat, both addres
   }
 });
 
-test("link: a party message over the link arrives sealed and fast; a stranger's or a too big one does not", { skip: NO_IPV6 }, async () => {
+test("link: a party message over the link arrives sealed and fast; a stranger's or a too big one does not", async () => {
   const id = crypto.randomBytes(6).toString("hex");
   const key = C.deriveKey(crypto.randomBytes(16), "link");
   const a = new Link({ port: 0, gamePort: await freePort() });
@@ -843,7 +868,7 @@ test("coop: title lines travel clean (match:titles, the title of match:joined)",
   assert.equal(P.clean("match:joined", { match: "m1", name: "ikwy", title: "\tno id" }).title, null);
 });
 
-test("coop: the link in its own thread: two links pair, a message and game packets go through", { skip: NO_IPV6 }, async () => {
+test("coop: the link in its own thread: two links pair, a message and game packets go through", async () => {
   const { LinkThread } = require("../core/plugins/coop/link-thread");
   const dgram = require("dgram");
   const log = { info() {}, warn() {} };

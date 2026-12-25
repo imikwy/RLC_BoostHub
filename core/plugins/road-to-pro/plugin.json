@@ -109,6 +109,87 @@
       ]
     },
     {
+      "key": "cupLength",
+      "type": "select",
+      "default": "usual",
+      "scope": "save",
+      "label": {
+        "de": "Serienlänge: Cups ausserhalb der RLCS",
+        "en": "Series length: cups outside the RLCS"
+      },
+      "description": {
+        "de": "Community-Turniere und alle Cups bis zur B-Tier. Gilt ab der nächsten Serie, eine laufende bleibt, wie sie ist. RLCS und EWC richten sich nach der Serienlänge der Karriere.",
+        "en": "Community Tournaments and every cup up to B-Tier. Counts from the next series on, one under way stays as it is. The RLCS and the EWC follow the career's series length."
+      },
+      "options": [
+        {
+          "value": "usual",
+          "label": {
+            "de": "Wie üblich: Community-Turniere Bo3, sonst Bo5",
+            "en": "As usual: Community Tournaments Bo3, others Bo5"
+          }
+        },
+        {
+          "value": "1",
+          "label": {
+            "de": "Ein Spiel (Bo1)",
+            "en": "Single game (Bo1)"
+          }
+        },
+        {
+          "value": "3",
+          "label": {
+            "de": "Bo3",
+            "en": "Bo3"
+          }
+        },
+        {
+          "value": "5",
+          "label": {
+            "de": "Bo5",
+            "en": "Bo5"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sixLength",
+      "type": "select",
+      "default": "5",
+      "scope": "save",
+      "label": {
+        "de": "Serienlänge: 6Mans",
+        "en": "Series length: 6Mans"
+      },
+      "description": {
+        "de": "Gilt ab der nächsten Serie. Punkte und Tagesgrenze zählen pro Serie, egal wie lang sie ist.",
+        "en": "Counts from the next series on. Points and the daily limit count per series, however long it is."
+      },
+      "options": [
+        {
+          "value": "1",
+          "label": {
+            "de": "Ein Spiel (Bo1)",
+            "en": "Single game (Bo1)"
+          }
+        },
+        {
+          "value": "3",
+          "label": {
+            "de": "Bo3",
+            "en": "Bo3"
+          }
+        },
+        {
+          "value": "5",
+          "label": {
+            "de": "Bo5",
+            "en": "Bo5"
+          }
+        }
+      ]
+    },
+    {
       "key": "trialInRL",
       "type": "boolean",
       "default": true,

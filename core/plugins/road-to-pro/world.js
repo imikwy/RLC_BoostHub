@@ -219,6 +219,21 @@ function buildAnnouncementMeta(ev) {
   };
 }
 
+/** how long the series of a cup outside the RLCS are: what the player chose (r.lengths, main.js), else Bo3 in the
+ *  Community Tournaments and Bo5 above. The RLCS and the EWC have the career's series length (circuit.js) */
+const lengthOf = (r, tier) => r.lengths?.cup || (tier === "G" ? 3 : 5);
+/** a new choice reaches the cups you are entered in: from the next series on, the one under way ends as it began */
+function applyLengths(r) {
+  for (const en of Object.values(r.entries || {})) {
+    const e = en.event;
+    if (!e || e.kind || en.status === "done") continue;
+    const bo = lengthOf(r, e.tier);
+    if (en.fixtureId != null || en.resume?.homeWins || en.resume?.awayWins) en.bestOf ||= e.bestOf;
+    else en.bestOf = bo;
+    e.bestOf = bo;
+  }
+}
+
 function generateCalendar(r, date) {
   const region = String(r.region || "EU").toUpperCase();
   const curWeek = Math.max(0, Math.floor(daysBetween(r.since, date) / 7));
@@ -302,7 +317,7 @@ function generateCalendar(r, date) {
         start,
         end,
         stages,
-        bestOf: tier === "G" ? 3 : 5,
+        bestOf: lengthOf(r, tier),
         official: false,
         ewc: false,
         url: base.url || null,
@@ -719,6 +734,7 @@ module.exports = {
   eventLogoSpec,
   formatSeriesTitle,
   generateCalendar,
+  applyLengths,
   checkEligibility,
   eventStatus,
   entryState,

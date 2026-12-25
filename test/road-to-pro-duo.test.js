@@ -10,21 +10,7 @@ const D = require("../core/plugins/road-to-pro/duo");
 const Discord = require("../core/plugins/road-to-pro/discord");
 const SixMans = require("../core/plugins/road-to-pro/sixmans");
 const ROAD = require("../core/plugins/coop/road");
-const { until } = Duo;
-
-/** the career up to the morning of a 2v2 cup the two are entered in; the id of the cup */
-async function cupDay(duo, mode = 2) {
-  const v = await duo.act("view");
-  const e = v.scene.events.find((x) => x.mode === mode && x.state.code === "open" && !x.eligibility && x.start > v.date);
-  assert.ok(e, "a cup to enter");
-  assert.equal((await duo.act("cup", { type: "register", eventId: e.id })).ok, true);
-  while (duo.state().currentDate < e.start) duo.advance();
-  return e.id;
-}
-const playAsked = (duo, id) => {
-  const en = duo.scene().entries[id];
-  return duo.act("cup", { type: "play", how: "rl", eventId: id, round: en.rounds.length, stageIdx: en.stageIdx });
-};
+const { until, cupDay, playAsked } = Duo;
 
 // every story has two hubs, a relay and a career of its own and mostly waits for messages: side by side
 describe("road together", { concurrency: true }, () => {

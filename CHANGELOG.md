@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Playing with a friend, second round** (PaLeRider) *(tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
+- **Fix: the next cup started without your friend.** Your friend's BoostHub said "ready" only when that changed. After your own BoostHub had started again (an update is enough), or after a new invite, it waited three minutes for a game that stood there open. It is told before every match now.
+- **Fix: no MMR for the one who joins.** The host's matches count from 1 in every career, and your own career took the first ones of a new career for matches it had seen. Every game of ranked counts again.
+- **What you play on a friend's Road to Pro counts in your own career too:** your 6Mans points and rank, your share of the prize money, and what clubs have seen of you, so invitations can come from it. Have your own career open when you join; the end of a series says what it brought.
+- **Fix: no match together on a PC without IPv6.** The direct connection never opened there. It goes over IPv4 now.
+- **Choose how long a series is:** Settings → Career → Road to Pro. Cups outside the RLCS and 6Mans, each Bo1, Bo3 or Bo5. A series under way stays as it is; the RLCS follows the career's own "Series length".
+
+**Training starts in the open Rocket League** (PaLeRider) *(the way to it is tested, not yet in Rocket League itself)*
+- **Fix: "Rocket League is open in normal mode. Close the game"** at every drill, Heatseeker and free play, until you had played a match with bots. The menu inside Rocket League opens the game without the bots' server, which a drill needs. BoostHub starts it first now.
+
 **Updates before the game, not in the middle of it** *(released in v0.3.0-beta.11; a separate install updated itself from GitHub in 7 seconds, not yet with Rocket League behind it)*
 - **An update goes in before Rocket League opens.** BoostHub looks for a new version when it starts, loads it and restarts by itself; the title shows how far it is. Before, Rocket League was open already when the update came, and both had to start again. No internet, a slow download or no patience ("Start without the update"): the game opens and the update goes in at the next start.
 - **Fix: the cursor jumped while you were writing** in the search of the settings, the market, the world stats, the garage and the editor: "Update" became "ateUpd". It stays where it is now, also in the middle of a word, and a space at the end stays too. No red lines under names any more.

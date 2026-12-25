@@ -302,7 +302,7 @@ function queueLobby(six, pool, userInfo, seedKey) {
     blue,
     orange,
     captain:picked.filter(p=>!p.human).sort((a,b)=>Math.abs(a.mmr-me.mmr)-Math.abs(b.mmr-me.mmr))[0].name,
-    bestOf: 5,
+    bestOf: six.bestOf || 5,
     notablePros,
     // two who came together are not split up by a draft
     ...(partner || along.length ? { partner: (partner || along[0]).name, drafted: true } : {}),
@@ -312,7 +312,9 @@ function queueLobby(six, pool, userInfo, seedKey) {
   return six.lobby;
 }
 
-/** Resolve a 6Mans Bo5 (from live RL match or simulation) */
+/** the wins a series needs */
+const need = (x) => Math.ceil((Number(x?.bestOf) || 5) / 2);
+
 function leave(six,id,day) {
   const lobby=six.lobby;
   if(!lobby || lobby.id!==id || lobby.fixtureId!=null || lobby.resume) return false;
@@ -334,22 +336,12 @@ function draft(lobby,id,name) {
   lobby.drafted=true;
   return true;
 }
-function resolveLobby(six, { won, myGames = 3, oppGames = 1, multiplier = 1, date }) {
-  const lobby = six.lobby;
-  if (!lobby) return null;
-  six.calibrated=true;
-  six.totalPlayed=(six.totalPlayed||0)+1;
-  const players=recordSeries(six,lobby,won,myGames,oppGames,date);
+/** what a series does to your points, your record and your rank */
+function score(six, won, multiplier = 1) {
   const mult = Math.max(1, Math.min(3, Number(multiplier) || 1));
   const delta = Math.round((won ? 26 : -22) * mult);
   six.points = Math.max(600, (six.points || 1000) + delta);
   six.peakPoints = Math.max(six.peakPoints || 1000, six.points);
-
-  if (six.lastPlayDate !== date) {
-    six.lastPlayDate = date;
-    six.playedToday = 0;
-  }
-  six.playedToday++;
 
   if (won) {
     six.wins++;
@@ -373,15 +365,46 @@ function resolveLobby(six, { won, myGames = 3, oppGames = 1, multiplier = 1, dat
     demoted = six.rank;
   }
 
-  // Detect high-tier 6Mans upset (beating pros in Rank A or S!)
-  if(promoted || demoted) {
-    six.wins=six.losses=six.streak=0;
+  // a new rank starts with a clean record
+  if (promoted || demoted) six.wins = six.losses = six.streak = 0;
+  return { delta, promoted, demoted };
+}
+
+/**
+ * A series you played in the lobby of a friend's career (duo.js): your points here, against your own rank. It takes
+ * nothing from the day's limit, that is for lobbies of this career.
+ */
+function guestSeries(six, { id, won, myGames, oppGames, bestOf = 5, multiplier = 1, date, mates = [], opps = [] }) {
+  const rank = six.rank;
+  six.calibrated = true;
+  six.totalPlayed = (six.totalPlayed || 0) + 1;
+  const { delta, promoted, demoted } = score(six, won, multiplier);
+  const rec = { id, date, rank, bestOf, won: Boolean(won), score: `${myGames}-${oppGames}`, delta, promoted, demoted, upset: false, beatPros: [], mates, opps, guest: true };
+  six.history.unshift(rec);
+  if (six.history.length > 30) six.history.length = 30;
+  return rec;
+}
+
+/** Resolve a 6Mans series (from live RL match or simulation) */
+function resolveLobby(six, { won, myGames = 3, oppGames = 1, multiplier = 1, date }) {
+  const lobby = six.lobby;
+  if (!lobby) return null;
+  six.calibrated=true;
+  six.totalPlayed=(six.totalPlayed||0)+1;
+  const players=recordSeries(six,lobby,won,myGames,oppGames,date);
+  if (six.lastPlayDate !== date) {
+    six.lastPlayDate = date;
+    six.playedToday = 0;
   }
+  six.playedToday++;
+  const { delta, promoted, demoted } = score(six, won, multiplier);
+  // Detect high-tier 6Mans upset (beating pros in Rank A or S!)
   const upset = Boolean(won && ["A", "S"].includes(lobby.rank) && (lobby.notablePros || []).length >= 1);
 
   const rec = {
     id:lobby.id,players,date,
     rank: lobby.rank,
+    bestOf: lobby.bestOf || 5,
     won: Boolean(won),
     score: `${myGames}-${oppGames}`,
     delta,
@@ -398,7 +421,7 @@ function resolveLobby(six, { won, myGames = 3, oppGames = 1, multiplier = 1, dat
   return rec;
 }
 
-/** Simulate a drafted 6Mans Bo5 series */
+/** Simulate a drafted 6Mans series */
 function simulateLobby(six, multiplier, date, seedKey) {
   const lobby = six.lobby;
   if (!lobby) return null;
@@ -408,7 +431,7 @@ function simulateLobby(six, multiplier, date, seedKey) {
   const pWin = 1 / (1 + Math.pow(10, (orgAvg - blueAvg - (lobby.form||0)) / 380));
   let bw = lobby.resume?.homeWins||0;
   let ow = lobby.resume?.awayWins||0;
-  while (bw < 3 && ow < 3) {
+  while (bw < need(lobby) && ow < need(lobby)) {
     if (rand() < pWin) bw++;
     else ow++;
   }
@@ -459,7 +482,7 @@ function recordSeries(six,lobby,won,bw,ow,date) {
     }
   }
   six.results ||= [];
-  six.results.unshift({id:lobby.id,date,rank,players,score:bw+"-"+ow});
+  six.results.unshift({id:lobby.id,date,rank,players,score:bw+"-"+ow,bestOf:lobby.bestOf||5});
   six.results.splice(80);
   return players;
 }
@@ -487,12 +510,12 @@ function dailyBotTick(six,pool,date) {
       const avg=t=>t.reduce((n,x)=>n+x.mmr,0)/3;
       const chance=1/(1+10**((avg(orange)-avg(blue))/380));
       let a=0,b=0;
-      while(a<3 && b<3) rand()<chance?a++:b++;
+      while(a<need(six) && b<need(six)) rand()<chance?a++:b++;
       const id=[date,rank,i].join("/");
-      recordSeries(six,{blue,orange,rank,id},a>b,a,b,date);
+      recordSeries(six,{blue,orange,rank,id,bestOf:six.bestOf||5},a>b,a,b,date);
       six.todaySeries.push(six.results[0]);
       if(rank==="S" && (a>b?chance:1-chance)<0.35)
-        news="Rank S upset · "+(a>b?blue:orange).map(p=>p.name).join(" / ")+" won 3-"+Math.min(a,b);
+        news="Rank S upset · "+(a>b?blue:orange).map(p=>p.name).join(" / ")+" won "+Math.max(a,b)+"-"+Math.min(a,b);
     }
   }
   six.lastBotDay=date;
@@ -515,6 +538,7 @@ module.exports = {
   buildLeaderboard,
   queueLobby,
   resolveLobby,
+  guestSeries,
   simulateLobby,
   dailyBotTick,
 };

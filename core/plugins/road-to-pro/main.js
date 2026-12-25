@@ -982,6 +982,7 @@ module.exports = function activate(ctx) {
     }
     if (d.scene) {
       Career.season(d.scene, Number(state.season) || 1);
+      syncLengths(state, d.scene);
       duo.sync(state, d.scene);
       if (!d.scene.rlcs && d.scene.world?.EU) rlcsDay(state, d.scene);
       const ext = getExtendedPool(state, d.scene.region);
@@ -1003,6 +1004,30 @@ module.exports = function activate(ctx) {
     }
     return d.scene;
   }
+
+  /** how long the series are that this player chose (settings): the cups outside the RLCS, and 6Mans */
+  function syncLengths(state, r) {
+    const cup = Number(setting("cupLength", state)) || 0, six = Number(setting("sixLength", state)) || 5;
+    if (r.lengths?.cup === cup && r.six?.bestOf === six) return false;
+    r.lengths = { cup };
+    World.applyLengths(r);
+    if (r.six) {
+      r.six.bestOf = six;
+      // a lobby that has not started yet plays the new length; one under way ends as it began
+      if (r.six.lobby && r.six.lobby.fixtureId == null && !r.six.lobby.resume) r.six.lobby.bestOf = six;
+    }
+    return true;
+  }
+  if (typeof ctx.settings.onChange === "function") ctx.settings.onChange((e) => {
+    if (!e || !["cupLength", "sixLength"].includes(e.key)) return;
+    safe("series length", () => {
+      const state = ctx.game.state(), r = isPlayerCareer(state) ? data(state).scene : null;
+      if (!r || !syncLengths(state, r)) return;
+      duo.changed();
+      ctx.ui.push("duo", {});
+      if (!ctx.game.matchRunning()) ctx.game.save();
+    });
+  });
 
   /** Keep BoostHub's Squad tab (faTeam) 100% synced with My Stack (r.stack + r.teamName + real bot ratings/form!) */
   function syncStackToFaTeam(state, r, members) {
@@ -1539,7 +1564,7 @@ module.exports = function activate(ctx) {
       };
     });
     Career.meet(r, [...(en.roster || []), ...oppPlayersSnap].map((p) => p.name));
-    duo.onSeries(state, r, en.roster, { kind: "cup", id: eventId + "/" + en.rounds.length, fixtureId: en.fixtureId, title: e.title, stage: stageName, opp: opp.name, org: Boolean(opp.org), won: Boolean(won), score: [myGoals, oppGoals], games: liveGames });
+    duo.onSeries(state, r, en.roster, { kind: "cup", id: eventId + "/" + en.rounds.length, fixtureId: en.fixtureId, title: e.title, tier: e.tier, stage: stageName, opp: opp.name, org: Boolean(opp.org), won: Boolean(won), score: [myGoals, oppGoals], games: liveGames });
     en.rounds.push({
       stage: stageName, roundId:eventId+"/"+en.rounds.length,
       mode: roundMode,
@@ -1601,7 +1626,8 @@ module.exports = function activate(ctx) {
       }
     }
     if(next){
-      Object.assign(en,next,{status:"active"});
+      // (a cup without a draw: the length for the next series, which the player may have changed during this one)
+      Object.assign(en,{bestOf:e.bestOf},next,{status:"active"});
       // a series that was cut off is finished after the cup's last day: so is the rest of the run
       if (state.currentDate > e.end) en.resume = { homeWins: 0, awayWins: 0, games: [] };
       syncBadge(state,r);
@@ -1643,7 +1669,7 @@ module.exports = function activate(ctx) {
     }
     if(prizeShare) Life.credit(r,eventId,prizeShare,e.title);
     if (champion) r.cupWins = (r.cupWins || 0) + 1;
-    duo.onCup(state, r, en.roster, { id: eventId, title: e.title, champion, place, money: prizeShare });
+    duo.onCup(state, r, en.roster, { id: eventId, title: e.title, champion, place, deep: Boolean(deepRun), money: prizeShare });
     news.cup(state, r, e, { champion, place, upset: en.upset || null }, buildAllMembers(state, r));
 
     // Update standing & tier records (an Open counts as rlcs_open, Lv. 5; its playoffs as main_event, Lv. 7)
@@ -3059,7 +3085,7 @@ module.exports = function activate(ctx) {
       homeLineup,
       awayLineup,
       teamSize: 3,
-      bestOf: 5,
+      bestOf: lobby.bestOf || 5,
       stage: "sixmans",
       meta: {
         rlcSixMans: {
@@ -3246,7 +3272,7 @@ module.exports = function activate(ctx) {
 
   function afterSixMansResult(state, r, rec, fixtureId = null) {
     if (!rec) return;
-    duo.onSeries(state, r, rec.players.filter((p) => p.side === "blue" && !p.isUser), { kind: "six", id: rec.id, fixtureId, title: "6Mans", stage: `Rank ${rec.rank}`, won: rec.won, score: String(rec.score).split("-").map(Number), games: liveGames });
+    duo.onSeries(state, r, rec.players.filter((p) => p.side === "blue" && !p.isUser), { kind: "six", id: rec.id, fixtureId, title: "6Mans", stage: `Rank ${rec.rank}`, bestOf: rec.bestOf, won: rec.won, score: String(rec.score).split("-").map(Number), games: liveGames });
     Career.meet(r, rec.players.filter((p) => !p.isUser).map((p) => p.name));
     const partner = rec.players.find((x) => x.side === "blue" && x.name === r.life?.tryout?.name);
     if (Recruit.played(r, "sixmans", partner ? [partner.name] : [], { won: rec.won, note: rec.score, mine: rec.delta, his: partner?.win ? 26 : -22 })) tryoutNews(state, r);
@@ -3273,7 +3299,7 @@ module.exports = function activate(ctx) {
       Discord.post(
         r,
         "news",
-        `RL6Mans Rank ${rec.rank} Upset: ${r.name} & stack just took a ${rec.score} Bo5 off ${(rec.beatPros || []).join(" & ")}! Scouts are paying attention.`,
+        `RL6Mans Rank ${rec.rank} Upset: ${r.name} & stack just took a ${rec.score} Bo${rec.bestOf || 5} off ${(rec.beatPros || []).join(" & ")}! Scouts are paying attention.`,
         "RL6Mans News"
       );
     }
@@ -3288,7 +3314,7 @@ module.exports = function activate(ctx) {
         Discord.post(
           r,
           "@" + m1,
-          `yo @${r.name} ggs!! me & ${m2} actually vibed crazy with u in that 6mans bo5 — wanna form a 3s stack together and make a group chat?`,
+          `yo @${r.name} ggs!! me & ${m2} actually vibed crazy with u in that 6mans bo${rec.bestOf || 5} — wanna form a 3s stack together and make a group chat?`,
           m1,
           { pingUser: true }
         );
@@ -3375,6 +3401,55 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ Ranked Match Callback (Streaks, Hidden Gems, Creator Co-Sign)
 
   const news = require("./bridge")(ctx);
+
+  /**
+   * A series you played on a friend's road, in their career: what it brings you in your own, which is open here. Before,
+   * whoever joined played for nothing (PaLeRider). The career it was played in stays the truth of it (its bracket, its
+   * team, its contracts); here count your 6Mans points, your share of the prize money and what the scene has seen of
+   * you, which is what clubs look at before they invite you. Each series once.
+   * x: the recap (coop/road.js); returns { six: { delta, rank, promoted } } or { cash } or { why: "career" | "none" }
+   */
+  function creditGuest(x, host) {
+    const state = ctx.game.state();
+    if (!isPlayerCareer(state)) return { why: "career" };
+    // the career of a friend we live in (together): the series counts in it already
+    const tg = ctx.services.has("together") ? ctx.services.get("together") : null;
+    if (tg && typeof tg.role === "function" && tg.role() === "member") return { why: "none" };
+    const r = ensureScene(state);
+    if (!r || !x?.id || !x.live || !["six", "cup"].includes(x.kind) || !(x.lines || []).some((l) => l.you)) return { why: "none" };
+    const id = `with:${x.road || host || ""}:${x.id}`;
+    r.guest = Array.isArray(r.guest) ? r.guest : [];
+    if (r.guest.includes(id)) return { why: "none" };
+    r.guest.unshift(id);
+    r.guest.splice(80);
+    const out = {}, gain = (layer, points) => Standing.gainStanding(r.standing, { layer, points, currentDate: state.currentDate });
+    if (x.kind === "six") {
+      const names = (team) => x.lines.filter((l) => l.team === team && !l.you).map((l) => l.name);
+      const rec = SixMans.guestSeries(r.six, { id, won: x.won, myGames: x.score[0], oppGames: x.score[1], bestOf: x.bestOf || 5, multiplier: r.pacing.sixMansMultiplier, date: state.currentDate, mates: names(0), opps: names(1) });
+      gain(["S", "A"].includes(rec.rank) ? "d_tier" : ["B", "C"].includes(rec.rank) ? "sixmans_mid" : "sixmans_low", x.won ? 16 : 4);
+      if (rec.promoted) Discord.post(r, "general", `${r.name} just promoted to 6Mans Rank ${rec.promoted}!`, "6Mans Bot");
+      out.six = { delta: rec.delta, rank: r.six.rank, promoted: rec.promoted || null };
+    } else {
+      r.cupGames = (r.cupGames || 0) + 1;
+      if (x.money > 0) {
+        Life.credit(r, id, x.money, x.title);
+        out.cash = x.money;
+      }
+      // the last series of the run: how far it went, as a cup of your own (resolveCupRound)
+      if (x.place || x.champion) {
+        const tier = World.TIERS.indexOf(x.tier), deep = x.champion || x.deep;
+        const layer = x.tier === "A" ? (deep ? "main_event" : "rlcs_open") : { G: "grassroots", D: "d_tier", C: "c_tier", B: "b_tier", S: "global" }[x.tier] || "grassroots";
+        gain(layer, x.champion ? 55 : deep ? 30 : 12);
+        if (x.champion) r.cupWins = (r.cupWins || 0) + 1;
+        if (x.champion && x.tier === "G") r.gWins = (r.gWins || 0) + 1;
+        r.bestTierIdx = Math.max(r.bestTierIdx ?? -1, tier);
+      }
+    }
+    log.info(`road to pro: a series with ${host || "a friend"} counts in this career too: ${JSON.stringify(out)}`);
+    ctx.ui.push("duo", {});
+    if (!ctx.game.matchRunning()) safe("save", () => ctx.game.save());
+    return out;
+  }
 
   function onRankedMatch(state, info = {}) {
     if (!isPlayerCareer(state)) return;
@@ -3932,7 +4007,7 @@ module.exports = function activate(ctx) {
       if (r.six.lobby?.fixtureId != null) return ERR("match");
       if (!r.six.lobby) {
         const lim = SixMans.dailyLimit(r.six, state.currentDate, r.pacing?.mode === "fast");
-        if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} Bo5 matches/day). Advance to the next day to queue again.`);
+        if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} series/day). Advance to the next day to queue again.`);
         sixLobby(state, r, buildAllMembers(state, r));
         safe("save", () => ctx.game.save());
       }
@@ -3979,7 +4054,7 @@ module.exports = function activate(ctx) {
       if (r.six.lobby && r.six.lobby.partner !== t.name) return ERR("lobby", "Finish or leave your current 6Mans lobby first.");
       if (!r.six.lobby) {
         const lim = SixMans.dailyLimit(r.six, state.currentDate, r.pacing?.mode === "fast");
-        if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} Bo5 matches/day). Advance to the next day to queue again.`);
+        if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} series/day). Advance to the next day to queue again.`);
         if (sixLobby(state, r, members, t.name).partner !== t.name) {
           r.six.lobby = null;
           return ERR("rank", "You two cannot queue 6Mans together right now.");
@@ -4079,7 +4154,7 @@ module.exports = function activate(ctx) {
     if (q.type === "queue") {
       if(r.six.lobby) return {ok:true,lobby:r.six.lobby};
       const lim = SixMans.dailyLimit(r.six, state.currentDate, r.pacing?.mode === "fast");
-      if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} Bo5 matches/day). Advance to the next day to queue again.`);
+      if (!lim.ok) return ERR("limit", `Daily 6Mans limit reached (${lim.cap} series/day). Advance to the next day to queue again.`);
       const x = r.life?.tryout;
       const lobby = sixLobby(state, r, members, x && !x.done && x.how === "party" && x.what === "sixmans" ? x.name : null);
       safe("save", () => ctx.game.save());
@@ -4151,6 +4226,8 @@ module.exports = function activate(ctx) {
     startNew: (state, opts) => safe("startNew", () => startNew(state, false, opts), { ok: false }),
     /** is this player a friend who walks this career's road? (the coop plugin routes their chat here) */
     withFriend: (pid) => safe("withFriend", () => { const s = ctx.game.state(); return isPlayerCareer(s) && Boolean(data(s).scene) && duo.people(s).some((p) => p.id === Number(pid)); }, false),
+    /** a series played on a friend's road, for the career open here (coop: road:recap) */
+    creditGuest: (recap, host) => safe("creditGuest", () => creditGuest(recap, host), { why: "none" }),
     onRoad: (state) => safe("onRoad", () => onRoad(state || ctx.game.state()), false),
     /** what happened on the road, newest first ([{ kind, date, club? }]: invite, trial-passed, trial-failed, signed …) */
     history: (state) => safe("history", () => (isPlayerCareer(state || ctx.game.state()) ? data(state || ctx.game.state()).history.map((x) => ({ ...x })) : []), []),

@@ -66,6 +66,11 @@ const recap = (v) => {
     champion: x.champion === true,
     place: int(x.place, 1, 4096, null),
     money: int(x.money, 0, 1e7, 0),
+    // for the friend's own career: which road it was, how big the cup, how far the run went, how long the series
+    road: str(x.road, 16),
+    tier: pick(x.tier, TIERS, "G"),
+    deep: x.deep === true,
+    bestOf: int(x.bestOf, 0, 9, 0),
   };
 };
 const chatLine = (v) => {

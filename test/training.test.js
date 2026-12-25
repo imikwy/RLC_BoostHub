@@ -346,7 +346,7 @@ test("training: the week's goals pay once, a new week brings new ones", async ()
 // ------------------------------------------------------------------ the game's training screen (ui.js)
 
 /** the window part with a stand-in ctx: the hook on the game's drillCardsHtml, our clicks, a snapshot */
-function windowPart(snapshot) {
+function windowPart(snapshot, more = {}) {
   const hooks = {};
   const listeners = [];
   const rendered = [];
@@ -357,11 +357,12 @@ function windowPart(snapshot) {
     },
     snapshot: () => snapshot,
     log: { error: (...a) => { throw new Error(a.join(" ")); }, warn() {} },
-    game: { has: (n) => n === "drillCardsHtml", get: () => null, render: () => rendered.push(1), refresh: () => Promise.resolve() },
-    hooks: { after: (id, fn) => (hooks[id] = fn) },
+    game: { has: (n) => ["drillCardsHtml", "startTrainingDrill"].includes(n), get: () => null, render: () => rendered.push(1), refresh: () => Promise.resolve() },
+    hooks: { after: (id, fn) => (hooks[id] = fn), around: (id, fn) => (hooks[id] = fn) },
     ui: { toast() {}, notify() {} },
     invoke: () => Promise.resolve({ ok: true }),
     on() {},
+    ...more,
   };
   const doc = { addEventListener: (type, fn) => listeners.push(fn), getElementById: () => null, querySelector: () => null };
   const g = globalThis;
@@ -386,7 +387,7 @@ function windowPart(snapshot) {
     };
     for (const fn of listeners) fn({ target: el, preventDefault() {}, stopPropagation() {} });
   };
-  return { hook: hooks["hub:drillCardsHtml"], click, rendered };
+  return { hook: hooks["hub:drillCardsHtml"], start: hooks["hub:startTrainingDrill"], click, rendered };
 }
 
 /** the game's drillCardsHtml, shaped as RL Career Hub 0.2.0 writes it (two drills, one locked) */
@@ -467,6 +468,15 @@ test("training screen: the Training Center in the game's own page, only from rea
   const coached = windowPart({ ...SNAP, coach: { name: "Lena Brandt", tier: 2 } }).hook(GAME_HTML, [TRAINING]);
   assert.match(coached, /Your coach · Lena Brandt/);
   assert.match(coached, /class="rtr-avatar">LB</);
+});
+
+test("training: Rocket League is made ready before a drill starts, and the drill starts whatever came of that", async () => {
+  const did = [];
+  const ok = windowPart(SNAP, { invoke: async (a) => (did.push(a), { ok: true }) });
+  assert.equal(await ok.start(async (kind) => (did.push(kind), "on"), "rings"), "on");
+  assert.deepEqual(did, ["drill-ready", "rings"]);
+  const bad = windowPart(SNAP, { invoke: async () => { throw new Error("no"); } });
+  assert.equal(await bad.start(async () => "on", "rings"), "on");
 });
 
 test("training screen: an area opens with the game's own buttons and ours", () => {

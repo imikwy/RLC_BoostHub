@@ -572,9 +572,13 @@ module.exports = function activate(ctx) {
       gameToast(b.from || name, b.text);
       ctx.ui.push("road", { kind: "chat", id, name: b.from || name, text: b.text });
     } else if (type === "road:recap") {
-      setPeer(l.entry, { roadRecap: b });
+      // it counts in the career open here too (6Mans points, prize money): `own` is what it brought
+      const rtp = ctx.services.has("road-to-pro") ? safe("road", () => ctx.services.get("road-to-pro"), null) : null;
+      const own = rtp && typeof rtp.creditGuest === "function" ? safe("own career", () => rtp.creditGuest(b, name), null) : null;
+      const recap = { ...b, own: own || null };
+      setPeer(l.entry, { roadRecap: recap });
       save();
-      ctx.ui.push("road", { kind: "recap", id, name, recap: b });
+      ctx.ui.push("road", { kind: "recap", id, name, recap });
     } else if (type === "road:answer") {
       setPeer(l.entry, { roadAsked: null });
       if (!b.yes) gameToast(name, lang() === "de" ? "Gerade nicht" : "Not right now");
@@ -1143,6 +1147,7 @@ module.exports = function activate(ctx) {
       // in it already: the host asks again (it lost us, e.g. its hub restarted): yes again, so both sides agree
       if (friend.party === id) {
         tell(id, "party:answer", { yes: true });
+        sayGame();
         return;
       }
       // a match of the career we live in (together): in at once, nobody is asked again
@@ -1252,7 +1257,12 @@ module.exports = function activate(ctx) {
       if (friend.party !== id) return;
       if (!b.again) log.info(`co-op: ${hostName}'s career match is about to start${b.label ? ` (${b.label})` : ""}: getting the game ready`);
       if (!b.again) ctx.ui.push("party", { kind: "prepare", label: b.label || "", name: hostName });
+      // the host waits for our "ready": said now in any case. It hears only what changes, and a hub that started again
+      // since (an update) has forgotten the last one: it waited for a game that stood here open
+      const st = game.pluginStatus();
+      if (!friend.preparing && st && st.alive) friend.game = { state: P.gameState(st, false), why: "" };
       if (friend.game.state !== "ready" && !friend.preparing) prepareFriendGame().catch((e) => log.warn("co-op: game: " + (e && e.message)));
+      sayGame();
     } else if (type === "match:stage") {
       if (friend.done.has(b.match)) return;
       if (friend.match && friend.match.id === b.match) friend.match.stage = b.stage;
@@ -1461,8 +1471,13 @@ module.exports = function activate(ctx) {
   function setGame(st, why) {
     if (friend.game.state === st && friend.game.why === why) return;
     friend.game = { state: st, why };
-    if (friend.party) tell(friend.party, "party:game", friend.game);
+    sayGame();
     pushView();
+  }
+  /** our Rocket League's state to the host: on every change (setGame), and whenever the host may not know it (a party
+   *  just joined, their hub started again, a match about to start) */
+  function sayGame() {
+    if (friend.party) tell(friend.party, "party:game", friend.game);
   }
   const rlLook = { at: 0, open: false, busy: false };
   // while in a party: the game's state follows the plugin (closed, back in the menu, in a match)
@@ -1581,6 +1596,7 @@ module.exports = function activate(ctx) {
     if (host.members.size) closeOwnParty();
     friend.party = id;
     friend.state = { mode: inv.mode, kind: inv.kind || "ranked", phase: "idle", mates: [], kicked: false, closed: false };
+    sayGame();
     friend.result = null;
     if (inv.kind === "career") {
       data().rejoin = { ...(data().rejoin || {}), [id]: Date.now() };
