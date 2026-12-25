@@ -24,7 +24,7 @@ test("crew: the list is read and checked; the manifest is valid; texts without t
   assert.ok(c.people.length >= 10);
   assert.ok(c.people.some((x) => x.name === "ikwy" && x.role === "founder"));
   assert.ok(c.people.some((x) => x.name === "quindub" && x.role === "vanguard"));
-  assert.ok(["vouvent", "Mr Figg", "Paskii", "patsoniccc", "axalt", "riesxzz", "riptide", "Mercury", "super_shad", "qieson", "jdace", "CN", "mafe", "mintrivis", "Frantickzz"].every((n) => c.people.some((x) => x.name === n && x.role === "vanguard")), "the testers");
+  assert.ok(["vouvent", "Mr Figg", "Paskii", "patsoniccc", "axalt", "riesxzz", "riptide", "Mercury", "super_shad", "qieson", "jdace", "CN", "mafe", "mintrivis", "Frantickzz", "PaLeRider", "Jalon"].every((n) => c.people.some((x) => x.name === n && x.role === "vanguard")), "the testers");
   for (const k of C.ROLE_KEYS) {
     assert.ok(c.roles[k].tag && c.roles[k].de && c.roles[k].en && /^#[0-9a-f]{6}$/i.test(c.roles[k].color), k);
     assert.ok(C.ICONS[k].startsWith("<svg"), k);
@@ -57,6 +57,13 @@ test("crew: who is who in a career: a marked player, else the same name; nobody 
   assert.equal(m.get(4).name, "quindub", "the mark first");
   assert.equal(m.has(5), false, "quindub only once");
   assert.ok(!C.missing(players, c.people).some((x) => ["ikwy", "r1nnit", "quindub"].includes(x.key)));
+});
+
+test("crew: PaLeRider is in World plus already: that player is the tester, no second one", () => {
+  const c = C.read(DATA), players = [{ id: 7, name: "PaLeRider", teamId: 3 }, { id: 8, name: "jalon", teamId: 4 }];
+  const m = C.match(players, c.people);
+  assert.deepEqual([m.get(7), m.get(8)].map((x) => C.gameName(x.name, x)), ["PaLeRider | Tester", "Jalon | Tester"]);
+  assert.ok(!C.missing(players, c.people).some((x) => ["palerider", "jalon"].includes(x.key)));
 });
 
 function boot(state) {
