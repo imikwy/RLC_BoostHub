@@ -2,7 +2,15 @@
 
 const fs = require("fs");
 const path = require("path");
-const { avatarFile } = require("../road-to-pro/handles");
+
+/** which of the 240 pictures a player has: Road to Pro's choice, so it is the same one in its Discord; null without it */
+function avatarFile(name) {
+  try {
+    return require("../road-to-pro/handles").avatarFile(name);
+  } catch (e) {
+    return null;
+  }
+}
 
 /**
  * Ranked like online: everybody has a profile picture and a player banner of their own in Rocket League (Riesxz).
@@ -169,17 +177,18 @@ async function drawBacks({ base, looks, W, H }) {
 
 /**
  * @param {{
- *   photos: () => string | null, keep: string, assets: string, log: any,
+ *   photos: () => string | null, keep: () => string, assets: string, log: any,
  *   image?: (file: string) => Buffer | null,
  *   banners?: (specs: any[]) => Promise<(Buffer | null)[]>
  * }} io  photos: the folder of RL Career Hub's plugin; keep: a folder of ours for what was there; assets: core/assets;
  *        image: a picture as a 128 x 128 PNG; banners: the banners of these players ({ name, title, look })
  */
 module.exports = function makeProfiles(io) {
-  const list = path.join(io.keep, "worn.json");
+  const kept = (name) => path.join(io.keep(), name);
+  const LIST = "worn.json";
   const read = () => {
     try {
-      const j = JSON.parse(fs.readFileSync(list, "utf8"));
+      const j = JSON.parse(fs.readFileSync(kept(LIST), "utf8"));
       return j && Array.isArray(j.files) ? j : null;
     } catch (e) {
       return null;
@@ -192,9 +201,9 @@ module.exports = function makeProfiles(io) {
     const at = path.join(dir, name);
     if (!worn.files.some((x) => x.name === name)) {
       const had = fs.existsSync(at);
-      if (had) fs.copyFileSync(at, path.join(io.keep, name));
+      if (had) fs.copyFileSync(at, kept(name));
       worn.files.push({ name, had });
-      fs.writeFileSync(list, JSON.stringify(worn));
+      fs.writeFileSync(kept(LIST), JSON.stringify(worn));
     }
     fs.writeFileSync(at, bytes);
   }
@@ -206,20 +215,20 @@ module.exports = function makeProfiles(io) {
     if (!worn) return false;
     const left = [];
     for (const x of worn.files) {
-      const name = path.basename(String(x.name)), at = path.join(worn.dir, name), kept = path.join(io.keep, name);
+      const name = path.basename(String(x.name)), at = path.join(worn.dir, name), was = kept(name);
       try {
         if (x.had) {
-          fs.copyFileSync(kept, at);
-          fs.rmSync(kept, { force: true });
+          fs.copyFileSync(was, at);
+          fs.rmSync(was, { force: true });
         } else fs.rmSync(at, { force: true });
       } catch (e) {
         // held by Rocket League for a moment: again next time (one whose copy is gone cannot come back)
-        if (!x.had || fs.existsSync(kept)) left.push(x);
+        if (!x.had || fs.existsSync(was)) left.push(x);
       }
     }
     try {
-      if (left.length) fs.writeFileSync(list, JSON.stringify({ ...worn, files: left }));
-      else fs.rmSync(list, { force: true });
+      if (left.length) fs.writeFileSync(kept(LIST), JSON.stringify({ ...worn, files: left }));
+      else fs.rmSync(kept(LIST), { force: true });
     } catch (e) {
       io.log.warn("ranked profiles: the list could not be written:", e);
     }
@@ -238,12 +247,13 @@ module.exports = function makeProfiles(io) {
     if (!dir || !all.length) return 0;
     const mine = turn;
     fs.mkdirSync(dir, { recursive: true });
-    fs.mkdirSync(io.keep, { recursive: true });
+    fs.mkdirSync(io.keep(), { recursive: true });
     const worn = { dir, files: /** @type {any[]} */ ([]) };
     let n = 0;
     for (const p of all) {
       if (p.own) continue;
-      const png = io.image ? io.image(path.join(io.assets, ...avatarFile(p.name).split("/"))) : null;
+      const file = avatarFile(p.name);
+      const png = io.image && file ? io.image(path.join(io.assets, ...file.split("/"))) : null;
       if (png) put(dir, worn, `${p.key}.png`, png), n++;
     }
     if (io.banners) {

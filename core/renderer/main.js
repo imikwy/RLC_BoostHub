@@ -343,8 +343,8 @@ function start(boot, globals, plugins) {
             kicker: "BoostHub",
             title: i18n.t("game.old.title", { version: boot.gameVersion }),
             text: i18n.t("game.old.text", { min: MIN_GAME }),
-            kind: "error",
-            timeout: 30000,
+            kind: "bad",
+            timeout: 600000, // ten minutes, or until it is closed: 30 seconds were over on the title screen, unread
           }),
         2500
       );

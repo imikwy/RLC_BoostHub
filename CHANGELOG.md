@@ -9,6 +9,29 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: your MMR, clan tag and name flickered on the scoreboard** (Super Shad) *(not released yet; measured and seen in Rocket League in a bot match; tests pass)*
+- **RL Career Hub's plugin writes your own row anew twice a second.** Ours put the MMR back a picture later, so it was gone for a moment each time, only in your row. Now it is put right in the same picture ([#61](https://github.com/imikwy/RLC_BoostHub/issues/61)).
+- **Your own MMR shows with a clan tag too.** With "Show clan tags in the SCORED! banner" off, the default, it was missing.
+
+**Profile pictures and banners in ranked** (Riesxz) *(not released yet; @@SEEN@@)*
+- **Everybody in a ranked match has a profile picture of their own** on Rocket League's scoreboard instead of their face, one of BoostHub's 240 ([#57](https://github.com/imikwy/RLC_BoostHub/issues/57)).
+- **And a player banner of their own** behind the name when they score, drawn for BoostHub in eight styles; some keep the standard one, as online. A player looks the same in every match.
+- **In your club's matches the faces stay.** A picture you chose for a player yourself stays too. Setting: Ranked → "Profile pictures and banners" (ranked 0.5.36). Matches with friends keep the faces for now.
+
+**The way to our Discord** *(not released yet; tests pass; seen in a separate hub, in the menu for Rocket League and in the hub's window)*
+- **A Discord card in the main menu,** top right: new versions, announcements and bug reports are on our server. One press opens the invite in your browser. With a controller or the keyboard, right leads to it and left back to the list.
+- The hub's own window has a button for it under the main menu's cards. While a career is open, the game menu (inside Rocket League) and the menu behind your picture (in the window) have "Our Discord".
+- The button asks the repository for today's invite, so a new link reaches everybody without an update.
+- Codes for special titles are to come there later; they cannot be redeemed yet.
+- When a day cannot be worked out, the message now asks for the log on Discord.
+- **Fix: the main menu inside Rocket League kept the old language** after you changed it, until you left the screen.
+- The game menu's rows are a little lower when all twelve are there, so that "Quit game" stays on the screen.
+
+**Fix: a new career that never asks for the mode** (ale) *(not released yet; @@MODE@@)*
+- **"New career" out of a running career asks for the mode too** (Saves → New career). It went straight to the clubs, in every version of RL Career Hub; from the main menu the mode was always asked.
+- **An old RL Career Hub says why.** Versions before 0.2.0-beta.34 only know the manager career. BoostHub now says so right there, with a button to the newest version (career-setup 0.1.2).
+- The notice at the start about an old RL Career Hub stays for ten minutes, or until you close it.
+
 **Fix: Rocket League felt slow when BoostHub had opened it** (ale, Riesxz) *(released in v0.3.0-beta.20; measured and seen in Rocket League through Epic; not tried with Steam)*
 - **The cause: Rocket League ran without your account.** It then loads a guest's settings instead of yours: at most 60 frames a second, a field of view of 90, the standard camera, sensitivity and keys. Car, ball and clock are exactly as fast as in normal Rocket League (measured side by side), but it feels much slower, and it stayed so until Rocket League was closed.
 - **When Epic does not open the game,** BoostHub now tries once more. Before, the first match started it without an account.

@@ -17,7 +17,7 @@ function boot(t, o = {}) {
   fs.mkdirSync(dir);
   const make = () =>
     makeProfiles({
-      photos: () => dir, keep, assets: ASSETS, log: { warn() {} },
+      photos: () => dir, keep: () => keep, assets: ASSETS, log: { warn() {} },
       image: (file) => (fs.existsSync(file) ? Buffer.from("picture " + path.basename(file)) : null),
       banners: async (specs) => specs.map((s) => Buffer.from(`banner ${s.name} ${s.look ? s.look.style : "standard"}`)),
       ...o,
@@ -72,7 +72,7 @@ test("ranked profiles: banners that are done late do not land in the next match"
 test("ranked profiles: no folder, nobody, no drawing: nothing happens", async (t) => {
   const b = boot(t, { banners: async () => [], image: () => null });
   assert.equal(await b.make().wear([{ name: "Zen" }, { name: "★" }, null]), 0);
-  assert.equal(await makeProfiles({ photos: () => null, keep: b.dir, assets: ASSETS, log: { warn() {} } }).wear([{ name: "Zen" }]), 0);
+  assert.equal(await makeProfiles({ photos: () => null, keep: () => b.dir, assets: ASSETS, log: { warn() {} } }).wear([{ name: "Zen" }]), 0);
   assert.deepEqual(fs.readdirSync(b.dir), []);
 });
 

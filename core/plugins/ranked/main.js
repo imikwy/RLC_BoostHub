@@ -3955,7 +3955,7 @@ module.exports = function activate(ctx) {
       const file = mainFn("bmDataFile");
       return (file && file("photos")) || null;
     },
-    keep: path.join(ctx.filesDir, "pictures"),
+    keep: () => path.join(ctx.filesDir, "pictures"),
     assets: path.join(__dirname, "..", "..", "assets"),
     log: ctx.log,
     image: (file) => {

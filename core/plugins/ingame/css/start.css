@@ -11,6 +11,12 @@
 .ig-screen.title.go .ig-press { animation: ig-flash .36s steps(3) both !important; } .ig-screen.title.go .ig-logo { transform: translateX(24px); transition: transform .4s var(--out); }
 @keyframes ig-flash { 0%, 60% { opacity: 0; } 30%, 100% { opacity: 1; } }
 .ig-screen[data-screen="door"] .ig-list { top: 268px; }
+/* the way to our Discord: an app, so its mark keeps its own colour; the card is one of the menu's */
+.s-discord { position: absolute; right: 52px; top: 62px; width: 536px; display: flex !important; align-items: center; gap: 18px; padding: 15px 20px 15px 16px !important; text-align: left; animation: ig-in .5s .3s var(--out) both; --from: 60px; }
+.s-dc-mark { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 12px; color: #fff; background: #5865f2; }
+.s-dc-t { min-width: 0; } .s-dc-t > * { display: block; } .s-dc-t b { font-size: 23px; font-weight: 600; line-height: 1.15; text-transform: uppercase; }
+.s-dc-t span { margin-top: 4px; font-size: 17px; line-height: 1.25; color: var(--dim); } .s-dc-t small { margin-top: 3px; font-size: 16px; line-height: 1.25; color: var(--amber); }
+.s-discord:hover { border-color: var(--coral); } .s-discord:is(.rlc-gp-focus, .gp-focus) .s-dc-t > * { color: #fff; }
 
 .ig-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; background: radial-gradient(circle, rgba(23, 33, 48, .86), rgba(7, 11, 22, .97)); animation: ig-fade .25s both; z-index: 9; pointer-events: auto; }
 .ig-loading.out { opacity: 0; transition: opacity .4s; } .ig-loading .ig-crest { width: 190px; height: 190px; animation: ig-land .7s cubic-bezier(.2, 1.3, .4, 1) both; } .ig-loading .ig-crest b { font-size: 60px !important; }
