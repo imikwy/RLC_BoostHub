@@ -759,15 +759,23 @@ module.exports = function activate(ctx) {
     if(r && Object.values(r.entries).some(x=>x.fixtureId!=null||x.resume||x.rounds?.length)) return {ok:false,why:"active",message:"Finish your active cup before signing."};
     // null, never "false": every offer without a buyout failed here once a friend was in the team
     const roster=o.buyout ? Career.buyout(state,r) : null;
-    if(o.buyout && (!roster || roster.join()!==o.roster?.join() || club.playerIds.length+3>7))
+    // the same two people, in whatever order: somebody who left and came back stands last in the team now
+    const same=roster && o.roster?.length===roster.length && roster.every(id=>o.roster.includes(id));
+    if(o.buyout && !same)
       return {ok:false,why:"roster",message:"Roster changed or a release is missing. Request a personal deal."};
     // the friends of the team sign with the user; a club that filled up since lets its weakest reserve go for them
     const together=r?duo.mates(state,r):[], along=together.filter(p=>!roster?.includes(p.id));
-    const cuts=roomFor(state,club,1+along.length);
-    if(club.playerIds.length>=7 || !cuts || club.rlcFreeAgent || club.national || club.duelSide) return ERR("club");
+    const cuts=roomFor(state,club,1+(roster?.length||0)+along.length);
+    if(!cuts || club.rlcFreeAgent || club.national || club.duelSide) return ERR("club");
     const previousAgency=state.freeAgency;
     const before={userTeamId:state.userTeamId,careerRole:state.careerRole,user:{...user(state)},from:[...fa.playerIds],
       to:[...club.playerIds],fromLine:fa.lineup?.slice(),toLine:club.lineup?.slice()};
+    // first the places, then the signing: the club is never over its seven
+    for (const x of cuts) {
+      x.teamId = -1;
+      club.playerIds = club.playerIds.filter((id) => id !== x.id);
+      if (Array.isArray(club.lineup)) club.lineup = club.lineup.filter((id) => id !== x.id);
+    }
     const offerId = Number(o.id) || 1;
     state.freeAgency = {
       from: fa.id,
@@ -793,6 +801,7 @@ module.exports = function activate(ctx) {
       club.playerIds=before.to;
       fa.lineup=before.fromLine;
       club.lineup=before.toLine;
+      for (const x of cuts) x.teamId = club.id;
       return { ok: false, why: "game" };
     }
 
@@ -810,11 +819,6 @@ module.exports = function activate(ctx) {
     // whoever else stands on the free agent's side is free again: that side is gone in a moment
     for (const p of state.players || []) if (p && !p.isUser && p.teamId === fa.id && !along.includes(p)) p.teamId = -1;
 
-    for (const x of cuts) {
-      x.teamId = -1;
-      club.playerIds = club.playerIds.filter((id) => id !== x.id);
-      if (Array.isArray(club.lineup)) club.lineup = club.lineup.filter((id) => id !== x.id);
-    }
     for (const mate of along) {
       mate.teamId = club.id;
       mate.contractSeasons = Math.max(1, Number(o.seasons) || 1);
