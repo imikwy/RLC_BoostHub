@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Ranked without free agents** (1ocal) *(not released yet; tests pass, leaderboard, search and switch seen in the hub; not yet played in Rocket League)*
+- **New setting: "Free agents in ranked"** (Settings → General → Ranked; in the menu inside Rocket League under Settings → Ranked & online). Off: only players with a club, and your co-op friends, are on the leaderboards and in your matches. Players without a club are out, the BoostHub crew among them as long as they have none, and so are the unknown grinders. Your team-mates, invites and rivals from ranked follow it too.
+- Below the pros' level nameless opponents fill the match, so you never meet only players far above you. The bots play as strong as before at the same MMR.
+- With fewer players on the ladder your own place is higher. Nobody is deleted: switched on again, everybody is back with their MMR (ranked 0.5.35).
+
 **RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
 - **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
 - **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.

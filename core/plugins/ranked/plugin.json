@@ -2,7 +2,7 @@
   "id": "ranked",
   "name": "Ranked",
   "title": { "de": "Ranked", "en": "Ranked" },
-  "version": "0.5.34",
+  "version": "0.5.35",
   "description": {
     "de": "Eine lebendige Ranked-Welt neben deiner Karriere: Jeder Profi und tausend unbekannte Grinder haben ein MMR in 1v1, 2v2 und 3v3, spielen jeden Tag weiter, steigen auf und fallen ab. Du spielst Ranked in Rocket League gegen Bots in der Stärke deiner Gegner, kletterst die Ranglisten hoch, und das wirkt auf Fans, Coach, Freundschaften und Angebote.",
     "en": "A living ranked world next to your career: every pro and a thousand unknown grinders have an MMR in 1v1, 2v2 and 3v3, keep playing every day, rise and fall. You play ranked in Rocket League against bots at your opponents' strength, climb the leaderboards, and it reaches your fans, your coach, your friendships and your offers."
@@ -149,6 +149,23 @@
           }
         }
       ]
+    },
+    {
+      "key": "freeAgents",
+      "type": "boolean",
+      "default": true,
+      "section": {
+        "de": "Ranked",
+        "en": "Ranked"
+      },
+      "label": {
+        "de": "Free Agents im Ranked",
+        "en": "Free agents in ranked"
+      },
+      "description": {
+        "de": "Spieler ohne Verein stehen in den Ranglisten und in deinen Matches. Aus: nur noch Spieler mit Verein und deine Co-op-Freunde. Auch die unbekannten Grinder haben keinen Verein und sind dann weg; wo niemand mit Verein in der Nähe deiner MMR ist, füllen namenlose Gegner das Match auf. Gelöscht wird niemand: Wieder eingeschaltet, sind alle mit ihrer MMR zurück.",
+        "en": "Players without a club are on the leaderboards and in your matches. Off: only players with a club and your co-op friends. The unknown grinders have no club either and go too; where nobody with a club is near your MMR, nameless opponents fill the match. Nobody is deleted: switched on again, everybody is back with their MMR."
+      }
     },
     {
       "key": "showRandoms",

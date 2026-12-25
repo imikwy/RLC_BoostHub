@@ -3531,3 +3531,130 @@ test("ranked: a few 1v1 duels against the same pro end in a challenge, not on a 
   assert.equal(asked.length, 1);
   kernel.stop();
 });
+
+test("ranked: the setting \"Free agents in ranked\" off: only players with a club, everybody is back when it is on again", async () => {
+  const state = playerCareer();
+  // Road to Pro's club of the clubless is no club; a co-op friend without a club is a person and stays
+  state.teams.push({ id: 900, name: "Free agents", abbrev: "FA", region: "eu", playerIds: [], rlcFreeAgent: true });
+  const fas = state.players.filter((p) => p.teamId === -1).map((p) => p.id);
+  state.players.find((p) => p.id === fas[0]).teamId = 900;
+  const friend = fas[1];
+  state.players.find((p) => p.id === friend).rlcCoop = true;
+  const out = new Set(fas.filter((id) => id !== friend).map((id) => "p" + id));
+  const game = fakeGame(state);
+  const { kernel, inv, pushed } = boot(game, { placements: 1, quickSims: 30, creators: "off" });
+  try {
+    await inv("start", { tier: R.CHAMP1 + 4 });
+    const svc = kernel.services.get("ranked");
+    const all = await inv("leaderboard", { mode: 2, limit: 200 });
+    assert.equal(all.freeAgents, true, "on by default");
+    const mmrs = () => Object.fromEntries([...out].map((k) => [k, svc.ratingOf(game.state(), Number(k.slice(1)), 2)]));
+    const before = mmrs();
+    const anchor = plain(svc.topAnchor(game.state(), 2));
+
+    kernel.settings.set("ranked", "freeAgents", false);
+    assert.ok(pushed.some((m) => m.channel === "party" || (m.payload && m.payload.kind === "settings") || JSON.stringify(m).includes("settings")), "the pages load again");
+    for (const mode of R.MODES) for (const filter of ["all", "pros", "fa", "unknown"]) {
+      const lb = await inv("leaderboard", { mode, filter, limit: 200 });
+      assert.equal(lb.freeAgents, false);
+      assert.ok(lb.rows.length > 30, `${mode} ${filter}`);
+      assert.ok(lb.rows.every((r) => r.kind === "u" || (r.kind === "p" && !out.has(r.key))), `${mode} ${filter}`);
+      assert.ok(lb.rows.some((r) => r.key === "p" + friend), "the co-op friend stays");
+      assert.ok(["all", "pros"].includes(lb.filter), "their filters are gone");
+    }
+    assert.ok(svc.top(2, 100).every((x) => !out.has(x.key) && x.key[0] !== "r"));
+    // the same MMR means the same bots; their MMR is still known, only without a place
+    assert.deepEqual(plain(svc.topAnchor(game.state(), 2)), anchor);
+    assert.deepEqual(mmrs(), before);
+    const gone = [...out][0];
+    assert.equal((await inv("profile", { key: gone })).modes[2].pos, null);
+    assert.ok((await inv("profile", { key: gone })).modes[2].mmr > 0);
+    assert.equal(svc.of(Number(gone.slice(1)), 2).pos, null);
+
+    // the search: nobody without a club, and nobody is called a free agent
+    for (let k = 0; k < 24; k++) {
+      const q = await inv("queue", { mode: 1 + (k % 3) });
+      assert.ok(q.ok, JSON.stringify(q));
+      const people = [...q.match.mates, ...q.match.opps];
+      assert.equal(people.length, q.match.mode * 2 - 1);
+      for (const e of people) {
+        assert.ok(e.kind === "p" || e.kind === "a", e.kind);
+        assert.ok(!out.has(e.key), `${e.name} has no club`);
+        if (e.kind === "a") assert.equal(e.noClub, "unknown");
+        else assert.ok(e.org, "with a club");
+      }
+      assert.ok((await inv("play", { how: "sim" })).ok);
+    }
+
+    // a day passes: no news about a new #1 only because the free agents went; they play on unseen
+    const news = game.state().news.length;
+    game.run("state.currentDate = '2026-01-11'");
+    kernel.events.emit("game:day-advanced", { state: game.state() });
+    assert.equal(game.state().news.slice(news).filter((n) => n.category === "league").length, 0);
+    assert.ok(!JSON.stringify(kernel.services.get("ranked") && game.state().rlcCore || {}).includes("\"only\""), "nothing of it in the save");
+
+    // one who signs is in at once, one who is released is out at once
+    const id = Number(gone.slice(1));
+    game.run(`state.players.find(function (p) { return p.id === ${id}; }).teamId = 20`);
+    assert.ok((await inv("leaderboard", { mode: 2, limit: 200 })).rows.some((r) => r.key === gone));
+    game.run(`state.players.find(function (p) { return p.id === ${id}; }).teamId = -1`);
+    assert.ok(!(await inv("leaderboard", { mode: 2, limit: 200 })).rows.some((r) => r.key === gone));
+
+    const hidden = mmrs();
+    kernel.settings.set("ranked", "freeAgents", true);
+    assert.deepEqual(mmrs(), hidden, "back with their MMR");
+    const again = await inv("leaderboard", { mode: 2, filter: "fa", limit: 200 });
+    assert.equal(again.filter, "fa");
+    assert.ok(again.rows.length && again.rows.every((r) => r.fa));
+    assert.equal((await inv("leaderboard", { mode: 2, limit: 200 })).total, all.total + 1, "everybody (and the user, placed now)");
+  } finally {
+    kernel.stop();
+  }
+});
+
+test("ranked: without free agents the party list leaves them out, except in the party, after his own invite, or a Discord friend", async () => {
+  const state = playerCareer();
+  const fas = state.players.filter((p) => p.teamId === -1).map((p) => p.id);
+  state.social.followedBy = fas.slice(0, 4).map((id) => ({ key: "p" + id }));
+  state.players.find((p) => p.id === fas[1]).rlcDiscordFriend = true;
+  const game = fakeGame(state);
+  const { kernel, inv } = boot(game, { placements: 1 });
+  try {
+    await inv("start", { tier: R.CHAMP1 });
+    const { data, world, partyCands } = kernel.plugins.get("ranked").instance._internal;
+    const s = game.state();
+    const svc = kernel.services.get("ranked");
+    const open = (id) => !!(svc.partyStatus(id) || {})[2];
+    assert.ok(fas.slice(0, 4).every(open), "everybody who follows the user");
+    kernel.settings.set("ranked", "freeAgents", false);
+    assert.deepEqual(fas.slice(0, 4).map(open), [false, true, false, false]);
+    assert.ok(open(s.players.find((p) => p.teamId === 10 && !p.isUser).id), "a team-mate");
+    const d = data(s);
+    d.me.invites.push({ pid: fas[2], mode: 2, why: "friend", at: s.currentDate, until: "2026-01-12" });
+    assert.ok(partyCands(s, d, world(s, d), 2).some((x) => x.id === fas[2]), "he asked before: his invite still works");
+  } finally {
+    kernel.stop();
+  }
+});
+
+test("ranked: matchmaking without free agents: club players around the user, below them nameless ones, nobody far above", () => {
+  const pros = prosFor(300);
+  const w = W.seedWorld({ seed: "few", size: "small", today: "2026-01-10", season: 1, pros });
+  w.only = new Set(pros.slice(0, 150).map((p) => p.id));
+  const rand = W.rng("few");
+  for (const mode of R.MODES) {
+    const board = W.ladder(w, mode);
+    assert.equal(board.length, 150);
+    assert.ok(W.ladder(w, mode, { all: true }).length > 400, "the others are still in the world");
+    const low = board[149].mmr;
+    const mid = board[75].mmr;
+    for (const searching of [0, 0.3]) for (let k = 0; k < 30; k++) {
+      const m = W.makeMatch(w, mode, mid, rand, { searching, salt: String(k) });
+      const list = [...m.mates, ...m.opps];
+      assert.equal(new Set(list.map((e) => e.key)).size, mode * 2 - 1);
+      assert.ok(list.every((e) => e.kind === "p" && w.only.has(e.id) && e.mmr - mid <= 120), "players with a club");
+      const below = W.makeMatch(w, mode, low - 300, rand, { searching, salt: String(k) });
+      assert.ok([...below.mates, ...below.opps].every((e) => e.kind === "a" && Math.abs(e.mmr - (low - 300)) < 150), "below the pros nobody out of reach");
+    }
+  }
+});

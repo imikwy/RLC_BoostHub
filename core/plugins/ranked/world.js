@@ -915,15 +915,22 @@ function writeHall(world, season, extra) {
  * Everyone ranked in a mode, highest first: [{ key, kind: "p"|"r"|"u", id, mmr, peak, trend, u, games, region? }].
  * opts.extra: more entries (the user); opts.minGames: leave out world players with fewer games this season
  * whose MMR is still unsure (they are "in placements").
+ *
+ * Without free agents (the ranked setting "freeAgents" off) world.only is the set of the pros who are in: the ones with
+ * a club. Everybody else stays in the world and plays on unseen, so they are back with their MMR when the setting is on
+ * again; of the unknown players only the real ones of the user's list show. opts.all: everyone all the same.
  */
 function ladder(world, mode, opts = {}) {
   const out = [];
+  const only = opts.all ? null : world.only;
   for (const [id, row] of Object.entries(world.pros)) {
+    if (only && !only.has(Number(id))) continue;
     const m = modeOf(row, 0, mode);
     if (!m) continue;
     out.push({ key: "p" + id, kind: "p", id: Number(id), mmr: m.mmr, peak: m.peak, trend: m.mmr - m.prev, u: m.u, games: m.games });
   }
   for (const row of world.rnd) {
+    if (only && !isReal(world, row[0])) continue;
     const m = modeOf(row, RND_HEAD, mode);
     if (!m) continue;
     out.push({ key: "r" + row[0], kind: "r", id: row[0], mmr: m.mmr, peak: m.peak, trend: m.mmr - m.prev, u: m.u, games: m.games, region: REGIONS[row[2]] || "eu", tag: row[1] });
@@ -931,6 +938,13 @@ function ladder(world, mode, opts = {}) {
   for (const e of opts.extra || []) if (e) out.push(e);
   out.sort((a, b) => b.mmr - a.mmr || (a.kind === "u" ? -1 : b.kind === "u" ? 1 : 0) || String(a.key).localeCompare(String(b.key)));
   return out;
+}
+
+/** is this player ("p12" / "r1000004") in ranked? Everybody is, except without free agents (world.only, see ladder) */
+function isIn(world, key) {
+  if (!world.only) return true;
+  const id = Number(String(key).slice(1));
+  return String(key)[0] === "p" ? world.only.has(id) : isReal(world, id);
 }
 
 /** a random's row by id */
@@ -1083,6 +1097,15 @@ function nearby(world, mode, mmr, need, opts = {}) {
   return found.sort((a, b) => Math.abs(a.mmr - mmr) - Math.abs(b.mmr - mmr));
 }
 
+/**
+ * Without free agents (world.only) only players with a club are left, and the weakest of them are far above most users.
+ * So nobody more than this above the user comes into his match (unknown players fill up instead), else everybody below
+ * the pros would only meet players who are out of reach.
+ */
+const FEW_UP = 120;
+/** and this far below him they still come, before anybody unknown does (as far as the search widens) */
+const FEW_DOWN = 450;
+
 /** the leaderboard's top that is all known players: no unknown (generated) player is ever above its last one */
 const ANON_TOP = 50;
 
@@ -1123,12 +1146,14 @@ function makeMatch(world, mode, userMmr, rand, opts = {}) {
     return !r || r === opts.region;
   };
   const byGap = (a, b) => Math.abs(a.mmr - userMmr) - Math.abs(b.mmr - userMmr);
+  const few = !!world.only;
+  const reach = (e) => !few || e.mmr - userMmr <= FEW_UP;
   let cands;
   let others = [];
   let limit = 220;
   if (share) {
     // who is searching now: a share of the ladder; the search widens step by step until it has enough
-    const all = ladder(world, mode).filter((e) => !skip.has(e.key) && rand() < share);
+    const all = ladder(world, mode).filter((e) => !skip.has(e.key) && reach(e) && rand() < share);
     const widen = (pool) => {
       let range = opts.range || 60;
       let out = [];
@@ -1149,8 +1174,8 @@ function makeMatch(world, mode, userMmr, rand, opts = {}) {
       limit = Math.max(limit, wide.range);
     }
   } else {
-    cands = nearby(world, mode, userMmr, need, { skip, range: opts.range, filter: local }).slice(0, 24);
-    if (opts.region && cands.length < need) others = nearby(world, mode, userMmr, need, { skip, range: opts.range, filter: (e) => !local(e) }).slice(0, 24);
+    cands = nearby(world, mode, userMmr, need, { skip, range: opts.range, filter: (e) => reach(e) && local(e) }).slice(0, 24);
+    if (opts.region && cands.length < need) others = nearby(world, mode, userMmr, need, { skip, range: opts.range, filter: (e) => reach(e) && !local(e) }).slice(0, 24);
   }
   const shuffle = (list) => {
     for (let k = list.length - 1; k > 0; k--) {
@@ -1173,11 +1198,15 @@ function makeMatch(world, mode, userMmr, rand, opts = {}) {
   // below it unknown players fill up, at his level (in the real queue around the level of the ones that were found).
   const board = ladder(world, mode);
   const ceiling = board.length ? board[Math.min(board.length, ANON_TOP) - 1].mmr : Infinity;
-  if (people.length < want && userMmr > ceiling) {
+  // Without free agents the ladder is thin: there the ones who are not searching come too, before anybody unknown does.
+  const top = userMmr > ceiling;
+  if (people.length < want && (top || few)) {
     const inMatch = new Set(people.map((x) => x.key));
-    const known = board.filter((e) => !skip.has(e.key) && !inMatch.has(e.key)).sort(byGap);
+    const known = board.filter((e) => !skip.has(e.key) && !inMatch.has(e.key) && (top || (reach(e) && userMmr - e.mmr <= FEW_DOWN))).sort(byGap);
     // the region's players first, as in the search above
-    for (const e of [...known.filter(local), ...known.filter((e) => !local(e))]) {
+    // (below the top a draw among the closest ones: else the same few would come every time)
+    const order = (list) => (top ? list : shuffle(list.slice(0, 12)));
+    for (const e of [...order(known.filter(local)), ...order(known.filter((e) => !local(e)))]) {
       if (people.length >= want) break;
       people.push(e);
     }
@@ -1778,6 +1807,7 @@ module.exports = {
   rewardWin,
   writeHall,
   ladder,
+  isIn,
   findRandom,
   isReal,
   applyReal,
