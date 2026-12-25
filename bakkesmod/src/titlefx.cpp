@@ -219,6 +219,10 @@ std::string keyOf(const std::string& name) {
 	return out;
 }
 
+bool again(const std::string& want, const std::string& shown, int64_t since, bool held, bool board) {
+	return (board && held) || (!shown.empty() && shown != want) || since >= (held ? 3000 : 1000);
+}
+
 int32_t gameColor(uint32_t rgb) { return static_cast<int32_t>(rgb & 0xFFFFFF); }
 
 }  // namespace titlefx

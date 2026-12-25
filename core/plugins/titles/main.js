@@ -250,10 +250,17 @@ module.exports = function activate(ctx) {
     return data.picks;
   }
 
+  // the match about to start (its fixture): the game writes the titles before it says which match is pending
+  let starting = null;
+  ctx.events.on("game:match-starting", (ev) => {
+    const id = Array.isArray(ev && ev.args) ? Number(ev.args[0]) : NaN;
+    starting = Number.isFinite(id) ? id : null;
+  });
+
   function activeLobbyCarrier(view, state, ids) {
     const fixtures = (view && view.fixtures) || (state && state.fixtures) || [];
     const carrier = (f) => (f && ((f.rlcRanked && !f.rlcRanked.done && f.rlcRanked) || (f.rlcSixMans && !f.rlcSixMans.done && f.rlcSixMans) || (f.rlcRoadCup && !f.rlcRoadCup.done && f.rlcRoadCup))) || null;
-    const pendingId = (state && state.pendingMatch != null ? state.pendingMatch : view && view.pendingMatch) ?? null;
+    const pendingId = (state && state.pendingMatch != null ? state.pendingMatch : view && view.pendingMatch) ?? starting;
     if (pendingId != null) {
       const pfx = fixtures.find((f) => f && f.id === pendingId);
       const pc = carrier(pfx);
@@ -273,8 +280,74 @@ module.exports = function activate(ctx) {
     return null;
   }
 
+  /** the match being started or played, or null */
+  function matchNow(state) {
+    const id = state && state.pendingMatch != null ? Number(state.pendingMatch) : starting;
+    return id == null ? null : ((state && state.fixtures) || []).find((f) => f && f.id === id && !f.played) || null;
+  }
+  /**
+   * Who stands on the pitch in this match, both sides: [player ids]. Not the squads of its two clubs: in drafted events
+   * (Mixed Duos, the Captains Draft), ranked, cups and showmatches a club only carries people of other clubs.
+   */
+  function onPitch(state) {
+    const fx = matchNow(state);
+    if (!fx) return [];
+    const league = (n) => ctx.game.get("league", n);
+    const [teamById, lineupFor] = [league("teamById"), league("lineupFor")];
+    const ids = [];
+    for (const side of [fx.homeId, fx.awayId]) {
+      let line = null;
+      try {
+        const team = typeof teamById === "function" ? teamById(state, side) : null;
+        line = team && typeof lineupFor === "function" ? lineupFor(state, team, fx) : null;
+      } catch (e) {
+        line = null; // the fixture's own list then
+      }
+      if (!Array.isArray(line) || !line.length) line = (fx.lineups || {})[side];
+      if (Array.isArray(line)) ids.push(...line);
+    }
+    return [...new Set(ids)];
+  }
+  /** the game's lines with one for everybody on the pitch it left out: their own title, as the game chooses it */
+  function withPitch(lines, pitch, view) {
+    const out = lines.slice();
+    const has = (who) => out.some((l) => typeof l === "string" && l.split("\t")[0] === who);
+    for (const id of pitch) {
+      const p = playerById(view, id);
+      const who = p && logic.lineKey(p, game.keyOf);
+      if (!who || has(who)) continue;
+      const t = game.chosen(p, null);
+      if (t && t.id) out.push(`${who}\t${t.id}\t${t.text || ""}`);
+    }
+    return out;
+  }
+  /** the people on the pitch before the rest of the two squads: our plugin in Rocket League takes 16 titles at most */
+  function pitchFirst(lines, pitch, lookup) {
+    const keys = new Set();
+    for (const id of pitch) {
+      const p = lookup(id);
+      if (!p) continue;
+      keys.add(logic.lineKey(p, game.keyOf));
+      keys.add(game.keyOf(logic.plainName(p.name)));
+    }
+    const first = (l) => typeof l === "string" && keys.has(l.split("\t")[0]);
+    return [...lines.filter(first), ...lines.filter((l) => !first(l))];
+  }
+
   if (ctx.hooks.has("engine:matchTitleLines")) {
-    ctx.hooks.after("engine:matchTitleLines", (lines, args) => {
+    ctx.hooks.after("engine:matchTitleLines", (gameLines, gameArgs) => {
+      let [lines, args, pitch] = [gameLines, gameArgs, []];
+      // the game's own export asks for the squads of the two clubs; our own calls name who they want
+      if (!ownCall && Array.isArray(lines) && Array.isArray(args[1])) {
+        try {
+          pitch = onPitch(ctx.game.state() || args[0]);
+          lines = withPitch(lines, pitch, args[0] || ctx.game.state());
+          args = [args[0], [...new Set([...args[1], ...pitch])], ...args.slice(2)];
+        } catch (e) {
+          ctx.log.warn("titles of the line-ups:", e);
+          [lines, args, pitch] = [gameLines, gameArgs, []];
+        }
+      }
       const view0 = args[0] || ctx.game.state();
       const state0 = ctx.game.state() || view0;
       const hit = activeLobbyCarrier(view0, state0, args[1]);
@@ -287,7 +360,8 @@ module.exports = function activate(ctx) {
       };
       // last: the plain-letter names of the bots get their titles too (logic.plainAliases)
       const plain = (out) => logic.plainAliases(out, aliasIds, lookupGhost, game.keyOf);
-      const out = plain(picks(lines, args));
+      const dressed = plain(picks(lines, args));
+      const out = pitch.length && Array.isArray(dressed) ? pitchFirst(dressed, pitch, lookupGhost) : dressed;
       // the game's own export (a match about to start): Rocket League's rows hold these (sendFx)
       try {
         linesWritten(out);
@@ -621,6 +695,11 @@ module.exports = function activate(ctx) {
   let matchLines = [];
   let ownCall = false;
   let sendTimer = null;
+  /** the match the titles are for: the hub may restart Rocket League for it, the new game then gets them again (bm.js) */
+  const forMatch = () => {
+    const st = ctx.game.state();
+    return st && st.pendingMatch != null ? { match: Number(st.pendingMatch) } : {};
+  };
   /**
    * What Rocket League's title rows get from our BakkesMod plugin (the "title-fx" command, before every match and
    * on a pick): every player of the match with the title the hub gave him, held in place ("hold": Rocket League
@@ -642,7 +721,7 @@ module.exports = function activate(ctx) {
         ? [{ key: "@you", text: mine.text, fx, color: "#" + mine.color, glow: mine.glow ? "#" + mine.glow : "" }]
         : [];
     try {
-      bm.send("title-fx", { on: list.length > 0, list });
+      bm.send("title-fx", { ...forMatch(), on: list.length > 0, list });
       if (fx) ctx.log.info(`title effects: ${fx} on "${mine.text}", ${list.length} title(s) held (${why})`);
       else {
         if (list.length) ctx.log.info(`titles in Rocket League: ${list.length} held (${why})`);
@@ -680,7 +759,7 @@ module.exports = function activate(ctx) {
       if (out.length >= 16) break;
     }
     try {
-      bm.send("title-fx", { on: out.length > 0, list: out });
+      bm.send("title-fx", { ...forMatch(), on: out.length > 0, list: out });
       ctx.log.info(`titles in Rocket League (co-op): ${out.length} held${out.some((x) => x.fx !== "hold") ? `, effects: ${out.filter((x) => x.fx !== "hold").map((x) => `${x.key} ${x.fx}`).join(", ")}` : ""} (${why || "co-op"})`);
       return true;
     } catch (e) {
