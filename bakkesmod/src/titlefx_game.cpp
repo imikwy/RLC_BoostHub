@@ -58,7 +58,7 @@ void RLCareerCore::clanHudName(void* row, bool plate) {
 	// what the row is to show: on the scoreboard the line with the MMR (the clan tag is in it), else the clan's name
 	const std::string* want = nullptr;
 	if (!plate)
-		if (const botnames::BoardName* b = botnames::boardName(boardNames_, shown)) want = &b->shown;
+		if (const botnames::BoardName* b = botnames::boardName(boardNames_, shown, clanNames_)) want = &b->shown;
 	if (!want && (plate || !clanScored_))
 		for (const auto& pair : clanNames_) {
 			const auto& source = plate ? pair.second : pair.first;
