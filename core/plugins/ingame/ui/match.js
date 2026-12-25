@@ -31,6 +31,27 @@ module.exports = function activate(ctx) {
   };
   const face = (img) => h("span", { class: "v-art m-face", style: img ? { backgroundImage: `url("${img.src}")`, backgroundPosition: img.style.objectPosition || "50% 30%" } : null }, img ? null : ctx.icon("user", 34));
   const mineFirst = (a, b, swap) => (swap ? [b, a] : [a, b]);
+  /** the side of a match that is the user's: the club, the nation in a World Cup match, their own side in a 1v1 or 2v2 */
+  const mySide = (/** @type {any} */ c, /** @type {any} */ f) => {
+    const id = safe(() => ctx.game.get("sideOf")(f), null);
+    return id != null && (id === f.homeId || id === f.awayId) ? id : c.userTeamId;
+  };
+  const entries = (/** @type {any} */ f) => (f.rlcEvent && f.rlcEvent.lineups) || f.lineups || {};
+  /**
+   * Whether a player stands on the user's side of this match. The club does not say it: in Mixed Duos the mate comes
+   * from another club, and one from the user's own can be the opponent. First who was entered for which side, then the
+   * squads of the two sides (a nation has players of many clubs), and only then the club.
+   */
+  function isOurs(/** @type {any} */ c, /** @type {any} */ f, /** @type {any} */ p) {
+    const us = mySide(c, f);
+    const them = f.homeId === us ? f.awayId : f.homeId;
+    const squad = (/** @type {any} */ id) => (id == null ? null : ig.team(c, id).playerIds);
+    for (const [a, b] of [[entries(f)[us], entries(f)[them]], [squad(us), squad(them)]]) {
+      const [mine, theirs] = [a, b].map((x) => Array.isArray(x) && x.includes(p.id));
+      if (mine !== theirs) return mine;
+    }
+    return p.teamId === us;
+  }
 
   const KINDS = ["preview", "seriessim", "fulltime"];
   /** the screen for the game's window that is open, "" when it has none here */
@@ -52,17 +73,17 @@ module.exports = function activate(ctx) {
   };
   function lineups() {
     const c = ig.career();
+    const f = /** @type {any} */ (fixture()) || {};
     const all = ig.list(c.players);
     const own = [];
     const other = [];
     for (const el of qa(".pcard[data-pid]")) {
       const p = all.find((x) => x && String(x.id) === el.dataset.pid);
       if (!p) continue;
-      (p.teamId === c.userTeamId ? own : other).push({ p, img: el.querySelector(".sc-face img, .pc-face img, img[src*='players/']"), style: ((el.querySelector(".sc-style") || {}).title || "").replace(/^[^:]*:\s*/, "").replace(/\s*\(.*$/, "") });
+      (isOurs(c, f, p) ? own : other).push({ p, img: el.querySelector(".sc-face img, .pc-face img, img[src*='players/']"), style: ((el.querySelector(".sc-style") || {}).title || "").replace(/^[^:]*:\s*/, "").replace(/\s*\(.*$/, "") });
     }
     // a 1v1, a 2v2 or a showmatch: only who was entered, on both sides
-    const f = /** @type {any} */ (fixture()) || {};
-    const entered = Object.values((f.rlcEvent && f.rlcEvent.lineups) || f.lineups || {}).flatMap((x) => (Array.isArray(x) ? x : []));
+    const entered = Object.values(entries(f)).flatMap((x) => (Array.isArray(x) ? x : []));
     const cut = (/** @type {any[]} */ side) => ((only) => (only.length ? only : side))(side.filter((x) => entered.includes(x.p.id)));
     return [cut(own), cut(other)];
   }
@@ -93,7 +114,7 @@ module.exports = function activate(ctx) {
       const [own, other] = lineups();
       const crests = qa(".mh-crest");
       const names = qa(".mh-name").map((x) => x.textContent.trim());
-      const away = f.homeId != null ? f.awayId === c.userTeamId : qa(".mh-club")[1] && say(".mh-away .mh-name") === (ig.facts() || {}).club;
+      const away = f.homeId != null ? f.awayId === mySide(c, f) : qa(".mh-club")[1] && say(".mh-away .mh-name") === (ig.facts() || {}).club;
       const [ca, cb] = mineFirst(crests[0], crests[1], away);
       const [na, nb] = mineFirst(names[0], names[1], away);
       const [fa, fb] = mineFirst(formOf(0), formOf(1), away);
@@ -255,7 +276,7 @@ module.exports = function activate(ctx) {
       const f = running();
       if (!f) return;
       const c = ig.career();
-      const away = f.awayId === c.userTeamId;
+      const away = f.awayId === mySide(c, f);
       const [us, them] = mineFirst(ig.team(c, f.homeId), ig.team(c, f.awayId), away);
       const names = (club) => ((f.lineups && f.lineups[club.id]) || []).map((id) => ig.list(c.players).find((p) => p && p.id === id)).filter(Boolean);
       const person = (club, side) => (p) => ({
