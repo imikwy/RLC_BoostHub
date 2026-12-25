@@ -28,6 +28,8 @@ const HEAD = 40;
 /** nobody sees the page (a match runs, Rocket League is not there yet): it is drawn this often, for its next moment */
 const FPS_HIDDEN = 5;
 const FPS = 60;
+/** a slow PC whose pictures go through the memory: every one of them costs the hub and the game time */
+const FPS_SLOW = 30;
 
 /** Windows' key numbers -> Electron's key names (what the hub listens to, and the text fields) */
 const KEYS = { 8: "Backspace", 9: "Tab", 13: "Enter", 27: "Escape", 32: "Space", 33: "PageUp", 34: "PageDown", 35: "End", 36: "Home", 37: "Left", 38: "Up", 39: "Right", 40: "Down", 46: "Delete" };
@@ -192,6 +194,7 @@ class Ingame {
     this.file = o.dataDir ? path.join(o.dataDir, "ingame-view.json") : "";
     this.version = String(o.version || "");
     this.mode = this.file ? viewMode(this.file, this.version) : "copy";
+    this.slow = false; // the plugin says when the arena is slow on this PC
     this.shown = true; // the plugin says when the page is not on the screen
     /** @type {Map<number, any>} */ this.out = new Map(); // textures the game has, by their number
     /** @type {any} */ this.next = null; // the newest one, while the game is not through with the ones before
@@ -202,7 +205,10 @@ class Ingame {
 
   attach() {
     const self = this;
-    const { BrowserWindow } = this.electron;
+    const { BrowserWindow, app } = this.electron;
+    // a laptop with two graphics cards runs Rocket League on the fast one and a program like this on the other: the
+    // pictures could then only go through the memory, which costs a slow PC a whole core
+    if (app && app.commandLine) app.commandLine.appendSwitch("force_high_performance_gpu");
     // the game's own window, made off-screen: same page, same preload, never shown
     class HubWindow extends BrowserWindow {
       constructor(/** @type {any} */ opts) {
@@ -416,6 +422,7 @@ class Ingame {
     this.zoom();
     wc.on("dom-ready", () => {
       wc.executeJavaScript(PAGE).catch(() => {});
+      if (this.slow) this.calm();
       this.zoom();
       // an off-screen page never has the keyboard by itself: it is told it does (text fields, the controller)
       try {
@@ -446,16 +453,30 @@ class Ingame {
     return true;
   }
 
+  /** @param {boolean} on */
+  setSlow(on) {
+    if (on === this.slow) return;
+    this.slow = on;
+    this.pace();
+    this.calm();
+  }
+
+  /** a slow PC: the page is only drawn when something happens on it (css/slow.css) */
+  calm() {
+    if (!this.win || this.win.isDestroyed() || !this.win.webContents.executeJavaScript) return;
+    this.win.webContents.executeJavaScript(`document.documentElement.classList.toggle("ig-slow", ${this.slow})`).catch(() => {});
+  }
+
   /** as many pictures as somebody sees */
   pace() {
     if (!this.win || this.win.isDestroyed()) return;
     const wc = this.win.webContents;
-    const to = this.view && this.shown ? FPS : FPS_HIDDEN;
+    const to = !this.view || !this.shown ? FPS_HIDDEN : this.slow && this.mode !== "shared" ? FPS_SLOW : FPS;
     if (process.env.BOOSTHUB_INGAME === "1" && !this.view) return; // a test without the game looks at the page itself
     if (this.fps === to) return;
     this.fps = to;
     wc.setFrameRate(to);
-    if (to === FPS) wc.invalidate();
+    if (to !== FPS_HIDDEN) wc.invalidate();
   }
 
   /**
@@ -611,4 +632,4 @@ class Ingame {
   }
 }
 
-module.exports = { PAGE, COMMAND, TEXTURE, PROBE, FPS, FPS_HIDDEN, Ingame, viewMode, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };
+module.exports = { PAGE, COMMAND, TEXTURE, PROBE, FPS, FPS_SLOW, FPS_HIDDEN, Ingame, viewMode, wanted, pageSize, panelPage, frameHead, union, keyName, padState, HEAD, MAGIC };

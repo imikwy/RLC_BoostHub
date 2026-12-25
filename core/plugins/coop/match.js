@@ -25,6 +25,8 @@ const T = {
   joining: 4 * 60 * 1000,
   bots: 90 * 1000,
   botsLoad: 60 * 1000,
+  // bots nobody hears from (the original bots, Rocket League's own): they need about this long to load
+  botsQuiet: 15 * 1000,
   kickoff: 20 * 1000,
   join: 4 * 60 * 1000,
 };
@@ -44,6 +46,7 @@ class Stop extends Error {
  * @param {{
  *   prepare: (say: (msg: string) => void, cancelled: () => boolean) => Promise<{ ok: boolean, why?: string }>,
  *   spawnBots: (cars: any[]) => Promise<{ ok: boolean, why?: string }>,
+ *   reports?: (cars: any[]) => number,   how many of these bots say when they have loaded (all, when not given)
  *   bmSend: (body: any) => boolean,
  *   status: () => any,
  *   tell: (friendId: string, type: string, body: any) => void,
@@ -122,15 +125,19 @@ async function hostMatch(m, io) {
         return c && Number(c.bots) >= m.cars.length;
       }, "bots");
       // the kickoff waits until every bot has loaded its brain (the bots' relay tells the plugin, "botsReady"),
-      // else they stand still at the start; at most botsLoad, then it goes on anyway
+      // else they stand still at the start; at most botsLoad, then it goes on anyway. The original bots have no relay
+      // and never say it: everybody played a whole minute with them, and then the match was put back to 0:0 (17 of 17
+      // co-op matches in a user's log, "the first minute or two of each series"). They get a short fixed time.
+      const tell = io.reports ? Math.max(0, Math.min(m.cars.length, Number(io.reports(m.cars)) || 0)) : m.cars.length;
+      const quietEnd = tell < m.cars.length ? now() + Math.min(times.botsQuiet, times.botsLoad) : 0;
       const loadEnd = now() + times.botsLoad;
       for (;;) {
         if (io.cancelled()) throw new Stop("cancelled");
         const { c } = coop();
         if (c && (c.phase === "failed" || c.phase === "left")) throw new Stop(c.why ? `game: ${c.why}` : "game");
-        if (c && Number(c.botsReady) >= m.cars.length) break;
+        if (c && (Number(c.botsReady) || 0) >= tell && now() >= quietEnd) break;
         if (now() > loadEnd) {
-          if (io.log) io.log.warn(`co-op: ${m.id}: ${c ? Number(c.botsReady) || 0 : 0}/${m.cars.length} bots said they loaded; the kickoff goes on`);
+          if (io.log) io.log.warn(`co-op: ${m.id}: ${c ? Number(c.botsReady) || 0 : 0}/${tell} bots said they loaded; the kickoff goes on`);
           break;
         }
         await sleep(POLL_MS);

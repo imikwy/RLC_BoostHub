@@ -498,6 +498,7 @@ CodeTeam RLCareerCore::ownLook(bool orange, int* drivenBody) {
 }
 
 bool RLCareerCore::applyLive(const Preset& p, bool orange, std::string* why) {
+	igMoves(3000);  // the fresh car, its parts and colours come one after the other
 	if (!canPreview(why)) return false;
 	if (!recovered_) recoverAfterCrash();
 	CarWrapper car = gameWrapper->GetLocalCar();
@@ -623,6 +624,7 @@ void RLCareerCore::liveAgain() {
 
 void RLCareerCore::stopLive(const std::string& reason) {
 	if (!liveOn_) return;
+	igMoves(3000);
 	bool inFreeplay = gameWrapper->IsInFreeplay();
 	if (liveMethod_ == "direct") {
 		CarWrapper car = gameWrapper->GetLocalCar();
