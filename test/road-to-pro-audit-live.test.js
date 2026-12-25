@@ -57,6 +57,20 @@ test("Audit live • Rocket League still closed: the match that is about to load
   lab.stop();
 });
 
+test("Audit live • the game does not take the match: the cup never says it runs, and the way is free at once", async () => {
+  const lab = await Lab.start({ live: true });
+  Lab.team(lab);
+  const e = await enter(lab, (x) => x.mode === 2 && !x.kind);
+  // what the game does when BakkesMod's setup or the bots are missing, or a drill runs: a word, and no match
+  lab.game.run('var matchStatus = null');
+  lab.kernel.hooks.around("main:playMatch", "test", () => (lab.game.run('matchStatus = { phase: "error", msg: "BakkesMod is missing." }'), Promise.resolve()), { priority: -5000, anyCareer: true });
+  const p = await play(lab, e.id, "rl");
+  await wait(20);
+  assert.equal(fixture(lab, p.fixtureId), undefined);
+  assert.equal(lab.scene().entries[e.id].fixtureId, null);
+  lab.stop();
+});
+
 test("Audit live • a cut-off series whose team is gone ends as a forfeit, it does not lock the career", async () => {
   const lab = await Lab.start({ live: true });
   Lab.team(lab);

@@ -28,8 +28,9 @@ const FACE_MAX = 16000;
 function readyOf(status, o = {}) {
   if (o.inMatch) return "match";
   const s = status || {};
-  if (s.alive && s.where === "freeplay") return "training";
-  if (s.alive && (s.where === "offline" || s.where === "online")) return "match";
+  // the menu inside Rocket League stands in free play itself (its car on the stage): that is no training
+  if (s.alive && s.where === "freeplay" && !(s.ingame === true && s.showroom === true)) return "training";
+  if (s.alive && (s.where === "offline-match" || s.where === "offline" || s.where === "online") && s.over !== true) return "match";
   if (o.away) return "away";
   return "ready";
 }

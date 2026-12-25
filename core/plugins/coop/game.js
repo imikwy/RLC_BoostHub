@@ -18,6 +18,9 @@ const path = require("path");
 const { execFile, spawn } = require("child_process");
 
 const PLUGIN_WAIT_MS = 120 * 1000;
+/** open, but our plugin says nothing: it is silent while Rocket League loads an arena (the menu loads one after every
+ *  match). Only after this long it counts as a game without our plugin */
+const QUIET_MS = 30 * 1000;
 const BOTS_TIMEOUT_MS = 4 * 60 * 1000;
 
 const testRun = () => !!process.env.NODE_TEST_CONTEXT;
@@ -106,7 +109,7 @@ function makeGame({ ctx, log, bm }) {
     const rl = await running("RocketLeague.exe");
     if (rl) {
       // open already: fine when our plugin answers in it, and for the host when RLBot can reach it
-      if (!pluginStatus().alive) return { ok: false, why: "normal" };
+      if (!pluginStatus().alive && !(await waitPlugin(QUIET_MS, cancelled))) return { ok: false, why: cancelled() ? "cancelled" : "normal" };
       // the host's bots need RLBot's link in the game: opened by this hub, or started with "-rlbot" (the hub's way,
       // also before a hub restart), or RLBot's server running with it; never a new start of a game that is fine
       if (role === "host" && !openedByUs && (await running("RLBotServer.exe")) === false && !(await startedForRlbot())) return { ok: false, why: "normal" };

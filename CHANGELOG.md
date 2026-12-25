@@ -34,6 +34,13 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 **A day that fails says so** *(released in v0.3.0-beta.10)*
 - **"To the match" and "Days" tell you when a day could not be worked out.** (Reported by Plxityyyy.) The buttons jumped back with "Stopped on" and the same date, or "The game did not advance", again and again, and nothing in the log said why. Now the menu says it, and `logs\core.log` has the reason, so we can fix it from there.
 
+**Cups and contracts with a friend** (PaLeRider) *(released in v0.3.0-beta.12; two Rocket Leagues on one PC up to the lobby, a whole series only with a stand-in)*
+- **Fix: a cup with a friend said "running in Rocket League", and nothing happened.** When your friend's Rocket League was loading at that moment, BoostHub took it for one that did not open, and never looked again. The host waited three minutes for nothing, then the match started without the friend. It is noticed now as soon as the game is there, and the match starts. This mostly happened with the menu inside Rocket League, which loads an arena after every match.
+- **The page says what really happens:** whom it waits for and why, when the lobby opens and when the bots come. "Running" stands there only once the match runs. Do not want to wait? **"Play without ..."** starts at once.
+- **A start that fails says why,** in words you can do something with, and you can start again right away.
+- **Fix: no club's offer could be accepted** as soon as a friend was in your Road to Pro team ("roster?.includes is not a function").
+- **Fix: the days did not go by** with a friend who only stood in the menu inside Rocket League: they counted as "in training".
+
 **The menu in Rocket League no longer makes the game slow** *(released in v0.3.0-beta.9)*
 - **Fix: 3 to 15 frames a second in the whole menu on some PCs.** The menu asked Windows for all four controllers in every single frame, and an empty place can take very long to answer when a driver or a controller program is in between. Rocket League waited for it every time. The controllers are now read on the side, the game never waits.
 - **The menu takes far less of your processor.** Its pictures now stay on the graphics card instead of being copied through the processor: about a third of a core instead of almost two. BoostHub tries it by itself and uses it from the second start on. Where it does not work, everything stays as it was.
@@ -1172,6 +1179,21 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.12] – Cups and contracts with a friend (2026-12-25)
+
+Cups and contracts with a friend work again, also from the menu inside Rocket League. **You both need this version.**
+
+**Playing with a friend** (reported by PaLeRider)
+- **Fix: a cup with a friend said "running in Rocket League", and nobody got in.** When your friend's Rocket League was loading at that moment, BoostHub took it for one that did not open and never looked again. After three minutes the match started without them. Now it starts as soon as your friend's game is there.
+- **Fix: no club's offer could be accepted** with a friend in your Road to Pro team ("roster?.includes is not a function"). You sign together now.
+- **The page says what really happens:** whom it waits for and why, when the lobby opens and when the bots come. Do not want to wait? **"Play without ..."** starts at once.
+- **Fix: the days did not go by** when your friend only stood in the menu inside Rocket League. They counted as "in training".
+- **A start that fails says why,** and you can start again right away.
+
+**Good to know**
+- It is a beta. Tried with two Rocket Leagues on one PC up to the lobby, not yet with two PCs.
+- It still does not start with your friend? Send us `logs\core.log` of **both** of you, in a private message.
 
 ## [0.3.0-beta.11] – Updates come before the game (2026-12-24)
 

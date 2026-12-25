@@ -237,6 +237,9 @@ module.exports = function activate(ctx) {
     return f && !f.rlcRanked && !f.rlcSixMans ? f : null;
   };
   const status = () => (ctx.game.snapshot() || {}).matchStatus || {};
+  /** the friends the start waits for (coop, matchWait) */
+  let waits = /** @type {string[]} */ ([]);
+  let asking = false;
   /** how far the game's own loading bar is, 0..100 */
   const loaded = () => safe(() => Math.max(0, Math.min(100, Number(ctx.game.get("loadValue")(ctx.game.get("loadNow")())))) || 0, 0);
   ig.matchFront = () => (running() ? "match/running" : "");
@@ -246,7 +249,7 @@ module.exports = function activate(ctx) {
     cls: "v",
     sig: () => {
       const f = running() || {};
-      return JSON.stringify([f.id, f.homeWins, f.awayWins, status().phase, RLC.shell.mode]);
+      return JSON.stringify([f.id, f.homeWins, f.awayWins, status().phase, RLC.shell.mode, waits.join()]);
     },
     draw(el) {
       const f = running();
@@ -266,7 +269,13 @@ module.exports = function activate(ctx) {
       const wins = mineFirst(f.homeWins || 0, f.awayWins || 0, away);
       const live = status().phase === "inmatch";
       const bar = ig.versusLoad(t(live ? L("Live in Rocket League", "Live in Rocket League") : L("Rocket League lädt", "Loading the match")));
-      const tick = () => bar.querySelector(".g-track").style.setProperty("--p", String(live ? 100 : loaded()));
+      // a match with friends says whom it waits for: "Loading the match" stood there for minutes
+      const info = h("span", null);
+      const tick = () => {
+        bar.querySelector(".g-track").style.setProperty("--p", String(live ? 100 : loaded()));
+        const now = status().msg || t(L("Gleich geht es los", "Nearly there"));
+        if (info.textContent !== now) info.textContent = now;
+      };
       tick();
       const id = setInterval(() => (bar.isConnected ? tick() : clearInterval(id)), 200);
       el.append(
@@ -274,10 +283,10 @@ module.exports = function activate(ctx) {
           kicker: event,
           title: `${us.abbrev || us.tag || us.name || ""} vs ${them.abbrev || them.tag || them.name || ""}`,
           sub: (f.bestOf || 1) > 1 ? "Best of " + f.bestOf : t(L("Ein Spiel", "Single game")),
-          info: (f.bestOf || 1) > 1 && wins[0] + wins[1] > 0 ? [t(L("Serie: ", "Series: ")), h("strong", null, `${wins[0]} – ${wins[1]}`)] : t(L("Gleich geht es los", "Nearly there")),
+          info: (f.bestOf || 1) > 1 && wins[0] + wins[1] > 0 ? [t(L("Serie: ", "Series: ")), h("strong", null, `${wins[0]} – ${wins[1]}`)] : live ? "" : info,
           mine: names(us).map(person(us, t(away ? L("Gast", "Away") : L("Heim", "Home")))),
           theirs: names(them).map(person(them, t(away ? L("Heim", "Home") : L("Gast", "Away")))),
-          act: [bar, h("button", { class: "v-link", "data-focus-key": "match/stuck", onclick: () => stuck() }, t(L("Hängt das Match?", "Match stuck?")))],
+          act: [bar, waits.length && !live ? h("button", { class: "v-link", "data-focus-key": "match/without", onclick: () => RLC.invoke("coop", "playWithout").catch(() => null) }, t(L("Ohne {name} spielen", "Play without {name}"), { name: waits.join(", ") })) : null, h("button", { class: "v-link", "data-focus-key": "match/stuck", onclick: () => stuck() }, t(L("Hängt das Match?", "Match stuck?")))],
         })
       );
     },
@@ -299,7 +308,11 @@ module.exports = function activate(ctx) {
   let ranAt = "";
   setInterval(() => {
     const f = running();
-    const now = f ? `${f.id}/${f.homeWins}/${f.awayWins}/${status().phase}` : "";
+    if (f && status().phase !== "inmatch" && !asking) {
+      asking = true;
+      RLC.invoke("coop", "matchWait").then((/** @type {any} */ w) => (waits = (w && w.names) || []), () => (waits = [])).finally(() => (asking = false));
+    } else if (!f && waits.length) waits = [];
+    const now = f ? `${f.id}/${f.homeWins}/${f.awayWins}/${status().phase}/${waits.join()}` : "";
     if (now !== ranAt) (ranAt = now), ig.sync();
   }, 500);
 

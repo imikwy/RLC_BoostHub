@@ -228,7 +228,7 @@ it("a trial is played side by side, and the contract is for both; on free agency
       p.teamId = club.id;
       club.playerIds.push(p.id);
     }
-    d.offer = { id: 8, clubId: club.id, club: club.name, role: "starter", wage: 900, seasons: 2, expires: "2099-01-01", evalOvr: 72 };
+    d.offer = { id: 8, clubId: club.id, club: club.name, role: "starter", wage: 900, seasons: 2, expires: "2099-01-01", evalOvr: 72, buyout: false, roster: null }; // as every offer has them
     const signed = await duo.act("sign");
     assert.equal(signed.ok, true, JSON.stringify(signed));
     assert.equal(zen.teamId, club.id);
