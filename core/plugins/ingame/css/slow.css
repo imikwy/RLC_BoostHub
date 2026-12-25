@@ -1,0 +1,5 @@
+/* A slow PC (core/boot/ingame.js calm): every movement on the page is a new picture for the hub and for the game. The
+   decorations that never end rest; what says "I am working" (loading, the search) goes on. */
+.ig-slow .ig-edge i, .ig-slow .ig-item.lead, .ig-slow .ig-item.lead::after, .ig-slow .ig-week *, .ig-slow .ig-week *::after,
+.ig-slow .g-cta, .ig-slow .g-cta::after, .ig-slow .pl-on, .ig-slow .held, .ig-slow .ig-press, .ig-slow .v-chev i,
+.ig-slow .shb-head-live i, .ig-slow .sc-card, .ig-slow .sc-card *, .ig-slow .sc-card::before, .ig-slow .sc-card::after { animation: none !important; }

@@ -405,6 +405,12 @@ void RLCareerCore::writeCameraCache() {
 	pov.location = vec(eye);
 	pov.rotation = Rotator(stage::toUnrealAngle(pitch), stage::toUnrealAngle(yaw), 0);
 	pov.FOV = igScene_ ? igPose_.fov : kFov;
+	if (igScene_ && igAway_) {
+		// the background stands still as a picture: the game looks at nothing, far under the arena
+		pov.location = Vector(0.f, 0.f, -30000.f), pov.rotation = Rotator(-16384, 0, 0), pov.FOV = 5.f;
+		safeWrite(base + camCacheOff_, &pov, sizeof(POV));
+		return;
+	}
 	if (safeWrite(base + camCacheOff_, &pov, sizeof(POV))) {
 		appliedShift_ = shift_;
 		camWrittenAt_ = nowMs();
@@ -415,7 +421,7 @@ stage::V3 RLCareerCore::stageTarget() const { return {spot().x, spot().y, (offse
 float RLCareerCore::stageLift() const { return igScene_ ? kLift : 0.f; }
 
 void RLCareerCore::drawStageCanvas(CanvasWrapper canvas) {
-	if (!showroom_ || dist_ <= 0.f) return;
+	if (!showroom_ || dist_ <= 0.f || (igScene_ && igAway_)) return;
 	CarWrapper car = gameWrapper->GetLocalCar();
 	if (car.IsNull()) return;
 	Vector2 size = canvas.GetSize();

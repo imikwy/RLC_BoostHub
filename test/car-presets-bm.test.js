@@ -729,3 +729,51 @@ test("items: what this Rocket League does not have cannot be picked, bundles nei
   assert.deepEqual(items.absent(hub, items.index({ products: products.slice(0, 50) })), []);
   assert.deepEqual(items.absent(hub, null), []);
 });
+
+test("bm install: the plugin's file is read again only when it changed (the state is asked for all the time)", () => {
+  const dir = tmp("hash");
+  const bm = path.join(dir, "bm");
+  fs.mkdirSync(path.join(bm, "plugins"), { recursive: true });
+  const ours = path.join(dir, "ours.dll");
+  const theirs = path.join(bm, "plugins", "RLCareerCore.dll");
+  fs.writeFileSync(ours, "new plugin");
+  fs.writeFileSync(theirs, "old plugin");
+  const real = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = function (f, ...a) {
+    if (/\.dll$/.test(String(f))) reads++;
+    return real.call(fs, f, ...a);
+  };
+  try {
+    for (let i = 0; i < 20; i++) assert.equal(install.state({ bmDir: bm, dll: ours }).same, false);
+    assert.equal(reads, 2, "each file once");
+    fs.writeFileSync(theirs, "new plugin");
+    fs.utimesSync(theirs, new Date(), new Date(Date.now() + 5000));
+    assert.equal(install.state({ bmDir: bm, dll: ours }).same, true, "a new file is seen at once");
+    fs.unlinkSync(theirs);
+    assert.equal(install.state({ bmDir: bm, dll: ours }).dll, false);
+  } finally {
+    fs.readFileSync = real;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("item pictures: the worker waits while a match runs, and goes on afterwards", async () => {
+  const { Worker } = require("worker_threads");
+  const dir = tmp("hold");
+  const w = new Worker(path.join(__dirname, "..", "core", "plugins", "car-presets", "thumbs-worker.js"), { workerData: { cookedDir: dir, key: Buffer.alloc(32), outDir: dir }, execArgv: [] });
+  try {
+    const got = [];
+    w.on("message", (m) => got.push(m));
+    w.postMessage({ hold: true });
+    w.postMessage({ jobs: ["Body_One_T", "Body_Two_T"] });
+    await new Promise((r) => setTimeout(r, 900));
+    assert.deepEqual(got, [], "nothing in a match");
+    w.postMessage({ hold: false });
+    for (let i = 0; i < 100 && !got.some((m) => m.idle); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(got.filter((m) => m.pkg).map((m) => m.pkg), ["Body_One_T", "Body_Two_T"]);
+  } finally {
+    await w.terminate();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

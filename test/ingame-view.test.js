@@ -67,6 +67,25 @@ test("ingame view: the page is drawn 60 times a second only while somebody sees 
   }
 });
 
+test("ingame view: a slow PC gets half the pictures when they go through the memory, all of them on the graphics card", () => {
+  const was = process.env.BOOSTHUB_INGAME;
+  delete process.env.BOOSTHUB_INGAME;
+  try {
+    const copy = host("copy");
+    copy.g.pace();
+    copy.g.setSlow(true);
+    copy.g.setSlow(true);
+    copy.g.setSlow(false);
+    assert.deepEqual(copy.rate, [I.FPS, "again", I.FPS_SLOW, "again", I.FPS, "again"]);
+    const shared = host("shared");
+    shared.g.pace();
+    shared.g.setSlow(true);
+    assert.deepEqual(shared.rate, [I.FPS, "again"]);
+  } finally {
+    if (was !== undefined) process.env.BOOSTHUB_INGAME = was;
+  }
+});
+
 test("ingame view: what works on this PC is found out once, a no only counts for this version", () => {
   const { file } = host("");
   assert.equal(I.viewMode(file, "1"), "unknown");

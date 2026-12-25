@@ -1128,6 +1128,7 @@ module.exports = function bakkes(ctx, api) {
   let thumbTotal = 0;
   let swept = false;
   /** a full pass is running: its result is logged once when the worker runs dry */
+  let held = false; // the worker waits for the end of a match
   let sweeping = false;
   /** pictures that cannot be made from this Rocket League (other encryption, no picture inside): not tried again */
   const unmakeable = new Set();
@@ -1168,6 +1169,7 @@ module.exports = function bakkes(ctx, api) {
     }
     if (worker.unref) worker.unref();
     workerIdleAt = 0;
+    held = false;
     worker.on("message", (m) => {
       if (m && m.idle) {
         workerIdleAt = Date.now();
@@ -1311,6 +1313,17 @@ module.exports = function bakkes(ctx, api) {
     if (ev.left === 0) log.info(`item pictures: Rocket League read ${gameMade + made.length} itself so far`);
   }
 
+  /** thousands of pictures the first time: they wait while a match runs, and while one starts */
+  function holdPictures() {
+    if (!worker) return;
+    const s = files() ? link.readStatus(files()) : { alive: false };
+    const st = ctx.game.state();
+    const hold = !!((st && st.pendingMatch != null) || (s.alive && s.where && s.where !== "menu" && s.where !== "freeplay"));
+    if (hold === held) return;
+    held = hold;
+    worker.postMessage({ hold });
+  }
+
   function idleWorker() {
     // a worker with nothing to do for a minute goes; it comes back when pictures are wanted
     if (worker && workerIdleAt && Date.now() - workerIdleAt > 60000) {
@@ -1334,6 +1347,7 @@ module.exports = function bakkes(ctx, api) {
   });
   every(800, poll);
   every(5000, askGame);
+  every(2000, holdPictures);
   every(1000, sendMatchBinds);
   every(1000, sendNotices);
   every(1000, sendKeys);

@@ -24,6 +24,7 @@ const queued = new Set();
 const raws = [];
 let running = false;
 let stopped = false;
+let held = false; // a match runs: the processor and the disk are Rocket League's
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,6 +51,10 @@ async function run() {
       await pause(2);
       continue;
     }
+    if (held) {
+      await pause(500);
+      continue;
+    }
     const pkg = queue.shift();
     queued.delete(pkg);
     let msg;
@@ -73,6 +78,7 @@ parentPort.on("message", (m) => {
     stopped = true;
     process.exit(0);
   }
+  if (typeof m.hold === "boolean") return void (held = m.hold); // the loop looks at it itself
   for (const r of Array.isArray(m.raw) ? m.raw : [])
     if (r && typeof r.pkg === "string" && /^[A-Za-z0-9_\-]+$/.test(r.pkg) && typeof r.file === "string") raws.push({ pkg: r.pkg, file: r.file, also: typeof r.also === "string" ? r.also : null });
   const jobs = (Array.isArray(m.jobs) ? m.jobs : []).filter((p) => typeof p === "string" && /^[A-Za-z0-9_\-]+$/.test(p));

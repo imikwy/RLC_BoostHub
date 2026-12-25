@@ -51,6 +51,8 @@
 #include "depth.h"
 #include "ingame.h"
 #include "scene.h"
+#include "still.h"
+#include "still_rule.h"
 #include "coop.h"
 
 class ImageWrapper;
@@ -526,6 +528,16 @@ private:
 	std::atomic<bool> igScene_{false};        // the showroom is the hub's background: still camera, lit platform
 	scene::Pose igPose_;                      // game thread: the scene as it is now (scene.h)
 	scene::Director igDirector_;
+	// the background as a picture on a slow PC (still_rule.h)
+	still::Slow igSlow_;                      // game thread
+	still::Stage igStill_;                    // render thread
+	still::Picture igPicture_;                // render thread
+	still::Mode igStillMode_ = still::Auto;
+	int64_t igStillFrom_ = 0;                 // nothing stands still before
+	std::atomic<bool> igStillWant_{false}, igAway_{false}, igFront_{true};
+	bool igStillOn() const { return still::on(igStillMode_, igSlow_.slow()); }
+	/** something in the scene changes now: it is drawn live for so long */
+	void igMoves(int64_t ms) { igStillFrom_ = std::max(igStillFrom_, nowMs() + ms); }
 	stage::V3 igEye_{}, igFwd_{};              // game thread: the view that was written last
 	scene::Move igMove_;                      // game thread: the car on its way (standing: all zero)
 	std::atomic<float> igDip_{0.f};           // the blink between two places (render thread draws it)
@@ -540,6 +552,7 @@ private:
 	std::atomic<float> igCarZ_{0.f};
 	std::atomic<bool> igGround_{false};
 	int64_t igSceneAt_ = 0;
+	bool igSlowSaid_ = false;
 	std::string igMap_;
 	int64_t igOpenAt_ = 0, igStatsAt_ = 0, igSizeAt_ = 0;
 	std::atomic<uint32_t> igDrawn_{0};
