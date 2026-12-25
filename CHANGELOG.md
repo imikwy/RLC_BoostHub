@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Training loads in fullscreen too** (PaLeRider) *(not released yet; tests pass; seen in Rocket League: saving and rings, in fullscreen, in a small fullscreen and minimised, from the menu in the game and from the hub's window)*
+- **Fix: a drill stayed at "Loading the course and getting your car ready"** and gave up after three minutes with "Training did not finish loading". Windows minimises a Rocket League in fullscreen as soon as the drill's loading screen comes over it, and a drill waits for a game it can see. While a drill runs Rocket League is borderless now, and it goes back to your fullscreen and your resolution after it. It could happen in any Rocket League that was open already, and since beta.14 that is the usual case.
+- **A minimised Rocket League comes back by itself** while a drill loads, not only once it is ready.
+- Why a drill did not start stands in `core.log` now, the log you send us.
+
 **RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
 - **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
 - **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.

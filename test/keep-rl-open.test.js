@@ -229,6 +229,45 @@ test("keep-rl-open: wrapWatchGame on its own", async () => {
   assert.equal(inner[inner.length - 1], null);
 });
 
+test("keep-rl-open: a game minimised while a drill loads is brought back, before the drill gives up", async () => {
+  const { wrapWatchGame } = require(path.join(PLUGIN, "main.js"));
+  let loading = true;
+  let asked = 0;
+  /** @type {any} */
+  let say = null;
+  const w = wrapWatchGame((cb) => ((say = cb), { close() {} }), { keep: () => true, isClosing: () => false, isLoading: () => loading, onHidden: () => asked++, pollMs: 5, hiddenMs: 30, againMs: 40 });
+  const seen = [];
+  const h = w((i) => seen.push(i));
+  const bounds = { x: 0, y: 0, width: 1920, height: 1080 };
+  say({ running: true, bounds });
+  await wait(80);
+  assert.equal(asked, 0, "it can be seen");
+  say({ running: false, bounds: null });
+  await wait(80);
+  assert.equal(asked, 0, "not open yet");
+  say({ running: true, bounds: null });
+  await wait(15);
+  say({ running: true, bounds });
+  await wait(60);
+  assert.equal(asked, 0, "gone for a moment only");
+  loading = false;
+  say({ running: true, bounds: null });
+  await wait(80);
+  assert.equal(asked, 0, "the drill is on: whoever minimises the game now means it");
+  loading = true;
+  await wait(60);
+  assert.ok(asked >= 1);
+  say({ running: true, bounds });
+  const n = asked;
+  await wait(80);
+  assert.equal(asked, n, "back again");
+  say({ running: true, bounds: null });
+  await wait(600);
+  assert.equal(asked, 6, "not for ever, when it does not help");
+  assert.equal(seen.length, 7, "the drill hears every word of its watcher");
+  h.close();
+});
+
 test("keep-rl-open: opening Rocket League with the hub keeps the match status bar empty", () => {
   const { openOptions } = require(path.join(PLUGIN, "main.js"));
   const logged = [];

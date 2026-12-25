@@ -361,6 +361,30 @@ module.exports = function activate(ctx) {
     start: startServer,
     log,
   });
+  /** a Rocket League in fullscreen made borderless while a drill runs in it (display.js) */
+  const display = require("./display")({
+    ini: () => path.join(require("electron").app.getPath("documents"), "My Games", "Rocket League", "TAGame", "Config", "TASystemSettings.ini"),
+    marker: () => path.join(require("electron").app.getPath("userData"), "drill-display.json"),
+    screens: () => {
+      const { screen } = require("electron");
+      const main = screen.getPrimaryDisplay();
+      const all = [main, ...screen.getAllDisplays().filter((d) => d.id !== main.id)];
+      return all.map((d) => {
+        const b = typeof screen.dipToScreenRect === "function" ? screen.dipToScreenRect(null, d.bounds) : d.bounds;
+        return { w: b.width, h: b.height };
+      });
+    },
+    send: async (cmd) => {
+      const rcon = mainGet("rconSend");
+      if (typeof rcon !== "function") throw new Error("no link to BakkesMod's console");
+      await rcon(["rcon_refresh_allowed", `unreal_command "${cmd}"`], 3000);
+    },
+    running: () => running("RocketLeague.exe"),
+    busy: drillBusy,
+    log,
+  });
+  const displayTimer = setInterval(() => display.look().catch((e) => log.warn("training: the game's display:", e)), 1000);
+  if (displayTimer && typeof displayTimer.unref === "function") displayTimer.unref();
   /** the hub's environment for RLBot and its bots (Nexto's numpy and torch), null when it is not there */
   function hubEnv() {
     const fn = mainGet("rlbotEnv");
@@ -1032,6 +1056,8 @@ module.exports = function activate(ctx) {
     if (testRun() || !on(state) || state.pendingMatch != null || drillBusy() || heat.child) return { ok: true };
     const how = await link.ready().catch((e) => (log.warn("training: Rocket League could not be looked at:", e), "server"));
     if (how !== "server" && how !== "closed") log.info(`a drill starts in the open Rocket League: ${how}`);
+    // closed: the drill opens it itself and sees to its display
+    if (how === "server" || how === "linked") await display.prepare().catch((e) => log.warn("training: the game's display:", e));
     return { ok: true, how };
   });
   ctx.actions.register("heat-start", async (q) => {
@@ -1130,6 +1156,7 @@ module.exports = function activate(ctx) {
     deactivate() {
       clearInterval(fpTimer);
       clearInterval(liveTimer);
+      clearInterval(displayTimer);
       clearInterval(fpPush);
       // our own Heatseeker launcher (not the game): it ends by itself when the match ends; nothing is killed here
     },

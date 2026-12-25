@@ -33,6 +33,10 @@
  */
 
 const CLOSING_POLL_MS = 100;
+/** a game window that is gone while a drill loads: looked at after this long, again after that long, at most so often */
+const HIDDEN_MS = 1500;
+const HIDDEN_AGAIN_MS = 5000;
+const HIDDEN_TRIES = 6;
 /** after a series, wait this long before the hub comes back (celebration and scoreboard first); the tests set 0 */
 const hubDelayMs = () => {
   const v = Number(process.env.RLC_KEEP_HUB_DELAY_MS);
@@ -42,8 +46,11 @@ const hubDelayMs = () => {
 /**
  * Wrap a drill-game-watch style `watchGame(onUpdate, onError)`: the wrapped one reports `running: false`
  * once `isClosing()` says the drill is heading back, so the drill ends without closing the game.
+ *
+ * A drill is only ready once the game's window can be seen: with a minimised one it waited its three minutes and gave
+ * up. So while `isLoading()` and the running game has no window to be seen, `onHidden()` is asked to bring it back.
  * @param {Function} watchGame the game's watcher
- * @param {{ isClosing: () => boolean, keep: () => boolean, onKept?: () => void, pollMs?: number }} opts
+ * @param {{ isClosing: () => boolean, keep: () => boolean, onKept?: () => void, pollMs?: number, isLoading?: () => boolean, onHidden?: () => void, hiddenMs?: number, againMs?: number }} opts
  */
 function wrapWatchGame(watchGame, opts) {
   const pollMs = opts.pollMs || CLOSING_POLL_MS;
@@ -53,15 +60,32 @@ function wrapWatchGame(watchGame, opts) {
     let released = false;
     /** @type {any} */
     let timer = null;
+    let hiddenSince = 0;
+    let askedAt = 0;
+    let asked = 0;
     const stop = () => {
       if (timer) clearInterval(timer);
       timer = null;
+    };
+    const hidden = () => {
+      if (!hiddenSince || !opts.onHidden || asked >= HIDDEN_TRIES) return;
+      const now = Date.now();
+      if (now - hiddenSince < (opts.hiddenMs ?? HIDDEN_MS) || now - askedAt < (opts.againMs ?? HIDDEN_AGAIN_MS)) return;
+      try {
+        if (!opts.isLoading || !opts.isLoading()) return;
+        askedAt = now;
+        asked++;
+        opts.onHidden();
+      } catch (e) {
+        /* the window is a nicety, the drill says itself what is wrong */
+      }
     };
     const handle = watchGame.call(
       this,
       function (/** @type {any} */ info) {
         // once we said the game is gone, the drill is over: later window reports would only confuse it
         if (released) return undefined;
+        hiddenSince = info && info.running && !info.bounds ? hiddenSince || Date.now() : 0;
         // @ts-ignore
         return onUpdate.apply(this, arguments);
       },
@@ -74,6 +98,7 @@ function wrapWatchGame(watchGame, opts) {
       } catch (e) {
         closing = false;
       }
+      if (!released) hidden();
       if (!closing || released) return;
       released = true;
       stop();
@@ -810,6 +835,15 @@ module.exports = function activate(ctx) {
         return !!(st && st.phase === "closing");
       },
       onKept: () => ctx.log.info("drill over: Rocket League stays open"),
+      isLoading: () => {
+        const drills = ctx.game.get("main", "drills");
+        const st = drills && typeof drills.status === "function" ? drills.status() : null;
+        return !!(st && setting("enabled") && (st.phase === "launching" || st.phase === "loading"));
+      },
+      onHidden: () =>
+        module.exports.showRocketLeague((/** @type {string} */ res) => {
+          if (res === "ok" || res === "fail") ctx.log.info(`Rocket League was minimised while a drill loads: brought back (${res})`);
+        }),
     });
     watchMod.watchGame = wrapped;
     undo.push(() => {
@@ -856,6 +890,8 @@ module.exports = function activate(ctx) {
       const st = drills && typeof drills.status === "function" ? drills.status() : null;
       const phase = (st && st.phase) || null;
       if (phase === drillPhase) return;
+      // the hub says why in its own log only; the one a player sends is this one
+      if (drillPhase && !phase && st && st.error) ctx.log.warn(`the drill (${st.kind || "?"}) did not start, stopped while "${drillPhase}": ${String(st.error).replace(/\s+/g, " ").slice(0, 300)}`);
       drillPhase = phase;
       if (phase === "ready" && setting("enabled") && setting("gameToFront")) bringDrill();
     } catch (e) {
@@ -1147,14 +1183,17 @@ function isMatchLoadedStatus(args) {
  * @param {(res: string) => void} [done]
  */
 function focusRocketLeague(done) {
-  focusBy(
-    [
-      "$p = Get-Process RocketLeague -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1",
-      "if (-not $p) { \"none\"; exit }",
-      "$h = $p.MainWindowHandle",
-    ],
-    done
-  );
+  focusBy(GAME_WINDOW, done);
+}
+const GAME_WINDOW = [
+  "$p = Get-Process RocketLeague -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1",
+  "if (-not $p) { \"none\"; exit }",
+  "$h = $p.MainWindowHandle",
+];
+
+/** the same, but only when it is minimised: calls back with "shown" when there is nothing to do */
+function showRocketLeague(done) {
+  focusBy(GAME_WINDOW, done, ["if (-not [RlcCore.Win]::IsIconic($h)) { \"shown\"; exit }"]);
 }
 
 /**
@@ -1211,6 +1250,7 @@ module.exports.sizeOf = sizeOf;
 module.exports.closeRocketLeague = closeRocketLeague;
 module.exports.quitRocketLeague = quitRocketLeague;
 module.exports.focusRocketLeague = focusRocketLeague;
+module.exports.showRocketLeague = showRocketLeague;
 module.exports.focusWindow = focusWindow;
 module.exports.isMatchLoadedStatus = isMatchLoadedStatus;
 module.exports.openOptions = openOptions;
