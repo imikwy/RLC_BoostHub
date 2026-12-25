@@ -161,6 +161,7 @@ void RLCareerCore::onLoad() {
 			tick();
 		}
 	});
+	initCoop();
 	// a forfeit ends the match through the game's own end: this says it in the log when it comes
 	// (and finishes the forfeit there: the hub may leave the match before the next tick sees its end)
 	gameWrapper->HookEventPost("Function TAGame.GameEvent_Soccar_TA.EventMatchEnded", [this](std::string) {

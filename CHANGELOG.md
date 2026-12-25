@@ -22,6 +22,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 **Contracts for the whole team in Road to Pro** *(tests pass; not yet with two real PCs)*
 - **Fix: a club's offer to you and your friend together could be refused** ("Roster changed or a release is missing", PaLeRider's report led to it). It happened when somebody had left the team and come back, though it was the same people, and when the club had signed somebody since its offer. Now the people count, not their order, and the club lets its weakest reserves go for you. The same for your own contract with a club that is full by now.
 
+**Nobody's private match rules in a match with friends** *(seen in Rocket League with one player: ten jumps before, a normal double jump after; not yet with two PCs)*
+- **Fix: unlimited jumps in a lobby with a friend** (after PaLeRider's report of a cup). About a minute after a match Rocket League starts the lobby's next game by itself, with the mutators the host once saved for private matches. They stay out now, all of them, not only the jumps. What you saved for your own private matches stays as it is.
+
 **More frames in the menu, less load in a match** *(released in v0.3.0-beta.13; measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
 - **The menu on a slow PC: 85 before, 317 frames a second now.** Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena now stands still as a picture as long as nothing moves in it. When the car or the page changes, it is drawn again. Settings → Menu in the game → "Still background": automatic, always or never.
 - **The hub itself takes much less of the processor** on such a PC: 13 % of a core instead of 153 % with the menu resting. Glows and sheens that never ended made a new picture 60 times a second; on a slow PC they rest, and the menu is drawn 30 times a second.
