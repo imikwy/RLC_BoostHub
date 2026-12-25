@@ -10,6 +10,7 @@ const P = require("./posts");
 const LV = require("./live");
 const F = require("./forfeit");
 const makeCoop = require("./coop");
+const makeProfiles = require("./profiles");
 const fs = require("fs");
 const path = require("path");
 
@@ -3948,6 +3949,90 @@ module.exports = function activate(ctx) {
       } else if (ffDone && ffDone.fid === rep.match && !ffDone.forfeit) lateForfeit(rep);
     })
   );
+  // ---- profile pictures and player banners of their own (profiles.js) ----
+  const profiles = makeProfiles({
+    photos: () => {
+      const file = mainFn("bmDataFile");
+      return (file && file("photos")) || null;
+    },
+    keep: path.join(ctx.filesDir, "pictures"),
+    assets: path.join(__dirname, "..", "..", "assets"),
+    log: ctx.log,
+    image: (file) => {
+      const { nativeImage } = require("electron");
+      const img = nativeImage && nativeImage.createFromPath ? nativeImage.createFromPath(file) : null;
+      return img && !img.isEmpty() ? img.resize({ width: 128, height: 128, quality: "best" }).toPNG() : null;
+    },
+    banners: drawBanners,
+  });
+  /** the banners as the game draws them (its setup/cardbanner.js: size, letters, colours), on backgrounds of our own */
+  async function drawBanners(specs) {
+    let page = null;
+    try {
+      const card = ctx.game.get("main", "require")("./setup/cardbanner");
+      const { BrowserWindow } = require("electron");
+      if (!card || typeof card.drawAll !== "function" || !card.LAYOUT || !BrowserWindow) return [];
+      let bug = 0;
+      try {
+        const size = fs.readFileSync(mainFn("bmDataFile")("scorebug/size.txt"), "utf8").trim().split(/\s+/).map(Number);
+        bug = size[1] || size[0] || 0;
+      } catch (e) {
+        /* the interface's size is not known yet: the normal one */
+      }
+      const o = {
+        base: "data:image/png;base64," + fs.readFileSync(card.BG_FILE).toString("base64"),
+        looks: specs.map((s) => s.look),
+        specs: specs.map((s) => ({ name: s.name, title: s.title })),
+        zoom: card.zoomFor(bug),
+        layout: card.LAYOUT,
+      };
+      page = new BrowserWindow({ width: 400, height: 100, show: false, frame: false, webPreferences: { offscreen: true, sandbox: true, contextIsolation: true } });
+      await page.loadURL("about:blank");
+      const out = await page.webContents.executeJavaScript(`(async () => {
+        const o = ${JSON.stringify(o)}, all = ${card.drawAll.toString()}, backs = await (${makeProfiles.drawBacks.toString()})({ base: o.base, looks: o.looks, W: o.layout.W, H: o.layout.H });
+        const out = [];
+        for (let i = 0; i < o.specs.length; i++) out.push((await all({ bg: backs[i], specs: [o.specs[i]], zoom: o.zoom, layout: o.layout }))[0]);
+        return out;
+      })()`);
+      return out.map((x) => {
+        const m = /^data:image\/png;base64,(.+)$/.exec(String(x || ""));
+        return m ? Buffer.from(m[1], "base64") : null;
+      });
+    } catch (e) {
+      ctx.log.warn("ranked: the player banners could not be drawn:", e);
+      return [];
+    } finally {
+      if (page && !page.isDestroyed()) page.destroy();
+    }
+  }
+  safe("profiles", () => profiles.restore(), null); // the hub ended during a match
+  ctx.events.on("game:match-starting", ({ state, args }) =>
+    safe("profiles", () => {
+      const fid = Array.isArray(args) ? Number(args[0]) : NaN;
+      const fx = isCareer(state) ? (state.fixtures || []).find((f) => f && f.id === fid) : null;
+      const p = fx && fx.rlcRanked ? data(state).pending : null;
+      if (!p || p.fixtureId !== fid || ctx.settings.get("profilePictures") === false) return void profiles.restore();
+      const clans = clanMatch(state, p);
+      const portrait = ctx.services.has("career-portrait") ? ctx.services.get("career-portrait") : null;
+      const titles = ctx.services.has("titles") ? ctx.services.get("titles") : null;
+      const ids = [].concat(...Object.values(fx.lineups || {}));
+      const looks = safe("profile titles", () => new Map(titles.looks(titles.linesFor(ids)).map((t) => [t.key, t])), new Map());
+      const one = (e, side, k) => {
+        const t = titles && looks.get(titles.keyOf(e.name));
+        return {
+          name: (clans && clans[side].gameNames[k]) || gameNameOf(e),
+          own: !!(portrait && portrait.forPlayer(e.name)),
+          title: t && t.text ? { text: String(t.text).toUpperCase(), color: "#" + String(t.color).replace("#", ""), glow: "#" + String(t.glow || t.color).replace("#", "") } : null,
+        };
+      };
+      // (a friend's player keeps what they have)
+      const people = [...p.mates.map((e, k) => [e, "blue", k + 1]), ...p.opps.map((e, k) => [e, "orange", k])].filter(([e]) => !e.coop).map(([e, side, k]) => one(e, side, k));
+      profiles.wear(people).then(
+        (n) => n && ctx.log.info(`ranked: ${n} profile picture(s) and the player banners for this match`),
+        (e) => ctx.log.warn("ranked: profile pictures:", e)
+      );
+    })
+  );
   // another match starts: a ranked profile still open goes (career-settings sends the profile of every other match)
   ctx.events.on("game:match-starting", ({ state, args }) =>
     safe("forfeit", () => {
@@ -5624,6 +5709,7 @@ module.exports = function activate(ctx) {
   return {
     deactivate() {
       if (purgeTimer) clearTimeout(purgeTimer);
+      safe("profiles", () => profiles.restore(), null);
       uninstallLive();
     },
     _internal: { data, world, daily, queue, resolve, view, leaderboard, profile, purge, playReal, finishLive, rlStatus, trial, trialsDay, orgsDay, compact, installLive, uninstallLive, isLive: () => !!liveOff, partyCands, invite, endParty, recommend, scrimsDay, scrimPlay, scrimAsk, scrimAnswer, askUser, lineupFor },
