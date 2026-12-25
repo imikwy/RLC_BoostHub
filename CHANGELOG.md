@@ -28,6 +28,14 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 **Two new testers** *(tests pass)*
 - **PaLeRider | Tester** and **Jalon | Tester** join the crew (crew 0.3.10), also in careers you already play. Thanks for testing! Where PaLeRider plays already (World plus has him), that player gets the tag: nobody is added twice.
 
+**Your preset is on your car in every match** *(not released yet; checked in Rocket League in two bot matches in a row, blue and orange; matches with friends not yet)*
+- **Fix: a pro's look or another preset did not appear in the match** (champ). It got lost in four places:
+  - "Take this look" in the garage of the hub's window only added the look, and you drove on in the old car. Now it is the active one at once, as in the menu inside Rocket League.
+  - When the next match was started while the last one was still open and Rocket League went through the menu in between, the look stayed with the old match.
+  - In matches with friends (career, ranked, team training) your preset was never sent. The host wears it now; friends who join still drive their own car from Rocket League.
+  - When Rocket League had to restart for a match, the look was not sent to the new game.
+- A preset with another look on orange follows the team you are put on.
+
 **More frames in the menu, less load in a match** *(released in v0.3.0-beta.13; measured in Rocket League on a PC made slow on purpose: built-in graphics, 4 processor threads; not yet on a user's PC)*
 - **The menu on a slow PC: 85 before, 317 frames a second now.** Rocket League drew the whole arena behind the menu all the time. When it runs below 55 frames a second, the arena now stands still as a picture as long as nothing moves in it. When the car or the page changes, it is drawn again. Settings → Menu in the game → "Still background": automatic, always or never.
 - **The hub itself takes much less of the processor** on such a PC: 13 % of a core instead of 153 % with the menu resting. Glows and sheens that never ended made a new picture 60 times a second; on a slow PC they rest, and the menu is drawn 30 times a second.

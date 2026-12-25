@@ -167,7 +167,7 @@ module.exports = function activate(ctx) {
       if (ctx.settings.get("wear", state) === false) return "";
       const d = dataOf(state);
       preset = d.presets[d.active] || null;
-      if (ctx.settings.get("clubKit", state) === true) kit = call("lockerKitFor", match, { clubKit: true }) || null;
+      if (match.id != null && ctx.settings.get("clubKit", state) === true) kit = call("lockerKitFor", match, { clubKit: true }) || null;
     }
     if (!preset && !kit) return "";
     let own = null;
@@ -205,7 +205,7 @@ module.exports = function activate(ctx) {
     }
     // our own plugin in Rocket League gets the same code (bm.js matchLook): it also brings the car's body
     try {
-      if (bm) bm.matchLook(code);
+      if (bm) bm.matchLook(code, match.id);
     } catch (e) {
       log.warn("the preset did not go to our plugin in Rocket League:", e);
     }
@@ -214,6 +214,23 @@ module.exports = function activate(ctx) {
     fs.writeFileSync(file, code + "\n", "utf8");
     armed = true;
     log.info(state.kickoff ? "Kick Off: your preset is ready for this game" : "your preset is ready for this game");
+  }
+
+  /**
+   * A match together (co-op) that this PC hosts: it goes around the game's own start, so exportLocker never runs and
+   * the preset stayed in the garage. Our plugin puts the whole look on by itself; the locker is not asked.
+   */
+  function wearTogether(fx) {
+    const state = ctx.game.state();
+    if (!bm || !state || lockerReady()) return;
+    let code = "";
+    try {
+      code = codeFor(state, fx || {});
+    } catch (e) {
+      log.warn("no car code for this game together:", e);
+    }
+    bm.matchLook(code, fx && fx.id);
+    if (code) log.info("your preset is ready for this game together");
   }
 
   async function putOn() {
@@ -646,6 +663,8 @@ module.exports = function activate(ctx) {
       d.presets.push(preset);
       index = d.presets.length - 1;
     }
+    // "take this look" means wear it: a look that was only added stayed in the garage, and the old car drove on
+    d.active = index;
     setData(state, d);
     return { index, ...view(state) };
   });
@@ -722,6 +741,7 @@ module.exports = function activate(ctx) {
     dataOf,
     setData,
     view,
+    wearTogether,
     cookedDir,
     packageKey,
     cat,
