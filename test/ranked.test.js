@@ -1976,7 +1976,7 @@ test("ranked: you forfeit and the game records no result: the stopped match coun
   const r = await inv("play", { how: "rl" });
   assert.ok(r.ok);
   const mmr0 = (await inv("view")).modes[2].mmr;
-  assert.deepEqual(await inv("liveWhere"), { ok: true, plugin: true, where: "offline-match", started: true, coop: false });
+  assert.deepEqual(await inv("liveWhere"), { ok: true, plugin: true, where: "offline-match", match: "", started: true, coop: false });
   // the user gave up in the pause menu; the match ended, but the game recorded nothing and the user went to the menu
   kernel.events.emit("bm:forfeit", { match: r.fixtureId, team: "blue", score: [0, 3], elapsed: 180 });
   where = "menu";
@@ -2013,6 +2013,129 @@ test("ranked: you forfeit and the game records no result: the stopped match coun
   assert.ok(v3.pending && !v3.pending.started, "kept, not on any more");
   assert.equal(r3.fixtureId != null, true);
   kernel.stop();
+});
+
+/** a ranked 2v2 started from the window, with our BakkesMod plugin's place and the game's own launch status to steer */
+async function startedMatch(fn) {
+  const game = fakeGame(playerCareer());
+  game.run("var matchStatus = null; var paused = 0; function pauseUnfinishedMatch() { paused++; state.pendingMatch = null; state.liveGame = false; }");
+  const { kernel, inv } = boot(game, { placements: 1, autoStart: 0 });
+  const at = { alive: true, where: "offline-match" };
+  kernel.services.provide("bm-plugin", "test", { status: () => ({ ...at }) });
+  const realNow = Date.now;
+  let skew = 0;
+  Date.now = () => realNow() + skew;
+  const timers = [];
+  const realSI = global.setInterval;
+  global.setInterval = (...args) => {
+    const id = realSI(...args);
+    timers.push(id);
+    return id;
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = fakeWindow(kernel);
+  process.env.RLC_RANKED_RL_RUNNING = "1";
+  try {
+    await inv("start", { tier: "skill" });
+    await inv("queue", { mode: 2 });
+    await inv("found");
+    require(path.join(PLUGIN_DIR, "ui.js"))(win.ctx);
+    const host = win.mk("div");
+    win.tabs.find((d) => d.id === "ranked.play").render(host);
+    await wait(1350);
+    if (!win.top()) await win.click(host, "ranked/match/open");
+    await wait(60);
+    await win.click(win.top().body, "ranked/ms/go");
+    await wait(100);
+    assert.match(win.text(), /Rocket League is loading/);
+    // the window looks every 2 s where Rocket League is: n looks from there
+    const looks = async (n, where) => {
+      if (where) at.where = where;
+      for (let k = 0; k < n; k++) {
+        skew += 2100;
+        await wait(190);
+      }
+    };
+    // what the game says about its match (main.matchStatus, and the window's copy of it)
+    const status = (phase, step) => {
+      game.run(`matchStatus = ${phase ? JSON.stringify({ phase, msg: "", step }) : "null"}; state.liveGame = ${phase === "inmatch"};`);
+      win.status = phase ? { phase, step, msg: "" } : null;
+    };
+    await fn({ game, inv, win, at, looks, status, wait, fid: () => game.state().fixtures.find((f) => f.rlcRanked).id });
+  } finally {
+    delete process.env.RLC_RANKED_RL_RUNNING;
+    Date.now = realNow;
+    global.setInterval = realSI;
+    for (const id of timers) clearInterval(id);
+    win.dead = true;
+    kernel.stop();
+  }
+}
+
+test("ranked: the next match loads out of the last one's arena, however long: it is not taken for a match that was left", async () => {
+  await startedMatch(async ({ game, inv, win, looks, status, fid }) => {
+    // Rocket League still stands on the podium of the match before
+    status("launching", "bots");
+    await looks(2, "offline-match");
+    // the new arena loads: no match for our plugin, for as long as the PC needs
+    await looks(8, "menu");
+    assert.equal((await inv("view")).live, true, "the match is still on");
+    assert.equal(game.run("paused"), 0, "the game's result capture was not stopped");
+    assert.doesNotMatch(win.text(), /No result recorded/);
+    // "Match stuck?" pressed meanwhile does not stop it either
+    await win.click(win.top().body, "ranked/ms/crash");
+    assert.equal((await inv("view")).live, true);
+    assert.ok(win.toasts.some((m) => /still running/.test(m)));
+    // loaded, then live, played to the end: the result counts
+    status("starting", "kickoff");
+    await looks(2, "offline-match");
+    status("inmatch", "live");
+    await looks(2);
+    assert.match(win.text(), /Live in Rocket League/);
+    game.run(`resultIn(${fid()}, 3, 1)`);
+    const v = await inv("view");
+    assert.equal(v.pending, null);
+    assert.deepEqual(v.log[0].score, [3, 1]);
+  });
+});
+
+test("ranked: left for the menu while it was on: noticed within seconds; left before every car was there: after half a minute", async () => {
+  await startedMatch(async ({ game, inv, win, looks, status }) => {
+    status("inmatch", "live");
+    await looks(2, "offline-match");
+    await looks(4, "menu");
+    assert.match(win.text(), /No result recorded/);
+    assert.equal(game.run("paused"), 1);
+    assert.ok((await inv("view")).pending.failed, "kept: start again or simulate");
+  });
+  await startedMatch(async ({ game, win, looks, status }) => {
+    status("starting", "kickoff");
+    await looks(2, "offline-match");
+    await looks(6, "menu");
+    assert.equal(game.run("paused"), 0);
+    await looks(12);
+    assert.equal(game.run("paused"), 1);
+    assert.match(win.text(), /No result recorded/);
+  });
+});
+
+test("ranked: a finished match whose result still lies unread counts when the window notices the menu", async () => {
+  await startedMatch(async ({ game, inv, win, looks, status, fid }) => {
+    // the game's own reading, as its cancel does it: { paused: true }, only for the match that is on
+    game.run(`var file = null; var asked = []; function tryApplyResultFile(o) { asked.push(!!(o && o.paused)); if (!file || state.pendingMatch !== file.matchId) return false; resultIn(file.matchId, file.teamGoals, file.oppGoals); return true; }`);
+    status("inmatch", "live");
+    await looks(2, "offline-match");
+    game.run(`file = { matchId: ${fid()}, teamGoals: 1, oppGoals: 4 }`);
+    await looks(4, "menu");
+    assert.deepEqual([...game.run("asked")], [true]);
+    assert.equal(game.run("paused"), 0, "nothing thrown away");
+    const v = await inv("view");
+    assert.equal(v.pending, null);
+    assert.equal(v.log.length, 1, "counted once");
+    assert.deepEqual(v.log[0].score, [1, 4]);
+    assert.ok(!win.overlays.some((o) => /rk-ms-ov/.test(o.def.className)), "the match screen went");
+    assert.ok(win.overlays.some((o) => /rk-rs-ov/.test(o.def.className)), "the result screen came");
+  });
 });
 
 test("ranked: matchmaking comes from the user's region; other regions only fill what it cannot", () => {
@@ -3530,4 +3653,131 @@ test("ranked: a few 1v1 duels against the same pro end in a challenge, not on a 
   next(W.addDays(d1, 2));
   assert.equal(asked.length, 1);
   kernel.stop();
+});
+
+test("ranked: the setting \"Free agents in ranked\" off: only players with a club, everybody is back when it is on again", async () => {
+  const state = playerCareer();
+  // Road to Pro's club of the clubless is no club; a co-op friend without a club is a person and stays
+  state.teams.push({ id: 900, name: "Free agents", abbrev: "FA", region: "eu", playerIds: [], rlcFreeAgent: true });
+  const fas = state.players.filter((p) => p.teamId === -1).map((p) => p.id);
+  state.players.find((p) => p.id === fas[0]).teamId = 900;
+  const friend = fas[1];
+  state.players.find((p) => p.id === friend).rlcCoop = true;
+  const out = new Set(fas.filter((id) => id !== friend).map((id) => "p" + id));
+  const game = fakeGame(state);
+  const { kernel, inv, pushed } = boot(game, { placements: 1, quickSims: 30, creators: "off" });
+  try {
+    await inv("start", { tier: R.CHAMP1 + 4 });
+    const svc = kernel.services.get("ranked");
+    const all = await inv("leaderboard", { mode: 2, limit: 200 });
+    assert.equal(all.freeAgents, true, "on by default");
+    const mmrs = () => Object.fromEntries([...out].map((k) => [k, svc.ratingOf(game.state(), Number(k.slice(1)), 2)]));
+    const before = mmrs();
+    const anchor = plain(svc.topAnchor(game.state(), 2));
+
+    kernel.settings.set("ranked", "freeAgents", false);
+    assert.ok(pushed.some((m) => m.channel === "party" || (m.payload && m.payload.kind === "settings") || JSON.stringify(m).includes("settings")), "the pages load again");
+    for (const mode of R.MODES) for (const filter of ["all", "pros", "fa", "unknown"]) {
+      const lb = await inv("leaderboard", { mode, filter, limit: 200 });
+      assert.equal(lb.freeAgents, false);
+      assert.ok(lb.rows.length > 30, `${mode} ${filter}`);
+      assert.ok(lb.rows.every((r) => r.kind === "u" || (r.kind === "p" && !out.has(r.key))), `${mode} ${filter}`);
+      assert.ok(lb.rows.some((r) => r.key === "p" + friend), "the co-op friend stays");
+      assert.ok(["all", "pros"].includes(lb.filter), "their filters are gone");
+    }
+    assert.ok(svc.top(2, 100).every((x) => !out.has(x.key) && x.key[0] !== "r"));
+    // the same MMR means the same bots; their MMR is still known, only without a place
+    assert.deepEqual(plain(svc.topAnchor(game.state(), 2)), anchor);
+    assert.deepEqual(mmrs(), before);
+    const gone = [...out][0];
+    assert.equal((await inv("profile", { key: gone })).modes[2].pos, null);
+    assert.ok((await inv("profile", { key: gone })).modes[2].mmr > 0);
+    assert.equal(svc.of(Number(gone.slice(1)), 2).pos, null);
+
+    // the search: nobody without a club, and nobody is called a free agent
+    for (let k = 0; k < 24; k++) {
+      const q = await inv("queue", { mode: 1 + (k % 3) });
+      assert.ok(q.ok, JSON.stringify(q));
+      const people = [...q.match.mates, ...q.match.opps];
+      assert.equal(people.length, q.match.mode * 2 - 1);
+      for (const e of people) {
+        assert.ok(e.kind === "p" || e.kind === "a", e.kind);
+        assert.ok(!out.has(e.key), `${e.name} has no club`);
+        if (e.kind === "a") assert.equal(e.noClub, "unknown");
+        else assert.ok(e.org, "with a club");
+      }
+      assert.ok((await inv("play", { how: "sim" })).ok);
+    }
+
+    // a day passes: no news about a new #1 only because the free agents went; they play on unseen
+    const news = game.state().news.length;
+    game.run("state.currentDate = '2026-01-11'");
+    kernel.events.emit("game:day-advanced", { state: game.state() });
+    assert.equal(game.state().news.slice(news).filter((n) => n.category === "league").length, 0);
+    assert.ok(!JSON.stringify(kernel.services.get("ranked") && game.state().rlcCore || {}).includes("\"only\""), "nothing of it in the save");
+
+    // one who signs is in at once, one who is released is out at once
+    const id = Number(gone.slice(1));
+    game.run(`state.players.find(function (p) { return p.id === ${id}; }).teamId = 20`);
+    assert.ok((await inv("leaderboard", { mode: 2, limit: 200 })).rows.some((r) => r.key === gone));
+    game.run(`state.players.find(function (p) { return p.id === ${id}; }).teamId = -1`);
+    assert.ok(!(await inv("leaderboard", { mode: 2, limit: 200 })).rows.some((r) => r.key === gone));
+
+    const hidden = mmrs();
+    kernel.settings.set("ranked", "freeAgents", true);
+    assert.deepEqual(mmrs(), hidden, "back with their MMR");
+    const again = await inv("leaderboard", { mode: 2, filter: "fa", limit: 200 });
+    assert.equal(again.filter, "fa");
+    assert.ok(again.rows.length && again.rows.every((r) => r.fa));
+    assert.equal((await inv("leaderboard", { mode: 2, limit: 200 })).total, all.total + 1, "everybody (and the user, placed now)");
+  } finally {
+    kernel.stop();
+  }
+});
+
+test("ranked: without free agents the party list leaves them out, except in the party, after his own invite, or a Discord friend", async () => {
+  const state = playerCareer();
+  const fas = state.players.filter((p) => p.teamId === -1).map((p) => p.id);
+  state.social.followedBy = fas.slice(0, 4).map((id) => ({ key: "p" + id }));
+  state.players.find((p) => p.id === fas[1]).rlcDiscordFriend = true;
+  const game = fakeGame(state);
+  const { kernel, inv } = boot(game, { placements: 1 });
+  try {
+    await inv("start", { tier: R.CHAMP1 });
+    const { data, world, partyCands } = kernel.plugins.get("ranked").instance._internal;
+    const s = game.state();
+    const svc = kernel.services.get("ranked");
+    const open = (id) => !!(svc.partyStatus(id) || {})[2];
+    assert.ok(fas.slice(0, 4).every(open), "everybody who follows the user");
+    kernel.settings.set("ranked", "freeAgents", false);
+    assert.deepEqual(fas.slice(0, 4).map(open), [false, true, false, false]);
+    assert.ok(open(s.players.find((p) => p.teamId === 10 && !p.isUser).id), "a team-mate");
+    const d = data(s);
+    d.me.invites.push({ pid: fas[2], mode: 2, why: "friend", at: s.currentDate, until: "2026-01-12" });
+    assert.ok(partyCands(s, d, world(s, d), 2).some((x) => x.id === fas[2]), "he asked before: his invite still works");
+  } finally {
+    kernel.stop();
+  }
+});
+
+test("ranked: matchmaking without free agents: club players around the user, below them nameless ones, nobody far above", () => {
+  const pros = prosFor(300);
+  const w = W.seedWorld({ seed: "few", size: "small", today: "2026-01-10", season: 1, pros });
+  w.only = new Set(pros.slice(0, 150).map((p) => p.id));
+  const rand = W.rng("few");
+  for (const mode of R.MODES) {
+    const board = W.ladder(w, mode);
+    assert.equal(board.length, 150);
+    assert.ok(W.ladder(w, mode, { all: true }).length > 400, "the others are still in the world");
+    const low = board[149].mmr;
+    const mid = board[75].mmr;
+    for (const searching of [0, 0.3]) for (let k = 0; k < 30; k++) {
+      const m = W.makeMatch(w, mode, mid, rand, { searching, salt: String(k) });
+      const list = [...m.mates, ...m.opps];
+      assert.equal(new Set(list.map((e) => e.key)).size, mode * 2 - 1);
+      assert.ok(list.every((e) => e.kind === "p" && w.only.has(e.id) && e.mmr - mid <= 120), "players with a club");
+      const below = W.makeMatch(w, mode, low - 300, rand, { searching, salt: String(k) });
+      assert.ok([...below.mates, ...below.opps].every((e) => e.kind === "a" && Math.abs(e.mmr - (low - 300)) < 150), "below the pros nobody out of reach");
+    }
+  }
 });

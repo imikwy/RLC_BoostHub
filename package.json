@@ -1,6 +1,6 @@
 {
   "name": "rl-career-core",
-  "version": "0.3.0-beta.16",
+  "version": "0.3.0-beta.17",
   "private": true,
   "description": "BoostHub: an unofficial plugin platform for RL Career Hub. One core, many plugins, one settings page.",
   "homepage": "https://github.com/imikwy/RLC_BoostHub",

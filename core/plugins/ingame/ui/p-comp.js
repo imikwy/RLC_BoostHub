@@ -1617,7 +1617,7 @@ module.exports = function activate(ctx) {
     when: () => !!(RLC.ranked && RLC.ranked.boards) && !!ig.career(),
     title: L("Ranglisten", "Leaderboards"),
     every: 30000,
-    load: async () => { const v = await B().load({ mode: lb.mode, region: lb.region, filter: lb.filter }); if (!v || v.error) throw new Error(v && v.error ? R().errText(v.error) : ""); return v; },
+    load: async () => { const v = await B().load({ mode: lb.mode, region: lb.region, filter: lb.filter }); if (!v || v.error) throw new Error(v && v.error ? R().errText(v.error) : ""); if (lb.filter !== v.filter && !B().shows(v, lb.filter)) lb.filter = v.filter; return v; },
     sub: () => [lb.region ? B().REGION[lb.region] : t(L("Weltweit", "Worldwide")), lb.filter === "all" ? null : t((B().filters.find((f) => f[0] === lb.filter) || [])[1] || "")].filter(Boolean).join(" · "),
     parts: () => [1, 2, 3].map((m) => ({ id: "m" + m, title: MODE[m] })),
     view: (v, part, page) => {
@@ -1671,7 +1671,7 @@ module.exports = function activate(ctx) {
       }
       if (a !== "aux2") return false;
       const v = page.v || {};
-      const opts = B().filters.filter(([k]) => (k === "unknown" ? v.showRandoms !== false : k !== "friends" || v.hasFriends));
+      const opts = B().filters.filter(([k]) => B().shows(v, k));
       ctx.ui.choice({ title: L("Wen zeigen?", "Show whom?"), options: [...opts.map(([k, label], i) => ({ label, value: i + 1, tag: k === lb.filter ? L("Aktuell", "Current") : null })), { label: L("Echte Spieler einfügen", "Paste real players"), value: 99 }] }).then((x) => {
         if (x === 99) return page.open(realPage(page));
         if (!x) return;

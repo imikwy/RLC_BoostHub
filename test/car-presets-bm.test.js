@@ -571,6 +571,37 @@ test("bm main: the scoreboard of the match being started goes again when Rocket 
   }
 });
 
+test("bm main: the titles of the match being started go again when Rocket League restarted before it", async () => {
+  const provided = {};
+  const g = hubWithBakkes({}, { provide: (n, s) => (provided[n] = s), has: () => false, get: () => null });
+  try {
+    fs.writeFileSync(path.join(g.bm, "plugins", install.DLL), "dll");
+    g.state.pendingMatch = 7;
+    const titles = () => (fs.existsSync(g.p.inbox) ? fs.readdirSync(g.p.inbox).map((n) => JSON.parse(fs.readFileSync(path.join(g.p.inbox, n), "utf8"))) : []).filter((c) => c.cmd === "title-fx");
+    const take = () => fs.readdirSync(g.p.inbox).forEach((n) => fs.rmSync(path.join(g.p.inbox, n)));
+    const alive = (pid) => link.writeJsonAtomic(g.p.status, { v: 1, kind: "rlcareercore-status", at: Date.now(), loaded: true, where: "menu", pid });
+    const list = [{ key: "cheese", text: "RLCS 2026 WORLD CHAMPIONSHIP CONTENDER", fx: "hold", color: "#AEF7FF", glow: "" }];
+    alive(11);
+    assert.equal(provided["bm-plugin"].send("title-fx", { match: 7, on: true, list }), true);
+    assert.equal(titles().length, 1);
+    take(); // the game that is about to be closed read it
+    alive(12); // the hub restarted Rocket League for the match
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    assert.equal(titles().length, 1, "the new game gets them again");
+    assert.deepEqual(titles()[0].list, list);
+    take();
+    // outside a match (a title picked in the menu): once
+    g.state.pendingMatch = null;
+    provided["bm-plugin"].send("title-fx", { on: true, list });
+    take();
+    alive(13);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    assert.equal(titles().length, 0);
+  } finally {
+    g.inst.deactivate();
+  }
+});
+
 test("bm main: a ranked match together (no fixture, no playMatch) still gets our ranked board, shared with the friends", () => {
   const provided = {};
   const g = hubWithBakkes({}, { provide: (n, s) => (provided[n] = s), has: () => false, get: () => null });

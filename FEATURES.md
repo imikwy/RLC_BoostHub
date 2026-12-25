@@ -195,6 +195,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - In the high ranks you run into pros you know.
   - Players climb, reach their peak or fall off; unknown talents rise and fade.
   - Orgs sign free agents and grinders off the ladder; as a manager you invite them to a trial.
+  - Only want pros you know? "Free agents in ranked" off: only players with a club on the leaderboards and in your matches (idea: 1ocal).
 - ✅ **Creators in ranked.** Now and then a content creator whose rank fits your MMR is on the other team: streamers, YouTubers, newcomers who just started Rocket League. After the game they may post about it on Y.
 - ✅ **Coach and team see your ranked.** Good ranked form brings trust; too much grinding costs load. Milestones bring followers, fans, news and Y posts.
 - 📋 **Warm-up before the match.** 1v1 or 2v2 against a teammate, freeplay or a pack. The coach sees whether you prepare.
@@ -202,6 +203,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Heatseeker against a bot.** Rocket League's Heatseeker mode against BoostHub's own Heatseeker bot at three levels; every win opens the next.
 - 🛠️ **Training records and weekly goals.** A record book for the drill of the week (a personal best gives more), three weekly goals, a training streak.
 - 🛠️ **Drills any day.** The first drill of the week is the club's; every one after it counts as your own training within the daily limit.
+- 🛠️ **Simulated drills with your best result.** Simulating gives at least the grade you have played in that drill yourself, one grade less per level on a harder map; it counts for half.
 - 🛠️ **Drills by playing.** Good grades open the next drill without buying it; buying is a cheaper shortcut.
 - ✅ **Ranked connects.** Duo and trio mates remember you: wins build friendships, losses frustration. Friends invite you to 2s, ranked duels can make rivals, and orgs notice you on the ladder.
 - ✅ **Win streak bonus.** From the third win in a row every ranked mode gives a little extra MMR, growing with the streak (+1 up to +4). Shown on the mode card, the match screen, the result, the recent games and the home card. Normal, Light or Off.

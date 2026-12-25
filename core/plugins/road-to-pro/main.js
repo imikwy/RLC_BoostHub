@@ -33,6 +33,7 @@ const Dialogue = require("./dialogue");
 const ExtendedPool = require("./extended-pool");
 const duoModule = require("./duo");
 const { makeDuo, gamesOf } = duoModule;
+const Growth = require("./growth");
 
 let RankedRating = null;
 try {
@@ -293,9 +294,33 @@ module.exports = function activate(ctx) {
     syncBadge(state, r);
   }
 
+  /** points earned since the last rating (training, won series) stay: the official rating follows the player up */
+  function keepEarned(r, u) {
+    const now = Math.round(Number(u && u.rating) || 0);
+    if (!r.club && r.wikiUnlocked && r.officialOvr && now > r.officialOvr) r.officialOvr = now;
+  }
+
+  /**
+   * A won series raises the player's own rating, as the club's do in the game (growth.js). games: his { goals, assists }
+   * of each game, none for a simulated series. Returns the rating points it brought.
+   */
+  function seriesGrowth(state, r, { kind, tier = null, won, title, games = [] }) {
+    const u = user(state), grant = league("grantXp");
+    if (!r || !u || !won || typeof grant !== "function" || setting("winGrowth", state) === false) return 0;
+    const weight = Growth.take(r, state.currentDate, Growth.weightOf(kind, tier));
+    if (!(weight > 0)) return 0;
+    const before = Number(u.rating) || 0;
+    safe("series growth", () => grant(state, Growth.xpFor(weight, Growth.perGame(games))), 0);
+    const up = (Number(u.rating) || 0) - before;
+    if (up > 0) Life.note(r, `Overall ${before} → ${u.rating} · ${title}`);
+    keepEarned(r, u);
+    return up;
+  }
+
   function syncBadge(state, r) {
     const u = user(state);
     if (!u || !r) return;
+    keepEarned(r, u);
     if (r.club) {
       u.roadBadge = { unlocked: true, ovr: Math.round(ratingOf(u)), club: r.club, crest: null };
     } else if (r.wikiUnlocked && r.officialOvr) {
@@ -855,8 +880,9 @@ module.exports = function activate(ctx) {
       const before = r.wikiUnlocked ? r.officialOvr || 0 : 0; // rated before this contract
       r.wikiUnlocked = true;
       r.wikiDate ||= state.currentDate;
-      // a scout's estimate rates somebody nobody has rated; it does not take a rating away
-      const rated = Math.max(before, o.evalOvr || 0);
+      // a scout's estimate rates somebody nobody has rated; it does not take a rating away, nor what he has earned
+      const estimate = Math.max(before, o.evalOvr || 0);
+      const rated = estimate && Math.max(estimate, Math.round(Number(u?.rating) || 0));
       r.officialOvr = rated || (u ? Math.round(ratingOf(u)) : 65);
       if (u && rated) {
         u.rating = rated;
@@ -1543,6 +1569,7 @@ module.exports = function activate(ctx) {
     const opp = en.opponent || World.pickOpponent(r, e, en.stageIdx);
 
     Life.played(r,e.kind?"RLCS":"Cup",won,en.roster||[],eventId);
+    seriesGrowth(state, r, { kind: "cup", tier: e.tier, won, title: e.title, games: liveYou });
     const rival=(r.life.rivals["team:"+opp.name] ||= {w:0,l:0});
     rival[won?"w":"l"]++;
     rival.last=r.day;
@@ -1699,22 +1726,25 @@ module.exports = function activate(ctx) {
       if (!r.wikiUnlocked) {
         r.wikiUnlocked = true;
         r.wikiDate = state.currentDate;
-        r.officialOvr = evalRes.ovr;
         const u = user(state);
+        // the first official rating: never below what he has reached by training and winning
+        r.officialOvr = Math.max(evalRes.ovr, u && !r.club ? Math.round(Number(u.rating) || 0) : 0);
         if (u && !r.club) {
-          u.rating = evalRes.ovr;
-          if (u.ratingExact != null) u.ratingExact = evalRes.ovr;
+          u.rating = r.officialOvr;
+          if (u.ratingExact != null) u.ratingExact = r.officialOvr;
         }
         syncBadge(state, r);
         const mate = r.stack[0] || r.friends?.[0] || null;
         if (mate) {
-          Discord.post(r, "@" + mate, `bro ur actually unreal in that ${e.title} bracket, i swear ur easily semi-pro level already (${evalRes.ovr} ovr). check liquipedia u literally got a page now`, mate);
+          Discord.post(r, "@" + mate, `bro ur actually unreal in that ${e.title} bracket, i swear ur easily semi-pro level already (${r.officialOvr} ovr). check liquipedia u literally got a page now`, mate);
         }
         Discord.post(r, "news", `Liquipedia created an official player page for ${r.name} following ${e.title}.`, "Liquipedia Bot");
         if (!r.rebranded && !r.club && r.stack.length === 2) r.pendingRebrand = true;
       } else {
+        keepEarned(r, user(state));
         const nextOvr = Math.max(r.officialOvr || 50, Math.round(((r.officialOvr || evalRes.ovr) + evalRes.ovr) / 2));
-        r.officialOvr = Math.min(96, Math.max(evalRes.ovr - 2, nextOvr));
+        // the evaluation goes up to 96; a rating above that was earned and stays
+        r.officialOvr = Math.max(r.officialOvr || 0, Math.min(96, Math.max(evalRes.ovr - 2, nextOvr)));
         const u = user(state);
         if (u && !r.club) {
           u.rating = r.officialOvr;
@@ -3220,6 +3250,7 @@ module.exports = function activate(ctx) {
   let lastRoadFx = null;
   /** the games of the series that is being counted right now, as won or lost (a comeback is told in duo.js) */
   let liveGames = [];
+  let liveYou = []; // the user's own { goals, assists } in each game of the series that just ended
   function finishLiveMatch(state, fx) {
     // CRITICAL FIX (#10): NEVER remove `fx` or clear `syntheticPlayers` synchronously inside `league:applyUserResult`!
     // Defer fixture cleanup to a microtask after tryApplyResultFile finishes reading the result object!
@@ -3231,9 +3262,11 @@ module.exports = function activate(ctx) {
     const r = d.scene;
     const won = (Number(fx.homeWins) || 0) > (Number(fx.awayWins) || 0);
     liveGames = gamesOf(fx.games);
+    liveYou = (Array.isArray(fx.games) ? fx.games : []).map((g) => g && g.you);
 
     if (fx.rlcTrial && d.trial && d.trial.id === fx.rlcTrial.id && d.trial.fixtureId===fx.id) {
       if (r) duo.onSeries(state, r, (fx.lineups?.[fx.homeId] || []).map((id) => ({ id })), { kind: "trial", id: "trial:" + fx.id, fixtureId: fx.id, title: fx.rlcTrial.club, won, score: [Number(fx.homeWins) || 0, Number(fx.awayWins) || 0], games: [] });
+      if (r) seriesGrowth(state, r, { kind: "trial", won, title: fx.rlcTrial.club, games: liveYou });
       const res = trialResult(state, d, { won, diff: (fx.homeGoals || 0) - (fx.awayGoals || 0) });
       lastLive = { at: Date.now(), r: res };
       ctx.ui.push("trial", res);
@@ -3255,6 +3288,7 @@ module.exports = function activate(ctx) {
     }
 
     liveGames = [];
+    liveYou = [];
     const later = typeof queueMicrotask === "function" ? queueMicrotask : (f) => Promise.resolve().then(f);
     later(() =>
       safe("purgeRoadFixtures", () => {
@@ -3276,6 +3310,8 @@ module.exports = function activate(ctx) {
 
   function afterSixMansResult(state, r, rec, fixtureId = null) {
     if (!rec) return;
+    seriesGrowth(state, r, { kind: "six", won: rec.won, title: "6Mans", games: liveYou });
+    syncBadge(state, r);
     duo.onSeries(state, r, rec.players.filter((p) => p.side === "blue" && !p.isUser), { kind: "six", id: rec.id, fixtureId, title: "6Mans", stage: `Rank ${rec.rank}`, bestOf: rec.bestOf, won: rec.won, score: String(rec.score).split("-").map(Number), games: liveGames });
     Career.meet(r, rec.players.filter((p) => !p.isUser).map((p) => p.name));
     const partner = rec.players.find((x) => x.side === "blue" && x.name === r.life?.tryout?.name);
@@ -3410,7 +3446,8 @@ module.exports = function activate(ctx) {
    * A series you played on a friend's road, in their career: what it brings you in your own, which is open here. Before,
    * whoever joined played for nothing (PaLeRider). The career it was played in stays the truth of it (its bracket, its
    * team, its contracts); here count your 6Mans points, your share of the prize money and what the scene has seen of
-   * you, which is what clubs look at before they invite you. Each series once.
+   * you, which is what clubs look at before they invite you. A won one raises your rating as one of your own does. Each
+   * series once.
    * x: the recap (coop/road.js); returns { six: { delta, rank, promoted } } or { cash } or { why: "career" | "none" }
    */
   function creditGuest(x, host) {
@@ -3429,6 +3466,8 @@ module.exports = function activate(ctx) {
     if (r.guest.includes(id)) return { why: "none" };
     r.guest.unshift(id);
     r.guest.splice(80);
+    const you = x.lines.find((l) => l.you), played = Math.max(1, (Number(x.score?.[0]) || 0) + (Number(x.score?.[1]) || 0));
+    seriesGrowth(state, r, { kind: x.kind, tier: x.tier, won: x.won, title: x.title || "6Mans", games: [{ goals: (Number(you.goals) || 0) / played, assists: (Number(you.assists) || 0) / played }] });
     const out = {}, gain = (layer, points) => Standing.gainStanding(r.standing, { layer, points, currentDate: state.currentDate });
     if (x.kind === "six") {
       const names = (team) => x.lines.filter((l) => l.team === team && !l.you).map((l) => l.name);

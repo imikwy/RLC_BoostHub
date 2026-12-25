@@ -20,7 +20,8 @@ const M = require("./model");
  *     gives a little more (the "training" modifier while the game's applyDrillSession runs), and good grades open
  *     the next drill without paying for it (the game's own drillsOwned list).
  *   - the drill level: a drill suggests its map by the player's own results (easy first, up after a B or better),
- *     not by the career rating as the game does (league:suggestedLevel, league:drillMapOf).
+ *     not by the career rating as the game does (league:suggestedLevel, league:drillMapOf);
+ *   - a simulated drill gets the grade the player has played himself (league:bestPlayedGrade in league:simulateDrill).
  *   - three goals a week, a streak of days with training, and the career memory (ctx.career.remember).
  *
  * It never closes Rocket League or any process it did not start, and starts nothing in a test run.
@@ -361,6 +362,30 @@ module.exports = function activate(ctx) {
     start: startServer,
     log,
   });
+  /** a Rocket League in fullscreen made borderless while a drill runs in it (display.js) */
+  const display = require("./display")({
+    ini: () => path.join(require("electron").app.getPath("documents"), "My Games", "Rocket League", "TAGame", "Config", "TASystemSettings.ini"),
+    marker: () => path.join(require("electron").app.getPath("userData"), "drill-display.json"),
+    screens: () => {
+      const { screen } = require("electron");
+      const main = screen.getPrimaryDisplay();
+      const all = [main, ...screen.getAllDisplays().filter((d) => d.id !== main.id)];
+      return all.map((d) => {
+        const b = typeof screen.dipToScreenRect === "function" ? screen.dipToScreenRect(null, d.bounds) : d.bounds;
+        return { w: b.width, h: b.height };
+      });
+    },
+    send: async (cmd) => {
+      const rcon = mainGet("rconSend");
+      if (typeof rcon !== "function") throw new Error("no link to BakkesMod's console");
+      await rcon(["rcon_refresh_allowed", `unreal_command "${cmd}"`], 3000);
+    },
+    running: () => running("RocketLeague.exe"),
+    busy: drillBusy,
+    log,
+  });
+  const displayTimer = setInterval(() => display.look().catch((e) => log.warn("training: the game's display:", e)), 1000);
+  if (displayTimer && typeof displayTimer.unref === "function") displayTimer.unref();
   /** the hub's environment for RLBot and its bots (Nexto's numpy and torch), null when it is not there */
   function hubEnv() {
     const fn = mainGet("rlbotEnv");
@@ -724,7 +749,8 @@ module.exports = function activate(ctx) {
     const list = typeof all === "function" ? safe("drillMaps", () => all() || [], []) : [];
     return list.filter((m) => m && m.kind === kind);
   }
-  /** the best grade played on each level's map of a drill: the record book and the game's own drill log */
+  /** the best grade played on each level's map of a drill: the record book and the game's own drill log. Played, not
+   * simulated: a simulated B would open the next level for a player who never drove this one */
   function bestByLevel(state, kind) {
     const maps = mapsOfKind(kind);
     const d = store.get(state);
@@ -739,7 +765,7 @@ module.exports = function activate(ctx) {
       if (rec.best) add(m.id, rec.best.grade);
       for (const e of rec.last || []) add(m.id, e && e.grade);
     }
-    for (const e of Array.isArray(state.drillLog) ? state.drillLog : []) if (e && e.kind === kind) add(e.map, e.grade);
+    for (const e of Array.isArray(state.drillLog) ? state.drillLog : []) if (e && e.kind === kind && !e.simulated) add(e.map, e.grade);
     return best;
   }
   const levelOf = (state, kind) => M.drillLevel(bestByLevel(state, kind));
@@ -817,6 +843,47 @@ module.exports = function activate(ctx) {
         }
       });
     }
+  }
+
+  // ---- simulating with your own best result. The game rolls a grade from the career rating and only lifts it to one
+  // below the best grade in its drill log on that very map. So an A on the easy map moved the player up to the medium
+  // one, and simulating there gave a D or an F; and a drill played after the club's (your own training) is not in the
+  // game's log at all. Here the grade is at least what the player has played himself (model.simGrade); it still
+  // counts for half, as simulated drills do in the game.
+  let simBest = null; // the grade the running simulation gets at least
+  /** what bestPlayedGrade has to say for the game to arrive at `grade`: it goes one down from there. Above an A there
+   * is no grade: a name the game's list does not have (index -1) lands on the first one, the A */
+  const oneAbove = (grade) => M.GRADES[M.GRADES.indexOf(grade) - 1] || "A+";
+  if (ctx.hooks.has("league:simulateDrill") && ctx.hooks.has("league:bestPlayedGrade")) {
+    ctx.hooks.around("league:bestPlayedGrade", (next, ...args) => (simBest ? oneAbove(simBest) : next(...args)));
+    ctx.hooks.around("league:simulateDrill", (next, state, kind, mapId, ...rest) => {
+      const best = on(state) && setting("simulate") !== "game" ? safe("simulated grade", () => {
+        const map = mapOf(state, { kind, map: mapId });
+        return map ? M.simGrade(bestByLevel(state, kind), map.difficulty) : null;
+      }, null) : null;
+      if (!best) return next(state, kind, mapId, ...rest);
+      const mails = new Set(state.inbox || []);
+      let out;
+      simBest = best;
+      try {
+        out = next(state, kind, mapId, ...rest);
+      } finally {
+        simBest = null;
+      }
+      safe("simulated drill", () => simSaid(state, out && out.result, best, mails), null);
+      return out;
+    });
+  } else log.warn("the game has no simulateDrill/bestPlayedGrade: simulated drills keep the game's grade");
+  /** the mail of a simulation says "your best run ({grade}), one grade down": here it is the grade itself */
+  function simSaid(state, result, best, before) {
+    if (!result || !result.playedBest) return;
+    const said = result.playedBest;
+    result.playedBest = best;
+    const tl = league("tl");
+    const lead = typeof tl === "function" ? tl("Graded on your best run on this map ({grade}), one grade down.", { grade: said }) : null;
+    if (!lead) return;
+    const now = T({ de: "Deine besten Läufe in diesem Drill reichen auf dieser Map für die Note {g}.", en: "Your best runs in this drill are good for grade {g} on this map." }, { g: best });
+    for (const m of state.inbox || []) if (m && !before.has(m) && typeof m.body === "string") m.body = m.body.replace(lead, () => now);
   }
 
   // ---- the squad's drill times as fast as the mates play in matches (pace.js). The game's drill board reads each
@@ -1032,6 +1099,8 @@ module.exports = function activate(ctx) {
     if (testRun() || !on(state) || state.pendingMatch != null || drillBusy() || heat.child) return { ok: true };
     const how = await link.ready().catch((e) => (log.warn("training: Rocket League could not be looked at:", e), "server"));
     if (how !== "server" && how !== "closed") log.info(`a drill starts in the open Rocket League: ${how}`);
+    // closed: the drill opens it itself and sees to its display
+    if (how === "server" || how === "linked") await display.prepare().catch((e) => log.warn("training: the game's display:", e));
     return { ok: true, how };
   });
   ctx.actions.register("heat-start", async (q) => {
@@ -1130,6 +1199,7 @@ module.exports = function activate(ctx) {
     deactivate() {
       clearInterval(fpTimer);
       clearInterval(liveTimer);
+      clearInterval(displayTimer);
       clearInterval(fpPush);
       // our own Heatseeker launcher (not the game): it ends by itself when the match ends; nothing is killed here
     },

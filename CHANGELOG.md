@@ -9,6 +9,47 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: "No result recorded" after a ranked match you had played to the end** (PaLeRider) *(released in v0.3.0-beta.17; reproduced and fixed in tests; not yet seen in Rocket League)*
+- **The next match was taken for one you had left, while it was still loading.** Rocket League stands in the last match's arena when the next one starts, and its loading screen looks like the menu. When loading took more than about 4 to 6 seconds, BoostHub stopped recording. The match went on, but nothing of it counted. Now only a match the game itself reports as running can end that way.
+- **A result that is already there counts.** Before BoostHub gives a match up, it looks once more for its result.
+- **"Match stuck?"** no longer stops a match that is still loading. After two minutes it does.
+- Leaving a match for the menu is noticed as before, within seconds. If you leave before every car is there, it takes about half a minute.
+
+**Training loads in fullscreen too** (PaLeRider) *(released in v0.3.0-beta.17; tests pass; seen in Rocket League: saving and rings, in fullscreen, in a small fullscreen and minimised, from the menu in the game and from the hub's window)*
+- **Fix: a drill stayed at "Loading the course and getting your car ready"** and gave up after three minutes with "Training did not finish loading". Windows minimises a Rocket League in fullscreen as soon as the drill's loading screen comes over it, and a drill waits for a game it can see. While a drill runs Rocket League is borderless now, and it goes back to your fullscreen and your resolution after it. It could happen in any Rocket League that was open already, and since beta.14 that is the usual case.
+- **A minimised Rocket League comes back by itself** while a drill loads, not only once it is ready.
+- Why a drill did not start stands in `core.log` now, the log you send us.
+
+**Bots as strong as they should be on the lower difficulties** (reported by SUiTRiC) *(released in v0.3.0-beta.17; the bot tests pass; measured in 3v3 simulations of the bots, not yet played in Rocket League)*
+- **Fix: weak opponents defended almost perfectly, on Beginner too, and team-mates hardly touched the ball.** Around Platinum there was a cliff: a bot just below it was far too weak, one just above it far too strong, and the form of the day decided which one you got. On Beginner an opponent rated 1 landed on the strong side in more than one match in four.
+- **Below Platinum** a bot got its rank's reaction time twice: once from its strength, once from "Weaker bots play like people". Now it gets it once.
+- **From Platinum up to about Diamond** the bots became too strong when "Steady" took their random mistakes away. They now react later for it, as much as was measured. On Professional this only reaches players rated below about 65, by a few hundredths of a second; everybody else there, and every difficulty above, plays as before.
+- In ranked, bots below Platinum are stronger than before and those just above a little weaker.
+
+**Everybody's title on the scoreboard** (Super Shad) *(released in v0.3.0-beta.17; seen in Rocket League in bot matches with the reset set off by hand, a drafted match only with the game's engine; not yet in a whole career match)*
+- **Fix: only your own title showed on Rocket League's scoreboard,** though a goal's replay had the others' too. Rocket League puts its own titles back when the scoreboard opens. Yours came back at once, a bot's only after up to three seconds, when the scoreboard was closed again. Now all of them are there from the first moment.
+- **Fix: players without a title in drafted and small matches** (Mixed Duos, the Captains Draft, ranked, cups, showmatches). BoostHub took the titles of the two clubs' squads, but there a club only lends its name to players of other clubs. It goes by who is on the pitch now.
+- **Fix: titles could be missing for a whole match when Rocket League had to restart for it.** They went to the game that was just closing. The new one gets them now.
+
+**The match preview in Rocket League puts everybody on the right side** (Super Shad) *(released in v0.3.0-beta.17; not yet seen in Rocket League)*
+- **Fix: pros on the wrong team in Mixed Duos.** The screen before the match sorted the players by their club, so your mate from another club stood with the opponents, and an opponent from your own club stood with you. It now goes by who is entered for which side. The match itself was always right. The same goes for World Cup matches and your own 1v1 or 2v2.
+
+**Ranked without free agents** (1ocal) *(released in v0.3.0-beta.17; tests pass, leaderboard, search and switch seen in the hub; not yet played in Rocket League)*
+- **New setting: "Free agents in ranked"** (Settings → General → Ranked; in the menu inside Rocket League under Settings → Ranked & online). Off: only players with a club, and your co-op friends, are on the leaderboards and in your matches. Players without a club are out, the BoostHub crew among them as long as they have none, and so are the unknown grinders. Your team-mates, invites and rivals from ranked follow it too.
+- Below the pros' level nameless opponents fill the match, so you never meet only players far above you. The bots play as strong as before at the same MMR.
+- With fewer players on the ladder your own place is higher. Nobody is deleted: switched on again, everybody is back with their MMR (ranked 0.5.35).
+
+**Simulated drills with your best result** (PaLeRider) *(released in v0.3.0-beta.17; tested with the hub's own engine, not yet in the window or in Rocket League)*
+- **Fix: an A in training, then an F when simulating.** A good run moves you up to the next map, and simulating there drew a grade from your rating alone, as if you had never played the drill. A simulated drill now gets at least the grade you have played in it yourself; on a harder map one grade less per level (an A on easy is a B on medium). It still counts for half.
+- **Your own training counts for it too.** A drill played after the club's drill of the week was left out before.
+- **Only drills you play open the next map.** A lucky simulated B did that as well, and the harder map then gave worse grades.
+- **New setting: "Simulated drills"** (Settings → Training): your best result, or as in the game (training 0.2.7).
+
+**Road to Pro: your overall goes up by winning too** (after PaLeRider's report) *(released in v0.3.0-beta.17; tests pass, not yet played in Rocket League)*
+- **Won series raise your overall.** Cups, 6Mans and trials did nothing for it before; without a club, training was the only way up between evaluations. They count now as series in a club do: more with goals and assists, a community tournament less than the RLCS, and at most as much as two full series a week. A loss costs nothing. Series on a friend's road count in your own career the same way.
+- **Fix: points from training got lost.** Once you had an official rating but no club, that rating was written over yours, and a point you had just trained was gone. It follows you up now. An evaluation or a scout's estimate no longer takes earned points away either.
+- **New setting: "Won series raise your overall"** (Settings → Career → Road to Pro, for each save; road-to-pro 2.1.2).
+
 **RLCS History, built anew: everything our own and everything included** *(released in v0.3.0-beta.16; all 16 seasons simulated in one career, one season played through in the hub, start pages, season, brackets, squad and archive seen there; not yet played in Rocket League)*
 - **Nothing to download any more.** The first version was built on the community add-on "RLCS Historical Career" and took its pictures from that add-on's ZIP. Season engine, records and pictures are BoostHub's own now, and the ZIP button is gone.
 - **Our own records** from the Liquipedia wiki: every regional event, Major and World Championship since 2016 with its real dates, prize money by place, points, line-ups and number of clubs per region.
@@ -1239,6 +1280,35 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.17] – Lost results, training in fullscreen, fairer bots (2026-12-25)
+
+Your reports from the last two days: ranked results that got lost, training in fullscreen, bots on Beginner, titles on the scoreboard, and a better way up on the Road to Pro.
+
+**Ranked**
+- **Fix: "No result recorded" after a match you had played to the end** (PaLeRider). When the next match took longer to load, BoostHub took it for one you had left and stopped recording.
+- **New setting: "Free agents in ranked"** (1ocal): Settings → General → Ranked, in the menu inside Rocket League under Settings → Ranked & online. Off: only players with a club and your co-op friends are on the leaderboards and in your matches. Where nobody with a club fits your MMR, nameless opponents play. On by default.
+
+**Bots**
+- **Fix: opponents on Beginner defended almost perfectly while your team-mates hardly touched the ball** (SUiTRiC). Weak bots now play as strong as their rating says. On Professional weaker players react a little later; in ranked, bots below Platinum are stronger than before and those just above a little weaker.
+
+**Training**
+- **Fix: a drill stayed at "Loading the course and getting your car ready"** when Rocket League ran in fullscreen or was minimised (PaLeRider). It is borderless while a drill runs and goes back to your fullscreen after it.
+- **Fix: an A in training, then an F when simulating** (PaLeRider). A simulated drill gets at least the grade you have played in it yourself; on a harder map one grade less per level. It still counts for half.
+
+**Road to Pro**
+- **Won series raise your overall** (after PaLeRider's report): cups, 6Mans and trials, more with goals and assists, at most as much as two full series a week. A loss costs nothing. You can switch it off: Settings → Career → Road to Pro.
+- **Fix: points from training got lost** once you had an official rating but no club.
+
+**Match**
+- **Fix: only your own title showed on the scoreboard** (Super Shad). Everybody's is there from the first moment, also in Mixed Duos, the Captains Draft, ranked and cups.
+- **Fix: pros on the wrong team in the preview before a Mixed Duos match** (Super Shad). The match itself was always right.
+
+**Good to know**
+- It is a beta. All of it passed our tests, and the training fix was seen in Rocket League; most of the rest has not been played there in a whole match yet.
+- Something is still wrong? Send us `logs\core.log` in a private message.
+
+**Thank you** to PaLeRider, Super Shad, SUiTRiC and 1ocal for the reports and ideas.
 
 ## [0.3.0-beta.16] – RLCS History, now entirely BoostHub (2026-12-25)
 

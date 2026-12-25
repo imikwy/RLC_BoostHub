@@ -263,6 +263,26 @@ function drillLevel(/** @type {any} */ best) {
   return DRILL_LEVELS[Math.min(top + 1, DRILL_LEVELS.length - 1)];
 }
 
+/** the grades, best first (as the game's own simulation orders them) */
+const GRADES = ["A", "B", "C", "D", "F"];
+
+/**
+ * The grade a simulated drill gets at least on a map of `level`, by what the player has played himself in this drill:
+ * a result on this level or a harder one counts as it is, one on an easier level one grade less per level.
+ * `best` as for drillLevel. Null when he has not played the drill: then only the game's own roll is left.
+ */
+function simGrade(/** @type {any} */ best, /** @type {any} */ level) {
+  const at = DRILL_LEVELS.indexOf(level);
+  let top = null;
+  DRILL_LEVELS.forEach((l, i) => {
+    const g = GRADES.indexOf(best && best[l]);
+    if (g < 0) return;
+    const down = at < 0 ? 0 : Math.max(0, at - i);
+    top = betterGrade(top, GRADES[Math.min(GRADES.length - 1, g + down)]);
+  });
+  return top;
+}
+
 // ------------------------------------------------------------------ the week's goals
 
 /**
@@ -324,6 +344,8 @@ module.exports = {
   DRILL_LEVELS,
   betterGrade,
   drillLevel,
+  GRADES,
+  simGrade,
   weekGoals,
   goalProgress,
 };
