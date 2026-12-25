@@ -26,7 +26,7 @@ const board = require("./board");
 const { boardPictures } = require("./board-picture");
 
 /** commands that belong to one match (payload.match): sent again when Rocket League restarted before it */
-const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "game-menu", "match-look", "title-fx"]);
+const FOR_MATCH = new Set(["board", "match-length", "forfeit-profile", "team-names", "bot-names", "board-names", "game-menu", "match-look", "title-fx"]);
 
 /**
  * @param {any} ctx the plugin's ctx
@@ -267,7 +267,7 @@ module.exports = function bakkes(ctx, api) {
        *  clans }; false when the plugin is off or not there */
       sendRankedBoard: (m) => sendRankedBoard(m),
       /** co-op host: the board of the match just started, for the friends ({ profile, logos, at }; null: none) */
-      sharedBoard: () => (shared && Date.now() - shared.at < SHARED_MS ? { profile: shared.profile, logos: shared.logos, at: shared.at } : null),
+      sharedBoard: () => (shared && Date.now() - shared.at < SHARED_MS ? { profile: shared.profile, logos: shared.logos, people: board.people(shared.people), at: shared.at } : null),
       /** co-op friend: the host's shared board in this Rocket League (false: off here, or nothing to draw) */
       showHostBoard: (s) => showHostBoard(s),
       /** the plugin's status.json as read now ({ alive, where, coop, ... }; { alive: false } without the plugin) */
@@ -569,6 +569,30 @@ module.exports = function bakkes(ctx, api) {
     if (p.match != null) sendForMatch(f, "team-names", p, p.match);
     else link.send(f, "team-names", p);
   }
+  let mmrSent = "";
+  /** everybody's MMR in front of the names on the Tab scoreboard (board.boardNames). Sent for every match, also with
+   *  an empty list: the names of the last one must not stay for a career match */
+  function sendBoardNames(f, people, match) {
+    const p = { list: board.boardNames(people, ctx.settings.get("boardMmr")), ...(match != null && Number.isFinite(Number(match)) ? { match: Number(match) } : {}) };
+    const sig = JSON.stringify(p);
+    if (sig === mmrSent) return;
+    mmrSent = sig;
+    if (p.match) sendForMatch(f, "board-names", p, p.match);
+    else link.send(f, "board-names", p);
+  }
+  /** who plays this fixture, with their MMR: ranked's, or the Road to Pro's 6Mans and cups; [] for a club's match */
+  function boardPeople(st, fixtureId) {
+    const fx = st && Array.isArray(st.fixtures) ? st.fixtures.find((x) => x && x.id === Number(fixtureId)) : null;
+    if (!fx) return [];
+    const id = fx.rlcRanked ? "ranked" : fx.rlcSixMans || fx.rlcRoadCup ? "road-to-pro" : null;
+    const svc = id && ctx.services?.has?.(id) ? ctx.services.get(id) : null;
+    try {
+      return (svc && typeof svc.boardPeople === "function" && svc.boardPeople(st, fx)) || [];
+    } catch (e) {
+      log.warn("MMR on the scoreboard:", e);
+      return [];
+    }
+  }
   let botsSent = "";
   /**
    * The names of the bots per side (board.botNames): without community bots RL Career Hub hands its plugin one list of
@@ -637,6 +661,7 @@ module.exports = function bakkes(ctx, api) {
   function showHostBoard(sharedIn) {
     const f = files();
     if (!f || !enabled() || !installed().dll) return false;
+    sendBoardNames(f, sharedIn && sharedIn.people, null);
     const b = board.forFriend(sharedIn, ctx.settings.get(board.SETTING));
     if (!b) return false;
     const p = b.profile;
@@ -804,6 +829,8 @@ module.exports = function bakkes(ctx, api) {
     const clans = ranked?.clanBoard?.(st,fixtureId);
     sendTeamNames(f, st, fixtureId, clans);
     sendBotNames(f, st, fixtureId, clans);
+    const people = boardPeople(st, fixtureId);
+    sendBoardNames(f, people, fixtureId);
     try {
       sendGameMenu(f, st, fixtureId, clans);
     } catch (e) {
@@ -812,7 +839,7 @@ module.exports = function bakkes(ctx, api) {
     // for the friends of a co-op match (the coop plugin hands it on): whatever this PC draws itself
     try {
       const sh = board.shareable(st, fixtureId, { lang: lang(), userSideId: leagueFn("userSideId") });
-      shared = sh ? { ...sh, at: Date.now() } : null;
+      shared = sh ? { ...sh, people, at: Date.now() } : null;
     } catch (e) {
       shared = null;
     }
@@ -864,7 +891,8 @@ module.exports = function bakkes(ctx, api) {
    * The board of a ranked match played together (ranked's coop.js): it goes through the coop plugin's own start, not
    * the game's playMatch, and has no fixture, so sendBoard never ran for it and both PCs showed Rocket League's own
    * scoreboard (a tester's report). The ranked board from what ranked hands over, m: { mode, rank, opp } (rank parts
-   * as in a fixture's rlcRanked) and the clan-tag sides { blue: { name, tag }, orange } when they are one clan each.
+   * as in a fixture's rlcRanked), the clan-tag sides { blue: { name, tag }, orange } when they are one clan each, and
+   * people: everybody with their MMR (board.people).
    * It is also what this PC shares, so the coop plugin's hostBoard hands it to the friends. false: nothing sent.
    */
   function sendRankedBoard(m) {
@@ -886,10 +914,11 @@ module.exports = function bakkes(ctx, api) {
     };
     try {
       const sh = board.shareable(st, fx.id, { lang: lang() });
-      shared = sh ? { ...sh, profile: named(sh.profile), at: Date.now() } : null;
+      shared = sh ? { ...sh, profile: named(sh.profile), people: m.people, at: Date.now() } : null;
     } catch (e) {
       shared = null;
     }
+    sendBoardNames(f, m.people, null);
     const p = named(board.profile(st, fx.id, { setting: ctx.settings.get(board.SETTING), lang: lang() }));
     if (p.ivory) ivoryFont(f);
     for (const side of ["blue", "orange"]) {

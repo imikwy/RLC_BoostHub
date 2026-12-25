@@ -471,4 +471,35 @@ function forFriend(shared, setting) {
   return { profile: out, logos };
 }
 
-module.exports = { DESIGNS, DEFAULT, SETTING, STAGES, design, choose, color, logoName, teamOf, userSide, profile, teamNames, botNames, shareable, forFriend };
+const RANK_SHORT = ["B", "S", "G", "P", "D", "C", "GC"];
+/** a rank's short form as players write it: "D3", "GC2", "SSL"; "" for none (i: 0 Bronze I .. 21 Supersonic Legend) */
+const rankShort = (i) => (i === 21 ? "SSL" : i >= 0 && i < 21 ? RANK_SHORT[Math.floor(i / 3)] + ((i % 3) + 1) : "");
+
+/** people of a match with an MMR, as they may come from another PC: { name (in the game), show (with the clan tag), mmr, i } */
+function people(list) {
+  return (Array.isArray(list) ? list : [])
+    .slice(0, 8)
+    .map((x) => {
+      const name = x && typeof x.name === "string" ? x.name.trim().slice(0, 48) : "";
+      const show = x && typeof x.show === "string" && x.show.endsWith(name) ? x.show.slice(0, 64) : name;
+      const mmr = x && x.mmr != null ? Math.round(Number(x.mmr)) : NaN;
+      const i = x && Number.isInteger(x.i) && x.i >= 0 && x.i <= 21 ? x.i : -1;
+      return name && mmr > 0 && mmr < 10000 ? { name, show: show.endsWith(name) ? show : name, mmr, i } : null;
+    })
+    .filter(Boolean);
+}
+
+/**
+ * The lines of Rocket League's own scoreboard (the "board-names" command): the MMR in front of every name, as the
+ * BakkesMod plugins for it do online: "[1650] [GG] slipz". how: the setting "MMR on the Tab scoreboard" ("mmr",
+ * "rank": "[GC2 1650] ...", "off"). Whoever has no MMR here (placement matches) keeps the plain name.
+ */
+function boardNames(list, how) {
+  if (how === "off") return [];
+  return people(list).map((x) => {
+    const rank = how === "rank" ? rankShort(x.i) : "";
+    return { name: x.name, shown: `[${rank ? rank + " " : ""}${x.mmr}] ${x.show}` };
+  });
+}
+
+module.exports = { people, boardNames, rankShort, DESIGNS, DEFAULT, SETTING, STAGES, design, choose, color, logoName, teamOf, userSide, profile, teamNames, botNames, shareable, forFriend };

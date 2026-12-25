@@ -619,6 +619,15 @@ static void testBotNames() {
 	CHECK(chatSender("[TEAM] slipz", clan, true) == "[TEAM] [AGG] slipz");
 	CHECK(chatSender("[AGG] slipz", clan, true) == "[AGG] slipz");
 	CHECK(chatSender("[ABC] other", clan, false) == "[ABC] other");
+	// the lines with the MMR: found by the name in the game, only sound ones taken
+	const auto lines = boardNames(Json::parse("{\"list\":[{\"name\":\"slipz\",\"shown\":\"[1650] [GG] slipz\"},"
+	                                          "{\"name\":\"K\xC3\xA9rian\",\"shown\":\"[2103] K\xC3\xA9rian\"},"
+	                                          "{\"name\":\"other\",\"shown\":\"[1] somebody\"},{\"name\":\"x\",\"shown\":\"x\"},{\"name\":\"\",\"shown\":\"[1] \"}]}"));
+	CHECK(lines.size() == 2);
+	CHECK(boardName(lines, "slipz") && boardName(lines, "slipz")->shown == "[1650] [GG] slipz");
+	CHECK(boardName(lines, "Kerian") == &lines[1]);  // as the game has it: plain letters
+	CHECK(!boardName(lines, "[1650] [GG] slipz") && !boardName(lines, "") && !boardName(lines, "nobody"));
+	CHECK(boardNames(Json::parse("{\"list\":[]}")).empty() && boardNames(Json::parse("{}")).empty());
 	// accents to ASCII, other characters out, spaces tidied
 	CHECK(plain("K\xC3\xA9rian") == "Kerian");
 	CHECK(plain("Stra\xC3\x9F" "e") == "Strasse");

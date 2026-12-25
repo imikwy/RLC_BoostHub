@@ -179,7 +179,7 @@ function evaluateForClub(r, clubKey, peers = []) {
   if (mmr1 >= 1150) raw += Math.min(2.5, (mmr1 - 1150) / 140);
 
   // Stability & 6Mans & Grassroots bonuses
-  const sixBonus = { E: 0, D: 0.5, C: 1.5, B: 3, A: 4.5, S: 6 }[r.six?.rank || r.sixRank || "E"] || 0;
+  const sixBonus = { E: 0, D: 0.5, C: 1.5, B: 3, A: 4.5, X: 5.2, S: 6 }[r.six?.rank || r.sixRank || "E"] || 0;
   const gBonus = Math.min(3.5, (r.gWins || 0) * 1.1);
   const stability = Math.min(2.5, Number(r.consistency) || 0);
   let estimated = raw + sixBonus + gBonus + stability;

@@ -1,9 +1,9 @@
 "use strict";
 
 /**
- * Road to Pro 2.0 — Authentic Playable RL6Mans Ladder (Rank E / D / C / B / A / S).
+ * Road to Pro 2.0 — Authentic Playable RL6Mans Ladder (Rank E / D / C / B / A / X / S).
  *
- * - Strictly same-rank matchmaking (Rank C plays Rank C teams, Rank B plays Rank B, Rank S plays RLCS pros & top bubble).
+ * - Strictly same-rank matchmaking (Rank C plays Rank C teams, Rank B plays Rank B, Rank X the bubble, Rank S the RLCS pros).
  * - Daily match cap (3/day realistic, 6/day fast track) to mirror real 6Mans pacing.
  * - Monthly Leaderboard Reset on the 1st of each month with countdown & monthly top-3 recognition rewards.
  * - Simulated bot lobbies + S-Tier / A-Tier upset news when an underdog beats a pro stack.
@@ -17,8 +17,10 @@ const SIX_RANKS = Object.freeze([
   { id: "D", name: "Rank D", minMmr: 1195, maxMmr: 1434, label: "Champ II – Champ III", color: "#c084fc", glow: "#8b5cf6" },
   { id: "C", name: "Rank C", minMmr: 1435, maxMmr: 1714, label: "GC I – GC II", color: "#fb7185", glow: "#e11d48" },
   { id: "B", name: "Rank B", minMmr: 1715, maxMmr: 1949, label: "GC III – Low SSL", color: "#fbbf24", glow: "#d97706" },
-  { id: "A", name: "Rank A", minMmr: 1950, maxMmr: 2149, label: "High SSL / Bubble", color: "#34d399", glow: "#059669" },
-  { id: "S", name: "Rank S", minMmr: 2150, maxMmr: 3000, label: "RLCS Pros & Top Bubble", color: "#f8fafc", glow: "#efbd59" },
+  { id: "A", name: "Rank A", minMmr: 1950, maxMmr: 2099, label: "High SSL", color: "#34d399", glow: "#059669" },
+  // as on RL6Mans: under the RLCS pros of Rank S, over Rank A
+  { id: "X", name: "Rank X", minMmr: 2100, maxMmr: 2249, label: "Top SSL / Bubble", color: "#f472d0", glow: "#c0268a" },
+  { id: "S", name: "Rank S", minMmr: 2250, maxMmr: 3000, label: "RLCS Pros", color: "#f8fafc", glow: "#efbd59" },
 ]);
 
 const RANK_INDEX = Object.fromEntries(SIX_RANKS.map((x, i) => [x.id, i]));
@@ -36,7 +38,7 @@ function rankForMmr(mmr) {
 /** Deterministic 6Mans rank for any community member (~70% play 6Mans; ~30% return null => "—") */
 function sixRankForMember(member) {
   if (!member || !member.name) return null;
-  if (member.pro) return member.mmr >= 2100 ? "S" : "A";
+  if (member.pro) return member.mmr >= 1950 ? rankForMmr(member.mmr).id : "A";
   const rand = seeded("6m:plays:" + member.name);
   if (member.mmr < 950 && rand() < 0.65) return null;
   if (rand() < 0.28) return null; // ~28% of ranked grinders don't play 6Mans
@@ -74,7 +76,27 @@ function createSixMansState(startMmr = 1450, date = "2026-10-01") {
     monthKey: monthKeyOf(date),
     monthsArchive: [],
     lastUpsetDate: null,
+    withX: true,
   };
+}
+
+/**
+ * Rank X came later: a save from before knows only A and S. Once, whoever stands there but plays at Rank X moves (with a
+ * new row in its table); without it Rank X would be empty for weeks. The user keeps the rank they earned.
+ */
+function addRankX(six, pool) {
+  if (!six || six.withX) return 0;
+  six.withX = true;
+  const busy = new Set([...(six.lobby?.blue || []), ...(six.lobby?.orange || [])].map(key));
+  let moved = 0;
+  for (const p of pool || []) {
+    const id = key(p), was = six.ranks?.[id];
+    if (!["A", "S"].includes(was) || busy.has(id) || rankForMmr(p.mmr).id !== "X") continue;
+    six.ranks[id] = "X";
+    delete six.table?.[was]?.[id];
+    moved++;
+  }
+  return moved;
 }
 
 function dailyLimit(six, currentDate, isFast = false) {
@@ -398,8 +420,8 @@ function resolveLobby(six, { won, myGames = 3, oppGames = 1, multiplier = 1, dat
   }
   six.playedToday++;
   const { delta, promoted, demoted } = score(six, won, multiplier);
-  // Detect high-tier 6Mans upset (beating pros in Rank A or S!)
-  const upset = Boolean(won && ["A", "S"].includes(lobby.rank) && (lobby.notablePros || []).length >= 1);
+  // Detect high-tier 6Mans upset (beating pros in Rank A, X or S!)
+  const upset = Boolean(won && ["A", "X", "S"].includes(lobby.rank) && (lobby.notablePros || []).length >= 1);
 
   const rec = {
     id:lobby.id,players,date,
@@ -438,7 +460,7 @@ function simulateLobby(six, multiplier, date, seedKey) {
   return resolveLobby(six, { won: bw > ow, myGames: bw, oppGames: ow, multiplier, date });
 }
 
-/** Simulate daily background 6Mans news/upsets in Rank S/A so the ladder feels alive */
+/** Simulate daily background 6Mans news/upsets in Rank S so the ladder feels alive */
 function key(p) { return p.playerId!=null?"p:"+p.playerId:"n:"+p.name.toLowerCase(); }
 function linkPlayer(six,name,id){
   const before=key({name}),after=key({playerId:id});
@@ -488,6 +510,7 @@ function recordSeries(six,lobby,won,bw,ow,date) {
 }
 
 function dailyBotTick(six,pool,date) {
+  addRankX(six,pool);
   if(!six || six.lastBotDay===date || monthKeyOf(date)!==six.monthKey) return null;
   const rand=seeded("six:"+date);
   six.todaySeries=[];
@@ -530,6 +553,7 @@ module.exports = {
   DAILY_CAP_FAST,
   rankForMmr,
   sixRankForMember,
+  addRankX,
   monthKeyOf,
   daysLeftInMonth,
   dailyLimit,

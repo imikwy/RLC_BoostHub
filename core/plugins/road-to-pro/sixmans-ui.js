@@ -205,6 +205,7 @@ module.exports = function sixmansPage(ctx) {
       { id: "C", name: "Rank C", color: "#fb7185", glow: "#e11d48" },
       { id: "B", name: "Rank B", color: "#fbbf24", glow: "#d97706" },
       { id: "A", name: "Rank A", color: "#34d399", glow: "#059669" },
+      { id: "X", name: "Rank X", color: "#f472d0", glow: "#c0268a" },
       { id: "S", name: "Rank S", color: "#f8fafc", glow: "#efbd59" },
     ];
     const rMeta = ranks.find((x) => x.id === rankId) || ranks[2];

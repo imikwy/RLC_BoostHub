@@ -1271,6 +1271,26 @@ module.exports = function activate(ctx) {
     return safe("clan match", () => clanService()?.match(s,p), null);
   }
 
+  /** everybody in a found match for Rocket League's own scoreboard: the name in the game, the one with the clan tag, the
+   *  MMR and the rank (car-presets board.boardNames). The user's own rating stays hidden in placement matches */
+  function boardPeople(state, p) {
+    if (!p || p.scrim != null) return [];
+    const clans = clanMatch(state, p);
+    const row = (e, side, k) => {
+      const plain = gameNameOf(e) || "?";
+      const name = (clans && clans[side].gameNames[k]) || plain;
+      const rank = R.rankOf(e.mmr, p.mode);
+      return { name, show: (clans && clans[side].names[k]) || name, mmr: e.mmr, i: rank ? rank.i : -1 };
+    };
+    const u = userOf(state);
+    const placed = R.placement(W.userMode(data(state).me, p.mode).placed, placements(state)).done && p.userMmr != null;
+    return [
+      ...(u && placed ? [row({ kind: "u", name: u.name, mmr: p.userMmr }, "blue", 0)] : []),
+      ...p.mates.map((e, k) => row(e, "blue", k + 1)),
+      ...p.opps.map((e, k) => row(e, "orange", k)),
+    ];
+  }
+
   function pendingView(state, d) {
     const p = d.pending;
     if (!p) return null;
@@ -2992,7 +3012,7 @@ module.exports = function activate(ctx) {
       if (state.pendingMatch != null || ctx.game.matchRunning()) return X.ERR("match");
       // rankParts: the board's ranks, as a fixture of our own would carry them (rlcRanked.rank / .opp)
       const rankParts = safe("coop rank parts", () => ({ rank: myRankPart(state, d, p), opp: oppRankPart(p) }), null);
-      return CO().play(state, d, { mainFn, topAnchor, teamOf, awayClub, makeGhost, effRating, started: coopStarted, forfeit: sendCoopForfeit, rankParts });
+      return CO().play(state, d, { mainFn, topAnchor, teamOf, awayClub, makeGhost, effRating, started: coopStarted, forfeit: sendCoopForfeit, rankParts, boardPeople });
     }
     const st = rlStatus(state, p.mode);
     if (!st.ok) return X.ERR(st.why);
@@ -5157,6 +5177,11 @@ module.exports = function activate(ctx) {
       const p = data(state).pending;
       return p && p.fixtureId===fx.id ? clanMatch(state,p) : null;
     },
+    boardPeople: (state, fx) =>
+      safe("scoreboard people", () => {
+        const p = data(state).pending;
+        return p && p.fixtureId === fx.id ? boardPeople(state, p) : [];
+      }, []),
     /** the game shows the next-match offer (or a search started from it): the hub stays behind the game */
     nextHolds: () => !!(next.live || (next.offerAt && Date.now() - next.offerAt < holdMs())),
     /** may a ranked match offer the next one from inside Rocket League (the setting) */

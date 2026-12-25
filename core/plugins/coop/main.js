@@ -791,7 +791,7 @@ module.exports = function activate(ctx) {
     const bm = bmSvc();
     const sh = bm && typeof bm.sharedBoard === "function" ? safe("shared board", () => bm.sharedBoard(), null) : null;
     if (!sh || !sh.profile || sh.at < run.at - 2 * 60 * 1000) return;
-    const body = { match: run.id, board: sh.profile, logos: sh.logos || [] };
+    const body = { match: run.id, board: sh.profile, logos: sh.logos || [], people: sh.people || [] };
     const text = JSON.stringify(body);
     for (const f of run.friends) {
       if (run.boardSent.get(f.id) === text) continue;
@@ -1273,7 +1273,7 @@ module.exports = function activate(ctx) {
       // the host's scoreboard in our Rocket League too (car-presets checks it and takes the crests from our game)
       if (friend.party !== id || friend.done.has(b.match)) return;
       const bm = bmSvc();
-      if (bm && typeof bm.showHostBoard === "function") safe("host board", () => bm.showHostBoard({ profile: b.board, logos: b.logos }), false);
+      if (bm && typeof bm.showHostBoard === "function") safe("host board", () => bm.showHostBoard({ profile: b.board, logos: b.logos, people: b.people }), false);
     } else if (type === "match:titles") {
       if (friend.party !== id) return;
       const T = titlesSvc();

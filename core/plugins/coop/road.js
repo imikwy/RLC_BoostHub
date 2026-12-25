@@ -112,7 +112,7 @@ function view(body) {
         return { id: str(x.id, 80), title: str(x.title, 80), tier: pick(x.tier, TIERS, "G"), mode: int(x.mode, 1, 3, 3), start: day(x.start), prize: int(x.prize, 0, 1e8, 0), entered: x.entered === true, vote: int(x.vote, -1, 1, 0) };
       })
       .filter((x) => x.id),
-    six: { rank: pick(s.rank, ["E", "D", "C", "B", "A", "S"], "C"), points: int(s.points, 0, 9999, 1000), w: int(s.w, 0, 9999, 0), l: int(s.l, 0, 9999, 0), left: int(s.left, 0, 20, 0), lobby: s.lobby === true },
+    six: { rank: pick(s.rank, ["E", "D", "C", "B", "A", "X", "S"], "C"), points: int(s.points, 0, 9999, 1000), w: int(s.w, 0, 9999, 0), l: int(s.l, 0, 9999, 0), left: int(s.left, 0, 20, 0), lobby: s.lobby === true },
     deal: d ? { kind: pick(d.kind, ["invite", "trial", "offer"], "invite"), id: str(d.id, 24), club: str(d.club, 40), until: day(d.until), wins: int(d.wins, 0, 9, 0), step: int(d.step, 0, 9, 0), role: pick(d.role, ["starter", "squad"], "squad"), both: d.both === true, vote: int(d.vote, -1, 1, 0) } : null,
     duo: {
       since: day(u.since), series: int(u.series, 0, 99999, 0), wins: int(u.wins, 0, 99999, 0), losses: int(u.losses, 0, 99999, 0), streak: int(u.streak, -999, 999, 0), top: int(u.top, 0, 999, 0),

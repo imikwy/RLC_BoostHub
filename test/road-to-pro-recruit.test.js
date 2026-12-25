@@ -168,6 +168,6 @@ test("Recruit • the old instant trial is gone from the market, and drafts fit 
   assert.ok(solo.length >= 6 && known.length === 8);
   assert.match(solo[0], /looking for a player in my stack/);
   assert.ok(known.some((x) => /me and my duo/.test(x)));
-  assert.ok(SixMans.SIX_RANKS.length === 6);
+  assert.ok(SixMans.SIX_RANKS.length === 7);
   lab.stop();
 });

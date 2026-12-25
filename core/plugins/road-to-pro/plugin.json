@@ -5,7 +5,7 @@
     "de": "Road to Pro",
     "en": "Road to Pro"
   },
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": {
     "de": "Der Weg vom Spieler ohne Verein bis in die RLCS: Ranked, 6Mans, ein eigenes Team, Cups und der erste Vertrag.",
     "en": "The way from a player without a club to the RLCS: Ranked, 6Mans, a team of your own, cups and the first contract."
@@ -20,8 +20,8 @@
       "en": "Discord with servers, channels, direct messages and a team chat"
     },
     {
-      "de": "6Mans mit eigenen Punkten, Rängen von E bis S und einer Tabelle pro Monat",
-      "en": "6Mans with points of its own, ranks from E to S and a table every month"
+      "de": "6Mans mit eigenen Punkten, Rängen von E bis A, X und S und einer Tabelle pro Monat",
+      "en": "6Mans with points of its own, ranks from E to A, X and S, and a table every month"
     },
     {
       "de": "Ein eigenes Team: Spieler suchen, testen, Rollen verteilen, Abmachungen treffen",
