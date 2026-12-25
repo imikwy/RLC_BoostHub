@@ -2,7 +2,7 @@
   "id": "setup",
   "name": "Setup",
   "title": { "de": "Setup", "en": "Setup" },
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": {
     "de": "Beim ersten Start eine kurze Einrichtung: was BoostHub und RL Career Hub auf deinem PC brauchen, in einfachen Worten, mit einem Klick zum Beheben, wo das geht.",
     "en": "A short setup on the first start: what BoostHub and RL Career Hub need on your PC, in plain words, with one click to fix where that works."
