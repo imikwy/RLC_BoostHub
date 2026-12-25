@@ -30,6 +30,7 @@ module.exports = function activate(ctx) {
     .kro-rl:hover .kro-card, .kro-rl:focus-visible .kro-card { opacity: 1; transform: translate(-50%, 0); }
     .kro-rl.s-ready i, .kro-rl.s-open i { background: var(--rlc-ok); box-shadow: 0 0 8px var(--rlc-ok); }
     .kro-rl.s-starting i, .kro-rl.s-waiting i { background: var(--rlc-gold); animation: kro-pulse 1.1s ease-in-out infinite; }
+    .kro-rl.guest i { background: var(--rlc-gold); box-shadow: 0 0 8px var(--rlc-gold); }
     .kro-rl.s-match i { background: #ff5a5a; box-shadow: 0 0 8px #ff5a5a; }
     @keyframes kro-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
   `);
@@ -44,6 +45,7 @@ module.exports = function activate(ctx) {
     training: L("Bereit · Training", "Ready · training"),
     replay: L("Bereit · Replay", "Ready · replay"),
     match: L("Rocket League · im Match", "Rocket League · in a match"),
+    guest: L("Rocket League ohne dein Konto", "Rocket League without your account"),
   };
   const TIP = {
     closed: L("Rocket League ist zu. Klicken, um es zu öffnen (angemeldet, mit BakkesMod), damit das nächste Match ohne Wartezeit startet.", "Rocket League is closed. Click to open it (signed in, with BakkesMod) so the next match starts without the wait."),
@@ -52,15 +54,22 @@ module.exports = function activate(ctx) {
     open: L("Rocket League läuft (das BakkesMod-Plugin ist aus, mehr lässt sich nicht sagen).", "Rocket League runs (the BakkesMod plugin is off, nothing more to tell)."),
     ready: L("Rocket League ist bereit: BakkesMod und das Karriere-Plugin sind drin. Das nächste Match startet sofort.", "Rocket League is ready: BakkesMod and the career plugin are in. The next match starts right away."),
     match: L("Du bist in einem Match in Rocket League.", "You are in a match in Rocket League."),
+    guest: L("Rocket League läuft nicht angemeldet: höchstens 60 Bilder pro Sekunde und die Standard-Kamera, es fühlt sich langsam an. Klicken, um es angemeldet neu zu öffnen.", "Rocket League is not signed in: at most 60 pictures a second and the standard camera, it feels slow. Click to open it again, signed in."),
   };
 
   let v = { state: "closed" };
   let asked = false;
+  let told = false; // the guest profile, once for each start of the game
   const set = (next) => {
     if (!next || typeof next.state !== "string") return;
     const before = JSON.stringify(v);
     v = next;
     if (JSON.stringify(v) !== before && ui.update) ui.update();
+    if (v.guest && !told && ui.toast) {
+      told = true;
+      ui.toast(ctx.t(TIP.guest), "error");
+    }
+    if (v.state === "closed") told = false;
   };
   const ask = () =>
     ctx.invoke("rl").then(
@@ -69,9 +78,12 @@ module.exports = function activate(ctx) {
     );
   ctx.on("rl", (m) => set(m));
 
+  const tip = () => (v.guest ? TIP.guest : TIP[v.state] || TIP.closed);
+
   function label() {
     if (v.state === "starting") return TEXT[v.step === "waiting" ? "waiting" : "launching"];
     if (v.state === "waiting") return TEXT.waiting;
+    if (v.guest) return TEXT.guest;
     if (v.state === "ready") return TEXT[v.where] || TEXT.menu;
     return TEXT[v.state] || TEXT.closed;
   }
@@ -84,13 +96,13 @@ module.exports = function activate(ctx) {
         asked = true;
         ask();
       }
-      const can = v.state === "closed";
+      const can = v.state === "closed" || !!v.guest;
       return h(
         "button",
         {
-          class: ["kro-rl", "s-" + v.state, can && "can"],
+          class: ["kro-rl", "s-" + v.state, can && "can", v.guest && "guest"],
           "data-focus-key": "keep-rl-open/rl",
-          "aria-label": `${ctx.t(label())}. ${ctx.t(TIP[v.state] || TIP.closed)}`,
+          "aria-label": `${ctx.t(label())}. ${ctx.t(tip())}`,
           onclick: () => {
             if (!can) return;
             set({ state: "starting", step: "launching" });
@@ -104,7 +116,7 @@ module.exports = function activate(ctx) {
         icon("car", 17),
         h("i"),
         // what happens now, in a small card on hover / focus (the header shows only the car and its dot)
-        h("span", { class: "kro-card", "aria-hidden": "true" }, h("b", null, ctx.t(label())), h("span", null, ctx.t(TIP[v.state] || TIP.closed)))
+        h("span", { class: "kro-card", "aria-hidden": "true" }, h("b", null, ctx.t(label())), h("span", null, ctx.t(tip())))
       );
     },
   });

@@ -180,7 +180,7 @@ module.exports = function activate(ctx) {
         const machine = ctx.game.get("main", "machine");
         const open = mainFn("openGameInMenu");
         if (!state || state.pendingMatch == null || !open || (bots && bots()) || !machine || !machine.rl || machine.rl.platform !== "epic") return ok;
-        if (module.exports.rlRunning()) return ok;
+        if (module.exports.rlRunning() && !(await dropGuest("the match"))) return ok;
         ctx.log.info("a match with Rocket League's own bots: Rocket League opens through Epic first (signed in, so your row is on the scoreboard)");
         const opened = await open(() => current(), { steam: false, plugin: true });
         ctx.log.info(opened ? "Rocket League is open and signed in: the match starts in it" : "Rocket League did not open through Epic: the game starts it its own way");
@@ -189,6 +189,31 @@ module.exports = function activate(ctx) {
       }
       return ok;
     });
+  }
+
+  // ---- Rocket League on its guest profile ----
+  // Started without an account ("RocketLeague.exe -noeac -EpicPortal", what RL Career Hub falls back to when Epic does not
+  // open the game; Steam before it is signed in) Rocket League does not load the player's settings but a guest's:
+  // at most 60 pictures a second, field of view 90, the standard camera, sensitivity and keys. The physics are the same
+  // (measured 2026-12-25), but it feels slow ("way faster" in normal Rocket League), in everything, until it is closed.
+  // So a guest game is never taken over quietly: it is closed and opened again with the account, once in a hub's run
+  // (where Epic does not work at all it would go round and round), and never while the player is in a match in it.
+  let guestDropped = false;
+  /** @param {string} why @returns {Promise<boolean>} true: it was on the guest profile and is closed now */
+  async function dropGuest(why) {
+    if (guestDropped || !setting("enabled") || !setting("signedIn") || process.env.BOOSTHUB_TWIN) return false;
+    const st = bmStatus();
+    if (st && st.alive && (st.where === "offline-match" || st.where === "online")) return false;
+    if ((await module.exports.guestGame()) !== true) return false;
+    guestDropped = true;
+    ctx.log.warn(`Rocket League is open without your account (its guest profile: at most 60 pictures a second, the standard camera): opened again, signed in, for ${why}`);
+    again = true;
+    try {
+      await module.exports.closeRocketLeague();
+    } finally {
+      again = false;
+    }
+    return true;
   }
 
   // ---- every opening through Epic: really signed in? ----
@@ -200,10 +225,36 @@ module.exports = function activate(ctx) {
   // new code. Here all ways come together: with the hub, for a match, training and co-op.
   if (mainFn("openGameInMenu")) {
     ctx.hooks.around("main:openGameInMenu", async (/** @type {Function} */ next, /** @type {any} */ current, /** @type {any} */ opts, /** @type {any[]} */ ...rest) => {
-      const since = Date.now();
-      const opened = await next(current, opts, ...rest);
       const wanted = () => typeof current !== "function" || !!current();
-      if (!opened || !setting("enabled") || (opts && opts.steam)) return opened;
+      const steam = !!(opts && opts.steam);
+      if (steam && setting("enabled")) {
+        // the game only waits until steam.exe runs: a Rocket League opened before Steam is signed in gets the guest profile
+        try {
+          const start = mainFn("ensureSteamRunning");
+          if (start) await start();
+          if (wanted() && (await module.exports.steamSignedIn(wanted)) === false) ctx.log.warn("Steam is not signed in: Rocket League may open without your settings");
+        } catch (e) {
+          ctx.log.warn("Steam's sign-in could not be checked:", e);
+        }
+      }
+      const since = Date.now();
+      let opened = await next(current, opts, ...rest);
+      if (!opened && !steam && setting("enabled") && wanted() && (await module.exports.rlRunningAsync()) === false && wanted()) {
+        // Epic did not get it open (seen 2026-12-25: its copy ended right after the start). Without a second try the game
+        // starts it without an account, on the guest profile
+        // (only while none is open: an open one may be fine, opened by somebody else meanwhile)
+        ctx.log.warn("Rocket League did not open through Epic: once more");
+        opened = await next(current, opts, ...rest);
+      }
+      if (!opened || !setting("enabled")) return opened;
+      if (steam) {
+        // only said: nobody has seen Steam's log yet
+        module.exports.signIn(since, wanted).then(
+          async (/** @type {any} */ is) => ctx.log.info(`Rocket League's sign-in through Steam: ${is || "unknown"}, profile: ${profileWord(await module.exports.guestGame())}`),
+          () => {}
+        );
+        return opened;
+      }
       try {
         if (!wanted() || (await module.exports.signIn(since, wanted)) !== "code used" || !wanted()) return opened;
         ctx.log.warn("Rocket League is open but not signed in (Epic's sign-in code was used up by its first start): opening it once more, so your row is on the scoreboard");
@@ -256,7 +307,17 @@ module.exports = function activate(ctx) {
     // the menu inside Rocket League is nowhere without the game: it opens whatever is still missing
     const inGame = !!(/** @type {any} */ (globalThis).__rlcIngameHost);
     if (!inGame && bots && !bots()) return ctx.log.info("Rocket League with the hub: the community bots are not installed yet, the hub waits for the first match");
-    if (module.exports.rlRunning()) {
+    let there = module.exports.rlRunning();
+    if (there) {
+      // held while it is looked at and closed: whoever sees it gone in between must not open a second one
+      opening = "launching";
+      try {
+        there = !(await dropGuest("the hub"));
+      } finally {
+        opening = null;
+      }
+    }
+    if (there) {
       if (await module.exports.startedForRlbot()) trust("it is open already, started for RLBot: the hub uses it");
       else ctx.log.info("Rocket League with the hub: it is open already without RLBot's link (started by hand or for basic bots): left as it is");
       return;
@@ -295,6 +356,7 @@ module.exports = function activate(ctx) {
       rlTick();
     }
     if (!ok) return ctx.log.info("Rocket League with the hub: it did not open; the first match opens it as before");
+    ctx.log.info(`Rocket League with the hub: profile ${profileWord(await module.exports.guestGame())}`);
     // it can end on its own right after the start (seen 2026-12-22): then it is not ready
     if ((await module.exports.rlRunningAsync()) === false) {
       rlTick();
@@ -374,10 +436,29 @@ module.exports = function activate(ctx) {
       return null;
     }
   };
+  // is the open one on the guest profile? asked once for each start of the game (its log, a file read)
+  let guest = false;
+  let guestPid = 0;
+  const askGuest = (/** @type {any} */ plugin) => {
+    const pid = plugin && plugin.alive ? Number(plugin.pid) || 0 : 0;
+    if (!pid || pid === guestPid) return;
+    guestPid = pid;
+    guest = false;
+    module.exports.guestGame({ waitMs: 30000 }).then(
+      (/** @type {any} */ is) => {
+        if (pid !== guestPid || is !== true) return;
+        guest = true;
+        ctx.log.warn("Rocket League runs without your account: at most 60 pictures a second and the standard camera, it feels slow. The header's Rocket League button opens it again, signed in");
+        rlTick();
+      },
+      () => {}
+    );
+  };
   function rlTick() {
     const plugin = bmStatus();
+    askGuest(plugin);
     const st = ctx.game.state();
-    const view = module.exports.rlView({ opening, running, plugin, pending: !!(st && st.pendingMatch != null), hasPlugin: plugin !== null });
+    const view = module.exports.rlView({ opening, running, plugin, pending: !!(st && st.pendingMatch != null), hasPlugin: plugin !== null, guest: guest && !opening });
     rlNow = view;
     const key = JSON.stringify(view);
     if (key !== rlShown) {
@@ -406,6 +487,16 @@ module.exports = function activate(ctx) {
   }
   ctx.actions.register("rl", () => rlNow, { duringMatch: true });
   ctx.actions.register("open", () => {
+    if (rlNow.state === "ready" && rlNow.guest) {
+      // on the guest profile: closed, and opened again with the account
+      again = true;
+      module.exports
+        .quitRocketLeague()
+        .finally(() => (again = false))
+        .then(() => openWithHub(true))
+        .catch((/** @type {any} */ e) => ctx.log.warn("Rocket League with the hub:", e));
+      return { ok: true };
+    }
     if (rlNow.state !== "closed") return { ok: false, state: rlNow.state };
     openWithHub(true).catch((e) => ctx.log.warn("Rocket League with the hub:", e));
     return { ok: true };
@@ -436,6 +527,7 @@ module.exports = function activate(ctx) {
    * In the window the game's message stays: that one may be a game the player is online with.
    */
   async function openGameFits() {
+    if ((await module.exports.rlRunningAsync()) === true && (await dropGuest("the match"))) return;
     if (!setting("enabled") || testRun() || ctx.game.get("main", "rlbotSession") === true || !(await module.exports.rlRunningAsync())) return;
     if (await module.exports.startedForRlbot()) return trust("it is open already, started for RLBot: the match uses it");
     if (!(/** @type {any} */ (globalThis).__rlcIngameHost)) return;
@@ -1074,13 +1166,15 @@ function rlRunning() {
  *   open      it runs and there is no plugin to ask (switched off): nothing more to know
  *   ready     our plugin answers: menu, freeplay, training or replay
  *   match     our plugin answers from a match (offline-match, online)
- * @param {{ opening?: string|null, running?: boolean|null, plugin?: any, pending?: boolean, hasPlugin?: boolean }} p
+ * `guest` with "ready": it runs on the guest profile (guestOf), a click opens it again with the account.
+ * @param {{ opening?: string|null, running?: boolean|null, plugin?: any, pending?: boolean, hasPlugin?: boolean, guest?: boolean }} p
  */
-function rlView({ opening = null, running = null, plugin = null, pending = false, hasPlugin = false }) {
+function rlView({ opening = null, running = null, plugin = null, pending = false, hasPlugin = false, guest = false }) {
   if (plugin && plugin.alive) {
     const where = String(plugin.where || "");
     if (where === "offline-match" || where === "online") return { state: "match", where };
-    return { state: "ready", where: ["freeplay", "training", "replay"].includes(where) ? where : "menu" };
+    const view = { state: "ready", where: ["freeplay", "training", "replay"].includes(where) ? where : "menu" };
+    return guest && !pending ? { ...view, guest: true } : view;
   }
   if (opening) return { state: "starting", step: opening === "waiting" ? "waiting" : "launching" };
   if (running === true) return hasPlugin ? { state: pending ? "starting" : "waiting", step: "waiting" } : { state: "open" };
@@ -1127,6 +1221,85 @@ function signInOf(text) {
 }
 
 /**
+ * Does Rocket League's log say it runs on the guest profile? true: its settings came from "SaveData.save" (an account
+ * has a file of its own name) and the sign-in did not work; false: the player's own; null: not said (yet).
+ * A used-up sign-in code alone is no guest: the account's own file is loaded all the same.
+ * @param {string} text
+ */
+function guestOf(text) {
+  const files = [...String(text || "").matchAll(/SaveFileName=\(([^)\r\n]*)\)/g)];
+  if (!files.length) return null;
+  if (!/(^|[\\/])SaveData\.save$/i.test(files[files.length - 1][1].trim())) return false;
+  const is = signInOf(text);
+  return is ? is !== "ok" : null;
+}
+
+/** for the log @param {boolean | null} is */
+const profileWord = (is) => (is === true ? "the guest's (60 pictures a second, standard camera)" : is === false ? "your own" : "unknown");
+
+/** guestOf for the open Rocket League; asked again for a moment while its log does not say it yet @param {{ file?: string, waitMs?: number, everyMs?: number }} [o] */
+async function guestGame(o = {}) {
+  if (!o.file && process.env.NODE_TEST_CONTEXT) return null; // never the real log in a test
+  const until = Date.now() + (o.waitMs == null ? 4000 : o.waitMs);
+  for (;;) {
+    const is = guestOf(logHead(o.file || launchLog()));
+    if (is !== null || Date.now() >= until) return is;
+    await new Promise((r) => setTimeout(r, o.everyMs || 1000));
+  }
+}
+
+/** Rocket League's log of its last start */
+function launchLog() {
+  const path = require("path");
+  let docs = "";
+  try {
+    docs = require("electron").app.getPath("documents");
+  } catch (e) {
+    docs = path.join(require("os").homedir(), "Documents");
+  }
+  return path.join(docs, "My Games", "Rocket League", "TAGame", "Logs", "Launch.log");
+}
+
+/** its start, "" without one: the sign-in and the profile come in the first seconds @param {string} file */
+function logHead(file) {
+  const fs = require("fs");
+  try {
+    const fd = fs.openSync(file, "r");
+    try {
+      const buf = Buffer.alloc(256 * 1024);
+      return buf.toString("latin1", 0, fs.readSync(fd, buf, 0, buf.length, 0));
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (e) {
+    return "";
+  }
+}
+
+/**
+ * Is somebody signed in to Steam? Steam writes the account it runs with into the registry (ActiveUser, 0 while it signs
+ * in). Waits for it a while; null when it cannot be told (no such value).
+ * @param {() => boolean} [wanted] @param {{ ask?: () => Promise<string>, waitMs?: number, everyMs?: number }} [o]
+ */
+async function steamSignedIn(wanted = () => true, o = {}) {
+  if (!o.ask && (process.env.NODE_TEST_CONTEXT || process.platform !== "win32")) return null;
+  const ask =
+    o.ask ||
+    (() =>
+      new Promise((resolve) =>
+        require("child_process").execFile("reg", ["query", "HKCU\\Software\\Valve\\Steam\\ActiveProcess", "/v", "ActiveUser"], { windowsHide: true, timeout: 5000 }, (err, out) => resolve(err ? "" : String(out || "")))
+      ));
+  const until = Date.now() + (o.waitMs == null ? 45000 : o.waitMs);
+  for (;;) {
+    const m = /ActiveUser\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(await ask());
+    if (!m) return null;
+    if (parseInt(m[1], 16) !== 0) return true;
+    if (Date.now() >= until || !wanted()) return false;
+    await new Promise((r) => setTimeout(r, o.everyMs || 1000));
+  }
+}
+
+/**
  * The sign-in of the Rocket League opened after `since`. Its log is written in blocks, so the answer can come a few
  * seconds late: asked again for a while, then null (unknown: the game is used as it is).
  * @param {number} since @param {() => boolean} [wanted] @param {{ file?: string, waitMs?: number, everyMs?: number }} [o]
@@ -1134,28 +1307,13 @@ function signInOf(text) {
 async function signIn(since, wanted = () => true, o = {}) {
   if (!o.file && process.env.NODE_TEST_CONTEXT) return null; // never the real log in a test
   const fs = require("fs");
-  const path = require("path");
-  let docs = "";
-  try {
-    docs = o.file ? "" : require("electron").app.getPath("documents");
-  } catch (e) {
-    docs = path.join(require("os").homedir(), "Documents");
-  }
-  const file = o.file || path.join(docs, "My Games", "Rocket League", "TAGame", "Logs", "Launch.log");
+  const file = o.file || launchLog();
   const until = Date.now() + (o.waitMs == null ? 12000 : o.waitMs);
   for (;;) {
     try {
       // the start of the file is enough: the sign-in comes in the first seconds
-      if (fs.statSync(file).mtimeMs >= since) {
-        const fd = fs.openSync(file, "r");
-        try {
-          const buf = Buffer.alloc(256 * 1024);
-          const is = signInOf(buf.toString("latin1", 0, fs.readSync(fd, buf, 0, buf.length, 0)));
-          if (is) return is;
-        } finally {
-          fs.closeSync(fd);
-        }
-      }
+      const is = fs.statSync(file).mtimeMs >= since ? signInOf(logHead(file)) : null;
+      if (is) return is;
     } catch (e) {
       /* no log (yet) */
     }
@@ -1256,6 +1414,9 @@ module.exports.isMatchLoadedStatus = isMatchLoadedStatus;
 module.exports.openOptions = openOptions;
 module.exports.signInOf = signInOf;
 module.exports.signIn = signIn;
+module.exports.guestOf = guestOf;
+module.exports.guestGame = guestGame;
+module.exports.steamSignedIn = steamSignedIn;
 module.exports.rlView = rlView;
 module.exports.rlRunningAsync = rlRunningAsync;
 module.exports.keepPosters = keepPosters;

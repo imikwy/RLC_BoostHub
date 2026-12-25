@@ -573,3 +573,107 @@ test("keep-rl-open: the sign-in read from Rocket League's log", async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("keep-rl-open: Epic does not open the game: a second try, before it starts on the guest profile", async () => {
+  const game = fakeGame();
+  game.run(`var good = [];
+            async function openGameInMenu(current, o) { calls.push("open"); return good.shift() ? { rconReady: true } : null; }
+            async function anyWay(list, o, current) { good = list; return openGameInMenu(current || (() => true), o); }`);
+  const before = new Set(Object.keys(require.cache));
+  const kernel = start(game);
+  const M = require(Object.keys(require.cache).find((f) => !before.has(f) && /keep-rl-open[\\/]main\.js$/.test(f)));
+  const real = M.steamSignedIn;
+  const go = async (list, o, current) => {
+    game.run("calls.length = 0");
+    const r = await game.sandbox.anyWay(list, o, current);
+    return { opens: game.sandbox.calls.length, ready: !!r };
+  };
+  process.env.RLC_KEEP_RL_RUNNING = "0";
+  try {
+    assert.deepEqual(await go([true], {}), { opens: 1, ready: true });
+    assert.deepEqual(await go([false, true], {}), { opens: 2, ready: true }, "the second one opens it");
+    process.env.RLC_KEEP_RL_RUNNING = "1";
+    assert.deepEqual(await go([false, true], {}), { opens: 1, ready: false }, "one is open: neither closed nor opened again");
+    assert.equal(M.closeCount || 0, 0, "nothing was closed");
+    process.env.RLC_KEEP_RL_RUNNING = "0";
+    assert.deepEqual(await go([false, false, true], {}), { opens: 2, ready: false }, "never a third time");
+    assert.deepEqual(await go([false, true], {}, () => false), { opens: 1, ready: false }, "cancelled: left alone");
+    // Steam: signed in first, then the game
+    const asked = [];
+    M.steamSignedIn = async () => (asked.push([...game.sandbox.calls]), true);
+    assert.deepEqual(await go([true], { steam: true }), { opens: 1, ready: true });
+    assert.deepEqual(asked, [[]], "asked before the game opens");
+    assert.deepEqual(await go([false, true], { steam: true }), { opens: 1, ready: false }, "Steam: one try as before");
+  } finally {
+    delete process.env.RLC_KEEP_RL_RUNNING;
+    M.steamSignedIn = real;
+    kernel.stop();
+  }
+});
+
+test("keep-rl-open: a match does not take over a Rocket League on the guest profile", async () => {
+  const game = fakeGame();
+  game.run(`var machine = { rl: { platform: "epic", exe: "RocketLeague.exe" } };
+            async function openGameInMenu(current, o) { calls.push("open"); return { rconReady: true }; }
+            async function prepareCareerLaunch(current) { return true; }
+            async function basicMatch() { if (!await prepareCareerLaunch(() => true)) return; calls.push("start"); }`);
+  const before = new Set(Object.keys(require.cache));
+  const kernel = start(game);
+  const M = require(Object.keys(require.cache).find((f) => !before.has(f) && /keep-rl-open[\\/]main\.js$/.test(f)));
+  const real = M.guestGame;
+  const go = async (is) => {
+    M.guestGame = async () => is;
+    game.run("calls.length = 0");
+    const n = M.closeCount || 0;
+    await game.run("basicMatch()");
+    return { calls: [...game.sandbox.calls], closes: (M.closeCount || 0) - n };
+  };
+  process.env.RLC_KEEP_RL_RUNNING = "1";
+  try {
+    game.run("state.pendingMatch = 7");
+    assert.deepEqual(await go(false), { calls: ["start"], closes: 0 }, "the player's own profile: used as it is");
+    assert.deepEqual(await go(null), { calls: ["start"], closes: 0 }, "unknown: used as it is");
+    assert.deepEqual(await go(true), { calls: ["open", "start"], closes: 1 }, "a guest: opened again, signed in");
+    assert.deepEqual(await go(true), { calls: ["start"], closes: 0 }, "once in a hub's run");
+  } finally {
+    delete process.env.RLC_KEEP_RL_RUNNING;
+    M.guestGame = real;
+    kernel.stop();
+  }
+});
+
+test("keep-rl-open: the guest profile in Rocket League's log, Steam's sign-in in the registry", async () => {
+  const { guestOf, guestGame, steamSignedIn, rlView } = require(path.join(PLUGIN, "main.js"));
+  // as Rocket League wrote them on 2026-12-25
+  const save = (f) => `[0013.85] SaveGame: Load Player.ControllerId=(0) SaveFileName=(..\\..\\TAGame\\SaveDataEpic\\DBE_Production\\${f}.save)\r\n`;
+  const login = (r) => `[0014.56] AuthEpicCritical: Eos login result '${r}' for player '0'\r\n`;
+  const own = "0123456789abcdef0123456789abcdef";
+  assert.equal(guestOf(""), null);
+  assert.equal(guestOf(save(own) + login("EOS_Success")), false);
+  assert.equal(guestOf(save(own) + login("EOS_Auth_ExchangeCodeNotFound")), false, "a used-up code: the own settings all the same");
+  assert.equal(guestOf(save("SaveData") + login("EOS_InvalidParameters")), true, "-noeac -EpicPortal");
+  assert.equal(guestOf(save("SaveData")), null, "the sign-in is still to come");
+  assert.equal(guestOf(save("SaveData") + login("EOS_Success")), false);
+  assert.equal(await guestGame(), null, "never the real log in a test");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rlc-guest-"));
+  const file = path.join(dir, "Launch.log");
+  try {
+    assert.equal(await guestGame({ file, waitMs: 0 }), null, "no log");
+    fs.writeFileSync(file, save("SaveData"));
+    setTimeout(() => fs.appendFileSync(file, login("EOS_InvalidParameters")), 60);
+    assert.equal(await guestGame({ file, waitMs: 5000, everyMs: 20 }), true, "written a moment later");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const reg = (n) => `\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\\ActiveProcess\r\n    ActiveUser    REG_DWORD    0x${n}\r\n`;
+  const answers = [reg("0"), reg("0"), reg("1f3a2b")];
+  assert.equal(await steamSignedIn(() => true, { ask: async () => answers.shift(), waitMs: 5000, everyMs: 5 }), true, "waits until somebody is signed in");
+  assert.equal(await steamSignedIn(() => true, { ask: async () => reg("0"), waitMs: 0 }), false);
+  assert.equal(await steamSignedIn(() => false, { ask: async () => reg("0"), waitMs: 5000 }), false, "cancelled");
+  assert.equal(await steamSignedIn(() => true, { ask: async () => "", waitMs: 5000 }), null, "no such value: not waited for");
+  assert.equal(await steamSignedIn(), null, "never the real registry in a test");
+  const plugin = { alive: true, where: "menu" };
+  assert.deepEqual(rlView({ plugin, guest: true }), { state: "ready", where: "menu", guest: true });
+  assert.deepEqual(rlView({ plugin, guest: true, pending: true }), { state: "ready", where: "menu" }, "a match is being started");
+  assert.deepEqual(rlView({ plugin: { alive: true, where: "offline-match" }, guest: true }), { state: "match", where: "offline-match" });
+});
