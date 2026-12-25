@@ -723,6 +723,35 @@ test("clan: BakkesMod gets both Ranked sides and restores the official fixture",
   } finally { g.inst.deactivate(); }
 });
 
+test("bm main: everybody's MMR goes to the Tab scoreboard, and a club's match takes it off again", () => {
+  const provided = {};
+  const g = hubWithBakkes({}, { provide: (n, s) => (provided[n] = s), has: () => false, get: () => null });
+  try {
+    fs.writeFileSync(path.join(g.bm, "plugins", install.DLL), "dll");
+    g.state.userPlayerId = 1;
+    g.state.players = [{ id: 1, name: "Me" }];
+    g.state.fixtures = [{ id: 7, homeId: 10, awayId: 20, teamSize: 1, rlcRanked: {} }, { id: 8, homeId: 10, awayId: 20, teamSize: 3, rlcSixMans: {} }, { id: 9, homeId: 10, awayId: 20 }];
+    const svc = {
+      ranked: { boardPeople: () => [{ name: "[GG] Me", show: "[GG] Me", mmr: 1650.4, i: 19 }, { name: "Pro", show: "[OT] Pro", mmr: 2103, i: 21 }] },
+      "road-to-pro": { boardPeople: () => [{ name: "zen", show: "[VIT] zen", mmr: 2650, i: 21 }] },
+    };
+    g.ctx.services = { has: (id) => id in svc, get: (id) => svc[id] };
+    for (const id of [7, 8, 9]) g.ctx.events.emit("game:match-starting", { state: g.state, args: [id] });
+    const sent = () => fs.readdirSync(g.p.inbox).sort().map((n) => JSON.parse(fs.readFileSync(path.join(g.p.inbox, n), "utf8"))).filter((c) => c.cmd === "board-names");
+    assert.deepEqual(sent().map((c) => [c.match, c.list.map((x) => x.shown)]), [[7, ["[1650] [GG] Me", "[2103] [OT] Pro"]], [8, ["[2650] [VIT] zen"]], [9, []]]);
+    assert.deepEqual(sent()[0].list[0], { name: "[GG] Me", shown: "[1650] [GG] Me" });
+    // a ranked match together: here, and for the friends with the board
+    provided["bm-plugin"].sendRankedBoard({ mode: 2, people: svc.ranked.boardPeople() });
+    assert.equal(sent().at(-1).list.length, 2);
+    assert.equal(provided["bm-plugin"].sharedBoard().people[1].mmr, 2103);
+    // a friend's PC: the host's people in this one's own style
+    provided["bm-plugin"].showHostBoard({ people: [{ name: "Host", show: "Host", mmr: 900, i: 9 }] });
+    assert.deepEqual(sent().at(-1).list.map((x) => x.shown), ["[900] Host"]);
+  } finally {
+    g.inst.deactivate();
+  }
+});
+
 test("bm install: hot swap while Rocket League runs: unload, new DLL in, load again; a locked file keeps the old one loaded", async () => {
   const bm = tmp("hot");
   fs.mkdirSync(path.join(bm, "plugins"), { recursive: true });

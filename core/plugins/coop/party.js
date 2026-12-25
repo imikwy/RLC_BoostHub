@@ -15,7 +15,7 @@
  *   host -> friend   match:join     { match, mode }                       the host's lobby is open: join it now
  *   friend -> host   match:joined   { match, name }                       in the host's match (name: the friend's
  *                                                                          name in Rocket League, for the scoreboard)
- *   host -> friend   match:board    { match, board, logos }               the host's scoreboard for the match, so the
+ *   host -> friend   match:board    { match, board, logos, people }       the host's scoreboard for the match, so the
  *                                                                          friend's Rocket League draws it too
  *   friend -> host   match:failed   { match, why }                        could not join
  *   host -> friend   match:stage    { match, stage }                      how far the start is (for the friend's screen)
@@ -295,7 +295,9 @@ function clean(type, body) {
         const x = obj(l) || {};
         return { name: str(x.name, 84), ...(typeof x.rank === "string" ? { rank: str(x.rank, 40) } : { file: str(x.file, 124) }) };
       });
-      return { match: str(b.match, 24), board, logos };
+      // everybody with their MMR, for the Tab scoreboard (an older host sends none)
+      const people = (Array.isArray(b.people) ? b.people : []).slice(0, 8).map((x) => obj(x)).filter((x) => x && str(x.name, 48)).map((x) => ({ name: str(x.name, 48), show: str(x.show, 64), mmr: int(x.mmr, 0, 9999, 0), i: int(x.i, -1, 21, -1) }));
+      return { match: str(b.match, 24), board, logos, people };
     }
     case "q:enter":
       // the friend searches ranked on their own in the host's career (the shared queue): the mode, their game

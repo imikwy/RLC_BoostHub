@@ -18,6 +18,7 @@ const Y_TEXT = {
   upset: [["{me} and {team} just sent {opp} home. Orgless. Remember the name.", "{me} und {team} haben gerade {opp} rausgeworfen. Ohne Organisation. Den Namen merken."], ["{opp} out against {team}?? The scene is healthy, folks.", "{opp} raus gegen {team}?? Der Szene geht es gut, Leute."]],
   top16: [["Top {place} at {event} for {team}. {me} is for real.", "Top {place} bei {event} für {team}. {me} meint es ernst."], ["Did not have {team} in the top {place} of {event}. Respect, {me}.", "{team} in den Top {place} bei {event} hatte ich nicht auf dem Zettel. Respekt, {me}."]],
   title: [["{team} win {event}! What a run by {me}.", "{team} gewinnen {event}! Was für ein Lauf von {me}."]],
+  sixX: [["{me} is Rank X in 6Mans now. One step from the pros' lobbies.", "{me} ist jetzt Rang X in 6Mans. Noch ein Schritt bis zu den Lobbys der Profis."]],
   sixS: [["{me} made Rank S in 6Mans. Those lobbies are no joke.", "{me} hat Rang S in 6Mans erreicht. Diese Lobbys sind kein Spass."]],
   signed: [["{club} sign {me}. Smart pickup.", "{club} verpflichten {me}. Kluger Griff."], ["Been waiting for somebody to sign {me}. {club} did it.", "Ich habe darauf gewartet, dass jemand {me} holt. {club} hat es getan."]],
   pro: [["From fastcups to {club}: {me} is officially one of us now.", "Von Fastcups zu {club}: {me} ist jetzt offiziell einer von uns."]],
@@ -56,11 +57,11 @@ module.exports = function bridge(ctx) {
   /** a finished 6Mans series */
   function six(state, r, rec, members) {
     if (rec.promoted) {
-      const high = ["A", "S"].includes(rec.promoted);
+      const high = ["A", "X", "S"].includes(rec.promoted);
       // only people of that rank know what it takes
       const peers = members.filter((m) => Talk.sixOf(m) === rec.promoted);
       tell(r, Talk.buzz(r, peers.length >= 3 ? peers : members, `six:${rec.id}`, high ? [`yo @${r.name} rank ${rec.promoted}, welcome to the real lobbies`, `gg @${r.name}, that climb was fast`] : [`gg on rank ${rec.promoted} @${r.name}`], `YOO rank ${rec.promoted}?? well deserved bro`));
-      if (rec.promoted === "S") yPost(state, r, "sixS", { key: rec.id }, true);
+      if (["X", "S"].includes(rec.promoted)) yPost(state, r, "six" + rec.promoted, { key: rec.id }, true);
     } else if (rec.won && r.six.streak === 5) tell(r, Talk.buzz(r, members, `streak:${rec.id}`, [`somebody stop @${r.name} in rank ${rec.rank} lobbies, 5 in a row now`], `5 6mans in a row, ur on one today`));
   }
 

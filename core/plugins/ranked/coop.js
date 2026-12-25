@@ -230,7 +230,7 @@ module.exports = function makeCoop(api) {
     safe("coop board", () => {
       const bm = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
       const side = (c) => (c && c.name ? { name: c.name, tag: c.tag } : null);
-      if (bm && typeof bm.sendRankedBoard === "function") bm.sendRankedBoard({ mode: p.mode, ...(deps.rankParts || {}), clans: { blue: side(clans && clans.blue), orange: side(clans && clans.orange) } });
+      if (bm && typeof bm.sendRankedBoard === "function") bm.sendRankedBoard({ mode: p.mode, people: deps.boardPeople ? deps.boardPeople(state, p) : [], ...(deps.rankParts || {}), clans: { blue: side(clans && clans.blue), orange: side(clans && clans.orange) } });
     });
     Promise.resolve(s.startMatch({ id, mode: p.mode, friends: list.map((f) => ({ id: f.id, name: f.name, team: f.team, playerName: f.playerName })), playerName: clans?.blue.gameNames[0], clanNames: clans?.clanNames, clanScored: clans?.clanScored, blueName: clans?.blue.name, orangeName: clans?.orange.name, cars, seconds: 300, pids })).then(
       (r) => deps.started(id, r || { ok: false, why: "error" }),

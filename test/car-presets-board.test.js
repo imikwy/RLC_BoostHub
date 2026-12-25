@@ -167,7 +167,7 @@ test("board: a showmatch (rivals) shows the two players in their clubs' colours,
 });
 
 test("team names on Rocket League's scoreboard: clubs in a club fixture, else Blue and Orange", () => {
-  assert.ok(link.COMMANDS.includes("team-names"));
+  assert.ok(link.COMMANDS.includes("team-names") && link.COMMANDS.includes("board-names"));
   // the user's club against another (an Open): the user's club is blue
   assert.deepEqual(board.teamNames(state, 618, { lang: "en" }), { match: 618, blue: "Team Vitality", orange: "Karmine Corp" });
   // a match the user only watches: home is blue
@@ -322,4 +322,14 @@ test("a World Cup match: the national teams from state.intl.nations, the user's 
   // a duel's sides are found too
   const duel = { ...state, duels: { sides: [{ id: 80001, name: "Side A" }, { id: 80002, name: "Side B" }] }, fixtures: [{ id: 5, homeId: 80001, awayId: 80002 }] };
   assert.deepEqual(board.teamNames(duel, 5, { lang: "en" }), { match: 5, blue: "Side A", orange: "Side B" });
+});
+
+test("board: the MMR in front of the names on the Tab scoreboard, as a setting says", () => {
+  const list = [{ name: "slipz", show: "[GG] slipz", mmr: 1650.2, i: 19 }, { name: "new", mmr: null }, { name: "zen", show: "not him", mmr: 2650, i: 21 }, null, { name: "" , mmr: 5 }];
+  assert.deepEqual(board.boardNames(list, "mmr"), [{ name: "slipz", shown: "[1650] [GG] slipz" }, { name: "zen", shown: "[2650] zen" }]);
+  assert.deepEqual(board.boardNames(list, "rank").map((x) => x.shown), ["[GC2 1650] [GG] slipz", "[SSL 2650] zen"]);
+  assert.deepEqual(board.boardNames(list, "off"), []);
+  assert.deepEqual(board.boardNames([{ name: "a", mmr: 800, i: -1 }], "rank").map((x) => x.shown), ["[800] a"]);
+  assert.deepEqual([0, 5, 12, 20, 21, -1].map(board.rankShort), ["B1", "S3", "D1", "GC3", "SSL", ""]);
+  assert.deepEqual(board.boardNames(undefined, "mmr"), []);
 });

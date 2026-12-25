@@ -6,7 +6,7 @@
  *  - Evaluated Rating (no initial Pro OVR; top-left HUD locked until club signing or first D-Tier run)
  *  - Dual-axis Scene Standing, Peak Legacy / Current Form decay, Team Prestige & Realistic Grind Lock
  *  - 600-team hybrid regional world + BoostBase seasonal D/C/B-Tier + Grassroots G-Tier + RLCS A/S-Tier
- *  - Playable RL6Mans (Rank E..S) & playable Discord Tournament matches (Play in RL OR Simulate)
+ *  - Playable RL6Mans (Rank E..X, S) & playable Discord Tournament matches (Play in RL OR Simulate)
  *  - Authentic 4-column multi-server Discord hub pulling ALL Diamond I+ players from BoostHub's Ranked world
  */
 
@@ -273,10 +273,10 @@ module.exports = function activate(ctx) {
       // Count ONLY real played matches (w + l) — NEVER synthetic setUserMmr placement.played on Day 1!
       const gamesSum = [m1, m2, m3].reduce((s, m) => s + (m ? (Number(m.w) || 0) + (Number(m.l) || 0) : 0), 0);
       if (gamesSum > (r.rankedGamesPlayed || 0)) r.rankedGamesPlayed = gamesSum;
-      // RL6Mans Rank Check: climbing Ranked MMR promotes up to Rank A automatically (Rank S must be earned in Rank A lobbies)
+      // RL6Mans Rank Check: climbing Ranked MMR promotes up to Rank A automatically (Rank X and S must be earned in the lobbies)
       if (r.six && !r.six.calibrated && !r.six.lobby && (r.rankedGamesPlayed || 0) >= 3 && bestTeam >= 1715) {
         r.six.calibrated=true;
-        const order = ["E", "D", "C", "B", "A", "S"];
+        const order = SixMans.SIX_RANKS.map((x) => x.id);
         const targetRank = bestTeam >= 1950 ? "A" : "B";
         if (order.indexOf(targetRank) > order.indexOf(r.six.rank || "C")) {
           r.six.rank = targetRank;
@@ -1365,7 +1365,7 @@ module.exports = function activate(ctx) {
           "6Mans Bot"
         );
         if (resetInfo.top3) {
-          Standing.gainStanding(r.standing, { layer: ["A", "S"].includes(resetInfo.rank) ? "d_tier" : "sixmans_mid", points: 35, currentDate: today });
+          Standing.gainStanding(r.standing, { layer: ["A", "X", "S"].includes(resetInfo.rank) ? "d_tier" : "sixmans_mid", points: 35, currentDate: today });
         }
       }
       // nobody plays 6Mans for a person while they are away
@@ -3145,6 +3145,19 @@ module.exports = function activate(ctx) {
     return res;
   }
 
+  /** everybody in a 6Mans or cup match for Rocket League's own scoreboard (car-presets board.boardNames), a club's tag
+   *  before the name where one is known */
+  function boardPeople(state, fx) {
+    const x = fx && (fx.rlcSixMans || fx.rlcRoadCup);
+    if (!x) return [];
+    const mode = fx.rlcSixMans ? 3 : Number(x.mode || fx.teamSize) || 3;
+    return [...(x.blue || []), ...(x.orange || [])].filter((p) => p && p.name && p.mmr).map((p) => {
+      const name = String((p.isUser && user(state)?.name) || p.name);
+      const rank = RankedRating && typeof RankedRating.rankOf === "function" ? RankedRating.rankOf(p.mmr, mode) : null;
+      return { name, show: p.clubTag ? `[${p.clubTag}] ${name}` : name, mmr: p.mmr, i: rank ? rank.i : -1 };
+    });
+  }
+
   /** Build Ranked-compatible menuReport payload so BoostHub's in-game Full-Time shows modern Nexus 6Mans UI (Fixes #10!) */
   function buildSixMansMenuReport(state, fx) {
     if (/** @type {any} */ (globalThis).__rlcIngameHost) return null; // the menu inside Rocket League shows it itself
@@ -3316,7 +3329,7 @@ module.exports = function activate(ctx) {
     Career.meet(r, rec.players.filter((p) => !p.isUser).map((p) => p.name));
     const partner = rec.players.find((x) => x.side === "blue" && x.name === r.life?.tryout?.name);
     if (Recruit.played(r, "sixmans", partner ? [partner.name] : [], { won: rec.won, note: rec.score, mine: rec.delta, his: partner?.win ? 26 : -22 })) tryoutNews(state, r);
-    const layer = ["S", "A"].includes(rec.rank) ? "d_tier" : ["B", "C"].includes(rec.rank) ? "sixmans_mid" : "sixmans_low";
+    const layer = ["S", "X", "A"].includes(rec.rank) ? "d_tier" : ["B", "C"].includes(rec.rank) ? "sixmans_mid" : "sixmans_low";
     Standing.gainStanding(r.standing, { layer, points: rec.won ? 16 : 4, currentDate: state.currentDate });
     Life.played(r,"6Mans",rec.won,rec.players.filter(x=>x.side==="blue"&&!x.isUser).map(p=>({...p,id:p.playerId})),rec.id);
     for(const p of rec.players) if(!p.isUser && r.stack.includes(p.name)) {
@@ -3472,7 +3485,7 @@ module.exports = function activate(ctx) {
     if (x.kind === "six") {
       const names = (team) => x.lines.filter((l) => l.team === team && !l.you).map((l) => l.name);
       const rec = SixMans.guestSeries(r.six, { id, won: x.won, myGames: x.score[0], oppGames: x.score[1], bestOf: x.bestOf || 5, multiplier: r.pacing.sixMansMultiplier, date: state.currentDate, mates: names(0), opps: names(1) });
-      gain(["S", "A"].includes(rec.rank) ? "d_tier" : ["B", "C"].includes(rec.rank) ? "sixmans_mid" : "sixmans_low", x.won ? 16 : 4);
+      gain(["S", "X", "A"].includes(rec.rank) ? "d_tier" : ["B", "C"].includes(rec.rank) ? "sixmans_mid" : "sixmans_low", x.won ? 16 : 4);
       if (rec.promoted) Discord.post(r, "general", `${r.name} just promoted to 6Mans Rank ${rec.promoted}!`, "6Mans Bot");
       out.six = { delta: rec.delta, rank: r.six.rank, promoted: rec.promoted || null };
     } else {
@@ -4304,6 +4317,7 @@ module.exports = function activate(ctx) {
     matchDay: (state) => safe("matchDay", () => matchDayOf(state || ctx.game.state()), null),
     /** the match that was counted a moment ago: its fixture is gone when Rocket League's report arrives */
     recentLive: () => (lastRoadFx && Date.now() - lastRoadFx.at < 60000 ? lastRoadFx.fx : null),
+    boardPeople: (state, fx) => safe("scoreboard people", () => boardPeople(state || ctx.game.state(), fx), []),
     menuReport: (state, fx) => safe("menuReport", () => buildSixMansMenuReport(state || ctx.game.state(), fx), null),
   });
 

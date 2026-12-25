@@ -50,14 +50,23 @@ struct TArrayRaw {
 // The scoreboard and the plates have separate GFx rows. Only change the
 // rendered column, never the PRI or the player name used for match results.
 void RLCareerCore::clanHudName(void* row, bool plate) {
-	if (clanNames_.empty() || (!plate && clanScored_) || !row || !gameWrapper->IsInGame() ||
+	if ((plate ? clanNames_.empty() : !boardNamed()) || !row || !gameWrapper->IsInGame() ||
 	    (gameWrapper->IsInOnlineGame() && !coopGuestServer_) || !uobjReady()) return;
 	if (!reflect_->isA(row, plate ? "GFxData_Nameplate_TA" : "GFxData_PRI_TA")) return;
 	const auto shown = reflect_->string(row, "PlayerName");
 	if (shown.empty()) return;
-	for (const auto& pair : clanNames_) {
-		const auto& source = plate ? pair.second : pair.first;
-		if (shown != source && shown != source.substr(0, 32) && shown != botnames::plain(source).substr(0, 32)) continue;
+	// what the row is to show: on the scoreboard the line with the MMR (the clan tag is in it), else the clan's name
+	const std::string* want = nullptr;
+	if (!plate)
+		if (const botnames::BoardName* b = botnames::boardName(boardNames_, shown)) want = &b->shown;
+	if (!want && (plate || !clanScored_))
+		for (const auto& pair : clanNames_) {
+			const auto& source = plate ? pair.second : pair.first;
+			if (shown != source && shown != source.substr(0, 32) && shown != botnames::plain(source).substr(0, 32)) continue;
+			want = plate ? &pair.first : &pair.second;
+			break;
+		}
+	if (want) {
 		void* shell = reflect_->object(row, "Shell");
 		void* store = shell ? reflect_->object(shell, "DataStore") : nullptr;
 		const int t = reflect_->property(row, "TableName"), r = reflect_->property(row, "RowIndex");
@@ -66,11 +75,17 @@ void RLCareerCore::clanHudName(void* row, bool plate) {
 		static const int col = gameWrapper->GetFNameIndexByString("PlayerName");
 		if (col <= 0) return;
 		sp.column = {col, 0};
-		uobj::TempString text(fromUtf8(plate ? pair.first : pair.second));
+		uobj::TempString text(fromUtf8(*want));
 		text.fill(sp.value);
 		reflect_->call(store, "SetStringValue", &sp, sizeof sp);
-		return;
 	}
+}
+
+void RLCareerCore::handleBoardNames(const Json& c) {
+	boardNames_ = botnames::boardNames(c);
+	std::string line;
+	for (const auto& b : boardNames_) line += " " + b.shown + ";";
+	logLine("scoreboard names: " + (boardNames_.empty() ? std::string("the game's own") : std::to_string(boardNames_.size()) + " with MMR:" + line));
 }
 
 void RLCareerCore::handleTitleFx(const Json& c) {
@@ -130,7 +145,9 @@ void* RLCareerCore::hudNow() {
 }
 
 void RLCareerCore::refreshClanHud() {
-	if (!clanDirty_ || clanNames_.empty() || !menuHere()) return;
+	// the plates once when something changed; an open scoreboard every time (Rocket League puts its own names back)
+	const bool plates = clanDirty_ && clanScored_ && !clanNames_.empty(), board = scoreboardOpen_ && boardNamed();
+	if ((!plates && !board) || !menuHere()) return;
 	void* hud = hudNow();
 	if (!hud) return;
 	auto refresh = [this](void* owner, const char* field, bool plate) {
@@ -144,20 +161,14 @@ void RLCareerCore::refreshClanHud() {
 		}
 		return true;
 	};
-	bool done = false;
-	if (clanScored_) done = refresh(reflect_->object(hud, "NameplatesManager"), "NameplateRows", true);
-	else if (scoreboardOpen_) done = refresh(hud, "PRIData", false);
-	if (done) clanDirty_ = false;
+	if (plates && refresh(reflect_->object(hud, "NameplatesManager"), "NameplateRows", true)) clanDirty_ = false;
+	if (board) refresh(hud, "PRIData", false);
 }
 
 void RLCareerCore::titleFxFrame(int64_t now) {
 	// Refresh clan HUD rows when dirty, or while the scoreboard is open (so RL never drops the local player's tag).
-	if (!clanNames_.empty() && menuHere()) {
-		if (clanDirty_ || (!clanScored_ && scoreboardOpen_)) {
-			clanDirty_ = true;
-			refreshClanHud();
-		}
-	}
+	// (and everybody's MMR in front of the names: handleBoardNames)
+	refreshClanHud();
 	if (tfxWear_.empty() || tfxFails_ >= kMaxFails) return;
 	// an effect moves about 30 times a second; held titles only need a look four times a second (every frame for
 	// every player cost frames: testers saw their frame rate drop)

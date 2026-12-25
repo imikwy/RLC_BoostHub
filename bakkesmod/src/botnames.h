@@ -11,6 +11,8 @@
 #include <vector>
 #include <utility>
 
+#include "json.h"
+
 namespace rlcc {
 namespace botnames {
 
@@ -23,6 +25,16 @@ std::string asGameReads(const std::string& utf8);
 
 // Match only labels supplied by the hub; a bracketed nickname is not a clan.
 std::string chatSender(const std::string& sender, const std::vector<std::pair<std::string,std::string>>& names, bool show);
+
+/** a player's line on Rocket League's own scoreboard: the name in the game, and what the line shows for it
+ *  ("[1650] [GG] slipz": the MMR, then the name with the clan tag) */
+struct BoardName {
+	std::string name, shown;
+};
+/** reads the "board-names" command { list: [{ name, shown }] }: at most 8, only lines that end with the name */
+std::vector<BoardName> boardNames(const Json& cmd);
+/** the line for the player the game calls `current` (its 32 characters, or the plain form of the name); null: none */
+const BoardName* boardName(const std::vector<BoardName>& list, const std::string& current);
 
 struct Bot {
 	int team = -1;      // 0 or 1

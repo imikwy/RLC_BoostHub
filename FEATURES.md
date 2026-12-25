@@ -204,6 +204,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 🛠️ **Training records and weekly goals.** A record book for the drill of the week (a personal best gives more), three weekly goals, a training streak.
 - 🛠️ **Drills any day.** The first drill of the week is the club's; every one after it counts as your own training within the daily limit.
 - 🛠️ **Simulated drills with your best result.** Simulating gives at least the grade you have played in that drill yourself, one grade less per level on a harder map; it counts for half.
+- 🛠️ **Everybody's MMR on the scoreboard.** In ranked, 6Mans and the cups of Road to Pro the MMR stands left of every name on Rocket League's own scoreboard, then the clan tag; rank and MMR as a choice.
 - 🛠️ **Drills by playing.** Good grades open the next drill without buying it; buying is a cheaper shortcut.
 - ✅ **Ranked connects.** Duo and trio mates remember you: wins build friendships, losses frustration. Friends invite you to 2s, ranked duels can make rivals, and orgs notice you on the ladder.
 - ✅ **Win streak bonus.** From the third win in a row every ranked mode gives a little extra MMR, growing with the streak (+1 up to +4). Shown on the mode card, the match screen, the result, the recent games and the home card. Normal, Light or Off.

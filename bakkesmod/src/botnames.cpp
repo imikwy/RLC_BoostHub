@@ -173,6 +173,27 @@ std::vector<Rename> plan(const std::vector<Bot>& bots, int myTeam, const std::ve
 	return out;
 }
 
+std::vector<BoardName> boardNames(const Json& cmd) {
+	std::vector<BoardName> out;
+	if (!cmd["list"].isArray()) return out;
+	for (const Json& x : cmd["list"].items()) {
+		BoardName b;
+		b.name = x["name"].str(""), b.shown = x["shown"].str("");
+		if (b.name.empty() || b.name.size() > 96 || b.shown.size() > 160 || b.shown.size() <= b.name.size() || b.shown.front() != '[' ||
+		    b.shown.compare(b.shown.size() - b.name.size(), b.name.size(), b.name) != 0) continue;
+		out.push_back(b);
+		if (out.size() == 8) break;
+	}
+	return out;
+}
+
+const BoardName* boardName(const std::vector<BoardName>& list, const std::string& current) {
+	if (current.empty()) return nullptr;
+	for (const BoardName& b : list)
+		if (current == b.name || current == b.name.substr(0, 32) || current == plain(b.name).substr(0, 32)) return &b;
+	return nullptr;
+}
+
 std::string chatSender(const std::string& sender, const std::vector<std::pair<std::string,std::string>>& names, bool show) {
 	const std::string prefix = sender.rfind("[TEAM] ", 0) == 0 ? "[TEAM] " : "";
 	const auto current = sender.substr(prefix.size());

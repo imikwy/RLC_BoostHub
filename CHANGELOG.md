@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Everybody's MMR on the scoreboard** (Jalon) *(not released yet; the names seen in Rocket League in two bot matches, on the scoreboard, at the end and on the podium; not yet in a whole career match, a 6Mans series or co-op)*
+- **The MMR stands left of the name,** then the clan tag, as the BakkesMod plugins for it did online: `[1650] [GG] slipz`. On Rocket League's own scoreboard (Tab), with the medals and on the podium. The names over the cars stay as they are.
+- **In ranked, 6Mans and the cups of Road to Pro.** In a club's matches nobody has an MMR, and nothing changes. In placement matches yours is not shown.
+- **With friends** everybody sees it: the host's BoostHub sends the numbers along.
+- **New setting: "MMR on the Tab scoreboard"** (Settings → Rocket League): the MMR, rank and MMR (`[GC2 1650]`), or off (car-presets 0.4.37).
+
+**Rank X in 6Mans** (Jalon) *(not released yet; tests pass)*
+- **A new rank between A and S,** as on RL6Mans: A is 1950 to 2099 MMR, X 2100 to 2249, S from 2250 on. You earn it in Rank A lobbies, and S now in Rank X lobbies. It has a crest, a table and a Y post of its own (road-to-pro 2.1.3).
+- **In careers you already play** the players who belong there move to Rank X once. You keep the rank you earned.
+
 **Fix: "No result recorded" after a ranked match you had played to the end** (PaLeRider) *(released in v0.3.0-beta.17; reproduced and fixed in tests; not yet seen in Rocket League)*
 - **The next match was taken for one you had left, while it was still loading.** Rocket League stands in the last match's arena when the next one starts, and its loading screen looks like the menu. When loading took more than about 4 to 6 seconds, BoostHub stopped recording. The match went on, but nothing of it counted. Now only a match the game itself reports as running can end that way.
 - **A result that is already there counts.** Before BoostHub gives a match up, it looks once more for its result.

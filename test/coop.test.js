@@ -1074,6 +1074,9 @@ test("coop: the host's scoreboard travels clean (match:board)", () => {
   assert.equal(b.board.orange.logo, "Karmine_Corp.png");
   assert.equal(b.board.series.game, 15);
   assert.equal(b.logos.length, 4);
+  assert.deepEqual(b.people, [], "an older host sends no MMR");
+  const people = P.clean("match:board", { match: "c1", board: { blue: { name: "Blue" } }, people: [{ name: "nova", show: "[GG] nova", mmr: "1650", i: 99 }, "x", { name: "" }] }).people;
+  assert.deepEqual(people, [{ name: "nova", show: "[GG] nova", mmr: 1650, i: 21 }]);
   assert.equal(P.clean("match:board", { match: "c1", board: { design: "pro" } }), null);
   assert.equal(P.clean("match:board", { match: "c1" }), null);
 });

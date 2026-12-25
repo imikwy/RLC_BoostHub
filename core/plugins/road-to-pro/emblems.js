@@ -120,11 +120,12 @@ function logoSvg(spec, size = 40) {
   return `${open(64)}<defs>${grad(id, s.accent, s.primary, "#141b2c")}</defs>${(LAYOUTS[n] || LAYOUTS[3])(c, id)}</svg>`;
 }
 
-// ------------------------------------------------------------------ the 6Mans crests, E to S (120 x 120)
+// ------------------------------------------------------------------ the 6Mans crests, E to A, X and S (120 x 120)
 
 const RANKS = {
   E: ["#c9dcf5", "#5b86c4", "#1d3357", "#eaf3ff"], D: ["#e6c8ff", "#9a4fe0", "#3d1273", "#f8edff"], C: ["#ffb3b8", "#d62a46", "#5c0b1d", "#fff0f1"],
-  B: ["#ffe39a", "#e08a12", "#6b3303", "#fff8e4"], A: ["#b6ffdf", "#12b27a", "#03472f", "#effff8"], S: ["#ffffff", "#f1cf78", "#8a5f14", "#fffdf3"],
+  B: ["#ffe39a", "#e08a12", "#6b3303", "#fff8e4"], A: ["#b6ffdf", "#12b27a", "#03472f", "#effff8"],
+  X: ["#ffc4ef", "#dc2f9c", "#4c0a38", "#fff0fa"], S: ["#ffffff", "#f1cf78", "#8a5f14", "#fffdf3"],
 };
 const mirror = (d) => `${d}<g transform="matrix(-1 0 0 1 120 0)">${d}</g>`;
 function crestSvg(rank, size = 152) {
@@ -144,6 +145,8 @@ function crestSvg(rank, size = 152) {
     B: () => mirror(`<path ${metal} ${line} d="M30 40L3 24l6 15-6-1 9 13-6 1 11 11-5 2 20 10z"/>`) + `<path ${metal} ${line} d="M42 24l4-13 8 8 6-12 6 12 8-8 4 13z"/>` + face("M60 20l32 10v30c0 20-12 34-32 48-20-14-32-28-32-48V30z", "M60 32l22 7v22c0 14-8 23-22 34-14-11-22-20-22-34V39z") + `<path fill="none" stroke="${light}" stroke-opacity=".55" d="M60 26l27 8v26c0 17-10 29-27 42-17-13-27-25-27-42V34z"/>` + shine("M60 32v63c-14-11-22-20-22-34V39z") + text(75, 36),
     // double wings, a cut stone on top
     A: () => mirror(`<path ${metal} ${line} d="M32 36L1 14l7 18-7-2 9 14-7 0 10 12-6 2 25 12z"/><path fill="${base}" opacity=".85" d="M31 62L8 60l9 9-5 2 10 7-4 3 16 5z"/>`) + `<path fill="${light}" stroke="${deep}" d="M60 2l9 9-9 13-9-13z"/><path fill="${base}" d="M60 2l9 9h-18z"/><path ${metal} ${line} d="M38 28l6-12 8 8M82 28l-6-12-8 8"/>` + face("M60 22l30 11v27c0 20-11 34-30 49-19-15-30-29-30-49V33z", "M60 34l20 7.500V61c0 13-7 23-20 34-13-11-20-21-20-34V41.500z") + `<path fill="none" stroke="${light}" stroke-width="1.200" stroke-opacity=".8" d="M46 90l14 13 14-13M41 40l19-7 19 7"/>` + shine("M60 34v61c-13-11-20-21-20-34V41.500z") + text(76, 34),
+    // two crossed blades behind the wings, a cut stone on top
+    X: () => mirror(`<path ${metal} ${line} d="M18 4l9 3 62 84-7 6L20 13z"/><path fill="${base}" stroke="${deep}" stroke-width=".8" d="M74 97l18-14 3 5-6 5 11 14-7 5-10-14-6 4z"/>`) + mirror(`<path ${metal} ${line} d="M32 40L0 22l8 15-7-1 10 12-7 1 11 11-6 2 25 10z"/><path fill="${base}" opacity=".85" d="M31 66L9 65l9 9-5 2 10 7-4 3 15 4z"/>`) + `<path fill="${light}" stroke="${deep}" d="M60 1l10 10-10 14-10-14z"/><path fill="${base}" d="M60 1l10 10H50z"/>` + face("M60 22l30 11v27c0 20-11 34-30 49-19-15-30-29-30-49V33z", "M60 34l20 7.500V61c0 13-7 23-20 34-13-11-20-21-20-34V41.500z") + `<path fill="none" stroke="${light}" stroke-width="1.200" stroke-opacity=".8" d="M44 88l16 15 16-15M40 41l20-8 20 8"/>` + shine("M60 34v61c-13-11-20-21-20-34V41.500z") + text(76, 34),
     // three rows of feathers, laurel, crown
     S: () =>
       `<circle class="rp-six-halo" cx="60" cy="58" r="54" fill="url(#${g}h)"/>` +

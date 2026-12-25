@@ -5,7 +5,7 @@
     "de": "Auto-Presets",
     "en": "Car presets"
   },
-  "version": "0.4.36",
+  "version": "0.4.37",
   "description": {
     "de": "Bis zu 8 Looks für dein eigenes Auto, mit dem Auto in 3D vor Augen. Eines ist aktiv und fährt in deinen Karriere-Spielen mit, auch in Anstoss.",
     "en": "Up to 8 looks for your own car, with the car in 3D in front of you. One is active and drives in your career matches, in Kick Off too."
@@ -199,6 +199,43 @@
         "de": "Wie in Rocket League: Spielst du mit deinen Vereinskollegen (Liga, Turniere, Majors, Nationalteam, Kick Off), stehen auf der Tab-Anzeige die Namen beider Teams. Sonst (Ranked, Showmatch) nur Blau und Orange. Braucht das BakkesMod-Plugin; gilt ab dem nächsten Spiel.",
         "en": "As in Rocket League: when you play with your club mates (league, tournaments, Majors, national team, Kick Off), the Tab scoreboard shows both teams' names. Otherwise (ranked, showmatch) just Blue and Orange. Needs the BakkesMod plugin; applies from the next match."
       }
+    },
+    {
+      "key": "boardMmr",
+      "type": "select",
+      "default": "mmr",
+      "section": "car-presets.rl",
+      "label": {
+        "de": "MMR auf der Tab-Anzeige",
+        "en": "MMR on the Tab scoreboard"
+      },
+      "description": {
+        "de": "In Ranked, 6Mans und den Cups von Road to Pro steht die MMR jedes Spielers links vor dem Namen, dann das Clan-Kürzel: [1650] [GG] slipz. Auch bei den Medaillen und auf dem Podium am Ende, nicht über den Autos. In Platzierungsspielen steht deine nicht da. Braucht das BakkesMod-Plugin; gilt ab dem nächsten Match.",
+        "en": "In ranked, 6Mans and the cups of Road to Pro, every player's MMR stands left of the name, then the clan tag: [1650] [GG] slipz. Also with the medals and on the podium at the end, not over the cars. In placement matches yours is not shown. Needs the BakkesMod plugin; applies from the next match."
+      },
+      "options": [
+        {
+          "value": "mmr",
+          "label": {
+            "de": "MMR: [1650]",
+            "en": "MMR: [1650]"
+          }
+        },
+        {
+          "value": "rank",
+          "label": {
+            "de": "Rang und MMR: [GC2 1650]",
+            "en": "Rank and MMR: [GC2 1650]"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off"
+          }
+        }
+      ]
     },
     {
       "key": "scoreboard",

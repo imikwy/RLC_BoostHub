@@ -122,7 +122,7 @@ function ovrOfMmr(mmr) {
   }
   return Math.max(30, Math.min(83, o));
 }
-const SIX = { E: -1, D: -0.5, C: 0, B: 0.5, A: 1, S: 1.5 };
+const SIX = { E: -1, D: -0.5, C: 0, B: 0.5, A: 1, X: 1.2, S: 1.5 };
 /**
  * { official: true, ovr } for a player with a rating of the game, otherwise the estimate { ovr, low, high, sure }.
  * `met`: series and games you played with or against him. Everybody starts at plus or minus three; eight are enough

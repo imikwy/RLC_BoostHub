@@ -702,6 +702,9 @@ test("clan: Ranked preview, live board and report use the same name without chan
     const ranked = kernel.services.get("ranked");
     assert.equal(ranked.clanBoard(game.state(), r.fixtureId).blue.name, "Good Game");
     assert.equal(ranked.clanBoard(game.state(), 900), null);
+    const people = ranked.boardPeople(game.state(), game.state().fixtures.find((f) => f.id === r.fixtureId));
+    assert.equal(people.at(-1).mmr, v.pending.opps[0].mmr, "the opponent's MMR for the Tab scoreboard");
+    assert.ok(!people.some((x) => x.name === original) , "in placement matches the user's own stays hidden");
     game.run(`resultIn(${r.fixtureId}, 4, 2)`);
     const report = pushed.find(m => m.name === "ranked:result").data;
     assert.equal(report.playerName, "[GG] " + original);

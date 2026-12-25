@@ -38,6 +38,7 @@
 #include "quick_chat.h"
 #include "uobj.h"
 #include "titlefx.h"
+#include "botnames.h"
 #include "forfeit.h"
 #include "kickoff.h"
 #include "binds.h"
@@ -348,6 +349,11 @@ private:
 	int64_t clanRecheckAt_ = 0;
 	void clanHudName(void* row, bool plate);
 	void refreshClanHud();
+	// the lines of Rocket League's own scoreboard with everybody's MMR (the core's "board-names" command)
+	std::vector<botnames::BoardName> boardNames_;  // game thread
+	void handleBoardNames(const Json& c);
+	/** does an open scoreboard show other names than the game has? */
+	bool boardNamed() const { return !boardNames_.empty() || (!clanNames_.empty() && !clanScored_); }
 	std::string careerAvatar_;
 	bool scoreboardOpen_ = false;
 	std::unique_ptr<ImageWrapper> careerPortrait_;

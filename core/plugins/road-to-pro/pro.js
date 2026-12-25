@@ -64,7 +64,7 @@ const active = (r) => Boolean(r?.proGraduated && r.club);
 function floor(r) {
   if (!r.six) return;
   r.six.floor = active(r) ? "A" : null;
-  if (active(r) && !r.six.lobby && ["E", "D", "C", "B"].includes(r.six.rank)) Object.assign(r.six, { rank: "A", points: 1000, wins: 0, losses: 0, streak: 0, peakRank: ["A", "S"].includes(r.six.peakRank) ? r.six.peakRank : "A", calibrated: true });
+  if (active(r) && !r.six.lobby && ["E", "D", "C", "B"].includes(r.six.rank)) Object.assign(r.six, { rank: "A", points: 1000, wins: 0, losses: 0, streak: 0, peakRank: ["A", "X", "S"].includes(r.six.peakRank) ? r.six.peakRank : "A", calibrated: true });
 }
 
 /**

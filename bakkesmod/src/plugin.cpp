@@ -262,8 +262,7 @@ void RLCareerCore::onLoad() {
 			clanHudName(reinterpret_cast<void*>(caller.memory_address), false);
 		});
 	gameWrapper->HookEventPost("Function TAGame.GFxHUD_TA.UpdatePRIData", [this](std::string) {
-		if (!clanNames_.empty() && !clanScored_) {
-			clanDirty_ = true;
+		if (boardNamed()) {
 			if (scoreboardOpen_) refreshClanHud();
 		}
 	});
@@ -558,6 +557,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 		handleBotLoad(c, cmd == "bot-ready");
 	} else if (cmd == "team-names") {
 		handleTeamNames(c);
+	} else if (cmd == "board-names") {
+		handleBoardNames(c);
 	} else if (cmd == "bot-names") {
 		handleBotNames(c);
 	} else if (cmd == "training") {
