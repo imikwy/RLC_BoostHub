@@ -9,6 +9,9 @@
  *  - Pool: keeps one WebSocket per relay open (reconnects with backoff), sends every event to all of them, keeps
  *    the subscriptions on every relay (again after a reconnect) and hands each event on once, however many relays
  *    deliver it. A relay that refuses or drops does not matter as long as one works.
+ *  - the time: a PC whose clock is minutes off was seen as online, but nothing it said arrived (relays drop live
+ *    messages that look old, and we ask for none from before our start). Every relay names the time when we connect:
+ *    now() is ours corrected by it, and everything co-op stamps or compares uses that.
  */
 
 const { EventEmitter } = require("events");
@@ -43,6 +46,9 @@ function valid(e) {
   }
 }
 
+/** our clock counts as right when it is this close to the relays' */
+const CLOCK_MS = 5000;
+
 /** topics in one subscription */
 const TOPICS = 40;
 
@@ -64,11 +70,54 @@ class Pool extends EventEmitter {
     this.keep = new Map(); // kind:d -> our latest replaceable event, sent again to every relay that (re)connects
     this.stopped = false;
     this.ping = null;
+    /** what our clock is off by (ms to add) */
+    this.skew = 0;
+    this.clock = o.now || Date.now;
+    /** a clock nobody can set */ this.steady = o.steady || (() => performance.now());
+    /** @type {{ wall: number, steady: number } | null} */ this.seenClock = null;
+    /** @type {Map<string, number>} what each relay says it is off by */ this.offs = new Map();
+  }
+  /** the time, right even when this PC's clock is not */
+  now() {
+    return this.clock() + this.skew;
+  }
+  /**
+   * Did somebody set this PC's clock (or Windows, by itself)? Then what we know about it is old: every relay is asked
+   * again, by connecting anew. After a long sleep it looks the same, and connecting anew is right there too.
+   */
+  watchClock() {
+    const wall = this.clock(), steady = this.steady();
+    const last = this.seenClock;
+    this.seenClock = { wall, steady };
+    if (!last || Math.abs(wall - last.wall - (steady - last.steady)) < CLOCK_MS) return false;
+    this.offs.clear();
+    for (const c of this.conns.values()) if (c.ok) c.sock.end("this PC's clock was set");
+    return true;
+  }
+  /** a relay named the time @param {string} url @param {number} date */
+  told(url, date) {
+    if (!date) return;
+    this.offs.set(url, date - this.clock());
+    // the middle one: a relay with a wrong clock of its own does not count
+    const all = [...this.offs.values()].sort((a, b) => a - b);
+    const mid = all[Math.floor((all.length - 1) / 2)];
+    const off = Math.abs(mid) < CLOCK_MS ? 0 : mid;
+    if (Math.abs(off - this.skew) < CLOCK_MS) return;
+    const by = off - this.skew;
+    this.skew = off;
+    // what lies ready has the wrong time on it: those it belongs to say it again ("clock")
+    this.keep.clear();
+    for (const t of (this.topics || new Map()).values()) t.since += Math.round(by / 1000);
+    if (this.topics) this.regroup();
+    this.log.info(`co-op: this PC's clock is ${Math.abs(Math.round(off / 1000))} s ${off > 0 ? "behind" : "ahead"}, co-op goes by the right time`);
+    this.emit("clock", off);
   }
   start() {
     this.stopped = false;
     for (const url of this.urls) this.dial(url);
+    this.watchClock();
     this.ping = setInterval(() => {
+      if (this.watchClock()) return;
       for (const c of this.conns.values()) if (c.ok) c.sock.ping();
       const cut = Date.now() - 10 * 60 * 1000;
       for (const [id, at] of this.seen) if (at < cut) this.seen.delete(id);
@@ -111,6 +160,7 @@ class Pool extends EventEmitter {
       c.ok = true;
       c.tries = 0;
       this.log.debug(`relay ${url}: connected`);
+      this.told(url, s.date);
       for (const [sid, filters] of this.subs) s.send(JSON.stringify(["REQ", sid, ...filters]));
       for (const e of this.keep.values()) s.send(JSON.stringify(["EVENT", e]));
       this.emit("status", this.connected);
@@ -154,7 +204,7 @@ class Pool extends EventEmitter {
    */
   listen(topic, states, live) {
     this.topics = this.topics || new Map();
-    this.topics.set(topic, { states, live, since: Math.floor(Date.now() / 1000) - 120 });
+    this.topics.set(topic, { states, live, since: Math.floor(this.now() / 1000) - 120 });
     this.group();
   }
   unlisten(topic) {
@@ -164,22 +214,24 @@ class Pool extends EventEmitter {
     if (this.grouping) return;
     this.grouping = setTimeout(() => {
       this.grouping = null;
-      if (this.stopped) return;
-      const all = [...this.topics];
-      const n = Math.ceil(all.length / TOPICS);
-      for (let i = 0; i < Math.max(n, this.groups || 0); i++) {
-        const part = all.slice(i * TOPICS, (i + 1) * TOPICS);
-        const sid = "t" + i;
-        if (!part.length) {
-          this.unsubscribe(sid);
-          continue;
-        }
-        const ids = part.map(([t]) => t);
-        const filters = [{ kinds: part[0][1].states, "#d": ids }, { kinds: part[0][1].live, "#d": ids, since: Math.min(...part.map(([, x]) => x.since)) }];
-        if (JSON.stringify(this.subs.get(sid)) !== JSON.stringify(filters)) this.subscribe(filters, sid);
-      }
-      this.groups = n;
+      if (!this.stopped) this.regroup();
     }, 60);
+  }
+  regroup() {
+    const all = [...this.topics];
+    const n = Math.ceil(all.length / TOPICS);
+    for (let i = 0; i < Math.max(n, this.groups || 0); i++) {
+      const part = all.slice(i * TOPICS, (i + 1) * TOPICS);
+      const sid = "t" + i;
+      if (!part.length) {
+        this.unsubscribe(sid);
+        continue;
+      }
+      const ids = part.map(([t]) => t);
+      const filters = [{ kinds: part[0][1].states, "#d": ids }, { kinds: part[0][1].live, "#d": ids, since: Math.min(...part.map(([, x]) => x.since)) }];
+      if (JSON.stringify(this.subs.get(sid)) !== JSON.stringify(filters)) this.subscribe(filters, sid);
+    }
+    this.groups = n;
   }
   /** keep a subscription on every relay; returns its id */
   subscribe(filters, sid = "s" + Math.random().toString(36).slice(2, 10)) {

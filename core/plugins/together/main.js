@@ -34,6 +34,8 @@ const fs = require("fs");
 const TICK_MS = 1000;
 /** so long a friend's hub may stay silent after we knocked, before we stop waiting for it */
 const QUIET_MS = 20000;
+/** knocking again while nothing came back (one packet over the link can get lost) */
+const KNOCK_MS = 4000;
 
 module.exports = function activate(ctx) {
   const log = ctx.log;
@@ -102,9 +104,24 @@ module.exports = function activate(ctx) {
     if (!c.fast(id, type, body)) c.send(id, type, body);
   };
 
+  /** @type {Map<string, number>} how often we said hello to somebody since we last heard them */ const hellos = new Map();
+  /**
+   * Hello to the host. The first goes the short way like everything else. Without an answer the link may only seem to
+   * be up (it can carry one direction and lose the other): then over the relays as well, which keep trying by themselves.
+   */
+  const greet = (/** @type {string} */ id, /** @type {any} */ body) => {
+    const c = coop();
+    if (!c) return;
+    const n = (hellos.get(id) || 0) + 1;
+    hellos.set(id, n);
+    const fast = c.fast(id, "w:hello", body);
+    if (n % 8 === (fast ? 2 : 1)) c.send(id, "w:hello", body);
+  };
+
   ctx.events.on("coop:message", (/** @type {any} */ m) => {
     const { id, type, body } = m || {};
     if (!/^[pwdscm]:/.test(String(type))) return;
+    hellos.delete(id);
     safe(`together: ${type}`, () => {
       // big things only from somebody this career has to do with
       const known = active() && ((visit && id === visit.id) || (member && id === memberLink) || mineHere(id));
@@ -133,6 +150,11 @@ module.exports = function activate(ctx) {
       if (!host || !mineHere(id)) return void (type === "w:hello" && active() && tell(id, "w:no", { why: host ? "other" : "closed" }));
       if (type === "c:do") return void doing(host.people.get(id), body);
       if (type === "w:art") return void sendArt(id, body);
+      // somebody new: a word at once and over the relays, before the whole world is on its way
+      if (type === "w:hello" && !(Number(body && body.rev) > 0)) {
+        log.info(`${host.people.get(id).name || "a friend"} comes into this career`);
+        coop().send(id, "w:here", {});
+      }
       host.got(id, type, body);
       if (type === "w:hello" && coop().reseat) coop().reseat(id);
     });
@@ -484,7 +506,7 @@ module.exports = function activate(ctx) {
   function newMember(/** @type {string} */ id, /** @type {() => any} */ st) {
     return new Member({
       state: st,
-      tell: (type, body) => tell(id, type, body),
+      tell: (type, body) => (type === "w:hello" ? greet(id, body) : tell(id, type, body)),
       parcel: (kind, data, meta) => line(id).send(kind, data, meta),
       engine: league,
       league,
@@ -1588,14 +1610,19 @@ module.exports = function activate(ctx) {
     return new Promise((resolve) => {
       const m = newMember(id, () => null);
       const me = (visit = { id, member: m, resolve, at: Date.now() });
+      hellos.delete(id);
       m.hello();
       push();
+      const again = setInterval(() => (visit === me && !me.heard ? m.hello() : clearInterval(again)), KNOCK_MS);
+      again.unref();
+      const line = () => `${(c.peers().find((/** @type {any} */ x) => x.id === id) || {}).linked ? "direct link" : "relays only"}`;
       // no sign of them at all: an older version that does not know this, or their hub hangs. Not the whole wait
       setTimeout(() => {
         if (visit !== me || me.heard) return;
         visit = null;
         tell(id, "w:bye", {});
         push();
+        log.warn(`into ${p.name || "a friend"}'s career: no answer in ${QUIET_MS / 1000} s (${line()})`);
         resolve({ ok: false, error: "quiet" });
       }, QUIET_MS).unref();
       setTimeout(() => {
@@ -1603,6 +1630,7 @@ module.exports = function activate(ctx) {
         visit = null;
         tell(id, "w:bye", {});
         push();
+        log.warn(`into ${p.name || "a friend"}'s career: they answered, their world did not come (${line()})`);
         resolve({ ok: false, error: "slow" });
       }, 90 * 1000).unref();
     });

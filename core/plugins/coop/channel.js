@@ -41,7 +41,7 @@ class Channel extends EventEmitter {
     this.key = o.key;
     this.me = C.hex(C.publicKey(o.key));
     this.peer = o.peer || null;
-    this.now = o.now || Date.now;
+    this.now = o.now || (() => (o.pool && o.pool.now ? o.pool.now() : Date.now()));
     this.d = CODE.derive(o.secret);
     this.heartbeatMs = o.heartbeatMs || HEARTBEAT_MS;
     this.resendMs = o.resendMs || RESEND_MS;
@@ -73,6 +73,9 @@ class Channel extends EventEmitter {
       up = on;
     };
     this.pool.on("status", this.onStatus);
+    // our clock was wrong: our state again with the right time on it
+    this.onClock = () => this.onEvent && this.mine && this.setState(this.mine);
+    this.pool.on("clock", this.onClock);
     this.watch = setInterval(() => this.checkOnline(), 15000);
     this.watch.unref && this.watch.unref();
     return this;
@@ -88,6 +91,7 @@ class Channel extends EventEmitter {
     this.pool.unlisten(this.d.topic);
     if (this.onEvent) this.pool.off("event", this.onEvent);
     if (this.onStatus) this.pool.off("status", this.onStatus);
+    if (this.onClock) this.pool.off("clock", this.onClock);
   }
 
   seal(obj, kind) {
@@ -155,7 +159,8 @@ class Channel extends EventEmitter {
         // relays keep states, so a friend who enters the code while the host is offline is seen once the host is on.
         this.bind(e.pubkey);
       }
-      if (this.theirs && this.theirs.at > body.at) return; // an older copy from a slower relay
+      // an older copy from a slower relay (one from the future is from a clock that was wrong: it does not count)
+      if (this.theirs && this.theirs.at > body.at && this.theirs.at < this.now() + LATE_MS) return;
       this.theirs = body;
       this.emit("state", body);
       this.checkOnline();

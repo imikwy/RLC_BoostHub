@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: a friend is "online right now", but going into their career gets no answer** (AlexTweakZz) *(not released yet; both causes reproduced in tests; which one it was for them is not known; not yet seen between two PCs)*
+- **A PC whose clock is more than two minutes off** was shown as online, but nothing it said arrived: the servers between the two PCs drop messages that look old. BoostHub now takes the right time from them and goes by it, whatever the PC's clock says, also when it is set while BoostHub runs (coop 0.6.1).
+- **The knock at the friend's career was sent only once.** If that one packet got lost, you waited for nothing. It is said again every four seconds, and also the second way over the servers. The host answers at once, before the career itself is on its way (together 0.1.1).
+- **The message no longer blames the version:** "Start BoostHub again on both PCs and try once more". `logs\core.log` now says how far it got.
+
 **Fix: replays of career matches were never saved** (Will) *(released in v0.3.0-beta.19; seen in Rocket League: a whole Kick Off match against a community bot, its replay lay in the folder afterwards; tests pass)*
 - **RL Career Hub saves every match it starts as a replay,** in Documents → RL Career Replays, a folder per career. It switches that on with two commands before each match, but its setup never put them on BakkesMod's list of allowed commands, so BakkesMod refused them and no file was written.
 - **BoostHub adds the two commands to the list** before a match (setup 0.2.6). Nothing to do for you. Matches with friends use a start of their own and are not saved yet.

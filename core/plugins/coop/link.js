@@ -100,6 +100,7 @@ class Link extends EventEmitter {
     this.gamePort = o.gamePort || GAME_PORT;
     this.log = o.log || { info() {}, warn() {}, debug() {} };
     this.now = o.now || Date.now;
+    this.skew = 0;
     this.stunServers = o.stunServers;
     this.dns = o.dns;
     this.sock = null;
@@ -108,6 +109,14 @@ class Link extends EventEmitter {
     this.peers = new Map();
     this.timer = null;
     this.forward = null; // UPnP mapping
+  }
+
+  /** what this PC's clock is off by (relays.js): both sides stamp and check their packets by the right time */
+  setClock(off) {
+    this.skew = Number(off) || 0;
+  }
+  time() {
+    return this.now() + this.skew;
   }
 
   /** bind the socket (the given port, else any free one); resolves the port */
@@ -209,7 +218,7 @@ class Link extends EventEmitter {
   sendMsg(id, type, body) {
     const p = this.peers.get(id);
     if (!p || !this.linked(id)) return false;
-    const buf = this.sealed(p, T.MSG, { at: this.now(), type, body });
+    const buf = this.sealed(p, T.MSG, { at: this.time(), type, body });
     if (buf.length > MSG_MAX) return false;
     this.sendTo(buf, p.addr);
     return true;
@@ -239,7 +248,7 @@ class Link extends EventEmitter {
     if (!plain.includes(":")) this.sock.send(buf, port, plain);
   }
   hello(p) {
-    const b = this.sealed(p, T.HELLO, { at: this.now(), role: p.role });
+    const b = this.sealed(p, T.HELLO, { at: this.time(), role: p.role });
     for (const a of p.punch) this.sendTo(b, a);
   }
 
@@ -265,7 +274,7 @@ class Link extends EventEmitter {
           this.emit("down", p.id);
         } else if (now - p.pingAt >= PING_MS) {
           p.pingAt = now;
-          this.sendTo(this.sealed(p, T.PING, { at: now }), p.addr);
+          this.sendTo(this.sealed(p, T.PING, { at: this.time() }), p.addr);
         }
       }
     }
@@ -301,7 +310,7 @@ class Link extends EventEmitter {
     } catch (e) {
       return;
     }
-    if (!m || Math.abs(this.now() - Number(m.at)) > FRESH_MS) return;
+    if (!m || Math.abs(this.time() - Number(m.at)) > FRESH_MS) return;
     // a sealed packet proves the sender: its address is the peer's (the key only it and we have)
     p.via = p.via || new Map();
     p.via.set(key, this.now());
@@ -330,10 +339,10 @@ class Link extends EventEmitter {
       p.addrAt = this.now();
     }
     p.heard = this.now();
-    if (type === T.HELLO) this.sendTo(this.sealed(p, T.ACK, { at: this.now() }), from);
+    if (type === T.HELLO) this.sendTo(this.sealed(p, T.ACK, { at: this.time() }), from);
     // the round trip: a PING is answered with its own time, the answer says how long it took
-    if (type === T.PING) this.sendTo(this.sealed(p, T.PONG, { at: this.now(), ping: Number(m.at) || 0 }), from);
-    if (type === T.PONG && Number(m.ping) > 0 && p.q) p.q.rtt.push(Math.max(0, this.now() - Number(m.ping)));
+    if (type === T.PING) this.sendTo(this.sealed(p, T.PONG, { at: this.time(), ping: Number(m.at) || 0 }), from);
+    if (type === T.PONG && Number(m.ping) > 0 && p.q) p.q.rtt.push(Math.max(0, this.time() - Number(m.ping)));
     if (type === T.MSG && typeof m.type === "string") this.emit("message", p.id, m.type, m.body);
   }
 
