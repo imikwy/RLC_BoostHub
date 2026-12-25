@@ -9,14 +9,19 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
-- **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
-- **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.
-- **Your results count everywhere:** archive, records, world stats of every region, career history, the RLC Awards at the end of a season, titles with their real names ("RLCS Season 4 World Champion"), prize money, the board. After an event the page says who won it back then.
-- **Arenas and cars of the time:** no arena before it existed, and bots in the cars and decals their players drove. Both can be switched off (Settings → Tournaments & world → RLCS History).
-- **Bots of the time** (choice at the start): weaker in 2016, up to today's level in 2021/22.
-- **Crests and photos** come from your own "RLCS Historical Career" ZIP: leave it in Downloads and press "Load crests and photos of the time". BoostHub does not ship them, they belong to the clubs and photographers. Without the ZIP, BoostHub draws crests in the clubs' colours.
-- In such a career World plus, the Esports World Cup, the World Cup and the invented circuit stay out. Ranked, training, staff, lifestyle and your own tournaments work.
+**RLCS History, built anew: everything our own and everything included** *(released in v0.3.0-beta.16; all 16 seasons simulated in one career, one season played through in the hub, start pages, season, brackets, squad and archive seen there; not yet played in Rocket League)*
+- **Nothing to download any more.** The first version was built on the community add-on "RLCS Historical Career" and took its pictures from that add-on's ZIP. Season engine, records and pictures are BoostHub's own now, and the ZIP button is gone.
+- **Our own records** from the Liquipedia wiki: every regional event, Major and World Championship since 2016 with its real dates, prize money by place, points, line-ups and number of clubs per region.
+- **Strengths from real results.** Every player's rating in every season comes from the results of about 24,000 real series, so Gale Force are the team to beat in 2017 and Karmine Corp in 2025.
+- **Transfers of the time.** Between Fall, Winter and Spring (since 2024: between the Majors) the clubs change players as they did. Whoever you signed or sold stays where that put him until the season is over.
+- **The arenas each season was really played on,** the usual ones more often: Beckwith Park and Urban Central in 2016, Forbidden Temple from 2020.
+- **Cars:** nobody drives a Fennec before the end of 2019, and there are no club decals before Season X. Since 2024 the pros drive the presets the game knows them by.
+- **Crests and photos** come from your own game for the clubs and players it knows; BoostHub draws the others in their colours.
+- **Clearer season pages:** Fall, Winter and Spring as headings, stages called what they are (open bracket, Swiss, groups, playoffs), and "Places 7–8" where the lower places go on.
+- **Page playoffs, the bracket of the last years and finals in sets** are played as they were: the best two wait in the semi-finals, the best four may lose once.
+- **Much faster and smaller:** sixteen seasons take a third of the time, and their save is 29 instead of 46 MB.
+- **A career started with v0.3.0-beta.15 goes on:** finished seasons stay as they are, the running one begins again from its start.
+- **You get older by the calendar.** The early RLCS had two seasons a year, and each made you a year older.
 
 **Playing with a friend, second round** (PaLeRider) *(released in v0.3.0-beta.14; tried with two hubs and a stand-in for Rocket League, not yet with two PCs)*
 - **Fix: the next cup started without your friend.** Your friend's BoostHub said "ready" only when that changed. After your own BoostHub had started again (an update is enough), or after a new invite, it waited three minutes for a game that stood there open. It is told before every match now.
@@ -1234,6 +1239,29 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.16] – RLCS History, now entirely BoostHub (2026-12-25)
+
+Built anew from the ground up: nothing to download, no ZIP, everything is included.
+
+**RLCS History** (New career → RLCS History)
+- **Everything included.** The first version needed the ZIP of another add-on for crests and photos and was built on its season engine. Engine, records and pages are BoostHub's own now.
+- **The real numbers of every season** since 2016: dates, prize money by place, points, line-ups, and how many clubs each region sent to every Major and World Championship.
+- **Ratings from real results.** Worked out from about 24,000 real series: Gale Force are the team to beat in 2017, Karmine Corp in 2025.
+- **Clubs change players as they did back then,** between Fall, Winter and Spring or between the Majors. Whoever you sign stays with you.
+- **The arenas each season was played on,** and no Fennec before the end of 2019.
+- **Real photos and crests** for the pros and clubs your game knows, drawn crests and portraits for the others.
+- **Clearer season pages:** headings by split, stages called what they are, and where every place leads.
+- **Faster and smaller:** 16 seasons in a third of the time, the save is 29 instead of 46 MB.
+- **You get older by the calendar,** not with every season.
+
+**Good to know**
+- A career you started in v0.3.0-beta.15 goes on. Its finished seasons stay, the season you are in starts again.
+- It is a beta: all 16 seasons were simulated and one was played through in the hub, but nobody has played a season by hand in Rocket League yet.
+- Early qualifiers are simplified, and ratings are numbers for a game, not a judgement of real people.
+- The records end with the 2027 Kick-Off on December 13, 2026.
+
+**Thank you** to PaLeRider for the idea, to the author of "RLCS Historical Career" who showed how much fun it is and let us start from it, and to the Liquipedia contributors (records under CC-BY-SA 3.0).
 
 ## [0.3.0-beta.15] – RLCS History: a career through the real RLCS (2026-12-25)
 

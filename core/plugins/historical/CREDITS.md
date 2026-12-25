@@ -1,35 +1,31 @@
 # Credits: RLCS History
 
-## Season engine and records
+## Code
 
-From **RLCS Historical Career** (Community Beta 28 for RL Career Hub 0.2.0-beta.36), a community add-on shared on the
-RL Career Hub Discord, used with its author's permission:
+All of it is BoostHub's own: the season engine (`season.js`, `stages.js`, `squads.js`, on top of the tournament engine
+in `../ewc/engine.js`), the pages, and the tool that builds the records (`scripts/rlcs-history.js`).
 
-- `engine/history.js`, `tournaments.js`, `pools.js`, `identity.js`, `titles.js`, `arenas.js`, `cars.js`, `themes.js`,
-  and the career starter that `start.js` is based on. Changed for BoostHub: they reach the game through BoostHub's
-  hooks instead of patched game files, keep other regions the way the game stores them, and only show pictures that
-  are there.
-- `data/history.json.gz`, `data/cars.json.gz`, `data/cosmetics.json.gz`: the records, packed, otherwise unchanged.
+The idea of a career through the real RLCS, and much of what it should have, came from the community: **PaLeRider**
+asked for it, and the add-on "RLCS Historical Career" showed that it is fun. v0.3.0-beta.15 of BoostHub was still built
+on that add-on, with its author's permission. Nothing of it is left.
 
-New in BoostHub: `main.js`, `hooks.js`, `regions.js`, `slim.js`, `art.js`, `zip.js`, `view.js`, `ui.js`.
+## Records
 
-## Sources of the records
+`data/rlcs.json.gz` is built from the pages of the
+[Liquipedia Rocket League wiki](https://liquipedia.net/rocketleague/Rocket_League_Championship_Series): dates, prize
+money, points, line-ups, nations, birthdays, arenas and the results of about 24,000 series. By the Liquipedia Rocket
+League contributors, shared with the changes below under
+[CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). So the file itself is under CC-BY-SA 3.0 as well.
 
-The records are a transformed compilation of calendars, formats, rosters and qualifier draws, with ratings and club
-mappings added. Text and data derived from Liquipedia are by the
-[Liquipedia Rocket League contributors](https://liquipedia.net/rocketleague/) and shared, with the changes, under
-[CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The links of every event and roster are inside
-`data/history.json.gz` (`source`, `sources`). Further sources: Rocket League Esports / Psyonix, BLAST, start.gg,
-Battlefy and Sheep Esports.
-
-Cars: replay files of RLCS matches (ballchasing.com, the public RLCS replay archives by Rolv-Arild and DJ Sterling on
-Kaggle) and Hodge's RLCS car designs; each entry names its replay. Item release dates: rocketleague.com.
-
-Ratings are gameplay estimates and say nothing about a real person. Prize money of the early seasons is an estimate.
+Changes: how each season was played is written down by hand (`scripts/rlcs-history/plan.js`) and simplified in places;
+a region keeps its 72 (Europe, North America) or 40 strongest clubs of a season; North America's first season borrows
+clubs of the second, because the qualifiers' line-ups are not on record. The strength of the players is worked out from
+the results (an Elo of every player over all series), it is a number for a game and says nothing about a real person.
+Ages without a birthday on record are estimates.
 
 ## Pictures
 
-None are shipped. Crests, photos and profile pictures belong to the clubs, photographers and players. A player who has
-the "RLCS Historical Career" ZIP can bring them into their own copy; they stay on their PC.
+None are shipped. Clubs and players the installed RL Career Hub knows wear its own crests and photos, every other club a
+crest BoostHub draws in its colours.
 
 Rocket League, RLCS and all club names are trademarks of their owners. BoostHub is not affiliated with them.

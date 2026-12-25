@@ -1,22 +1,20 @@
 "use strict";
 
 /**
- * The season engine in the game: what the game asks in a historical career is answered by engine/history.js.
+ * The recorded seasons in the game: what the game asks in a historical career is answered by season.js.
  *
  * Every hook here is put in when a historical career is loaded (or made) and taken out again when another career is
  * open, so a normal career never runs through any of this. A hook whose own code fails must not let the game's own
  * function run on a historical save (it would draw a 2027 season over it): `own` logs it and gives a harmless answer.
  */
 
-const history = require("./engine/history");
-const arenas = require("./engine/arenas");
+const season = require("./season");
+const squads = require("./squads");
+const arenas = require("./arenas");
 const slim = require("./slim");
 const regions = require("./regions");
-const titles = require("./engine/titles");
-const data = require("./engine/data");
-
-/** what an event pays against 2026, by season: the prize pools grew from $55,000 in Season 1 to millions (estimates) */
-const PRIZE = [0.15, 0.25, 0.4, 0.4, 0.45, 0.5, 0.6, 0.6, 0.4, 0.8];
+const pictures = require("./pictures");
+const records = require("./records");
 
 const isH = (state) => !!(state && typeof state === "object" && state.historical);
 /** how many steps below the picked difficulty the bots of a season play ("bots of the time") */
@@ -24,10 +22,10 @@ const ERA_DROP = [4, 4, 3, 3, 2, 2, 2, 2, 1, 1];
 
 /** is an event one the user's club could play: its own region or an international one */
 function inRegion(state, event) {
-  if (!event || event.qualificationSkipped) return false;
+  if (!event) return false;
   const team = (state.teams || []).find((t) => t.id === state.userTeamId);
   const region = (team && team.region) || state.userRegion;
-  if (event.region) return event.region === "world" || event.region === region;
+  if (event.region && event.region !== "world") return event.region === region;
   const slots = event.regionSlots;
   return !slots || Object.hasOwn(slots, region) || (/^apac[ns]$/.test(region) && Object.hasOwn(slots, "apac"));
 }
@@ -38,11 +36,17 @@ module.exports = function makeHooks(ctx) {
   let off = [];
   let told = new Set();
 
-  /** the game's own functions the season engine uses */
-  function native() {
-    const names = ["ev", "makeCustomPlayer", "teamById", "playerById", "wageFor", "addDays", "refuseAllOffersFor", "completeTransfer", "pushInbox"];
-    const n = Object.fromEntries(names.map((k) => [k, league(k)]));
-    return { ...n, createFixture: league("createEventFixture"), budget: league("budgetForBaseline"), rosterMax: Number(league("ROSTER_MAX")) || 7 };
+  /** the game's own functions the seasons use, and its fixtures by id (read once for a step) */
+  function native(state) {
+    let byId = null;
+    return {
+      ev: league("ev"),
+      makeCustomPlayer: league("makeCustomPlayer"),
+      wageFor: league("wageFor"),
+      makeRand: league("makeRand"),
+      budget: league("budgetForBaseline"),
+      fixtures: () => (byId = byId || new Map((state.fixtures || []).map((f) => [f.id, f]))),
+    };
   }
 
   const own = (name, fn, fallback) => {
@@ -96,24 +100,17 @@ module.exports = function makeHooks(ctx) {
    */
   let finishing = null;
   function finish(state, e, rand) {
-    const league_ = e.division === "rlcs" || e.division === "rlrs";
-    const trophy = !!titles.titleFor(data.history().eras[state.season - 1], e);
-    if (e.qualificationSkipped || e.status === "cancelled" || (!trophy && !league_) || !(e.standings || []).length) return;
-    const points = new Map(e.standings.map((r) => [r.teamId, r.points]));
+    if (!season.titleOf(e) || !(e.standings || []).length) return;
+    const all = e.standings;
     finishing = e;
     try {
-      if (trophy) {
-        const before = new Set((state.news || []).map((n) => n.id));
-        const all = e.standings;
-        league("finishEvent")(state, e, rand);
-        // (the game places the 16 of its own events; ours keep everybody)
-        const prize = new Map((e.standings || []).map((r) => [r.teamId, r.prize || 0]));
-        e.standings = all.map((r) => ({ ...r, points: points.get(r.teamId) || 0, prize: prize.get(r.teamId) || 0 }));
-        if (!e.standings[0].points) {
-          const won = (state.news || []).find((n) => !before.has(n.id) && n.eventId === e.id && n.data && n.data.kind === "title");
-          if (won) won.body = ctx.t({ de: "{c} gewinnt {e}.", en: "{c} have taken {e}." }, { c: ((state.teams || []).find((t) => t.id === e.championId) || {}).name || "", e: e.name });
-        }
-      } else for (const f of ["judgeEvent", "managersAfterEvent", "standingAfterEvent"]) league(f)(state, e, rand);
+      const before = new Set((state.news || []).map((n) => n.id));
+      league("finishEvent")(state, e, rand);
+      e.standings = all; // (the game places the 16 of its own events; ours keep everybody)
+      if (!all[0].points) {
+        const won = (state.news || []).find((n) => !before.has(n.id) && n.eventId === e.id && n.data && n.data.kind === "title");
+        if (won) won.body = ctx.t({ de: "{c} gewinnt {e}.", en: "{c} have taken {e}." }, { c: ((state.teams || []).find((t) => t.id === e.championId) || {}).name || "", e: e.name });
+      }
     } finally {
       finishing = null;
     }
@@ -122,18 +119,18 @@ module.exports = function makeHooks(ctx) {
   let selling = 0; // a club with three players may sell while somebody can take the place
 
   /** a season's clubs, players and calendar */
-  function start(state, records, id = 1000) {
+  function start(state, id = 1000) {
     regions.join(state);
     try {
-      history.startSeason(state, id, native(), records);
+      season.begin(state, id, native(state));
     } finally {
       regions.split(state);
     }
     return state.events;
   }
 
-  /** the crests and photos that are there by now, on everybody (all regions, earlier seasons) */
-  const dress = (state) => regions.together(state, () => history.applyArtwork(state, data.history()));
+  /** crests and faces for whoever has none yet */
+  const dress = (state) => pictures.dress(state);
 
   function attach() {
     if (off.length) return;
@@ -144,16 +141,14 @@ module.exports = function makeHooks(ctx) {
     off.push(ctx.hooks.around("league:teamById", (next, state, id) => (isH(state) && Array.isArray(state.teams) ? quick("teams", state.teams, id, () => next(state, id)) : next(state, id)), { anyCareer: true, priority: 1000 }));
 
     // the calendar
-    hook("league:startSeasonEvents", (state, [, , id]) => start(state, undefined, id), () => []);
+    hook("league:startSeasonEvents", (state, [, , id]) => start(state, id), () => []);
     const step = (state, [, rand]) =>
       regions.together(state, () => {
-        const over = new Set((state.events || []).filter((e) => e.stage === "done"));
-        history.progress(state, native());
-        const era = data.history().eras[state.season - 1];
+        const over = season.progress(state, native(state));
         const mine = regions.userRegion(state);
         const roll = typeof rand === "function" ? rand : league("makeRand")(Number(String(state.currentDate).replaceAll("-", "")));
-        for (const e of state.events || []) if (e.stage === "done" && !over.has(e) && (regions.isWorld(e) || e.region === mine)) own("the end of an event", () => finish(state, e, roll));
-        slim.slimEvents(state, (e) => titles.titleFor(era, e));
+        for (const e of over) if (regions.isWorld(e) || e.region === mine) own("the end of an event", () => finish(state, e, roll));
+        slim.slimEvents(state);
       });
     // while the game's finishEvent runs for one of ours: our order and points, no second title, no other regions
     if (ctx.hooks.has("league:eventPlacings")) off.push(ctx.hooks.around("league:eventPlacings", (next, e, ...rest) => (finishing && e === finishing ? finishing.standings.slice(0, 32).map((r) => r.teamId) : next(e, ...rest)), { anyCareer: true, priority: 900 }));
@@ -161,9 +156,10 @@ module.exports = function makeHooks(ctx) {
     wrap("league:shadowRegions", (next, args) => undefined);
     if (ctx.hooks.has("titles:award")) off.push(ctx.hooks.around("titles:award", (next, s, ...rest) => (isH(s) ? 0 : next(s, ...rest)), { anyCareer: true, priority: 900 }));
     wrap("league:prizeOf", (next, args) => {
-      const [s, e] = args;
-      if (e && (e.noTitle || e.qualifier)) return 0;
-      return Math.round((Number(next(...args)) || 0) * (PRIZE[(s.season || 1) - 1] ?? 1));
+      const [s, e, place] = args;
+      const plan = season.planOf(s, e);
+      if (!plan) return next(...args);
+      return ((plan.prizes || []).find((p) => place >= p[0] && place <= p[1]) || [0, 0, 0])[2];
     });
     // a regional event is judged by itself: the game's rule counts the Opens of a split together
     wrap("league:judgeEvent", (next, args) => {
@@ -202,28 +198,28 @@ module.exports = function makeHooks(ctx) {
     });
     wrap("league:startNextSeason", (next, args) => {
       const s = args[0];
-      if (!history.nextAvailable(s)) {
+      if (!season.nextAvailable(s)) {
         if (!s.historical.timelineEndNoticed) {
           s.historical.timelineEndNoticed = true;
-          own("end of the timeline", () => native().pushInbox(s, { type: "board", title: ctx.t({ de: "Das Ende der Aufzeichnung", en: "The end of the records" }), body: ctx.t(END) }));
+          own("end of the records", () => league("pushInbox")(s, { type: "board", title: ctx.t({ de: "Das Ende der Aufzeichnung", en: "The end of the records" }), body: ctx.t(END) }));
         }
         return ctx.t(END);
       }
-      const season = s.season;
-      regions.together(s, () => history.archiveQualification(s));
+      const was = s.season;
+      regions.together(s, () => season.keepPlaces(s));
       const away = s.regionEvents;
       const out = next(...args);
-      if (s.season !== season)
+      if (s.season !== was)
         own("tidy the save", () => {
           // (the game keeps only the regional events between your first and last one)
-          const h = (s.seasonHistory || []).find((x) => x.season === season);
+          const h = (s.seasonHistory || []).find((x) => x.season === was);
           if (h) {
             h.regionEvents = away;
-            h.label = (data.history().eras[season - 1] || {}).label;
+            h.label = (records.read().eras[was - 1] || {}).label;
           }
           slim.slimSeason(s);
         });
-      if (s.season !== season) ctx.events.emit("historical:season", { state: s, from: season });
+      if (s.season !== was) ctx.events.emit("historical:season", { state: s, from: was });
       return out;
     });
 
@@ -235,8 +231,7 @@ module.exports = function makeHooks(ctx) {
       s.historical.useSeriesPreset = true;
       const keep = [];
       for (const e of s.events || []) {
-        const sets = (e.stages || []).some((r) => r.bestOfSets === 3);
-        for (const slot of e.slots || []) if (sets || slot.winner != null || slot.seriesIds) keep.push([slot, slot.bestOf, slot.fixtureId]);
+        for (const slot of e.slots || []) if (slot.sets || slot.winner != null || slot.seriesIds) keep.push([slot, slot.bestOf, slot.fixtureId]);
       }
       const byId = new Map((s.fixtures || []).map((f) => [f.id, f]));
       const lengths = keep.map(([slot, n, f]) => [slot, n, byId.get(f), byId.get(f) && byId.get(f).bestOf]);
@@ -250,33 +245,26 @@ module.exports = function makeHooks(ctx) {
     });
 
     // squads and the transfer windows of the time
-    wrap("league:absenceOf", (next, args) => {
-      const a = args[1] && args[1].historicalRosterAbsence;
-      return a && a.until >= args[0].currentDate ? a : next(...args);
-    });
-    wrap("league:isAvailable", (next, args) => {
-      const a = args[1] && args[1].historicalRosterAbsence;
-      return a && a.until >= args[0].currentDate ? false : next(...args);
-    });
     wrap("league:autoLineup", (next, args) => {
       const [s, team] = args;
       if (!team || !team.lineup || !team.lineup.length) return next(...args);
-      return own("autoLineup", () => history.historicalLineup(team, league("availableIds")(s, team)), () => next(...args));
+      // (a club plays with the three it had, not with the best three of its squad; a transfer of yours changes that)
+      return own("autoLineup", () => squads.lineupFrom(team.lineup, league("availableIds")(s, team)), () => next(...args));
     });
-    hook("league:transferWindow", (state, [, date]) => history.transferWindow(state, date || state.currentDate), { open: false, kind: "closed", nextOpens: null });
-    hook("league:transferWindows", (state) => history.transferWindows(state), () => []);
-    hook("league:windowKey", (state, [, date]) => history.transferWindowKey(state, date || state.currentDate), null);
+    hook("league:transferWindow", (state, [, date]) => season.transferWindow(state, date || state.currentDate), { open: false, kind: "closed", nextOpens: null });
+    hook("league:transferWindows", (state) => season.windows(state).map((w) => ({ ...w })), () => []);
+    hook("league:windowKey", (state, [, date]) => season.windowKey(state, date || state.currentDate), null);
     hook("league:signedThisWindow", (state, [, p]) => {
       if (!p || !p.signedDate) return false;
-      const key = history.transferWindowKey(state, state.currentDate);
-      return key !== null && key === history.transferWindowKey(state, p.signedDate);
+      const key = season.windowKey(state, state.currentDate);
+      return key !== null && key === season.windowKey(state, p.signedDate);
     }, false);
     wrap("league:completeTransfer", (next, args) => {
       const [s, p, from, to, , , , rand] = args;
       const region = s.userRegion;
-      own("recordTransfer", () => history.recordTransfer(s, p, from, to));
+      own("a transfer of yours", () => squads.remember(s, p, from, to));
       const need = from && from.id !== s.userTeamId && from.id >= 0 ? from : null;
-      const second = need && need.playerIds.length <= 3 && need.playerIds.includes(p.id) ? own("replacementForSale", () => history.replacementForSale(s, need, p, league("residencyBlock"), league("homeOf")), null) : null;
+      const second = need && need.playerIds.length <= 3 && need.playerIds.includes(p.id) ? own("somebody for the seller", () => squads.replacement(s, need, p, native(s), true), null) : null;
       const lineup = need ? [...(need.lineup || [])] : null;
       const out = next(...args);
       const now = regions.userRegion(s);
@@ -288,7 +276,7 @@ module.exports = function makeHooks(ctx) {
       // the seller of a squad of three signs somebody at once: every club can put a team out
       if (second) {
         next(s, second, null, need, 0, 1, league("wageFor")(second, s), rand);
-        need.lineup = history.historicalLineup({ lineup }, need.playerIds);
+        need.lineup = squads.lineupFrom(lineup, need.playerIds);
       }
       return out;
     });
@@ -297,7 +285,7 @@ module.exports = function makeHooks(ctx) {
       const s = args[0];
       const target = sellerOf(s, args);
       const seller = target && (s.teams || []).find((t) => t.id === target.teamId);
-      const may = seller && seller.id !== s.userTeamId && own("replacementForSale", () => !!history.replacementForSale(s, seller, target, league("residencyBlock"), league("homeOf")), false);
+      const may = seller && seller.id !== s.userTeamId && seller.playerIds.length <= 3 && own("somebody for the seller", () => squads.replacement(s, seller, target, null, false), false);
       if (may) selling++;
       try {
         return next(...args);
@@ -306,9 +294,7 @@ module.exports = function makeHooks(ctx) {
       }
     };
     const find = (s, id) => (s.players || []).find((p) => p.id === id);
-    // (a place in a qualifier whose player nobody recorded: there is nobody to sign)
-    const nobody = { ok: false, error: ctx.t({ de: "Von diesem Platz ist kein Spieler überliefert.", en: "Nobody is on record for this place." }) };
-    wrap("league:makeOffer", (next, args) => (find(args[0], args[1])?.archivalSlot ? nobody : sale((s, a) => find(s, a[1]))(next, args)));
+    wrap("league:makeOffer", sale((s, a) => find(s, a[1])));
     wrap("league:resolveOfferOut", (next, args) => sale((s, a) => find(s, a[1] && a[1].playerId))(next, args));
 
     // objectives, the board: only events of your region
@@ -373,16 +359,18 @@ module.exports = function makeHooks(ctx) {
     en: "The recorded RLCS ends here. Your results, titles and stats stay in the save, you can still look at all of them.",
   };
 
-  // the titles of these seasons carry their own words ("RLRS Season 5 Europe Champion"); some are real ones in the game
+  // the game has photos of its own players only; a pro of a recorded season is the same person
+  if (ctx.hooks.has("league:photoFor")) ctx.hooks.around("league:photoFor", (next, p, ...rest) => (p && p.gamePhoto && !p.customPhoto ? p.gamePhoto : next(p, ...rest)), { anyCareer: true, priority: 900 });
+  else log.warn("game part not found: league:photoFor");
+
+  // the titles of these seasons carry their own words ("Rival Series Season 5 Europe Champion")
   if (ctx.hooks.has("titles:describe"))
     ctx.hooks.around(
       "titles:describe",
       (next, t, ...rest) => {
         if (!t || !t.label || !/^historical:/.test(String(t.id))) return next(t, ...rest);
-        const real = t.gameId && next({ id: t.gameId, k: t.k, y: t.y }, ...rest);
-        const known = real && real.display && real.display !== t.gameId;
-        const kind = known ? null : next({ k: t.k, y: t.y }, ...rest);
-        return { key: `id:${t.id}`, id: known ? t.gameId : kind ? kind.id : t.id, text: t.label, display: t.label, kind: t.k, year: t.y };
+        const kind = next({ k: t.k, y: t.y }, ...rest);
+        return { key: `id:${t.id}`, id: kind ? kind.id : t.id, text: t.label, display: t.label, kind: t.k, year: t.y };
       },
       { anyCareer: true, priority: 900 }
     );
@@ -396,10 +384,7 @@ module.exports = function makeHooks(ctx) {
         attach();
         own("load", () => {
           delete state.historical.joined; // (a save written in the middle of a step)
-          regions.together(state, () => {
-            history.prepareLoad(state, undefined, native());
-            history.restoreUndrawnQualifiers(state, native());
-          });
+          if (regions.together(state, () => season.upgrade(state, native(state)))) log.info("a career of the first RLCS History: its season starts again with the new records");
         });
         return next(state, ...rest);
       },

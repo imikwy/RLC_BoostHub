@@ -5,45 +5,131 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const zlib = require("zlib");
 
 const DIR = path.join(__dirname, "..", "core", "plugins", "historical");
 const at = (p) => require(path.join(DIR, p));
-const records = at("engine/data");
+const records = at("records");
 const { stages, leadsTo } = at("view");
+const S = at("stages");
+const season = at("season");
 const regions = at("regions");
 const slim = at("slim");
 const starter = at("start");
-const pictures = at("engine/pictures");
-const art = at("art");
-const zip = at("zip");
+const pictures = at("pictures");
+const arenas = at("arenas");
+const cars = at("cars");
 
 test("history: 16 seasons in order, each with clubs to take over", () => {
-  const list = starter.seasons(records.history());
+  const list = starter.seasons();
   assert.equal(list.length, 16);
   assert.deepEqual(list.slice(0, 3).map((s) => s.regions), [["eu", "na"], ["eu", "na"], ["eu", "na", "oce"]]);
   assert.ok(list.every((s, i) => !i || s.start > list[i - 1].start));
   assert.ok(!list[2].rivals && list[3].rivals, "the Rival Series begins in Season 4");
   for (const s of list) {
-    const c = starter.clubs(records.history(), s.key, s.regions[0]);
-    assert.ok(c.length >= 8 && c.every((x) => x.players.length >= 3 && x.strength > 30), s.label);
+    const c = starter.clubs(s.key, s.regions[0]);
+    assert.ok(c.length >= 8 && c.every((x) => x.players.length >= 3 && x.strength >= 48 && x.strength <= 95), s.label);
   }
 });
 
-test("history: a qualifier is no title event, a career's copy of the records leaves them alone", () => {
-  const { createEvents } = at("engine/tournaments");
-  const era = records.history().eras[3];
-  const evs = createEvents(era, 1000);
-  const kind = (k) => evs.find((e) => e.key === k).kind;
-  assert.equal(kind("eu-open-1"), "lcq");
-  assert.equal(kind("eu-play-in"), "lcq");
-  assert.equal(kind("eu-league"), "open");
-  assert.equal(kind("eu-regional"), "open");
-  assert.equal(kind("finals"), "worlds");
-  evs[0].stages = "changed";
-  evs.find((e) => e.entries).entries.length = 0;
-  assert.notEqual(era.events[0].stages, "changed");
-  assert.ok(era.events.find((e) => e.entries).entries.length > 0);
+test("history: the records agree with what happened and with themselves", () => {
+  const { eras, players } = records.read();
+  const won = Object.fromEntries(eras.flatMap((e) => e.events.filter((x) => x.kind === "worlds" && x.region === "world").map((x) => [e.key, x.won[0]])));
+  assert.deepEqual(won, { 1: "iBUYPOWER", 2: "FlipSid3 Tactics", 3: "Northern Gaming", 4: "Gale Force eSports", 5: "Team Dignitas", 6: "Cloud9", 7: "Renault Vitality", 8: "NRG Esports", 2022: "Team BDS", 2023: "Team Vitality", 2024: "Team BDS", 2025: "NRG", 2026: "Team Falcons" });
+  const size = (era, key) => Object.entries(eras.find((e) => e.key === era).events.find((x) => x.key === key).slots).reduce((n, [r, s]) => n + (r === "*" ? 0 : s.take), 0);
+  assert.deepEqual([size("1", "worlds"), size("8", "worlds"), size("2022", "worlds"), size("2024", "major-1"), size("2026", "boston"), size("2026", "worlds")], [8, 12, 24, 16, 16, 20]);
+  for (const era of eras) {
+    const by = new Map(era.events.map((e) => [e.key, e]));
+    const clubs = new Map(era.clubs.map((c) => [c.key, c]));
+    assert.equal(by.size, era.events.length, era.label);
+    for (const e of era.events) {
+      assert.ok(e.start <= e.end && e.stages.length && e.stages.every((s) => ["rr", "swiss", "gsl", "de", "se", "page", "hybrid"].includes(s.t) && s.bo >= 3), `${era.label} ${e.key}`);
+      for (const f of e.field || []) if (f.from) assert.ok(by.get(f.from) && by.get(f.from).end < e.start, `${era.label}: ${e.key} waits for ${f.from}`);
+      for (const k of e.teams) assert.ok(clubs.has(k), k);
+      if (e.kind !== "lcq") assert.ok(e.won && e.prizes.length, `${era.label} ${e.key}`);
+    }
+    for (let phase = 0; phase < era.phases; phase++) {
+      const at = new Set();
+      for (const c of era.clubs) for (const b of c.by) if (b[0] === phase) for (const id of b.slice(1).flat()) assert.ok(!at.has(id) && at.add(id) && players[id] && era.ratings[id], `${era.label}: ${id} once`);
+    }
+  }
+});
+
+test("history: every way a season was played ends with everybody placed once", () => {
+  const seen = new Set();
+  for (const era of records.read().eras)
+    for (const e of era.events) {
+      const key = JSON.stringify(e.stages.map(({ days, ...s }) => s));
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const n of [5, 8, 10, 12, 13, 16, 20, 24, 32, 40, 64]) {
+        if (n <= (e.stages[0].direct || 0) || (e.stages.length === 1 && e.stages[0].t === "page" && n > 6)) continue;
+        const ev = { id: 1000, stages: JSON.parse(JSON.stringify(e.stages)), at: 0, slots: [], field: Array.from({ length: n }, (_, i) => i) };
+        const over = S.run(ev, { today: "2020-01-01", dateOf: () => "2020-01-01", fixture: () => null, create: () => assert.fail("a fixture"), internal: () => true, simulate: (m) => ((m.teamA * 7 + m.teamB * 13) % 5 < 4 === m.teamA < m.teamB ? { winner: m.teamA, score: [3, 1] } : { winner: m.teamB, score: [1, 3] }) });
+        const order = S.finalOrder(ev).flat();
+        assert.ok(over && order.length === n && new Set(order).size === n, `${era.label} ${e.key} with ${n}`);
+        assert.equal(new Set(ev.slots.map((m) => m.id)).size, ev.slots.length);
+        assert.ok(ev.slots.every((m) => m.bye || (m.teamA >= 0 && m.teamB >= 0 && m.teamA !== m.teamB && m.bestOf >= 3)));
+      }
+    }
+  assert.ok(seen.size > 40);
+});
+
+test("history: page playoffs and the hybrid bracket send clubs where they went", () => {
+  const play = (stage, n) => {
+    const ev = { id: 1, stages: [{ bo: 7, adv: 1, days: [0, 0], ...stage }], at: 0, slots: [], field: Array.from({ length: n }, (_, i) => i + 1) };
+    S.run(ev, { today: "2020-01-01", dateOf: () => "2020-01-01", internal: () => true, simulate: (m) => ({ winner: Math.min(m.teamA, m.teamB), score: m.teamA < m.teamB ? [4, 0] : [0, 4] }) });
+    return { ev, met: (id) => { const m = ev.slots.find((x) => x.id.endsWith("-" + id)); return [m.teamA, m.teamB].sort((a, b) => a - b); }, order: S.finalOrder(ev) };
+  };
+  const page = play({ t: "page" }, 6);
+  assert.deepEqual([page.met("u1"), page.met("l1"), page.met("l2"), page.met("sfa"), page.met("sfb"), page.met("final")], [[3, 4], [5, 6], [4, 5], [1, 4], [2, 3], [1, 2]]);
+  assert.deepEqual(page.order, [[1], [2], [3, 4], [5], [6]]);
+  const eight = play({ t: "hybrid" }, 8);
+  assert.deepEqual([eight.met("u1m1"), eight.met("l1m1"), eight.met("qfa"), eight.met("final")], [[1, 4], [5, 8], [4, 6], [1, 2]]);
+  assert.deepEqual(eight.order, [[1], [2], [3, 4], [5, 6], [7, 8]]);
+  assert.deepEqual(play({ t: "hybrid", size: 12 }, 12).order.map((t) => t.length), [1, 1, 2, 2, 2, 4]);
+  const de = play({ t: "de", reset: true }, 8);
+  assert.deepEqual(de.order.map((t) => t.length), [1, 1, 1, 1, 2, 2]);
+  assert.ok(de.ev.slots.find((m) => m.id.endsWith("final2")).bye, "the upper bracket's club won: no second final");
+});
+
+test("history: a final in sets needs two of three series", () => {
+  const made = new Map();
+  let id = 0;
+  const ev = { id: 1, stages: [{ t: "se", bo: 7, adv: 1, sets: "final", days: [0, 0] }], at: 0, slots: [], field: [1, 2] };
+  const env = { today: "2020-01-01", dateOf: () => "2020-01-01", fixture: (x) => made.get(x), internal: () => false, create: (m) => (made.set(++id, { id, homeId: m.teamA, awayId: m.teamB, played: false }), (m.fixtureId = id), made.get(id)) };
+  const win = (home) => Object.assign(made.get(id), { played: true, homeWins: home ? 4 : 2, awayWins: home ? 2 : 4 });
+  assert.equal(S.run(ev, env), false);
+  win(true);
+  assert.equal(S.run(ev, env), false);
+  win(false);
+  assert.equal(S.run(ev, env), false);
+  assert.equal(id, 3);
+  win(false);
+  assert.equal(S.run(ev, env), true);
+  assert.deepEqual([ev.slots[0].winner, ev.slots[0].score, ev.slots[0].seriesIds], [2, [1, 2], [1, 2, 3]]);
+});
+
+test("history: clubs sign players before a season, between its splits and after it", () => {
+  const at = (n, date) => season.transferWindow({ season: n }, date);
+  assert.equal(at(11, "2021-09-20").kind, "pre-season");
+  assert.equal(at(11, "2021-10-23").open, false);
+  assert.equal(at(11, "2021-12-20").kind, "mid-season");
+  assert.equal(at(11, "2022-09-01").kind, "off-season");
+  assert.equal(at(4, "2017-10-25").open, false, "not between the league and its finals");
+  assert.notEqual(season.windowKey({ season: 11 }, "2021-12-20"), season.windowKey({ season: 11 }, "2022-04-10"));
+});
+
+test("history: arenas and cars of the time", () => {
+  for (let n = 1; n <= 16; n++) assert.ok(arenas.arenasOf(n).length >= 6, `season ${n}`);
+  assert.ok(!arenas.arenasOf(1).some((a) => a.name === "Forbidden Temple") && arenas.arenasOf(1).some((a) => a.name === "Beckwith Park"));
+  const make = () => () => 0.4;
+  const list = arenas.seriesFor({ season: 5 }, { id: 3, eventId: 9, bestOf: 7 }, make);
+  assert.ok(list.length >= 7 && new Set(list.map((a) => a.upk)).size === list.length);
+  const next = (club, home, kit, p) => ({ carId: cars.FENNEC, decalId: 5, kit, custom: p.custom });
+  const drive = (date) => cars.livery(date, { historyKey: "x", custom: true }, next, [{ name: "A" }, true, "home", null, 0]);
+  assert.ok([cars.OCTANE, cars.DOMINUS].includes(drive("2017-01-01").carId));
+  assert.deepEqual([drive("2017-01-01").decalId, drive("2020-02-01").carId, drive("2020-02-01").decalId], [0, cars.FENNEC, 0]);
+  assert.deepEqual([drive("2021-02-01").decalId, drive("2021-02-01").custom, drive("2025-02-01").custom], [5, true, false]);
 });
 
 test("history: other regions are kept like the game keeps them, and come together for the season engine", () => {
@@ -66,17 +152,28 @@ test("history: other regions are kept like the game keeps them, and come togethe
 test("history: an event of another region keeps its results without the series, yours keep every game", () => {
   const game = { homeGoals: 2, awayGoals: 1, homeLines: [{ id: 1 }], awayLines: [{ id: 2 }], simulated: true };
   const fx = (id, eventId, h, a) => ({ id, eventId, homeId: h, awayId: a, homeWins: 3, awayWins: 1, played: true, date: "2017-09-01", games: [game] });
-  const s = { userTeamId: 1, teams: [{ id: 1, region: "eu" }], fixtures: [fx(1, 10, 1, 3), fx(2, 11, 7, 8)], events: [{ id: 10, region: "eu", stage: "done", kind: "open", slots: [{ id: "a", fixtureId: 1, winner: 1 }] }, { id: 11, region: "na", stage: "done", kind: "open", slots: [{ id: "b", teamA: 7, teamB: 8, fixtureId: 2, winner: 7 }] }] };
-  slim.slimEvents(s, (e) => (e.id === 10 ? { id: "t" } : null));
+  const s = { userTeamId: 1, teams: [{ id: 1, region: "eu" }], fixtures: [fx(1, 10, 1, 3), fx(2, 11, 7, 8)], events: [{ id: 10, region: "eu", stage: "done", kind: "open", slots: [{ id: "a", fixtureId: 1, winner: 1 }] }, { id: 11, region: "na", stage: "done", kind: "open", slots: [{ id: "b", teamA: 7, teamB: 8, fixtureId: 2, winner: 7 }] }, { id: 12, region: "na", stage: "done", kind: "lcq", slots: [{ id: "c", winner: 7 }], standings: Array(64).fill({}) }] };
+  slim.slimEvents(s);
   assert.deepEqual(s.fixtures.map((f) => f.id), [1]);
   assert.equal(s.fixtures[0].games[0].homeLines.length, 1);
   const b = s.events[1].slots[0];
   assert.deepEqual([b.winsW, b.winsL, b.fixtureId], [3, 1, undefined]);
-  assert.equal(s.events[0].noTitle, undefined);
-  assert.equal(s.events[1].kind, "lcq", "no trophy: not counted as a title anywhere");
+  assert.deepEqual([s.events[2].slots.length, s.events[2].standings.length], [0, 32], "a qualifier far away keeps its order");
 });
 
-test("history: the stages of an event: pool, groups, Swiss, bracket with its lines", () => {
+test("history: the stages of an event are drawn as what they are", () => {
+  const m = (id, stage, round, a, b, winner, k, more) => ({ id, stage, round, teamA: a, teamB: b, winner, score: winner === a ? [3, 1] : [1, 3], k, ...more });
+  const ev = { id: 9, key: "eu/league", stages: [{ t: "rr", key: "A" }, { t: "swiss", key: "B" }, { t: "page", key: "P" }], groups: [{ prefix: "E9A", seeds: [1, 2, 3] }], slots: [m("E9A-r1m1", "group", 0, 1, 2, 2, "A"), m("E9B-s1m1", "group", 0, 1, 2, 1, "B"), m("E9B-s1m2", "group", 0, 3, null, 3, "B", { bye: true }), m("E9P-sfa", "semi", 0, 1, 3, 3, "P"), m("E9P-final", "final", 1, 3, 2, 3, "P")] };
+  const st = stages(ev, []);
+  assert.deepEqual(st.map((s) => s.kind), ["groups", "swiss", "tree"]);
+  assert.deepEqual(st[0].groups[0].table.map((r) => r.id), [2, 3, 1]);
+  assert.equal(st[1].rounds[0].list.length, 1, "a bye is no match");
+  assert.deepEqual(st[2].cols[1].list[0].from, ["E9P-sfa"]);
+  const later = [{ id: 2, key: "worlds", kind: "worlds", name: "W", entries: [{ from: "eu/league", take: 4 }] }, { id: 3, key: "m", kind: "major", name: "M", pointsFrom: ["eu/*"], stage: "pending" }, { id: 4, key: "o", kind: "open", name: "O", pointsFrom: ["eu/*"], stage: "pending" }];
+  assert.deepEqual(leadsTo(ev, later), [{ id: 2, name: "W", take: 4 }, { id: 3, name: "M", take: null, points: true }]);
+});
+
+test("history: seasons played with beta.15 keep their pages: pool, groups, Swiss, bracket with its lines", () => {
   const sl = (id, stage, round, a, b, winner, w = 3, l = 1) => ({ id, stage, round, teamA: a, teamB: b, winner, winsW: w, winsL: l });
   const ev = { key: "x", groups: [{ prefix: "E9AA", seeds: [1, 2, 3] }], slots: [sl("E9Q1P4-upper-0-1", "upper", 1, 1, 9, 1), sl("E9AA-0-0", "group", 1, 1, 2, 2), sl("E9B-0-0", "group", 1, 1, 2, 1), sl("E9C-semi-a", "semi", 1, 1, 2, 1), sl("E9C-semi-b", "semi", 1, 3, 4, 4), sl("E9C-final", "final", 2, 1, 4, 4, 4, 2)] };
   const st = stages(ev, []);
@@ -86,68 +183,20 @@ test("history: the stages of an event: pool, groups, Swiss, bracket with its lin
   assert.deepEqual(st[3].cols.map((c) => c.key), ["semi", "final"]);
   assert.deepEqual(st[3].cols[1].list[0].from, ["E9C-semi-a", "E9C-semi-b"]);
   assert.deepEqual(st[3].cols[1].list[0].score, [2, 4]);
-  assert.deepEqual(leadsTo(ev, [ev, { id: 2, key: "y", name: "Y", entries: [{ from: "x", take: 2 }] }, { id: 3, key: "z", name: "Z", pointsFrom: ["x"] }]), [{ id: 2, name: "Y", take: 2 }, { id: 3, name: "Z", take: null, points: true }]);
+  assert.deepEqual(leadsTo(ev, [ev, { id: 2, key: "y", name: "Y", entries: [{ from: "x", take: 2 }] }, { id: 3, key: "z", name: "Z" }]), [{ id: 2, name: "Y", take: 2 }]);
 });
 
-/** a ZIP with deflated and stored entries */
-function makeZip(files) {
-  const parts = [];
-  const dir = [];
-  let pos = 0;
-  for (const [name, data, stored] of files) {
-    const packed = stored ? data : zlib.deflateRawSync(data);
-    const n = Buffer.from(name);
-    const h = Buffer.alloc(30);
-    h.writeUInt32LE(0x04034b50, 0);
-    h.writeUInt16LE(stored ? 0 : 8, 8);
-    h.writeUInt16LE(n.length, 26);
-    const c = Buffer.alloc(46);
-    c.writeUInt32LE(0x02014b50, 0);
-    c.writeUInt16LE(stored ? 0 : 8, 10);
-    c.writeUInt32LE(packed.length, 20);
-    c.writeUInt32LE(data.length, 24);
-    c.writeUInt16LE(n.length, 28);
-    c.writeUInt32LE(pos, 42);
-    parts.push(h, n, packed);
-    dir.push(c, n);
-    pos += 30 + n.length + packed.length;
-  }
-  const d = Buffer.concat(dir);
-  const e = Buffer.alloc(22);
-  e.writeUInt32LE(0x06054b50, 0);
-  e.writeUInt16LE(files.length, 10);
-  e.writeUInt32LE(d.length, 12);
-  e.writeUInt32LE(pos, 16);
-  return Buffer.concat([...parts, d, e]);
-}
-
-test("history: pictures come from the player's ZIP, only known ids and only PNG files", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bh-hist-"));
-  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 7)]);
-  const id = (c) => c.repeat(20);
-  const file = path.join(dir, "RLCS Historical Career - Community Beta 28.zip");
-  fs.writeFileSync(file, makeZip([[`X/Artwork/${id("a")}.png`, png], [`X/Artwork/${id("b")}.png`, png, true], [`X/Artwork/${id("c")}.png`, png], [`X/Artwork/${id("d")}.png`, Buffer.from("<html>")], ["X/setup.cjs", Buffer.from("no")], [`X/Artwork/../../${id("a")}.png`, png]]));
-  assert.equal(zip.entries(file).length, 6);
-  const found = art.find([dir]);
-  assert.equal(found.file, file);
-  const out = path.join(dir, "art");
-  const r = await art.bringIn(file, out, new Set([id("a"), id("b"), id("d")]));
-  assert.deepEqual(fs.readdirSync(out).sort(), [`${id("a")}.png`, `${id("b")}.png`]);
-  assert.equal(r.added, 2);
-  assert.equal((await art.bringIn(file, out, new Set([id("a"), id("b"), id("d")]))).added, 0, "nothing twice");
-  fs.writeFileSync(path.join(dir, "bad.zip"), "nothing");
-  await assert.rejects(() => art.bringIn(path.join(dir, "bad.zip"), out, new Set([id("a")])), /ZIP/);
-  fs.rmSync(dir, { recursive: true, force: true });
-});
-
-test("history: BoostHub ships no crest or photo, a picture that is not there is not shown", () => {
+test("history: BoostHub ships no crest or photo, and nothing asks for a ZIP", () => {
   const files = fs.readdirSync(DIR, { recursive: true }).map(String);
-  assert.ok(!files.some((f) => /\.(png|jpe?g|webp|avif)$/i.test(f)));
-  pictures.setAvailable([]);
-  assert.equal(pictures.photo("a".repeat(20)), null);
-  pictures.setAvailable(["a".repeat(20)]);
-  assert.equal(pictures.photo("custom:" + "a".repeat(20)), "a".repeat(20));
-  pictures.setAvailable([]);
+  assert.ok(!files.some((f) => /\.(png|jpe?g|webp|avif|svg|zip)$/i.test(f)));
+  assert.deepEqual(files.filter((f) => /\.gz$/.test(f)).map((f) => path.basename(f)), ["rlcs.json.gz"]);
+  pictures.setDrawing({ crest: (t) => "custom:" + t.abbrev, portrait: (n) => "face-" + n, wearsCrest: (t) => String(t.logo).startsWith("custom:") });
+  const s = { userTeamId: 1, teams: [{ id: 1, name: "Nobody Knows", abbrev: "NK", region: "eu", historyKey: "eu:nk", logo: null, playerIds: [5, 6] }, { id: 2, name: "Edited", abbrev: "ED", region: "eu", historyKey: "eu:ed", logo: "my.png", playerIds: [] }], players: [{ id: 5, teamId: 1, name: "A", historyKey: "a" }, { id: 6, teamId: 1, name: "B", historyKey: "b", nation: "France" }] };
+  pictures.setFaces(() => ({ b: { file: "b.png" } }));
+  pictures.dress(s);
+  pictures.setDrawing(null);
+  pictures.setFaces(null);
+  assert.deepEqual([s.teams[0].logo, s.teams[1].logo, s.players[0].customPhoto, s.players[1].customPhoto, s.players[1].gamePhoto], ["custom:NK", "my.png", "face-A", undefined, "b"]);
 });
 
 test("history: what the start page sends is checked", () => {
@@ -197,13 +246,13 @@ test("history: a season is played to its end and the next one begins (the game's
   const hooks = kernel.services.get("historical-career").hooks;
   hooks.attach();
   const league = (n) => scopes.league(n);
-  const club = starter.clubs(records.history(), "4", "eu")[0].key;
-  const eng = { generateLeague: (...a) => league("generateLeague")(...a), makeRand: league("makeRand"), teamById: league("teamById"), ensureObjectives: league("ensureObjectives"), historicalStart: (s, d) => hooks.start(s, d) };
-  state = starter.build(eng, records.history(), { era: "4", club, mode: "manager" }).state;
+  const club = starter.clubs("4", "eu")[0].key;
+  const eng = { generateLeague: (...a) => league("generateLeague")(...a), makeRand: league("makeRand"), ensureObjectives: league("ensureObjectives"), begin: (s) => hooks.start(s) };
+  state = starter.build(eng, { era: "4", club, mode: "manager" }).state;
   kernel.game._checkCareer();
   const rand = league("makeRand")(7);
   engine.migrateState(state, rand, null);
-  assert.equal(state.currentDate, "2017-07-24");
+  assert.equal(state.currentDate, "2017-08-12");
   assert.ok(state.regionEvents.na.length && state.events.every((e) => e.region === "eu" || e.region === "world"));
   let played = 0;
   for (let i = 0; i < 400 && state.season === 4; i++) {
@@ -213,7 +262,7 @@ test("history: a season is played to its end and the next one begins (the game's
       for (let g = 0; !f.played && g < 9; g++) league("simulateFixture")(state, f, rand);
       played++;
     } else if (r.stopped === "season-end") {
-      const worlds = state.events.find((e) => e.key === "finals");
+      const worlds = state.events.find((e) => e.key === "worlds");
       assert.ok(worlds.championId != null && worlds.standings[0].prize > 0);
       const winner = state.players.find((p) => state.teams.find((x) => x.id === worlds.championId).playerIds.includes(p.id));
       assert.ok(winner.titles.some((x) => x.label === "RLCS Season 4 World Champion"));
@@ -222,11 +271,18 @@ test("history: a season is played to its end and the next one begins (the game's
     }
   }
   assert.equal(state.season, 5);
-  assert.equal(state.currentDate, "2018-01-23");
+  assert.equal(state.currentDate, "2018-02-17");
   assert.ok(played >= 7, "the club played its league");
   assert.equal(state.seasonHistory[0].label, "Season 4");
   assert.ok(state.seasonHistory[0].regionEvents.oce.length);
-  assert.ok(JSON.stringify(state).length < 6e6, "the save stays small");
+  assert.ok(JSON.stringify(state).length < 3e6, "the save stays small");
+  const league4 = state.seasonHistory[0].events.find((e) => e.key === "eu/league");
+  assert.deepEqual(state.historical.last["eu/league"].slice(0, 6).map((x) => x.id), league4.standings.slice(0, 6).map((x) => x.teamId), "the places for next season");
+  // a career of v0.3.0-beta.15 (other names inside) goes on with its season from the start
+  state.historical = { version: 1, inactive: [], userTransfers: [3] };
+  state.currentDate = "2018-04-01";
+  engine.migrateState(state, rand, null);
+  assert.deepEqual([state.historical.version, state.historical.label, state.currentDate, state.events[0].stage], [2, "Season 5", "2018-02-17", "pending"]);
   const said = logger.ring.filter((r) => r.level === "error" && !/^game part not found/.test(r.msg)).map((r) => r.msg);
   assert.deepEqual(said, []);
   // a normal career afterwards: none of the hooks are left

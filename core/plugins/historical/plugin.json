@@ -2,7 +2,7 @@
   "id": "historical",
   "name": "RLCS History",
   "title": { "de": "RLCS-Historie", "en": "RLCS History" },
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": {
     "de": "Eine Karriere durch die echte RLCS: Start in einer von 16 Saisons (2016 bis 2027) mit den Clubs, Spielern, Regionen und Formaten von damals, samt Rival Series, Auf- und Abstieg und offenen Qualifikationen.",
     "en": "A career through the real RLCS: start in one of 16 seasons (2016 to 2027) with the clubs, players, regions and formats of the time, Rival Series, promotion and open qualifiers included."
@@ -30,7 +30,7 @@
       "default": true,
       "section": "historical.section",
       "label": { "de": "Arenen der Zeit", "en": "Arenas of the time" },
-      "description": { "de": "In historischen Karrieren kommen nur Arenen dran, die es damals gab.", "en": "Historical careers only use arenas that existed back then." }
+      "description": { "de": "In historischen Karrieren kommen die Arenen dran, auf denen die Saison wirklich gespielt wurde.", "en": "Historical careers use the arenas their season was really played on." }
     },
     {
       "key": "cars",
@@ -38,7 +38,7 @@
       "default": true,
       "section": "historical.section",
       "label": { "de": "Autos der Zeit", "en": "Cars of the time" },
-      "description": { "de": "Bots fahren die Autos, die ihre Spieler damals hatten.", "en": "Bots drive the cars their players had back then." }
+      "description": { "de": "Kein Fennec vor Ende 2019, keine Club-Decals vor Season X. Ab 2024 fahren die Profis ihre bekannten Presets.", "en": "No Fennec before the end of 2019, no club decals before Season X. From 2024 the pros drive the presets they are known by." }
     }
   ]
 }

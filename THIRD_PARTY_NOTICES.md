@@ -144,10 +144,9 @@ release; the SDK's terms are those of the BakkesMod project (https://github.com/
 
 ## Data
 
-- **RLCS History** (`core/plugins/historical/`): the season engine and the records come from the community add-on
-  "RLCS Historical Career" (Community Beta 28 for RL Career Hub), used with its author's permission and changed for
-  BoostHub. The records are a transformed compilation from Liquipedia (CC-BY-SA 3.0) and other sources, and stay under
-  CC-BY-SA 3.0. Sources and changes: `core/plugins/historical/CREDITS.md`. No crests or photos are shipped.
+- **RLCS History** (`core/plugins/historical/data/rlcs.json.gz`): seasons, line-ups and results from the Liquipedia
+  Rocket League wiki, CC-BY-SA 3.0, built with `scripts/rlcs-history.js`. Changes and credits:
+  `core/plugins/historical/CREDITS.md`. No crests or photos are shipped.
 - **World packs** built from Liquipedia data are CC-BY-SA 3.0 and credited inside each pack.
 - Community pictures in world packs carry their own free licence (CC0, CC-BY, CC-BY-SA or public domain), with
   author and source in the pack. The pictures of the built-in Liquipedia pack: `core/plugins/world-plus/packs/rl-liquipedia/CREDITS.md`.
