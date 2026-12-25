@@ -8,7 +8,8 @@ up for high balls, hit the ball less cleanly, waste or save boost at the wrong t
 This module shapes a bot's controls like that, by the rank it should play at (Bronze I .. Champion: from
 Champion up nothing changes):
 
-  reaction   what the bot wants comes a little later (people react in 200-300 ms, the bot in one frame)
+  reaction   what the bot wants comes a little later (people react in 200-300 ms, the bot in one frame);
+             a bot that already sees the play that late by its strength gets nothing on top
   aerials    no jump for a ball higher than the rank goes for (Gold: about 500 uu, Diamond: 1000), and no
              boosting up into one in the air
   touches    the steering wanders a little in the last moment before a touch (the ball goes off its line)
@@ -45,16 +46,17 @@ def clamp(v, lo, hi):
 
 
 class Profile:
-    """What a rank does differently. `rank`: 0..21; None or >= CHAMPION: nothing."""
+    """What a rank does differently. `rank`: 0..21; None or >= CHAMPION: nothing. `own_delay`: the ticks the bot
+    already sees the play late by its strength; the rank's reaction is only filled up from there, never added twice."""
 
-    def __init__(self, rank):
+    def __init__(self, rank, own_delay=0):
         r = None if rank is None else int(rank)
         self.on = r is not None and 0 <= r < CHAMPION
         r = r if self.on else CHAMPION - 1
         self.rank = r
         self.weak = (CHAMPION - r) / CHAMPION          # 1 at Bronze I .. ~0.07 at Diamond III
         self.aerial = AERIAL[r]
-        self.delay = DELAY[r]
+        self.delay = max(0, DELAY[r] - max(0, int(own_delay)))
         self.aim = 0.12 + 0.33 * self.weak              # steering wander before a touch (max)
         self.boost_drop = 0.08 + 0.45 * self.weak       # share of decisions that let the boost go
         self.landed_ms = LANDED_MS * self.weak
@@ -145,10 +147,10 @@ class Shaper:
 
 
 def profile_of(spec):
-    """The shaping a bot's spec asks for ({"human": {"rank": 7}}), or a profile that changes nothing."""
+    """The shaping a bot's spec asks for ({"human": {"rank": 7, "own": 41}}), or a profile that changes nothing."""
     h = (spec or {}).get("human") or {}
     rank = h.get("rank")
     try:
-        return Profile(None if rank is None else int(rank))
+        return Profile(None if rank is None else int(rank), h.get("own") or 0)
     except (TypeError, ValueError):
         return Profile(None)

@@ -9,6 +9,12 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Bots as strong as they should be on the lower difficulties** (reported by SUiTRiC) *(not released yet; the bot tests pass; measured in 3v3 simulations of the bots, not yet played in Rocket League)*
+- **Fix: weak opponents defended almost perfectly, on Beginner too, and team-mates hardly touched the ball.** Around Platinum there was a cliff: a bot just below it was far too weak, one just above it far too strong, and the form of the day decided which one you got. On Beginner an opponent rated 1 landed on the strong side in more than one match in four.
+- **Below Platinum** a bot got its rank's reaction time twice: once from its strength, once from "Weaker bots play like people". Now it gets it once.
+- **From Platinum up to about Diamond** the bots became too strong when "Steady" took their random mistakes away. They now react later for it, as much as was measured. On Professional this only reaches players rated below about 65, by a few hundredths of a second; everybody else there, and every difficulty above, plays as before.
+- In ranked, bots below Platinum are stronger than before and those just above a little weaker.
+
 **RLCS History: a career through the real RLCS** (idea and pitch by PaLeRider; season engine and data from "RLCS Historical Career") *(released in v0.3.0-beta.15; all 16 seasons simulated in one career; start, season, brackets, archive and awards seen in the hub, one match watched in Rocket League with bots; not yet played in the menu inside Rocket League)*
 - **A fourth way to start:** New career → RLCS History. Pick one of 16 seasons from Season 1 (April 2016) to the 2027 Kick-Off, a region and a club, as a player or as the manager. One season follows the next, up to the end of the records in December 2026.
 - **Every season as it was:** its clubs, players and ages, its regions (only Europe and North America at first), its calendar, transfer windows and formats. Open qualifiers with up to 3400 teams, League Play, the Rival Series with promotion and relegation, The Grid, Swiss stages, Majors and Worlds. What you win decides who goes on, not history.

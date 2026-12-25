@@ -41,6 +41,19 @@ class HumanTest(unittest.TestCase):
         self.assertEqual(last["steer"], 1.0)
         self.assertEqual(len(outs), p.delay)
 
+    def test_a_bot_that_is_late_already_gets_no_second_reaction(self):
+        full = H.Profile(8).delay
+        self.assertEqual(H.Profile(8, 41).delay, 0)
+        self.assertEqual(H.Profile(8, full - 5).delay, 5)          # only filled up to the rank's
+        self.assertEqual(H.profile_of({"human": {"rank": 8, "own": 41}}).delay, 0)
+        self.assertEqual(H.profile_of({"human": {"rank": 8}}).delay, full)
+        s = H.Shaper(H.Profile(8, 41), seed=1)
+        ball = (3000.0, 3000.0, 93.0)
+        s.controls(want(steer=0.0), GROUND, ball, 10.0, False)
+        self.assertEqual(s.controls(want(steer=1.0), GROUND, ball, 10.01, False)["steer"], 1.0)
+        # the rest of the rank stays
+        self.assertEqual(H.Profile(8, 41).aerial, H.Profile(8).aerial)
+
     def test_no_jump_for_a_ball_too_high(self):
         p = H.Profile(7)              # Gold II: about 470 uu
         s = H.Shaper(p, seed=2)
