@@ -2,7 +2,7 @@
   "id": "bot-tuning",
   "name": "Bots",
   "title": { "de": "Bots", "en": "Bots" },
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": {
     "de": "Bots, die wie echte Mitspieler spielen: gleichmässig statt zufällig, ein Bot pro Spieler das ganze Match, Mitspieler, die dir den Ball lassen, dich nicht rempeln und dir den Boost lassen, Quick-Chat wie im echten Spiel, leichte Bots für schwache PCs und Bot-Presets für alle Bots, dein Team oder die Gegner, mit Schnelltest. Alles einzeln abschaltbar.",
     "en": "Bots that play like real team-mates: steady instead of random, one bot per player all match, team-mates who leave you the ball, don't bump you and leave you the boost, quick chat like a real game, light bots for slow PCs, and bot presets for every bot, your team or the opponents, with a quick test. Each part can be switched off."
@@ -758,8 +758,8 @@
         "en": "Quick chat"
       },
       "description": {
-        "de": "Wie oft die Bots etwas sagen, nur in wichtigen Momenten.",
-        "en": "How often the bots say something, only at moments that matter."
+        "de": "Wie oft deine Mitspieler etwas sagen, nur in wichtigen Momenten. Gegner nur mit «Gegner auch»: Im 1v1 schreibt ohne den Schalter niemand.",
+        "en": "How often your team-mates say something, only at moments that matter. Opponents only with \"Opponents too\": in 1v1 nobody talks without it."
       },
       "options": [
         {
@@ -876,6 +876,23 @@
       "description": {
         "de": "Auch Gegner sagen mal «Schöner Schuss!» oder «Was für eine Parade!».",
         "en": "Opponents also say \"Nice shot!\" or \"What a save!\" now and then."
+      }
+    },
+    {
+      "key": "chatPro",
+      "type": "boolean",
+      "default": true,
+      "section": {
+        "de": "Quick-Chat",
+        "en": "Quick chat"
+      },
+      "label": {
+        "de": "Auch in RLCS- und EWC-Turnieren",
+        "en": "Also in RLCS and EWC tournaments"
+      },
+      "description": {
+        "de": "An: Deine Mitspieler schreiben auch in den Opens, Majors und Worlds. Aus: Dort sind die Bots still, in jedem Turniermatch einer Vereinskarriere.",
+        "en": "On: your team-mates talk in the Opens, Majors and Worlds too. Off: the bots are silent there, in every tournament match of a club career."
       }
     },
     {

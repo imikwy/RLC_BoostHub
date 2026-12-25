@@ -7,7 +7,8 @@ const crypto = require("crypto");
 const WS = require("../../core/plugins/coop/ws");
 const R = require("../../core/plugins/coop/relays");
 
-function fakeRelay() {
+/** @param {{ date?: () => number }} [o] date: the time it names when somebody connects (none without it) */
+function fakeRelay(o = {}) {
   const clients = new Set();
   const stored = new Map(); // pubkey:kind:d -> event
   const server = http.createServer();
@@ -18,7 +19,7 @@ function fakeRelay() {
     (!f["#d"] || e.tags.some((t) => t[0] === "d" && f["#d"].includes(t[1])));
   server.on("upgrade", (req, sock) => {
     const accept = crypto.createHash("sha1").update(req.headers["sec-websocket-key"] + WS.GUID).digest("base64");
-    sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n${o.date ? `Date: ${new Date(o.date()).toUTCString()}\r\n` : ""}\r\n`);
     const c = { sock, subs: new Map(), buf: Buffer.alloc(0) };
     clients.add(c);
     const send = (arr) => sock.write(WS.encodeFrame(1, Buffer.from(JSON.stringify(arr)), null));

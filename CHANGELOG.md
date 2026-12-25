@@ -9,6 +9,23 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: Rocket League felt slow when BoostHub had opened it** (ale, Riesxz) *(released in v0.3.0-beta.20; measured and seen in Rocket League through Epic; not tried with Steam)*
+- **The cause: Rocket League ran without your account.** It then loads a guest's settings instead of yours: at most 60 frames a second, a field of view of 90, the standard camera, sensitivity and keys. Car, ball and clock are exactly as fast as in normal Rocket League (measured side by side), but it feels much slower, and it stayed so until Rocket League was closed.
+- **When Epic does not open the game,** BoostHub now tries once more. Before, the first match started it without an account.
+- **With Steam** BoostHub waits until you are signed in to Steam before it opens the game.
+- **A Rocket League that is open without your account** is no longer taken over: BoostHub opens it again, signed in, when it starts or before a match, never while you are in one.
+- **If it still happens, you see it:** a message, and the Rocket League button in the header turns gold; a click opens the game again, signed in. `core.log` says which settings Rocket League loaded (keep-rl-open 0.5.5).
+
+**Fix: silent bots in every tournament match** (Jalon) *(released in v0.3.0-beta.20; the cause reproduced in a test, the lines seen in Rocket League in a short 3v3 bot match; not yet in a whole career match)*
+- **Your team-mates talk in the Opens, Majors, LCQ, Worlds and the EWC again.** Since v0.2.0-beta.74 the bots' quick chat was off in all of them, whatever the setting said. In a club career every tournament is one of these.
+- **New switch "Also in RLCS and EWC tournaments"** (Settings → Bots → Quick chat), on by default. The Quick Chat box for your own lines stays out of these matches, as before.
+- **The setting says who talks:** your team-mates. Opponents only with "Opponents too", so in 1v1 nobody does without it (bots 0.5.4).
+
+**Fix: a friend is "online right now", but going into their career gets no answer** (AlexTweakZz) *(released in v0.3.0-beta.20; both causes reproduced in tests; which one it was for them is not known; not yet seen between two PCs)*
+- **A PC whose clock is more than two minutes off** was shown as online, but nothing it said arrived: the servers between the two PCs drop messages that look old. BoostHub now takes the right time from them and goes by it, whatever the PC's clock says, also when it is set while BoostHub runs (coop 0.6.1).
+- **The knock at the friend's career was sent only once.** If that one packet got lost, you waited for nothing. It is said again every four seconds, and also the second way over the servers. The host answers at once, before the career itself is on its way (together 0.1.1).
+- **The message no longer blames the version:** "Start BoostHub again on both PCs and try once more". `logs\core.log` now says how far it got.
+
 **Fix: replays of career matches were never saved** (Will) *(released in v0.3.0-beta.19; seen in Rocket League: a whole Kick Off match against a community bot, its replay lay in the folder afterwards; tests pass)*
 - **RL Career Hub saves every match it starts as a replay,** in Documents → RL Career Replays, a folder per career. It switches that on with two commands before each match, but its setup never put them on BakkesMod's list of allowed commands, so BakkesMod refused them and no file was written.
 - **BoostHub adds the two commands to the list** before a match (setup 0.2.6). Nothing to do for you. Matches with friends use a start of their own and are not saved yet.
@@ -1294,6 +1311,25 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.20] – Rocket League no longer feels slow, bots write in tournaments (2026-12-26)
+
+Three fixes for things you told us about: Rocket League that felt slow, bots that never wrote in tournaments, and friends who were online but did not answer.
+
+**Rocket League feels like Rocket League again** (ale, Riesxz)
+- **Fix: Rocket League could run without your account** when BoostHub had opened it: at most 60 frames a second, a field of view of 90 and the standard camera instead of your settings. Car and ball were as fast as ever, but it felt slow, until Rocket League was closed.
+- **BoostHub now opens it with your account:** it tries a second time when Epic does not open the game, waits until Steam is signed in, and opens a Rocket League without your account again, never during a match.
+- **If it still happens, you see it:** a message, and a gold dot on the Rocket League button at the top. A click opens the game again.
+
+**Bots**
+- **Fix: your team-mates talk in the Opens, Majors, LCQ, Worlds and the EWC again** (Jalon). Their quick chat was off there, whatever you had set.
+- **New switch "Also in RLCS and EWC tournaments"** (Settings → Bots → Quick chat), on by default.
+- Opponents only write with "Opponents too", so in 1v1 nobody does without it. The setting says so now.
+
+**With friends**
+- **Fix: a friend was "online right now", but going into their career got no answer** (AlexTweakZz). A PC clock that was more than two minutes off was enough. BoostHub now takes the right time from the servers, whatever the PC's clock says.
+- **BoostHub knocks again** when the first try gets lost, and over a second way.
+- Both of you need this version.
 
 ## [0.3.0-beta.19] – Replays of your matches (2026-12-25)
 

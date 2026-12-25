@@ -52,7 +52,7 @@ function workerMain() {
         // the key crossed as a Uint8Array: the link's crypto takes a Buffer
         const [id, key, role, addrs] = m.args || [];
         out = link.connect(id, Buffer.from(key), role, addrs);
-      } else if (["stop", "forget", "sendMsg", "linked", "openHost"].includes(m.fn)) out = link[m.fn](...(m.args || []));
+      } else if (["stop", "forget", "sendMsg", "linked", "openHost", "setClock"].includes(m.fn)) out = link[m.fn](...(m.args || []));
       else error = `no such call: ${m.fn}`;
       if (m.fn === "connect") out = !!out; // the peer object stays here
     } catch (e) {
@@ -135,6 +135,9 @@ class LinkThread extends EventEmitter {
     // a Buffer crosses to the worker as a Uint8Array: the worker's Link takes either
     this.call("connect", id, key, role, addrs).catch((e) => this.log.warn("link connect: " + e.message));
     return true;
+  }
+  setClock(off) {
+    this.call("setClock", off).catch(() => {});
   }
   forget(id) {
     this.call("forget", id).catch(() => {});

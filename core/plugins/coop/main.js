@@ -185,6 +185,7 @@ module.exports = function activate(ctx) {
       .filter((u) => /^wss?:\/\//.test(u));
     pool = new R.Pool({ relays: relays.length ? relays : undefined, log }).start();
     pool.on("status", () => pushView());
+    pool.on("clock", (off) => link && link.setClock(off));
     // the link in a thread of its own (link-thread.js): the game's packets never wait for the hub's main process;
     // the plugin's own thread only if the worker cannot start (or the hidden setting "linkThread" is off)
     const linkOpts = { port: Number(setting("port")) || 0, log, stunServers: setting("stun") === false ? [] : undefined };
@@ -201,6 +202,7 @@ module.exports = function activate(ctx) {
     if (!link) link = new Link(linkOpts);
     await link.start().catch((e) => log.warn("link: " + (e && e.message)));
     if (!link || !pool) return; // stopped while the link was starting
+    link.setClock(pool.skew);
     link.on("up", (id) => {
       pushView();
       ctx.ui.push("link", { id, up: true });

@@ -82,6 +82,7 @@ class Socket extends EventEmitter {
     this.buf = Buffer.alloc(0);
     this.parts = [];
     this.timer = null;
+    this.date = 0;
   }
   send(text) {
     if (this.state !== "open") return false;
@@ -165,6 +166,8 @@ function connect(url, opts = {}) {
       if (!ok) return s.end("handshake refused: " + text.split("\r\n")[0]);
       clearTimeout(s.timer);
       s.state = "open";
+      // the server's clock in its answer (0: it did not say): relays.js corrects ours by it
+      s.date = Date.parse((/^date:\s*(.+?)\s*$/im.exec(text) || [])[1] || "") || 0;
       s.emit("open");
       chunk = head.subarray(end + 4);
       head = Buffer.alloc(0);
