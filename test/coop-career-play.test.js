@@ -3,6 +3,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const P = require("../core/plugins/coop/party");
 const CP = require("../core/plugins/coop/career-play");
 
 test("co-op career: the friends stand in the line-up, the user first, the size kept, only players of the club", () => {
@@ -172,6 +173,7 @@ function world(o = {}) {
     eventName: () => "RLCS Open 2",
     setPhase: () => {},
     gameStatus: () => o.status || null,
+    askMs: o.askMs,
     elsewhere: (names) => calls.elsewhere.push(names),
     far: (names) => calls.elsewhere.push("far " + names.join()),
     linkMs: 30,
@@ -354,6 +356,44 @@ test("co-op career: a friend whose Rocket League is not ready in time: the game 
   assert.ok(w.calls.tells.some((t) => t.type === "match:over" && t.body.why === "not ready"));
 });
 
+test("co-op career: a friend whose game comes during the wait plays along; the host reads whom he waits for, and why", async () => {
+  const w = world({ game: "failed", prepareMs: 5000, askMs: 20 });
+  w.friend.gameWhy = "normal";
+  const start = w.main.playMatchRlbot(500, w.fx);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.deepEqual(w.play.waiting(), { fixture: 500, names: ["Zen"] });
+  assert.ok(w.calls.status.some(([phase, msg]) => phase === "launching" && /waiting for Zen\. Zen has Rocket League open without BoostHub/.test(msg)), JSON.stringify(w.calls.status));
+  const asked = w.calls.tells.filter((t) => t.type === "match:prepare");
+  assert.ok(asked.length > 1 && !asked[0].body.again && asked[1].body.again === true, "asked again, without a second notice");
+  w.friend.game = "ready";
+  await start;
+  assert.equal(w.calls.gameStart, 0, "not the game's own start without them");
+  assert.deepEqual(w.calls.started[0].friends.map((f) => f.id), ["f1"]);
+  assert.equal(w.play.waiting(), null);
+  assert.equal(P.clean("match:prepare", { label: "x", again: true }).again, true);
+  assert.equal("again" in P.clean("match:prepare", { label: "x", again: "yes" }), false);
+});
+
+test("co-op career: the host does not have to wait: without the friend at once", async () => {
+  const w = world({ game: "off", prepareMs: 60000 });
+  const start = w.main.playMatchRlbot(500, w.fx);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(w.play.goOn(), true);
+  await start;
+  assert.equal(w.calls.gameStart, 1);
+  assert.equal(w.play.waiting(), null);
+  assert.equal(w.play.goOn(), false, "nobody is waited for any more");
+});
+
+test("co-op: a game that did not open counts as there once our plugin answers in it", () => {
+  assert.equal(P.stillFailed("failed", { alive: false }), true);
+  assert.equal(P.stillFailed("failed", null), true);
+  assert.equal(P.stillFailed("failed", { alive: true, where: "freeplay" }), false);
+  assert.equal(P.stillFailed("off", null), false);
+  const main = require("fs").readFileSync(require("path").join(__dirname, "../core/plugins/coop/main.js"), "utf8");
+  assert.match(main, /if \(P\.stillFailed\(friend\.game\.state, st\)\) return;/);
+});
+
 test("co-op career: no direct connection to a friend: a short wait, then the match goes on with a bot for them", async () => {
   const w = world({ direct: false, prepareMs: 60000 });
   await w.main.playMatchRlbot(500, w.fx);
@@ -368,7 +408,7 @@ test("co-op career: the co-op start fails: the game's own 'interrupted' (nothing
   await w.main.playMatchRlbot(500, w.fx);
   assert.equal(w.calls.applied.length, 0);
   assert.equal(w.calls.paused.length, 1);
-  assert.match(w.calls.paused[0], /did not work \(joining\)/);
+  assert.match(w.calls.paused[0], /did not get into the lobby\. Start again/, "words, not a code");
   assert.equal(w.s.pendingMatch, null);
 });
 

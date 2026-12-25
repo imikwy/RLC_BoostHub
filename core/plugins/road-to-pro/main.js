@@ -757,7 +757,8 @@ module.exports = function activate(ctx) {
     const d = data(state);
     const r = d.scene;
     if(r && Object.values(r.entries).some(x=>x.fixtureId!=null||x.resume||x.rounds?.length)) return {ok:false,why:"active",message:"Finish your active cup before signing."};
-    const roster=o.buyout && Career.buyout(state,r);
+    // null, never "false": every offer without a buyout failed here once a friend was in the team
+    const roster=o.buyout ? Career.buyout(state,r) : null;
     if(o.buyout && (!roster || roster.join()!==o.roster?.join() || club.playerIds.length+3>7))
       return {ok:false,why:"roster",message:"Roster changed or a release is missing. Request a personal deal."};
     // the friends of the team sign with the user; a club that filled up since lets its weakest reserve go for them
@@ -2627,12 +2628,12 @@ module.exports = function activate(ctx) {
   );
 
   // a series together that never got going: its fixture goes at once, so the next try is not blocked for minutes
-  ctx.events.on("coop:road-ended", ({ fixtureId }) =>
+  ctx.events.on("coop:road-ended", ({ fixtureId, said }) =>
     safe("road series together ended", () => {
       const state = ctx.game.state();
       const fx = roadFixtures(state).find((f) => f.id === fixtureId);
       if (!fx || fx.played || state.pendingMatch === fx.id || !purgeRoadFixtures(state, true)) return;
-      ctx.ui.push("roadMatchFailed", { ok: false, together: true });
+      ctx.ui.push("roadMatchFailed", { ok: false, together: true, why: said || "" });
       duo.changed();
       safe("save", () => ctx.game.save());
     })
@@ -2770,7 +2771,13 @@ module.exports = function activate(ctx) {
     try {
       const res = playMatch(fid, false);
       if (res && typeof res.then === "function") {
-        res.catch((e) => log.warn("playMatch:", e && e.message));
+        // the game says no without an error (a drill runs, BakkesMod's setup or the bots are missing): then it never
+        // took the match, and the cup said "running in Rocket League" for minutes
+        let taken = state.pendingMatch === fid;
+        res.then(
+          () => (taken = taken || state.pendingMatch === fid || fx.played || fx.games.length > 0) || refused(state, fx),
+          (e) => (log.warn("playMatch:", e && e.message), state.pendingMatch === fid || refused(state, fx))
+        );
       } else if (res && res.ok === false) {
         state.fixtures = state.fixtures.filter((x) => x.id !== fid);
         return { ok: false, why: "game" };
@@ -2781,6 +2788,20 @@ module.exports = function activate(ctx) {
       return { ok: false, why: "game" };
     }
     return { ok: true, launched: true, fixtureId: fid };
+  }
+
+  /** the game did not take the match: its fixture goes at once, and its own words go to the page */
+  function refused(state, fx) {
+    safe("road start refused", () => {
+      // only when the game says so: with Rocket League still closed its start is "finished" at once and loads later
+      const status = safe("status", () => ctx.game.get("main", "matchStatus"), null) || {};
+      if (status.phase !== "error" && status.phase !== "needs-bots") return;
+      if (ctx.game.state() !== state || !roadFixtures(state).includes(fx) || !purgeRoadFixtures(state, true)) return;
+      const why = String(status.msg || "");
+      log.warn(`road to pro: the game did not take the match${why ? `: ${why}` : ""}`);
+      ctx.ui.push("roadMatchFailed", { ok: false, refused: true, why });
+      safe("save", () => ctx.game.save());
+    });
   }
 
   function playLiveTrial(state, d) {

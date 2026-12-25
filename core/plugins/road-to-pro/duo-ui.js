@@ -54,6 +54,50 @@ module.exports = function duoUi(ctx) {
     }));
   };
 
+  /**
+   * What the match that was started does now: the game's own words while it loads or waits for a friend, "running" only
+   * once it runs. It keeps itself up to date while it is on the page; `without` (a button) shows only while the start
+   * waits for a friend, and starts the match without them.
+   */
+  road.runningLine = (cls) => {
+    const line = h("p", { class: cls || "rp-say" });
+    const show = () => {
+      const s = (ctx.game.snapshot() || {}).matchStatus || {};
+      const text = s.phase === "inmatch" ? T("Das Match läuft in Rocket League. Das Ergebnis kommt von selbst.", "The match is running in Rocket League. The result arrives by itself.") : s.msg || T("Rocket League lädt das Match.", "Rocket League is loading the match.");
+      if (line.textContent !== text) line.textContent = text;
+    };
+    keep(line, show);
+    return line;
+  };
+  road.without = (button) => {
+    button.hidden = true;
+    button.style.display = "none";
+    let busy = false;
+    keep(button, async () => {
+      if (busy) return;
+      busy = true;
+      const w = await RLC.invoke("coop", "matchWait").catch(() => null);
+      busy = false;
+      const label = button.querySelector("span") || button;
+      const on = !!(w && w.names && w.names.length);
+      if (on) label.textContent = T(`Ohne ${w.names.join(", ")} spielen`, `Play without ${w.names.join(", ")}`);
+      button.hidden = !on;
+      button.style.display = on ? "" : "none";
+    });
+    return button;
+  };
+  road.playWithout = () => RLC.invoke("coop", "playWithout").catch(() => null);
+  /** runs fn now and again while the element is on the page */
+  function keep(el, fn) {
+    let seen = false, n = 0;
+    fn();
+    const id = setInterval(() => {
+      if (el.isConnected) seen = true;
+      else if (seen || ++n > 10) return clearInterval(id);
+      fn();
+    }, 700);
+  }
+
   /** before simulating a series a friend is here for: they would rather play it. True = simulate */
   road.duoSim = (roster) => {
     const list = mates().filter((m) => roster.includes(m.name) && m.online && m.inParty);

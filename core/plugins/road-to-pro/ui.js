@@ -174,8 +174,9 @@ module.exports = function roadToPro(ctx) {
       if (p?.kind === "cup" && !road.board()?.mine.some((x) => x.id === p.eventId) && road.board()?.runs.some((x) => x.id === p.eventId)) road.run(p.eventId);
     });
   });
-  ctx.on("roadMatchFailed", () =>
+  ctx.on("roadMatchFailed", (p) =>
     loadView().then(() => {
+      if (p && (p.refused || p.why)) ctx.ui.toast(p.why || t(L("Rocket League hat das Match nicht angenommen. Nichts wurde gewertet.", "Rocket League did not take the match. Nothing counted.")), "error");
       if (road.sixOverlayOpen()) road.openSixOverlay("error", { err: t(L("Rocket League wurde vor dem Ende der Serie geschlossen. Nichts wurde gewertet.", "Rocket League closed before the series was over. Nothing counted.")) });
       refresh();
     })

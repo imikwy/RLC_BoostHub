@@ -13,6 +13,12 @@ test("co-op life: what a friend does, for the calendar", () => {
   assert.equal(L.readyOf({ alive: true, where: "menu" }, { away: true }), "away");
   assert.equal(L.readyOf({ alive: true, where: "freeplay" }, { away: true }), "training", "training says more than 'away'");
   assert.equal(L.readyOf(null), "ready", "no game open: the calendar does not wait for it");
+  // the menu inside Rocket League stands in free play itself: the host's day waited for a friend "in training"
+  assert.equal(L.readyOf({ alive: true, where: "freeplay", ingame: true, showroom: true }), "ready");
+  assert.equal(L.readyOf({ alive: true, where: "freeplay", ingame: true, showroom: false }), "training", "driving in it is training");
+  // as our plugin names it; its end screen holds nobody up
+  assert.equal(L.readyOf({ alive: true, where: "offline-match" }), "match");
+  assert.equal(L.readyOf({ alive: true, where: "offline-match", over: true }), "ready");
 });
 
 test("co-op life: whom the calendar waits for (online, not ready)", () => {

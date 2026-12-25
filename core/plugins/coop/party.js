@@ -256,7 +256,7 @@ function clean(type, body) {
           }
         : null;
     case "match:prepare":
-      return { label: str(b.label, 80) };
+      return { label: str(b.label, 80), ...(b.again === true ? { again: true } : {}) };
     case "match:joined":
       // title: the friend's own title line without its key ("title id\ttext"), for the host's titles file
       // look: the same title as Rocket League shows it, with its effect (the others' plugins hold it and animate it)
@@ -437,4 +437,8 @@ function gameState(status, starting, rlOpen) {
   return rlOpen ? "normal" : "off";
 }
 
-module.exports = { clean, cleanRanks, gameState, viewOf, packView, titleLook, MODES, MATCH_MODES, Q_PHASES, KINDS, PHASES, GAME, STAGES };
+/** "it did not open" holds only until our plugin answers in it: it stayed for good, and the host waited for a game that
+ *  was long ready (2026-12-25, a 2v2 cup with a friend) @param {string} state @param {any} status */
+const stillFailed = (state, status) => state === "failed" && !(status && status.alive);
+
+module.exports = { clean, cleanRanks, gameState, stillFailed, viewOf, packView, titleLook, MODES, MATCH_MODES, Q_PHASES, KINDS, PHASES, GAME, STAGES };

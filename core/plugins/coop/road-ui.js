@@ -129,7 +129,7 @@ module.exports = function roadUi(ctx) {
       h("div", { class: "coop-r-vs" }, h("b", null, r.team.name || host), h("span", { class: "num" }, running ? `${n.score[0]}–${n.score[1]}` : t("gegen", "vs")), h("b", null, n.opp || t("noch offen", "to be decided"))),
       n.stage ? h("p", null, stage(n.stage)) : null,
       n.live
-        ? h("p", { class: "up" }, t("Die Serie läuft in Rocket League.", "The series is running in Rocket League."))
+        ? h("p", { class: "up" }, t("Die Serie startet oder läuft in Rocket League.", "The series is starting or running in Rocket League."))
         : n.due && n.with
           ? h("button", { class: "coop-r-go", "data-focus-key": "coop/road/go", "data-focus-default": "", disabled: !on || !x.theirParty || Boolean(asked) || null, onclick: () => ask("cup", { id: n.id }) }, asked ? t("Vorgeschlagen, {name} entscheidet", "Suggested, {name} decides", { name: host }) : running ? t("Serie fortsetzen", "Resume the series") : t("Lass uns spielen", "Let's play"))
           : !n.with

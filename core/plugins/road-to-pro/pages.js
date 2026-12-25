@@ -230,7 +230,7 @@ module.exports = function pages(ctx) {
             : note(L(`Ihr kennt euch: ${m.record.w} Siege, ${m.record.l} Niederlagen`, `You have met: ${m.record.w} won, ${m.record.l} lost`)),
         m.possible.length ? note(L(`Danach wartet ${m.possible.join(" oder ")}.`, `Next in the draw: ${m.possible.join(" or ")}.`)) : null
       );
-      if (m.live) parts.push(say(L("Das Match läuft in Rocket League. Das Ergebnis kommt von selbst.", "The match is running in Rocket League. The result arrives by itself.")), h("div", { class: "rp-acts" }, kit.button(L("Abbrechen", "Cancel"), { kind: "danger", key: "rp/cup/cancel", onClick: () => act("cancelLive", undefined, L("Abgebrochen. Nichts wurde gewertet.", "Cancelled. Nothing counted.")) })));
+      if (m.live) parts.push(road.runningLine(), h("div", { class: "rp-acts" }, road.without(kit.button(" ", { key: "rp/cup/without", onClick: road.playWithout })), kit.button(L("Abbrechen", "Cancel"), { kind: "danger", key: "rp/cup/cancel", onClick: () => act("cancelLive", undefined, L("Abgebrochen. Nichts wurde gewertet.", "Cancelled. Nothing counted.")) })));
       else if (m.due && m.ready) {
         // the last series closes the cup: then its report opens, with the way through it and what it brought
         const go = async (how) => {

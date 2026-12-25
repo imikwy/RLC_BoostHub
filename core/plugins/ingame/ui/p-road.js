@@ -800,7 +800,7 @@ module.exports = function activate(ctx) {
       top,
       ig.panel(X(m.stage), ig.big([{ label: (m.mySide && m.mySide.name) || sc.club || sc.teamName || sc.name, value: m.mySide && m.mySide.mmr ? num(m.mySide.mmr) : "–", sub: "MMR" }, { label: opp || T("noch offen", "to be decided"), value: m.oppSide && m.oppSide.mmr ? num(m.oppSide.mmr) : "–", sub: "MMR" }]), m.resume ? ig.line(T(`Die Serie steht ${m.resume.mine}–${m.resume.theirs}`, `The series stands ${m.resume.mine}–${m.resume.theirs}`)) : null, m.record ? ig.line(T(`Ihr kennt euch: ${m.record.w} Siege, ${m.record.l} Niederlagen`, `You have met: ${m.record.w} won, ${m.record.l} lost`), "dim") : null, m.possible.length ? ig.line(T(`Danach wartet ${m.possible.join(" oder ")}`, `Next in the draw: ${m.possible.join(" or ")}`), "dim") : null),
       m.live
-        ? [ig.panel(null, say(L("Das Match läuft in Rocket League. Das Ergebnis kommt von selbst.", "The match is running in Rocket League. The result arrives by itself."))), btns(ig.btn2("road/cup/cancel", "close", L("Abbrechen", "Cancel"), run(page, () => R().act("cancelLive", undefined, L("Abgebrochen. Nichts wurde gewertet.", "Cancelled. Nothing counted.")))))]
+        ? [ig.panel(null, R().runningLine("g-line")), btns(R().without(ig.btn2("road/cup/without", "play", " ", R().playWithout)), ig.btn2("road/cup/cancel", "close", L("Abbrechen", "Cancel"), run(page, () => R().act("cancelLive", undefined, L("Abgebrochen. Nichts wurde gewertet.", "Cancelled. Nothing counted.")))))]
         : m.due && m.ready
           ? [
               m.lastDay ? bad(L("Heute ist der letzte Tag. Ohne Spiel giltst du als nicht angetreten.", "Today is the last day. Without a match you count as a no-show.")) : null,
@@ -1411,7 +1411,7 @@ module.exports = function activate(ctx) {
                     name(n.title),
                     ig.line([X(TIER[/** @type {keyof typeof TIER} */ (n.tier)] || n.tier), `${n.mode}v${n.mode}`, `Best of ${n.bestOf}`, n.stage ? fstage(n.stage) : ""].filter(Boolean).join(" · "), "dim"),
                     ig.big([{ label: r.team.name || x.name, value: running ? String(n.score[0]) : "–" }, { label: n.opp || T("noch offen", "to be decided"), value: running ? String(n.score[1]) : "–" }]),
-                    n.live ? h("p", { class: "g-line g-up" }, T("Die Serie läuft in Rocket League.", "The series is running in Rocket League.")) : !n.with ? ig.line(n.mode === 1 ? T("Ein Einzelturnier: {name} spielt allein.", "A solo event: {name} plays alone.", { name: x.name }) : T("Für diesen Cup stehst du nicht in der Aufstellung.", "You are not in the line-up of this cup.")) : null
+                    n.live ? h("p", { class: "g-line g-up" }, T("Die Serie startet oder läuft in Rocket League.", "The series is starting or running in Rocket League.")) : !n.with ? ig.line(n.mode === 1 ? T("Ein Einzelturnier: {name} spielt allein.", "A solo event: {name} plays alone.", { name: x.name }) : T("Für diesen Cup stehst du nicht in der Aufstellung.", "You are not in the line-up of this cup.")) : null
                   ),
                   canPlay && why ? ig.panel(null, ig.line(why, "dim")) : null,
                 ]

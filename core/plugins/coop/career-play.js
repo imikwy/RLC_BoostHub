@@ -39,6 +39,8 @@ const PREPARE_MS = 3 * 60 * 1000;
 /** a direct connection to a friend gets this long; the match itself cannot go over the relays */
 const LINK_MS = 15 * 1000;
 const POLL_MS = 1000;
+/** a friend who is not ready is asked again this often (their hub was not there yet, or their game only came now) */
+const ASK_AGAIN_MS = 20 * 1000;
 /** between two games of a series: the finished lobby is left after this. Rocket League's own next match came 68 to 71 s
  *  after the end in our tests, on whatever arena it likes: it would pass for the series' next game */
 const LOBBY_MS = 45 * 1000;
@@ -176,6 +178,8 @@ function makeCareerPlay(api) {
   let handOver = null;
   /** a fixture whose start goes to the game's own once (nobody of the party was ready) */
   let ownStart = null;
+  /** who is waited for before a start: { fixtureId, names, go } (go: the host plays without them) */
+  let waitsFor = null;
   /** the finished lobby of a series that goes on (leaveLobbyLater) */
   let lobbyTimer = null;
   /** the last fixture the host was told about friends at other clubs */
@@ -397,6 +401,32 @@ function makeCareerPlay(api) {
     return !!s && s.pendingMatch != null && String(s.pendingMatch) === String(fx.id);
   };
 
+  /** why a friend is not ready, for the host's screen */
+  function whyNot(f) {
+    const n = { name: f.name };
+    if (!f.online) return L("{name} ist gerade nicht verbunden.", "{name} is not connected right now.", n);
+    if (f.game === "busy") return L("{name} ist noch in einem Spiel oder Training.", "{name} is still in a match or in training.", n);
+    if (f.game === "normal" || (f.game === "failed" && f.gameWhy === "normal")) return L("{name} hat Rocket League ohne BoostHub offen: schliessen und über den Hub öffnen.", "{name} has Rocket League open without BoostHub: close it and open it from the hub.", n);
+    if (f.game === "failed" && f.gameWhy === "anticheat") return L("Bei {name} läuft Easy Anti-Cheat noch: Rocket League ganz schliessen.", "Easy Anti-Cheat still runs on {name}'s PC: close Rocket League fully.", n);
+    if (f.game === "failed" && f.gameWhy === "plugin") return L("Bei {name} antwortet BakkesMod nicht.", "BakkesMod does not answer on {name}'s PC.", n);
+    if (f.game === "failed") return L("Bei {name} ging Rocket League nicht auf.", "Rocket League did not open on {name}'s PC.", n);
+    if (f.game === "ready") return L("Die Verbindung zu {name} wird aufgebaut …", "Connecting to {name} …", n);
+    return L("Rocket League von {name} öffnet sich …", "{name}'s Rocket League is opening …", n);
+  }
+  // how far a start is: before, the screen said "running" from the click on, whatever happened behind it
+  ctx.events.on("coop:stage", (ev) =>
+    safe("stage", () => {
+      if (!current || !ev || ev.match !== current.id || !live(current.fx)) return;
+      const names = current.friends.map((f) => f.name).join(", ");
+      const msg = {
+        lobby: () => L("Co-op: die Lobby geht auf …", "Co-op: the lobby opens …"),
+        joining: () => L("Co-op: {names} tritt bei …", "Co-op: {names} is joining …", { names }),
+        bots: () => L("Co-op: die Bots kommen …", "Co-op: the bots are coming …"),
+      }[ev.stage];
+      if (msg) status("launching", msg(), "bots");
+    })
+  );
+
   /** wait for the friends' Rocket League (ready in the menu); the ones still missing at the end play as bots */
   async function prepare(fx, label) {
     const ids = new Set(friendsFor(state(), fx).map((f) => f.id));
@@ -404,8 +434,14 @@ function makeCareerPlay(api) {
     const end = Date.now() + prepareMs;
     const linkEnd = Date.now() + (api.linkMs == null ? LINK_MS : api.linkMs);
     let ready = [];
+    let asked = Date.now();
+    const wait = (waitsFor = { fixtureId: fx.id, names: [], go: false });
+    const over = () => {
+      if (waitsFor === wait) waitsFor = null;
+    };
     for (;;) {
       if (!live(fx)) {
+        over();
         // called off while we waited: the friends' screens hear it (their game stays open, nothing counts)
         for (const id of ids) api.tell(id, "match:over", { match: `c${fx.id}`, why: "cancelled" });
         return null;
@@ -421,17 +457,26 @@ function makeCareerPlay(api) {
           log.warn(`co-op career: no direct connection to ${f.name}: their player plays as a bot`);
         }
         if (far.length && typeof api.far === "function") api.far(far.map((f) => f.name));
+        over();
         return ready;
       }
-      if (Date.now() > end) {
+      if (Date.now() > end || wait.go) {
         for (const f of missing) {
           api.tell(f.id, "match:over", { match: `c${fx.id}`, why: "not ready" });
-          log.warn(`co-op career: ${f.name}'s Rocket League was not ready in time: their player plays as a bot`);
+          log.warn(`co-op career: ${f.name}'s Rocket League was not ready (${f.online ? f.game : "offline"}${f.gameWhy ? ", " + f.gameWhy : ""}): their player plays as a bot${wait.go ? ", the host goes on without them" : ""}`);
         }
+        over();
         return ready;
       }
-      const names = missing.map((f) => f.name).join(", ");
-      status("launching", L("Co-op: wartet auf Rocket League von {names} …", "Co-op: waiting for {names}'s Rocket League …", { names }), "bots");
+      if (Date.now() - asked >= (api.askMs || ASK_AGAIN_MS)) {
+        asked = Date.now();
+        for (const f of missing) if (f.online && f.game !== "ready") api.tell(f.id, "match:prepare", { label, again: true });
+      }
+      wait.names = missing.map((f) => f.name);
+      const names = wait.names.join(", ");
+      const say = L("Co-op: wartet auf {names}.", "Co-op: waiting for {names}.", { names }) + " " + missing.map(whyNot).join(" ");
+      if (say !== wait.said) log.info(`co-op career: ${(wait.said = say)}`);
+      status("launching", say, "bots");
       await new Promise((r) => setTimeout(r, pollMs));
     }
   }
@@ -510,7 +555,8 @@ function makeCareerPlay(api) {
         if (!live(fx)) return ended(fx, "cancelled"); // the user called it off
         const why = (r && r.why) || "error";
         log.warn(`co-op career: the start of ${label} was given up: ${why}`);
-        interrupted(L("Der Co-op-Start ging nicht ({why}).", "The co-op start did not work ({why}).", { why }));
+        const said = failedWhy(why);
+        interrupted(said ? said : L("Der Co-op-Start ging nicht ({why}).", "The co-op start did not work ({why}).", { why }));
         return;
       }
       status("inmatch", L("Co-op-Spiel läuft: {label}", "Co-op game on: {label}", { label }), "live");
@@ -527,9 +573,23 @@ function makeCareerPlay(api) {
       log.error("co-op career game failed:", err);
       if (live(fx)) interrupted(L("Das Co-op-Spiel ging schief.", "The co-op game went wrong."));
     } finally {
+      waitsFor = null;
       // not on (given up, called off, nobody ready): free for the next start; on: the count frees it
       if (current === run && !run.ended) current = null;
     }
+  }
+
+  /** why the start was given up, in words the host can do something with; "": the code itself is shown */
+  function failedWhy(why) {
+    const w = String(why || "");
+    if (w === "normal") return L("Dein Rocket League läuft ohne BoostHub. Schliess es, der Hub öffnet es beim nächsten Start richtig.", "Your Rocket League runs without BoostHub. Close it, the hub opens it the right way with the next start.");
+    if (w === "anticheat") return L("Easy Anti-Cheat läuft noch. Schliess Rocket League ganz und starte nochmals.", "Easy Anti-Cheat is still running. Close Rocket League fully and start again.");
+    if (w === "plugin") return L("BakkesMod antwortet nicht. Starte Rocket League und BakkesMod neu.", "BakkesMod does not answer. Restart Rocket League and BakkesMod.");
+    if (w === "rlbot" || w === "bots") return L("Die Bots kamen nicht ins Spiel. Starte nochmals.", "The bots did not get into the game. Start again.");
+    if (w === "lobby") return L("Die Lobby ging nicht auf. Starte nochmals.", "The lobby did not open. Start again.");
+    if (w === "joining" || w.startsWith("friend:")) return L("Dein Freund kam nicht in die Lobby. Starte nochmals.", "Your friend did not get into the lobby. Start again.");
+    if (w === "game: closed" || w === "open") return L("Rocket League ist zu. Starte nochmals.", "Rocket League is closed. Start again.");
+    return "";
   }
 
   /** the cars of everyone but the humans, as the game builds them (botCarFor: their strength, their car) */
@@ -570,8 +630,8 @@ function makeCareerPlay(api) {
 
   /** a Road to Pro series that did not come to its end: road-to-pro takes its fixture back at once (the score by games
    *  stays with the cup), so the next try is not blocked by it */
-  function ended(fx, why) {
-    if (isRoad(fx)) safe("road ended", () => ctx.events.emit("coop:road-ended", { fixtureId: fx.id, why }));
+  function ended(fx, why, said) {
+    if (isRoad(fx)) safe("road ended", () => ctx.events.emit("coop:road-ended", { fixtureId: fx.id, why, said: said || "" }));
   }
 
   /** the co-op run's end: its result, or its failure */
@@ -607,7 +667,7 @@ function makeCareerPlay(api) {
     const pause = main("pauseUnfinishedMatch");
     if (typeof pause === "function") safe("pause", () => pause(msg));
     else status("error", msg);
-    if (fx) ended(fx, "interrupted");
+    if (fx) ended(fx, "interrupted", msg);
   }
 
   /** the result into the game's own path, then each friend's part */
@@ -678,7 +738,13 @@ function makeCareerPlay(api) {
     }
   }
 
-  return { running: () => (current ? { id: current.id, fixture: current.fx.id } : null), _test: { get handOver() { return handOver; } } };
+  return {
+    /** who the start waits for (their names); null: it waits for nobody */
+    waiting: () => (waitsFor && waitsFor.names.length ? { fixture: waitsFor.fixtureId, names: waitsFor.names.slice() } : null),
+    /** the host does not wait any longer: the ones who are not ready play as bots */
+    goOn: () => (waitsFor ? (waitsFor.go = true) : false),
+    running: () => (current ? { id: current.id, fixture: current.fx.id } : null),
+    _test: { get handOver() { return handOver; } } };
 }
 
 module.exports = { isRoad, roadNames, makeCareerPlay, lineupWith, resultFile, secondsOf, labelOf, PREPARE_MS };

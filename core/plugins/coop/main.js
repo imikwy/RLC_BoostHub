@@ -1250,8 +1250,8 @@ module.exports = function activate(ctx) {
     } else if (type === "match:prepare") {
       // a career match together starts: our Rocket League opens (the hub's way) unless it is ready
       if (friend.party !== id) return;
-      log.info(`co-op: ${hostName}'s career match is about to start${b.label ? ` (${b.label})` : ""}: getting the game ready`);
-      ctx.ui.push("party", { kind: "prepare", label: b.label || "", name: hostName });
+      if (!b.again) log.info(`co-op: ${hostName}'s career match is about to start${b.label ? ` (${b.label})` : ""}: getting the game ready`);
+      if (!b.again) ctx.ui.push("party", { kind: "prepare", label: b.label || "", name: hostName });
       if (friend.game.state !== "ready" && !friend.preparing) prepareFriendGame().catch((e) => log.warn("co-op: game: " + (e && e.message)));
     } else if (type === "match:stage") {
       if (friend.done.has(b.match)) return;
@@ -1469,8 +1469,9 @@ module.exports = function activate(ctx) {
   const gameWatch = setInterval(
     () =>
       safe("game watch", () => {
-        if (!friend.party || friend.preparing || friend.game.state === "failed") return;
+        if (!friend.party || friend.preparing) return;
         const st = game.pluginStatus();
+        if (P.stillFailed(friend.game.state, st)) return;
         if (st && st.alive) {
           rlLook.open = false;
           return setGame(P.gameState(st, false), "");
@@ -1993,7 +1994,7 @@ module.exports = function activate(ctx) {
           if (!e) return null;
           const l = lineOf(id);
           const caps = (peerOf(e) || {}).caps || [];
-          return { id, entry: e, pid: pidHere(e), name: peerName(e), online: !!(l && l.ch.online), game: (host.game.get(id) || {}).state || "off", canCareer: caps.includes("career-match"), direct: !!(link && link.linked(id.slice(0, 12))) };
+          return { id, entry: e, pid: pidHere(e), name: peerName(e), online: !!(l && l.ch.online), game: (host.game.get(id) || {}).state || "off", gameWhy: (host.game.get(id) || {}).why || "", canCareer: caps.includes("career-match"), direct: !!(link && link.linked(id.slice(0, 12))) };
         })
         .filter(Boolean),
     tell,
@@ -2009,6 +2010,10 @@ module.exports = function activate(ctx) {
       partyToAll();
     },
   });
+
+  /** the host's screens while a match together starts: whom it waits for, and not waiting any longer */
+  ctx.actions.register("matchWait", () => careerPlay.waiting(), { duringMatch: true });
+  ctx.actions.register("playWithout", () => ({ ok: careerPlay.goOn() }), { duringMatch: true });
 
   // the hosted match ended in the game: ranked counts it
   ctx.events.on("bm:coop-result", (ev) =>

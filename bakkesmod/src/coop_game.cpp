@@ -185,6 +185,15 @@ void RLCareerCore::handleCoop(const Json& c) {
 		}
 		coopLobbyRelease();  // a lobby on hold is never left paused
 		coopPasswordBack();
+		// a start given up in the lobby: out of it at once. The host stood in it alone, and the next lobby waited for a
+		// menu that never came ("the lobby opens" until the time was over)
+		if (coopRole_ == "host" && coopPhase_ == "listening" && where_ == Where::Offline && coopServer_) {
+			ServerWrapper mine = gameWrapper->GetGameEventAsServer();
+			if (!mine.IsNull() && static_cast<uintptr_t>(mine.memory_address) == coopServer_) {
+				logLine("coop: host: the lobby is given up: back to the menu");
+				gameWrapper->ExecuteUnrealCommand("disconnect");
+			}
+		}
 		coopRole_.clear();
 		coopPhase_ = "idle";
 		coopWhy_.clear();
