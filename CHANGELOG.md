@@ -9,12 +9,12 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(not released yet; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
+**Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(released in v0.3.0-beta.25; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
 - **The preset you build is the one you drive.** A new or changed preset stayed in the garage until you pressed "Activate": it was on the car while you built it, and outside the old one, mostly your own car, came back. A new one, a copy, one from a code and every one whose parts or colours you change is active at once now, in the hub's window and in the menu inside Rocket League. Only looking at one changes nothing.
 - **Free play:** your active preset is on the car in every arena and however you got there. Until now it was only there while the garage or its menu showed it. New switch under Settings → Car presets, on by default.
 - **Drills and Heatseeker** start in their own way and never got the preset. They do now (car-presets 0.4.41, ingame 0.2.6, training 0.2.8).
 
-**Fix: quick chat changed the tactic, and the pause closed by itself** (poggerinho) *(both causes found in the code and matched with poggerinho's video; tests pass; tried in Rocket League, all of it works; not confirmed by poggerinho)*
+**Fix: quick chat changed the tactic, and the pause closed by itself** (poggerinho) *(released in v0.3.0-beta.25; both causes found in the code and matched with poggerinho's video; tests pass; tried in Rocket League, all of it works; not confirmed by poggerinho)*
 - **1–4 are quick chat only again** when you put tactics and kickoff calls on your own keys. If Rocket League was once closed in the middle of a match, RL Career Hub's commands stayed on 1–4 for good, and every quick chat also changed the tactic or the kickoff. They are taken off now, and stay off after the match.
 - **The pause stays open with a keyboard.** The Escape that opened it also counted as "Resume" at once, so it closed after less than a second.
 - **Forfeit works with your own key in our pause menu:** hold F (or the key you chose in the settings) while you are behind. Holding the mouse on "Forfeit" works too, and the menu names the keys (car-presets 0.4.41).
@@ -1407,6 +1407,26 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
 - **Plugin browser** in game.
+
+---
+
+## [0.3.0-beta.25] – Your preset stays on your car (2026-12-26)
+
+Three bugs you reported are fixed: presets that disappeared, quick chat that changed the tactic, and a pause that closed by itself.
+
+**Car presets** (Sai6ix and others)
+- **Fix: your preset was gone as soon as you left the garage.** The preset you build or change is now active at once. Only looking at one changes nothing.
+- **Free play:** you drive your active preset in every arena. You can switch this off under Settings → Car presets.
+- **Drills and Heatseeker** use your preset too.
+
+**Quick chat and pause** (poggerinho)
+- **Fix: quick chat on 1–4 also changed the tactic or the kickoff.** With tactics and kickoff calls on your own keys, 1–4 are only quick chat again.
+- **Fix: the pause closed by itself** after less than a second when you opened it with Escape.
+- **Fix: holding F to forfeit did nothing.** It works again while you are behind, also with your own key. You can hold the mouse on "Forfeit" too.
+
+**Good to know**
+- Part of this update is the plugin for Rocket League. Close Rocket League, start BoostHub once and then play.
+- If you join a friend's match, you still drive your own Rocket League car. In Rocket League's custom training packs too.
 
 ---
 
