@@ -18,7 +18,7 @@ module.exports = function activate(ctx) {
     { id: "team", title: L("Team", "Team"), top: ["squad-cards/enabled", "staff/difficulty", "youth-academy/growth", "squad-voice/openness", "club-offers/amount", "player-photos/pack"], of: ["staff", "youth-academy", "club-business", "club-offers", "squad-cards", "squad-voice", "player-photos"] },
     { id: "world", title: L("Welt", "World"), top: ["tournaments/circuit", "tournaments/money", "world-plus/mode", "world-plus/dropped", "rivals/frequency", "awards/ceremony"], of: ["world-plus", "tournaments", "ewc", "nations", "duo-picks", "rivals", "records", "awards", "archives", "region-stats"] },
     { id: "online", title: L("Ranked & Online", "Ranked & online"), top: ["ranked/freeAgents", "ranked/worldSize", "ranked/seasonCycle", "ranked/streakBonus", "ranked/mmrModel", "ranked/placements", "together/countdown", "coop/enabled", "coop/afterMatch", "social/enabled"], of: ["ranked", "coop", "together", "social", "y-social", "creator-hub"] },
-    { id: "hub", title: L("BoostHub", "BoostHub"), top: ["menu-music/play", "menu-music/volume"], core: /./, of: ["menu-music", "setup", "changelog", "editor", "crew", "lang-ru", "lang-pl", "lang-pt"], links: ["hub.setup", "core.plugins", "core.system"] },
+    { id: "hub", title: L("BoostHub", "BoostHub"), top: ["menu-music/play", "menu-music/volume"], core: /./, of: ["menu-music", "setup", "changelog", "editor", "crew", "lang-ru", "lang-pl", "lang-pt", "lang-fr"], links: ["hub.setup", "core.plugins", "core.system"] },
   ];
   /** every pick of the quick chat wheels is a setting of its own: they get a line of their own under Controls */
   const isChat = (s) => /^qc/.test(s.key);

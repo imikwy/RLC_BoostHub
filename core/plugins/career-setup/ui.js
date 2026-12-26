@@ -67,7 +67,7 @@ module.exports = function activate(ctx) {
   const { h } = ctx.dom;
   // the language as the window texts have it: ctx.t of a { de, en } pair says which one is used
   const de = () => ctx.t({ de: "de", en: "en" }) === "de";
-  const tx = (d, e) => (de() ? d : e);
+  const tx = (d, e) => ctx.t({ de: d, en: e }); // through the language packs too, not only German and English
   const L = (/** @type {string} */ d, /** @type {string} */ e) => ({ de: d, en: e });
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const get = (n) => (ctx.game.has(n) ? ctx.game.get(n) : undefined);
@@ -172,7 +172,7 @@ module.exports = function activate(ctx) {
       })
       .catch(() => {});
   }
-  const rankName = (r) => (r && r.name ? (de() ? r.name.de : r.name.en) : "?");
+  const rankName = (r) => (r && r.name ? ctx.t(r.name) : "?");
 
   // ------------------------------------------------------------------ the step bar
 
@@ -295,7 +295,7 @@ module.exports = function activate(ctx) {
       r = { ok: false };
     }
     if (!r || r.ok === false) {
-      const m = r && r.message ? (de() ? r.message.de : r.message.en) : tx("Das Team konnte nicht erstellt werden.", "The team could not be created.");
+      const m = r && r.message ? ctx.t(r.message) : tx("Das Team konnte nicht erstellt werden.", "The team could not be created.");
       ctx.ui.toast(m, "error");
       return false;
     }

@@ -1,0 +1,25 @@
+{
+  "id": "lang-fr",
+  "name": "Français (language)",
+  "title": {
+    "de": "Sprache: Französisch",
+    "en": "Language: French"
+  },
+  "version": "0.1.0",
+  "description": {
+    "de": "BoostHub auf Französisch: RL Career Hub hat Französisch schon, das Paket übersetzt die Menüs von BoostHub und seinen Plugins dazu.",
+    "en": "BoostHub in French: RL Career Hub has French already, this pack translates BoostHub's menus and plugins too."
+  },
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "defaultEnabled": true,
+  "languages": [
+    {
+      "code": "fr",
+      "name": "Français",
+      "locale": "fr-FR",
+      "file": "fr.json"
+    }
+  ]
+}

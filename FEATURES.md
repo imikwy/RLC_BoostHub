@@ -36,7 +36,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **Safe during matches.** While a match is running, only what is built for it is allowed (e.g. "Sim the rest").
 - ✅ **System page.** Shows which game parts were found, with log, folders and restart.
 - ✅ **Language packs.** New languages as a plugin; "Create language pack" exports all texts for translation.
-- ✅ **Russian, Polish and Portuguese built in.** Russian and Polish for the whole game and BoostHub, Portuguese (Brazil) for BoostHub's menus and plugins on top of the game's own Portuguese. Pick them in the game's settings under Language.
+- ✅ **Russian, Polish, Portuguese and French built in.** Russian and Polish for the whole game and BoostHub, Portuguese (Brazil) and French for BoostHub's menus and plugins on top of the game's own. Pick them in the game's settings under Language.
 - 📋 **Italian and Polish.** Complete and translated by people, no machine translation.
 - ✅ **BoostHub updates** from inside the game.
 - ✅ **Automatic updates.** New versions from GitHub, only the changed parts (system, pictures, single plugins), checked file by file, put in at the start before Rocket League opens (with its progress, and a button to start without it). Can be switched off.
