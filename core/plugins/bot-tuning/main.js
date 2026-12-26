@@ -495,9 +495,7 @@ module.exports = function activate(ctx) {
     // ladder's lower rungs (measured down to rating -70); Nexto has none, so it is left out there
     const floor = ladders && Number.isFinite(Number(ladders.floor)) ? Number(ladders.floor) : 40;
     const low = current.fixed != null && rating < floor;
-    // the game's pick is a bot that only plays when a preset names it: another one takes the place
-    const swap = !!entry && T.ONLY_BY_NAME.includes(entry.id) && forced !== entry.id;
-    if (!cfg.nativeFirst && !teamOnly && !forced && !low && !swap) return entry;
+    if (!cfg.nativeFirst && !teamOnly && !forced && !low) return entry;
     const strengthOn = original(pb, "strengthOn");
     const formOn = original(pb, "formOn");
     const worseOn = original(pb, "worseOn");
@@ -528,11 +526,10 @@ module.exports = function activate(ctx) {
         return build(forced, ladder);
       }
       current.note = `${current.note ? current.note + ", " : ""}preset bot ${forced} not installed`;
-      if (!cfg.nativeFirst && !teamOnly && !low && !swap) return entry;
+      if (!cfg.nativeFirst && !teamOnly && !low) return entry;
     }
     const candidates = low ? [] : [{ id: "nexto", native: T.NEXTO_NATIVE }];
     for (const [id, ladder] of Object.entries(bots)) {
-      if (T.ONLY_BY_NAME.includes(id)) continue;
       const native = T.nativeLevel(ladder);
       let ok = false;
       try {
@@ -543,13 +540,13 @@ module.exports = function activate(ctx) {
       // below the floor: only bots whose ladder reaches that low
       if (ok && native != null && (!low || bottom(ladder) <= rating + 1)) candidates.push({ id, native });
     }
-    let own = entry && !swap ? entry.id : null;
+    let own = entry ? entry.id : null;
     // a team-mate whose own bot did not learn team play: a team-trained bot of the same playstyle, where there is one
     if (teamOnly && own && !T.TEAM_TRAINED.includes(own) && typeof pb.switchGroup === "function") {
       const family = (pb.switchGroup(own) || []).filter((id) => T.TEAM_TRAINED.includes(id) && candidates.some((c) => c.id === id));
       if (family.length) own = family[0];
     }
-    const id = T.pickNative(rating, candidates, { own, nativeFirst: cfg.nativeFirst || low || swap, teamOnly });
+    const id = T.pickNative(rating, candidates, { own, nativeFirst: cfg.nativeFirst || low, teamOnly });
     if (!id || (entry && id === entry.id && !low)) return entry;
     if (id === "nexto") {
       // main.js plays Nexto only up to its own level; above that its fallback is Ripple 1.1 anyway
@@ -580,12 +577,7 @@ module.exports = function activate(ctx) {
       }
       return steadyEntry(entry, pb, true);
     },
-    switchStrengths: (r, _args, pb) => {
-      if (!Array.isArray(r)) return r;
-      // the bots a player switches between all start with the match: none that only plays by name, unless it is the only one
-      const quick = r.filter((e) => !e || !T.ONLY_BY_NAME.includes(e.id) || e.id === current.bot);
-      return (quick.length ? quick : r).map((e) => steadyEntry(e, pb, false));
-    },
+    switchStrengths: (r, _args, pb) => (Array.isArray(r) ? r.map((e) => steadyEntry(e, pb, false)) : r),
     // the Ripple stand-in (strengthOn) and its form / worse
     strengthOn: (r, args, pb) => {
       const out = steadied(r, args[0], pb, true);

@@ -685,6 +685,9 @@ test("keep-rl-open: the log says which bot a match that does not load waits for"
   const all = [said("bananahead (t0s0)", "started", 11), said("Fever (t0s1)", "started", 12), said("Mr. X (2) (t1s0)", "started", 13)];
   const ready = (n) => `\u001b[38;20m16:31:05${esc} INFO MatchStarter:${esc} \u001b[94;20mAgents ready: ${n} / 3${esc}`;
   assert.equal(waitingFor(""), "RLBot has not started a bot yet");
+  const server = "\u001b[94;20mServer will use port 23234, expecting Rocket League on port 23233" + esc;
+  assert.match(waitingFor(server + "\nWaiting for connections..."), /^Rocket League does not answer RLBot/, "a frozen game, issue 78");
+  assert.match(waitingFor([server, "Connected to Rocket League", ...all].join("\n")), /^no bot ready yet, waiting for bananahead/);
   assert.equal(waitingFor(all.join("\n")), "no bot ready yet, waiting for bananahead (t0s0), Fever (t0s1), Mr. X (2) (t1s0)");
   const two = [...all, said("Fever (t0s1)", "loaded", 12), ready(1), said("Mr. X (2) (t1s0)", "loaded", 13), ready(2)];
   assert.equal(waitingFor(two.join("\r\n")), "2 of 3 bots ready, waiting for bananahead (t0s0)");

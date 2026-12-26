@@ -1081,7 +1081,7 @@ module.exports = function activate(ctx) {
           ]
         : []),
       { id: "h3", head: L("Teamspiel und Chat", "Team play and chat") },
-      sw("teamBots", L("Teamspieler als Mitspieler", "Team players as team-mates"), L("Bei «Automatisch» nur Bots, die Teamspiel gelernt haben (Ripple, Nexto).", "With \"Automatic\" only bots that learned team play (Ripple, Nexto)."), tm.teamBots, (v) => (tm.teamBots = v), p.bot !== "auto"),
+      sw("teamBots", L("Teamspieler als Mitspieler", "Team players as team-mates"), L("Bei «Automatisch» nur Bots, die Teamspiel gelernt haben (Ripple, Nexto, Seer).", "With \"Automatic\" only bots that learned team play (Ripple, Nexto, Seer)."), tm.teamBots, (v) => (tm.teamBots = v), p.bot !== "auto"),
       sw("noBump", L("Kein Rempeln", "No bumping"), L("Mitspieler weichen dir aus.", "Team-mates steer around you."), tm.noBump, (v) => (tm.noBump = v)),
       sw("yield", L("Ball lassen", "Leave you the ball"), L("Bist du klar zuerst am Ball, lassen sie ihn dir.", "When you are clearly first, they leave it to you."), tm.yieldBall, (v) => (tm.yieldBall = v)),
       tm.yieldBall ? pick("yieldWhen", L("Ball lassen ab", "Leave the ball from"), L("Wie weit du vorne sein musst.", "How far ahead you have to be."), tm.yieldWhen, [{ value: "early", label: L("Knapp vorne", "Just ahead") }, { value: "normal", label: L("Normal", "Normal") }, { value: "late", label: L("Klar vorne", "Well ahead") }], (v) => (tm.yieldWhen = v)) : null,

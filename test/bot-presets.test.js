@@ -439,36 +439,3 @@ test("bot presets: the page's state, the draft and the quick test (only for the 
   assert.equal(plain(build(game, 3, "t1s0")).rating, 60);
   kernel.stop();
 });
-
-test("bot presets: SeerV6 plays only when a preset names it (it unpacks at every match, and the match waits: issue 78)", async () => {
-  const at = (rating, name) => ({ ...packLadder(), name, rungs: [{ ...packLadder().rungs[0], rating }, ...packLadder().rungs.slice(1).filter((r) => r.rating < rating)] });
-  const world = (settings) => {
-    const game = fakeGame();
-    const data = game.pb.load();
-    const bots = data.ladders.bots;
-    Object.assign(bots, { seerv6: at(99.2, "SeerV6"), "ripple-1.1": at(112, "Ripple 1.1") });
-    game.pb.load = () => data;
-    const seer = (rating) => ({ id: "seerv6", ladder: bots.seerv6, strength: strengthAt(bots.seerv6, rating), form: strengthAt(bots.seerv6, rating), worse: strengthAt(bots.seerv6, rating) });
-    const rain = (rating) => ({ ...seer(rating), id: "test", ladder: bots.test });
-    game.pb.playerStrength = (_player, rating) => seer(rating);
-    game.pb.switchStrengths = (_player, rating) => [seer(rating), rain(rating)];
-    return { game, kernel: start(game, settings).kernel };
-  };
-  for (const nativeFirst of [true, false])
-    for (const teamBots of [true, false]) {
-      const { game, kernel } = world({ nativeFirst, teamBots });
-      for (const [idx, slot] of [[1, "t0s0"], [2, "t0s1"], [3, "t1s0"], [4, "t1s1"]]) {
-        const own = plain(build(game, idx, slot)).own;
-        assert.notEqual(own && own.id, "seerv6", `player ${idx}, native first ${nativeFirst}, team bots ${teamBots}`);
-      }
-      kernel.stop();
-    }
-  // named by a preset it plays, and the player's other bots are the ones of the game
-  const { game, kernel } = world({});
-  game.main.run("state.pendingMatch = null"); // no saving during a match
-  const saved = await kernel.invoke("bot-tuning", "presets.save", { preset: { name: "Seer", bot: "seerv6", ignoreSkill: false } });
-  kernel.settings.set("bot-tuning", "presetAll", saved.id);
-  game.main.run("state.pendingMatch = 5");
-  assert.equal(plain(build(game, 4, "t1s1")).own.id, "seerv6");
-  kernel.stop();
-});

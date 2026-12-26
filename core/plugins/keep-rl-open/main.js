@@ -1369,6 +1369,8 @@ function waitingFor(text) {
   const names = (/** @type {string} */ word) => [...s.matchAll(new RegExp(`^\\[bots relay \\d+\\] (.+ \\(t\\ds\\d+\\)): ${word}, told the plugin`, "gm"))].map((m) => m[1]);
   const loaded = new Set(names("loaded"));
   const late = [...new Set(names("started"))].filter((n) => !loaded.has(n));
+  // the server runs and never reached the game: Rocket League itself stands still (issue 78)
+  if (/expecting Rocket League on port/.test(s) && !/Connected to Rocket League/.test(s)) return "Rocket League does not answer RLBot, no bot was started (is it frozen?)";
   if (!ready && !late.length) return "RLBot has not started a bot yet";
   const count = ready ? `${ready[1]} of ${ready[2]} bots ready` : "no bot ready yet";
   if (late.length) return `${count}, waiting for ${late.join(", ")}`;

@@ -121,7 +121,7 @@ private:
 	};
 	bool canPreview(std::string* why);
 	bool applyLive(const Preset& p, bool orange, std::string* why);  // game thread
-	void stopLive(const std::string& reason);                        // game thread
+	void stopLive(const std::string& reason, bool ownNow = false);                        // game thread
 	void liveWorn(const LiveRequest& r);
 	void liveAgain();                                                // game thread, every tick
 	void liveWatch();                                                // game thread, every tick: is the player still the one we know?
@@ -235,6 +235,7 @@ private:
 	void matchLookTick(int64_t now);          // game thread, every tick
 	std::string freeLook_;                    // the active preset for free play (item mod code, "" = the own car)
 	std::string freeCode_;                    // the code that is on the car now
+	int64_t freeHold_ = 0;                    // a match is about to start: no other car until then
 	uintptr_t freePri_ = 0;                   // the player that wears it
 	int freeTeam_ = -1;
 	int freeTries_ = 0;                       // how often in a row Rocket League did not take it

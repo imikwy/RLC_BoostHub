@@ -292,7 +292,7 @@ void RLCareerCore::onUnload() {
 		Lock lk(mx_);
 		notice_.on = false;
 	}
-	stopLive("plugin unloaded");
+	stopLive("plugin unloaded", true);
 	setShowroom(false);
 	picturesStop();
 	blockInputNow_ = false;
@@ -504,6 +504,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 			pending_.reset();
 		}
 		liveLast_.reset();
+		// a match starts now: the arena goes in a moment, and until then nobody gets another car
+		if (c["reason"].str() == "career match") freeHold_ = nowMs() + 60000;
 		stopLive(c["reason"].str("the core asked"));
 		writeStatus(true);
 	} else if (cmd == "edit") {
