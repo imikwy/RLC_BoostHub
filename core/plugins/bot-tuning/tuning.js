@@ -72,6 +72,12 @@ const OWN_SLACK = 15; // a pro keeps his own bot when it is natively at most thi
 // bots that learned team play: Ripple (copied 37,000 h of SSL and RLCS replays, ripple_strength.py), Nexto (1s, 2s and
 // 3s, the Necto README) and SeerV6 (its README: 1v1, 2v2 and 3v3). The other botpack bots do not say.
 const TEAM_TRAINED = ["ripple-1.1", "ripple-1.0", "nexto", "seerv6"];
+/**
+ * Bots nobody gets by himself, only by a preset that names them. SeerV6 is one packed program: at every match it
+ * unpacks 100 MB of program files into the temp folder before it can start (and leaves them there when it is killed),
+ * and the match waits for its last bot. A tester's log: 76 of 76 matches without it loaded, 15 of 24 with it (issue 78).
+ */
+const ONLY_BY_NAME = ["seerv6"];
 
 // team chemistry and condition, for the user's team-mates (small steps: a few points on the game's bot scale at most).
 // Bot-scale points, not player-rating points: the game squeezes player ratings onto the bot scale (engine.botRating,
@@ -609,6 +615,7 @@ module.exports = {
   NEXTO_NATIVE,
   OWN_SLACK,
   TEAM_TRAINED,
+  ONLY_BY_NAME,
   RIVAL_POINTS,
   RIVAL_AT,
   RELAY_MARK,

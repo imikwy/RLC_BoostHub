@@ -9,6 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: a match that seems to freeze while it starts** (spookems, issue 78) *(not released yet; tests pass; the wait for a late bot was seen in Rocket League, the new choice of bots not yet; the freeze itself never happened here, not confirmed by the tester)*
+- **No bot that keeps the match waiting.** SeerV6 unpacks 100 MB of program files at every match before it can start, and a match waits for its last bot: until then there is a loading screen or an empty arena where nothing reacts. In the tester's log 76 of 76 matches without SeerV6 loaded, and 15 of 24 with it. The bots are now picked without it, for your team and for the opponents. A preset that names SeerV6 still gets it.
+- **The log says who is missing.** When a match has not loaded after 30 and 60 seconds, it names the bots it waits for (bot-tuning 0.5.5, keep-rl-open 0.5.6).
+
 **Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(released in v0.3.0-beta.25; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
 - **The preset you build is the one you drive.** A new or changed preset stayed in the garage until you pressed "Activate": it was on the car while you built it, and outside the old one, mostly your own car, came back. A new one, a copy, one from a code and every one whose parts or colours you change is active at once now, in the hub's window and in the menu inside Rocket League. Only looking at one changes nothing.
 - **Free play:** your active preset is on the car in every arena and however you got there. Until now it was only there while the garage or its menu showed it. New switch under Settings → Car presets, on by default.

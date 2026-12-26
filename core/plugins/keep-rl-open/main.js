@@ -824,14 +824,46 @@ module.exports = function activate(ctx) {
   });
 
   const onEvent = ctx.events && typeof ctx.events.on === "function" ? ctx.events.on.bind(ctx.events) : () => null;
-  const offMatch = onEvent("game:match-starting", () => bringGame([400, 2500, 6000], "next match"));
+  // A match waits for its last bot, and until then Rocket League shows a loading screen or an empty arena: "it froze"
+  // is what a player says then. So the log names who is missing, while it lasts (a killed hub writes nothing after).
+  /** @type {any[]} */
+  const waitTimers = [];
+  const waitOver = () => {
+    for (const t of waitTimers.splice(0)) clearTimeout(t);
+  };
+  const watchStart = () => {
+    waitOver();
+    for (const s of module.exports.WAIT_LOG_S) {
+      const t = setTimeout(() => {
+        try {
+          const st = ctx.game.state();
+          if (!st || st.pendingMatch == null) return waitOver();
+          const fs = require("fs");
+          const app = ctx.game.get("main", "app");
+          const file = app && typeof app.getPath === "function" ? require("path").join(app.getPath("userData"), "rlbot-last-run.log") : "";
+          const text = file && fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+          ctx.log.warn(`the match has not loaded after ${s} s: ${waitingFor(text)}`);
+        } catch (e) {
+          ctx.log.debug("what the match waits for is unknown:", e);
+        }
+      }, s * 1000);
+      if (t && typeof t.unref === "function") t.unref();
+      waitTimers.push(t);
+    }
+  };
+  const offMatch = onEvent("game:match-starting", () => {
+    bringGame([400, 2500, 6000], "next match");
+    watchStart();
+  });
   undo.push(() => {
+    waitOver();
     for (const t of gameTimers.splice(0)) clearTimeout(t);
     if (typeof offMatch === "function") offMatch();
   });
   if (mainFn("sendStatus")) {
     ctx.hooks.around("main:sendStatus", (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
       const out = next(...args);
+      if (args[0] === "error" || isMatchLoadedStatus(args)) waitOver();
       // why a match did not start stands in the log: a report "it does not start" says nothing else
       if (args[0] === "error") ctx.log.warn(`the match did not start: ${String(args[1] || "no reason given").replace(/\s+/g, " ").slice(0, 300)}`);
       try {
@@ -1322,6 +1354,27 @@ async function signIn(since, wanted = () => true, o = {}) {
   }
 }
 
+/** how long a match may load before the log says what it waits for (seconds; a normal one is there after 5 to 20) */
+const WAIT_LOG_S = [30, 60];
+
+/**
+ * What a match that does not load waits for, from the last run's log of RLBot: "4 of 5 bots ready, waiting for
+ * bananahead (t0s0)". The names are of the bots behind our relay (bot-tuning): started, but not loaded yet.
+ * @param {string} text
+ */
+function waitingFor(text) {
+  // eslint-disable-next-line no-control-regex
+  const s = String(text || "").replace(/\u001b\[[0-9;]*m/g, "");
+  const ready = [...s.matchAll(/Agents ready: (\d+) \/ (\d+)/g)].pop();
+  const names = (/** @type {string} */ word) => [...s.matchAll(new RegExp(`^\\[bots relay \\d+\\] (.+ \\(t\\ds\\d+\\)): ${word}, told the plugin`, "gm"))].map((m) => m[1]);
+  const loaded = new Set(names("loaded"));
+  const late = [...new Set(names("started"))].filter((n) => !loaded.has(n));
+  if (!ready && !late.length) return "RLBot has not started a bot yet";
+  const count = ready ? `${ready[1]} of ${ready[2]} bots ready` : "no bot ready yet";
+  if (late.length) return `${count}, waiting for ${late.join(", ")}`;
+  return ready && ready[1] === ready[2] ? `${count}, waiting for Rocket League` : count;
+}
+
 /**
  * The hub's "match loaded" status: sendStatus(phase, message, step) with step "tracking" ("Match loaded!
  * Connecting result tracking" and "Restarting the match so it counts from kickoff"). Rocket League is up and the
@@ -1411,6 +1464,8 @@ module.exports.focusRocketLeague = focusRocketLeague;
 module.exports.showRocketLeague = showRocketLeague;
 module.exports.focusWindow = focusWindow;
 module.exports.isMatchLoadedStatus = isMatchLoadedStatus;
+module.exports.waitingFor = waitingFor;
+module.exports.WAIT_LOG_S = WAIT_LOG_S;
 module.exports.openOptions = openOptions;
 module.exports.signInOf = signInOf;
 module.exports.signIn = signIn;

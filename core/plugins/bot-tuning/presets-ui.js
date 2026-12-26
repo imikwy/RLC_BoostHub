@@ -949,7 +949,7 @@ module.exports = function activate(ctx) {
       left.append(
         kit.list(
           [
-            sw("teamBots", L("Teamspieler als Mitspieler", "Team players as team-mates"), L("Bei «Automatisch» nur Bots, die Teamspiel gelernt haben (Ripple, Nexto, Seer).", "With \"Automatic\" only bots that learned team play (Ripple, Nexto, Seer)."), () => tm.teamBots, (v) => (tm.teamBots = v), p.bot !== "auto"),
+            sw("teamBots", L("Teamspieler als Mitspieler", "Team players as team-mates"), L("Bei «Automatisch» nur Bots, die Teamspiel gelernt haben (Ripple, Nexto).", "With \"Automatic\" only bots that learned team play (Ripple, Nexto)."), () => tm.teamBots, (v) => (tm.teamBots = v), p.bot !== "auto"),
             sw("noBump", L("Kein Rempeln", "No bumping"), L("Mitspieler weichen dir aus.", "Team-mates steer around you."), () => tm.noBump, (v) => (tm.noBump = v)),
             sw("yield", L("Ball lassen", "Leave you the ball"), L("Bist du klar zuerst am Ball, lässt er ihn dir.", "When you are clearly first, he leaves it to you."), () => tm.yieldBall, (v) => (tm.yieldBall = v)),
             ...(tm.yieldBall
