@@ -9,3 +9,5 @@ html.ig-covered :is(#app, #rlc-core-root, #office-root, #modal-root) { opacity: 
 /* the season's review: the manager's word on the left, the numbers on the right */
 .w-quote p { margin: 0; font-size: 25px; line-height: 1.4; } .w-quote small { display: block; margin-top: 14px; font-size: 18.5px; color: var(--dim); }
 .w-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .w-tiles > div { display: grid; align-content: start; min-height: 104px; padding: 14px 16px; border-radius: 8px; background: var(--glass-2); border: 1.5px solid var(--edge-2); } .w-tiles small { font-size: 16.5px; text-transform: uppercase; color: var(--dim); } .w-tiles b { margin-top: 4px; font-size: 27px; line-height: 1.15; font-weight: 550; } .w-tiles em { margin-top: 3px; font-style: normal; font-size: 17px; color: var(--dim); }
+/* a player's or club's history: the table has the room beside the left column, on narrow screens half of it */
+.g-right.w-past { width: min(1060px, calc(100vw - 184px - min(672px, calc((100vw - 170px) / 2)))); }

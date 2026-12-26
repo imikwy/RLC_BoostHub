@@ -100,6 +100,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - 📋 **Earned custom titles** for records, awards, achievements, ranked ranks and rivalries, e.g. "Nemesis Slayer".
 
 ## 📚 History & Stats
+- 🛠️ **Profiles that tell a career.** Players: every season with club, overall at its start and numbers, every move with its fee, titles and places. Clubs: titles and places at the big events, rank and points of every season, players in and out. All from the career's start on; what you have not scouted stays hidden.
 - ✅ **Archive** in Liquipedia style:
   - every season, region and event, with final standings, prize money and all series;
   - RLCS rankings;

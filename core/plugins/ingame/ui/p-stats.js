@@ -311,7 +311,7 @@ module.exports = function activate(ctx) {
     });
     return { left: ig.scroll(id, ld.list), right: ld.detail };
   }
-  const PLAYER_PARTS = (n) => [{ id: "season", title: n ? SEASON(n) : L("Diese Saison", "This season") }, { id: "career", title: L("Karriere", "Career") }, { id: "honours", title: L("Titel & Preise", "Titles & awards") }];
+  const PLAYER_PARTS = (n) => [{ id: "season", title: n ? SEASON(n) : L("Diese Saison", "This season") }, { id: "career", title: L("Karriere", "Career") }, { id: "honours", title: L("Titel & Preise", "Titles & awards") }, ...(ig.past && ig.past.on() ? [{ id: "path", title: ig.past.title }] : [])];
   function playerCard(p, d) {
     const club = p.teamId != null ? d.teams[p.teamId] : null;
     const reg = d.regions.find((r) => r.id === p.region);
@@ -327,6 +327,7 @@ module.exports = function activate(ctx) {
     const p = d && d.players.find((x) => x.id === sub.id);
     if (!p) return { title: sub.name || L("Spieler", "Player"), left: { nodes: ig.empty("user", L("Zu diesem Spieler gibt es keine Zahlen", "There are no numbers for this player")) } };
     const club = p.teamId != null ? d.teams[p.teamId] : null;
+    if (part === "path") return { title: p.name, sub: club ? club.name : "", ...ig.past.player(p.id, page, "ply/past" + p.id) };
     const a = part === "honours" ? honours(p, page, "ply/" + p.id) : numbers(p, part, page, "ply/" + p.id + part);
     const card = ig.panel(null, playerCard(p, d), club ? btns(ig.btn2("ply/club", "users", L("Zum Club", "Club page"), () => page.open({ kind: "team", id: club.id }))) : null);
     return { title: p.name, sub: club ? club.name : t(p.retired ? L("Zurückgetreten", "Retired") : L("Vereinslos", "Free agent")), left: { nodes: a.left }, right: { nodes: [card, h("div", { class: "st-under" }, a.right || "")] } };
@@ -357,6 +358,7 @@ module.exports = function activate(ctx) {
       parts: partsOf(() => mine, () => PLAYER_PARTS((ig.career() || {}).season)),
       sig: (v) => [v, tick(v)],
       view: viewOf((p, part, page) => {
+        if (part === "path") return ig.past.player(p.id, page, "me/past");
         const a = part === "honours" ? honours(p, page, "me/hon") : numbers(p, part, page, "me/" + part);
         const more = part === "honours" ? null : btns(RLC.careerHistory ? ig.btn2("me/path", "calendar", L("Laufbahn", "Career path"), () => ig.openPage("career-history.main")) : null, RS() ? ig.btn2("me/world", "globe", L("Bestenliste", "Leaderboard"), () => openBoard(boardQ(tileNow, part))) : null);
         return { left: { nodes: a.left }, right: a.right ? { nodes: [a.right, more] } : null };
@@ -748,16 +750,19 @@ module.exports = function activate(ctx) {
     }
     const c = ig.career();
     const squad = d && d.current ? ig.list(c.players).filter((p) => p && p.teamId === sub.id && !p.retired).slice(0, 4) : [];
+    const moved = ig.past && ig.past.on() ? ig.past.transfers(sub.id, page, "tm/" + sub.id) : null;
     return {
       title: x.name,
       sub: [AR().regionName(d, x.region), sub.id === c.userTeamId ? t(L("Dein Club", "Your club")) : ""].filter(Boolean).join(" · "),
       left: { title: L("Resultate", "Results"), nodes: ig.scroll("tm/" + sub.id, h("div", { class: "g-cards g-rows" }, rows)) },
       right: {
         title: L("Der Club", "The club"),
-        nodes: [
+        nodes: ig.scroll(
+          "tm/r" + sub.id,
           ig.panel(null, h("div", { class: "st-crest" }, crest(x)), clubKv(x)),
           squad.length && RS() ? h("div", { class: "g-panel g-glass mv st-squad" }, squad.map((p) => h("button", { class: "g-who", "data-focus-key": "tm/p/" + p.id, onclick: () => page.open({ kind: "player", id: p.id, name: p.name }) }, face(p.id, p.isUser), h("span", null, h("b", null, p.name), h("small", null, p.rating != null ? ig.rated(p) : ""))))) : null,
-        ],
+          moved
+        ),
       },
     };
   }
