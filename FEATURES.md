@@ -41,7 +41,8 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
 - ✅ **BoostHub updates** from inside the game.
 - ✅ **Automatic updates.** New versions from GitHub, only the changed parts (system, pictures, single plugins), checked file by file, put in at the start before Rocket League opens (with its progress, and a button to start without it). Can be switched off.
 - ✅ **Settings search.** Find any setting by name, description, plugin or choice, in German or English.
-- ✅ **A clear word when RL Career Hub is too old.** On a game older than BoostHub is made for (0.2.0-beta.38), a notice at every start says what is missing and what to do (update RL Career Hub, then "Repair or update RLC BoostHub"); features that need the newer game say so instead of failing quietly.
+- ✅ **A clear word when RL Career Hub is too old.** On a game older than BoostHub is made for (0.2.0-beta.38), a notice at every start says what is missing and what to do (update RL Career Hub, then "Repair or update RLC BoostHub"); features that need the newer game say so instead of failing quietly, a new career without a choice of mode too.
+- 🛠️ **The way to our Discord.** A card in the main menu inside Rocket League, a button in the hub's window and an entry in the game menu open the invite in your browser: new versions, announcements, bug reports and ideas.
 - 📋 **Plugin browser.** Find, install and update plugins right in the game.
 - 🛠️ **Save backups.** The game's own backups, one at every season start and your own, in one list; restoring makes a new save, also for a deleted career.
 
@@ -181,6 +182,7 @@ A platform for **RL Career Hub**: a new menu in a graphite-and-gold look, full c
   - ✅ **Rocket League's rank emblems**, one for every step (Bronze I to Grand Champion III, Supersonic Legend); our own emblems as a setting.
   - ✅ **Every rank with its division** ("Champion I · Div III"): mode cards, player cards before the match, result, leaderboards, profiles, home card.
   - 🛠️ **Your rank in Rocket League:** the scoreboard of a ranked match shows your rank with its division, your emblem and the opponents' average emblem; "Placement 3/10" during placements.
+  - 🛠️ **Profile pictures and player banners like online:** in ranked everybody has a picture of their own on Rocket League's scoreboard instead of their face, and a banner of their own behind the name when they score. In your club's matches the faces stay.
   - Season reward levels like Rocket League (10 wins at a rank), season history, a home card with your ranks; the Ranked screen shows the season, its end and your reward progress.
   - Played in Rocket League against bots at your rank's strength.
   - Mates and opponents from your region, like Rocket League's region servers; other regions only fill in.

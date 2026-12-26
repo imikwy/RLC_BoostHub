@@ -2,7 +2,7 @@
   "id": "ranked",
   "name": "Ranked",
   "title": { "de": "Ranked", "en": "Ranked" },
-  "version": "0.5.35",
+  "version": "0.5.36",
   "description": {
     "de": "Eine lebendige Ranked-Welt neben deiner Karriere: Jeder Profi und tausend unbekannte Grinder haben ein MMR in 1v1, 2v2 und 3v3, spielen jeden Tag weiter, steigen auf und fallen ab. Du spielst Ranked in Rocket League gegen Bots in der Stärke deiner Gegner, kletterst die Ranglisten hoch, und das wirkt auf Fans, Coach, Freundschaften und Angebote.",
     "en": "A living ranked world next to your career: every pro and a thousand unknown grinders have an MMR in 1v1, 2v2 and 3v3, keep playing every day, rise and fall. You play ranked in Rocket League against bots at your opponents' strength, climb the leaderboards, and it reaches your fans, your coach, your friendships and your offers."
@@ -704,6 +704,23 @@
       "description": {
         "de": "Sekunden nach \"Match gefunden\", bis das Spiel von selbst in Rocket League startet (oder simuliert wird, wenn du \"Simulieren\" gewählt hast). 0: nur per Knopf.",
         "en": "Seconds after \"Match found\" until the game starts in Rocket League by itself (or is simulated, if you chose \"Simulate\"). 0: only by the button."
+      }
+    },
+    {
+      "key": "profilePictures",
+      "type": "boolean",
+      "default": true,
+      "section": {
+        "de": "Spielen",
+        "en": "Playing"
+      },
+      "label": {
+        "de": "Eigene Profilbilder und Banner",
+        "en": "Profile pictures and banners"
+      },
+      "description": {
+        "de": "In Ranked hat in Rocket League jeder ein Profilbild statt des Gesichts und ein eigenes Spieler-Banner, wie online. In den Matches deines Vereins bleiben die Gesichter.",
+        "en": "In ranked, everybody in Rocket League has a profile picture instead of their face and a player banner of their own, as online. In your club's matches the faces stay."
       }
     },
     {

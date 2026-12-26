@@ -9,6 +9,29 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: your MMR, clan tag and name flickered on the scoreboard** (Super Shad) *(released in v0.3.0-beta.22; measured and seen in Rocket League in a bot match; tests pass)*
+- **RL Career Hub's plugin writes your own row anew twice a second.** Ours put the MMR back a picture later, so it was gone for a moment each time, only in your row. Now it is put right in the same picture ([#61](https://github.com/imikwy/RLC_BoostHub/issues/61)).
+- **Your own MMR shows with a clan tag too.** With "Show clan tags in the SCORED! banner" off, the default, it was missing.
+
+**Profile pictures and banners in ranked** (Riesxz) *(released in v0.3.0-beta.22; tests pass; the pictures and banners made in a separate hub for a found match; not yet seen in Rocket League itself)*
+- **Everybody in a ranked match has a profile picture of their own** on Rocket League's scoreboard instead of their face, one of BoostHub's 240 ([#57](https://github.com/imikwy/RLC_BoostHub/issues/57)).
+- **And a player banner of their own** behind the name when they score, drawn for BoostHub in eight styles; some keep the standard one, as online. A player looks the same in every match.
+- **In your club's matches the faces stay.** A picture you chose for a player yourself stays too. Setting: Ranked → "Profile pictures and banners" (ranked 0.5.36). Matches with friends keep the faces for now.
+
+**The way to our Discord** *(released in v0.3.0-beta.22; tests pass; seen in a separate hub, in the menu for Rocket League and in the hub's window)*
+- **A Discord card in the main menu,** top right: new versions, announcements and bug reports are on our server. One press opens the invite in your browser. With a controller or the keyboard, right leads to it and left back to the list.
+- The hub's own window has a button for it under the main menu's cards. While a career is open, the game menu (inside Rocket League) and the menu behind your picture (in the window) have "Our Discord".
+- The button asks the repository for today's invite, so a new link reaches everybody without an update.
+- Codes for special titles are to come there later; they cannot be redeemed yet.
+- When a day cannot be worked out, the message now asks for the log on Discord.
+- **Fix: the main menu inside Rocket League kept the old language** after you changed it, until you left the screen.
+- The game menu's rows are a little lower when all twelve are there, so that "Quit game" stays on the screen.
+
+**Fix: a new career that never asks for the mode** (ale) *(released in v0.3.0-beta.22; tests pass; seen in a separate hub)*
+- **"New career" out of a running career asks for the mode too** (Saves → New career). It went straight to the clubs, in every version of RL Career Hub; from the main menu the mode was always asked.
+- **An old RL Career Hub says why.** Versions before 0.2.0-beta.34 only know the manager career. BoostHub now says so right there, with a button to the newest version (career-setup 0.1.2).
+- The notice at the start about an old RL Career Hub stays for ten minutes, or until you close it.
+
 **Fix: a dark layer over the World Cup, Kick Off and the finances** (Gash) *(released in v0.3.0-beta.21; every page reproduced and fixed in a test hub in French, German and English, the slider with simulated mouse input; not yet on Gash's PC)*
 - **The cause: a style of the menu inside Rocket League reached the hub's own window.** Its result screen was called "r", and the game calls away teams and right arrows "r" too. So its dark background lay over whole pages. The menu's styles now stay inside Rocket League, and there they only touch its own result screens (ingame 0.2.5).
 - **The finances slider works with the mouse again.** The layer lay over it and took every click; only the arrow keys got through. The wage budget at its right end is back too.
@@ -1326,6 +1349,31 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.22] – Ranked with profile pictures and banners (2026-12-26)
+
+Your own MMR no longer flickers, everybody in ranked has a profile picture and a banner of their own, and our Discord is one press away.
+
+**Scoreboard** (Super Shad)
+- **Fix: your MMR, clan tag and name flickered** on Rocket League's scoreboard, twice a second and only in your row.
+- **Fix: with a clan tag your own MMR was missing** in the default setting.
+
+**Ranked** (Riesxz)
+- **Everybody in a ranked match has a profile picture of their own** on Rocket League's scoreboard instead of their face, one of BoostHub's 240.
+- **And a player banner of their own** behind the name when they score. A player looks the same in every match.
+- In your club's matches the faces stay, and so does a picture you chose yourself. Matches with friends keep the faces for now.
+- Not for you? Settings → Ranked → "Profile pictures and banners".
+
+**Our Discord**
+- **A Discord card in the main menu** inside Rocket League, a button in the hub's own window and "Our Discord" in the game menu. One press opens the invite in your browser: new versions, announcements, bug reports.
+
+**New career** (ale)
+- **Fix: "New career" out of a running career asks for the mode** (Saves → New career). It went straight to the clubs before.
+- **A RL Career Hub that is too old for the modes says so,** with a button to the newest version.
+
+**Smaller things**
+- The main menu inside Rocket League changes its language at once.
+- When a day cannot be worked out, the message says where to send the log.
 
 ## [0.3.0-beta.21] – The dark layer is gone, the uninstall works (2026-12-26)
 

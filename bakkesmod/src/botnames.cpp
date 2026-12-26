@@ -194,6 +194,14 @@ const BoardName* boardName(const std::vector<BoardName>& list, const std::string
 	return nullptr;
 }
 
+const BoardName* boardName(const std::vector<BoardName>& list, const std::string& current, const std::vector<std::pair<std::string, std::string>>& clans) {
+	if (const BoardName* b = boardName(list, current)) return b;
+	if (current.empty()) return nullptr;
+	for (const auto& pair : clans)
+		if (current == pair.second || current == pair.second.substr(0, 32) || current == plain(pair.second).substr(0, 32)) return boardName(list, pair.first);
+	return nullptr;
+}
+
 std::string chatSender(const std::string& sender, const std::vector<std::pair<std::string,std::string>>& names, bool show) {
 	const std::string prefix = sender.rfind("[TEAM] ", 0) == 0 ? "[TEAM] " : "";
 	const auto current = sender.substr(prefix.size());

@@ -1,0 +1,3 @@
+/* the Discord button in the main menu of the hub's own window: a button of the row, its mark in Discord's colour */
+.cm-btn { display: inline-flex; align-items: center; gap: 9px; }
+.cm-btn svg { color: #7983f5; }

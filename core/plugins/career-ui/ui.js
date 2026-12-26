@@ -351,7 +351,7 @@ module.exports = function activate(ctx) {
   };
   /** the game could not work the day out (its error is in core.log, core/game/adapter.js): say so, and what to do */
   const dayFailed = () => {
-    if (ui.toast) ui.toast(ctx.t(L("Dieser Tag liess sich nicht berechnen. Der Grund steht in logs\\core.log: schick uns die Datei bitte.", "This day could not be worked out. The reason is in logs\\core.log: please send us that file.")), "error");
+    if (ui.toast) ui.toast(ctx.t(L("Dieser Tag liess sich nicht berechnen. Der Grund steht in logs\\core.log: stell die Datei bitte auf unseren Discord.", "This day could not be worked out. The reason is in logs\\core.log: please post that file on our Discord.")), "error");
     return ctx.t(L("Dieser Tag liess sich nicht berechnen.", "This day could not be worked out."));
   };
   // one press = one action: a key or pad press can arrive as two clicks; the second one within 500 ms is ignored

@@ -108,3 +108,108 @@ test("career setup: Road to Pro reaches play-as-pro and the styles; the old star
   for (const sel of [".pm-rtp", ".rlc-rtp-pick", ".rlc-rtp-panel", ".rlc-rtp-banner"]) assert.ok(css.includes(sel), sel);
   for (const hook of ["hub:preModeHtml", "hub:preClubHtml", "hub:preRatingNote", "hub:preStartHtml"]) assert.ok(src.includes(`"${hook}"`), hook);
 });
+
+// ---- the mode step was skipped (a tester's friend on an old RL Career Hub, 2026-12-25)
+
+test("career setup: the club step without a mode asked for is noticed, going back to it is not", () => {
+  const at = (/** @type {any} */ x) => setupUi.modeMissed({ step: "club", was: "door", career: false, modes: true, left: false, ...x });
+  assert.equal(at({ was: "mode" }), "", "the usual way");
+  assert.equal(at({ was: "", left: true }), "mode", "New career out of a running career");
+  assert.equal(at({ modes: false }), "old", "an RL Career Hub without the player career");
+  assert.equal(at({ modes: false, was: "", left: true }), "old", "there is no mode step to go to");
+  assert.equal(at({ modes: false, was: "club" }), "", "the same step drawn again");
+  assert.equal(at({ modes: false, was: "start" }), "", "back from the last step");
+  assert.equal(at({ career: true, left: true }), "", "a career is still open");
+  assert.equal(at({ step: "door", left: true }), "");
+});
+
+/** the window part on a stand-in page: what the game draws, and what is pressed */
+function setupWindow(S, preStep) {
+  const { install } = require("../sdk/testing/fake-dom");
+  const dom = install();
+  const app = document.createElement("div");
+  app.id = "app";
+  document.body.append(app);
+  const find = document.querySelector;
+  document.querySelector = (/** @type {string} */ sel) => (sel === "#app" ? app : find(sel)); // (the stand-in knows no ids)
+  const w = { S, preStep, asked: /** @type {any[]} */ ([]), invoked: /** @type {string[]} */ ([]), pressed: /** @type {string[]} */ ([]), answer: 0 };
+  const listeners = /** @type {any[]} */ ([]);
+  const listen = document.addEventListener;
+  document.addEventListener = (/** @type {string} */ type, /** @type {any} */ fn) => void (type === "click" && listeners.push(fn));
+  const append = app.append.bind(app);
+  app.append = (/** @type {any} */ b) => (w.pressed.push(b.getAttribute("data-action")), append(b));
+  let after = () => {};
+  const values = () => /** @type {any} */ ({ S: w.S, preStep: w.preStep });
+  setupUi({
+    dom: { h: () => document.createElement("div") },
+    t: (/** @type {any} */ x, /** @type {any} */ v) => String((x && x.en) || x).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m)),
+    game: { has: (/** @type {string} */ n) => n in values(), get: (/** @type {string} */ n) => values()[n], set() {}, render() {} },
+    ui: { addStyle() {}, toast() {}, choice: async (/** @type {any} */ d) => (w.asked.push(d), w.answer) },
+    log: { warn() {} },
+    invoke: async (/** @type {string} */ n) => (w.invoked.push(n), { ok: true }),
+    hooks: { around() {}, after: (/** @type {string} */ id, /** @type {any} */ fn) => { const b = after; after = () => (b(), fn()); } },
+  });
+  const wait = () => new Promise((r) => setTimeout(r, 10));
+  return Object.assign(w, {
+    draw: async (/** @type {string} */ step) => ((w.preStep = step), after(), await wait()),
+    leave: (/** @type {string} */ to) => listeners.forEach((fn) => fn({ target: { closest: (/** @type {string} */ s) => (s.includes("close-career") ? { getAttribute: () => to, hasAttribute: () => false } : null) } })),
+    end: () => ((document.addEventListener = listen), dom.restore()),
+  });
+}
+
+test("career setup: an old RL Career Hub says why there is no mode, once, with the way to the new one", async () => {
+  const w = setupWindow({ career: null }, "door");
+  try {
+    w.answer = 1;
+    await w.draw("door");
+    assert.equal(w.asked.length, 0);
+    await w.draw("club");
+    assert.equal(w.asked.length, 1);
+    assert.match(w.asked[0].text, /Player career, Road to Pro and RLCS History need 0\.2\.0-beta\.38/);
+    assert.deepEqual(w.invoked, ["hubPage"]);
+    await w.draw("door");
+    await w.draw("club");
+    assert.equal(w.asked.length, 1, "once per start");
+    assert.deepEqual(w.pressed, [], "no mode step is opened that the game does not have");
+  } finally {
+    w.end();
+  }
+});
+
+test("career setup: a new RL Career Hub is never called too old", async () => {
+  const g = /** @type {any} */ (globalThis);
+  const before = g.RLC;
+  const w = setupWindow({ career: null }, "door");
+  try {
+    for (const v of ["0.2.0-beta.38", "0.2.0-beta.41", "0.3.0"]) {
+      g.RLC = { gameVersion: v };
+      await w.draw("door");
+      await w.draw("club");
+      assert.equal(w.asked.length, 0, v);
+    }
+    g.RLC = { gameVersion: "0.2.0-beta.33" };
+    await w.draw("door");
+    await w.draw("club");
+    assert.equal(w.asked.length, 1);
+  } finally {
+    g.RLC = before;
+    w.end();
+  }
+});
+
+test("career setup: New career out of a running career asks for the mode first", async () => {
+  const w = setupWindow({ career: {}, playerCareerAvailable: true }, "door");
+  try {
+    await w.draw("door");
+    w.leave("new");
+    w.S = { career: null, playerCareerAvailable: true };
+    await w.draw("club");
+    assert.deepEqual(w.pressed, ["pre-new"]);
+    await w.draw("mode");
+    await w.draw("club");
+    assert.deepEqual(w.pressed, ["pre-new"], "the mode was picked: the club step stays");
+    assert.equal(w.asked.length, 0);
+  } finally {
+    w.end();
+  }
+});
