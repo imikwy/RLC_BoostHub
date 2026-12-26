@@ -9,6 +9,7 @@ const X = require("../core/plugins/creator-hub/texts");
 const V = require("../core/plugins/creator-hub/videos");
 const S = require("../core/plugins/creator-hub/streams");
 const PR = require("../core/plugins/creator-hub/pr");
+const SPOT = require("../core/plugins/creator-hub/spot");
 
 const DIR = path.join(__dirname, "..", "core", "plugins", "creator-hub");
 const seq = (...v) => {
@@ -112,6 +113,23 @@ test("texts: pick fills names and skips what was just said", () => {
   assert.ok(pack.goalFor.includes("ikwy 🐐"));
   assert.ok(pack.rival.some((l) => l.includes("Bravo")));
   assert.match(X.chatName(seq(0.1, 0.2, 0.9, 0.9)), /^[a-z0-9_]+$/);
+});
+
+// ---------------------------------------------------------------- where the chat stands
+
+test("spot: a dropped chat lands where it was dropped, close to a position it snaps, never off the screen", () => {
+  const [w, h] = [0.23, 0.24];
+  for (const position of SPOT.POSITIONS) {
+    const b = SPOT.place({ position }, w, h);
+    assert.ok(b.x >= 0 && b.y >= 0 && b.x + w <= 1 && b.y + h <= 1, position);
+    assert.deepEqual(SPOT.at(b.x + 0.01, b.y - 0.01, w, h), { position, x: 0, y: 0 });
+  }
+  for (const [x, y] of [[0, 0], [0.4, 0.4], [0.3, 0.1], [0.77, 0.76], [0.6, 0.55]]) {
+    const p = SPOT.place(SPOT.at(x, y, w, h), w, h);
+    assert.ok(Math.abs(p.x - x) < 0.021 && Math.abs(p.y - y) < 0.021, `${x}, ${y} -> ${p.x}, ${p.y}`);
+  }
+  assert.deepEqual(SPOT.place({ position: "top-left", x: -50, y: -50 }, w, h), { x: 0, y: 0 });
+  assert.deepEqual(SPOT.clean({ position: "nowhere", x: "a", y: null }), { position: "top-left", x: 0, y: 0 });
 });
 
 // ---------------------------------------------------------------- videos
@@ -595,6 +613,16 @@ test("main: LIVE in Rocket League: live goals make the chat react, the game is n
   assert.equal(last.p.title, "Ranked grind");
   assert.equal(last.p.overlay.position, "top-left");
   assert.ok(last.p.lines.length > 0 && last.p.lines.every((l) => !/[\u{1F000}-\u{1FAFF}]/u.test(l.text)));
+  // moved on the stream page: at once, and only to where the settings allow
+  const look = () => sent.filter((x) => x.cmd === "stream").pop().p.overlay;
+  const moved = await main.invoke("overlay.move", { position: "bottom-right", x: -12.4, y: 900 });
+  assert.deepEqual(moved, { ok: true, position: "bottom-right", x: -12, y: 50 });
+  assert.deepEqual([look().position, look().x, look().y], ["bottom-right", -12, 50]);
+  // another position in the settings starts unmoved
+  main.settings.set("overlayPosition", "top-right");
+  assert.deepEqual([look().position, look().x, look().y], ["top-right", 0, 0]);
+  main.settings.set("overlayX", -7);
+  assert.equal(look().x, -7);
   // Rocket League closed: nothing piles up; the stream ends: off at once
   alive = false;
   const before = sent.length;
@@ -1549,6 +1577,28 @@ test("main: a stream belongs to its career: another save is not live, has its ow
     assert.ok(!api.chatLog().some((l) => /Old save/.test(l.text)), "nothing of the other save's chat");
   } finally {
     api.deactivate();
+  }
+});
+
+test("the stream page: the chat's position in Rocket League is chosen there, a new one starts unmoved", async () => {
+  const data = viewData();
+  data.twitch.live = { title: "Grind", viewers: 40, chat: [] };
+  const calls = [];
+  const win = loadWindow(DIR, { language: "en", snapshot: { live: null }, settings: { overlayPosition: "top-left", overlayX: 12 }, invoke: async (action, p) => (calls.push({ action, p }), action === "tw.tick" ? { ok: true, live: { ...data.twitch.live, chat: [] } } : data) });
+  try {
+    win.ctx.game.snapshot = () => ({ career: { mode: "player" }, rlcCore: { plugins: {} } });
+    win.render("creator-hub.hub");
+    await new Promise((r) => setImmediate(r));
+    win.headerItems.get("creator-hub.live").render().click();
+    const page = win.render("creator-hub.hub");
+    assert.match(text(page), /Move the chat in Rocket League/);
+    assert.equal(byKey(page, "creator-hub.hub/spot/").length, 8);
+    win.click(byKey(page, "creator-hub.hub/spot/bottom-left")[0]);
+    assert.deepEqual(calls.filter((c) => c.action === "overlay.move").map((c) => c.p), [{ position: "bottom-left", x: 0, y: 0 }]);
+    await new Promise((r) => setImmediate(r));
+  } finally {
+    win.leave();
+    win.restore();
   }
 });
 

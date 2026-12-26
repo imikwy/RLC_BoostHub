@@ -34,6 +34,7 @@ struct Profile {
 	int viewers = 0;
 	std::vector<Line> lines;        // oldest first, at most kMaxLines
 	notices::Pos pos = notices::Pos::TopLeft;
+	int dx = 0, dy = 0;             // moved from that spot, in percent of the screen (-50 .. 50; right and down: more)
 	float scale = 1.f;              // "small" 0.85, "medium" 1, "large" 1.2
 	bool showViewers = true;
 	bool showTitle = false;
@@ -53,6 +54,9 @@ bool shows(Where w, bool match, bool practice);
 /** reads a "stream" command; `on: false` (or none) gives a profile that is off. false and `why` when it is not an
  *  object at all; unknown values fall back to the defaults (and `why` says which). */
 bool parse(const Json& cmd, Profile* out, std::string* why);
+
+/** where the overlay of w x h goes on a screen of sw x sh: its spot, moved by dx and dy, never off the screen */
+notices::Spot place(const Profile& p, float sw, float sh, float w, float h);
 
 /** "small" | "medium" | "large" -> 0.85 | 1 | 1.2 (anything else: 1) */
 float scaleOf(const std::string& size);

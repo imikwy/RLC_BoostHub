@@ -2,6 +2,7 @@
 #include "imgui.h"
 
 #include "plugin.h"
+#include "freeze.h"
 #include "pads.h"
 #include "perf.h"
 
@@ -35,6 +36,7 @@ void RLCareerCore::onLoad() {
 	fs::create_directories(box_.outbox(), ec);
 	fs::create_directories(box_.thumbs(), ec);
 	box_.start();
+	freeze::start(box_.dir(), &mx_);
 
 	cvarManager->registerCvar("rlcc_botchat_method", "chatbox",
 	                          "BoostHub: how bots' quick chat reaches the chat feed: chatbox (BakkesMod's chat line) or game (the game's own chat call)", true);
@@ -139,11 +141,14 @@ void RLCareerCore::onLoad() {
 
 	// one hook drives everything that runs over time (BakkesMod removes it with the plugin, unlike timeouts)
 	gameWrapper->HookEvent("Function Engine.GameViewportClient.Tick", [this](std::string) {
+		freeze::tick();
+		freeze::Step step(freeze::Game, "a frame");
 		perf::Scope t(perf::Tick);
 		perf::picture();
 		int64_t now = nowMs();
 		if (showroom_) {
 			perf::Scope s(perf::Scene);
+			freeze::Step step2(freeze::Game, "the scene");
 			showroomTick();
 		}
 		// hold the first kickoff: its countdown began (start at once), or held (keys and buttons every frame)
@@ -158,6 +163,7 @@ void RLCareerCore::onLoad() {
 		if (now - last >= 200) {
 			last = now;
 			perf::Scope s(perf::Slow200);
+			freeze::Step step2(freeze::Game, "tick");
 			tick();
 		}
 	});
@@ -283,6 +289,7 @@ void RLCareerCore::onLoad() {
 
 void RLCareerCore::onUnload() {
 	unloading_ = true;
+	freeze::stop();
 	ingameUnload();  // Rocket League's own interface: back
 	clearForfeit("plugin unloaded");
 	clearKickoffHold("plugin unloaded");  // a held kickoff: the game runs again
@@ -292,7 +299,7 @@ void RLCareerCore::onUnload() {
 		Lock lk(mx_);
 		notice_.on = false;
 	}
-	stopLive("plugin unloaded");
+	stopLive("plugin unloaded", true);
 	setShowroom(false);
 	picturesStop();
 	blockInputNow_ = false;
@@ -306,10 +313,15 @@ void RLCareerCore::onUnload() {
 	box_.writeStatus(st);
 	box_.stop();
 	pads::stop();
-	Lock lk(mx_);
-	scoreboardOpen_ = false;
-	careerPortrait_.reset();
-	thumbs_.clear();
+	// the pictures go without our lock: that waits for the thread that draws, and it for the lock (handleGameMenu)
+	std::unique_ptr<ImageWrapper> picture;
+	decltype(thumbs_) thumbs;
+	{
+		Lock lk(mx_);
+		scoreboardOpen_ = false;
+		careerPortrait_.swap(picture);
+		thumbs_.swap(thumbs);
+	}
 }
 
 void RLCareerCore::logLine(const std::string& s) {
@@ -330,6 +342,7 @@ Where RLCareerCore::where() {
 
 void RLCareerCore::tick() {
 	if (unloading_) return;
+	auto step = [](const char* what) { freeze::g_place[freeze::Game].part.store(what, std::memory_order_release); };
 	const int64_t now = nowMs();
 	const Where before = where_;
 	where_ = where();
@@ -390,32 +403,32 @@ void RLCareerCore::tick() {
 		p.set("saved", false);
 		box_.sendEvent("closed", p);
 	}
-	ingameTick(now, ready);
+	step("ingameTick"), ingameTick(now, ready);
 	// training in free play: the active time (the touches come from their hook)
-	trainingTick(now, hasCar, editorOpen);
+	step("trainingTick"), trainingTick(now, hasCar, editorOpen);
 	// the car takes no driving input while the editor is open in freeplay
 	blockInputNow_ = editorOpen && blockInput_ && where_ == Where::Freeplay;
-	updateInputHook();
+	step("updateInputHook"), updateInputHook();
 
 	std::vector<std::string> bad;
 	for (auto& c : box_.takeCommands(&bad)) handleCommand(c);
-	coopPostTick(now);
+	step("coopPostTick"), coopPostTick(now);
 	for (auto& b : bad) logLine("BoostHub: a command was dropped: " + b);
-	forfeitTick();
-	kickoffTick();
-	bindsTick();
-	matchLengthTick();
-	boardTick();
-	streamTick();
-	casterTick(now);
-	teamNamesTick();
-	botNamesTick();
-	coopTick();
-	reportTick(now);
-	nextMatchTick(now);
-	hubPicturesTick(now);
-	workshopTick(now);
-	picturesTick(now);
+	step("forfeitTick"), forfeitTick();
+	step("kickoffTick"), kickoffTick();
+	step("bindsTick"), bindsTick();
+	step("matchLengthTick"), matchLengthTick();
+	step("boardTick"), boardTick();
+	step("streamTick"), streamTick();
+	step("casterTick"), casterTick(now);
+	step("teamNamesTick"), teamNamesTick();
+	step("botNamesTick"), botNamesTick();
+	step("coopTick"), coopTick();
+	step("reportTick"), reportTick(now);
+	step("nextMatchTick"), nextMatchTick(now);
+	step("hubPicturesTick"), hubPicturesTick(now);
+	step("workshopTick"), workshopTick(now);
+	step("picturesTick"), picturesTick(now);
 	perfTick(now);
 
 	// a look waiting (the editor waits until the pointer rests a moment, so moving across tiles stays smooth)
@@ -427,8 +440,8 @@ void RLCareerCore::tick() {
 			pending_.reset();
 		}
 	}
-	liveWatch();
-	matchLookTick(now);
+	step("liveWatch"), liveWatch();
+	step("matchLookTick"), matchLookTick(now);
 	if (req) {
 		std::string why;
 		bool ok = applyLive(req->preset, req->orange, &why);
@@ -436,11 +449,12 @@ void RLCareerCore::tick() {
 		Lock lk(mx_);
 		liveWhy_ = ok ? "" : why;
 	} else {
-		liveAgain();
+		step("liveAgain"), liveAgain();
 	}
-	freeLookTick(now);
+	step("freeLookTick"), freeLookTick(now);
 
 	// a preview only lives in freeplay: anywhere else your own car comes back at once
+	step("the end of tick");
 	if (liveOn_ && where_ != Where::Freeplay) stopLive(std::string("left freeplay (") + whereName(where_) + ")");
 	if (showroom_ && where_ != Where::Freeplay) setShowroom(false);
 	// someone else (the hub's Locker before a career match) set the item mod: it is theirs now
@@ -453,7 +467,7 @@ void RLCareerCore::tick() {
 			removeFile(box_.restoreFile());
 		}
 	}
-	writeStatus(false);
+	step("writeStatus"), writeStatus(false);
 }
 
 /** the menu runs badly on this PC: what took the time goes into the log and to the core (its log is what users send) */
@@ -481,6 +495,7 @@ void RLCareerCore::perfTick(int64_t now) {
 
 void RLCareerCore::handleCommand(const Json& c) {
 	const std::string cmd = c["cmd"].str();
+	freeze::Step step(freeze::Game, "a command", cmd.c_str());
 	if (c["lang"].isString()) {
 		std::string l = c["lang"].str();
 		Lock lk(mx_);
@@ -504,6 +519,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 			pending_.reset();
 		}
 		liveLast_.reset();
+		// a match starts now: the arena goes in a moment, and until then nobody gets another car
+		if (c["reason"].str() == "career match") freeHold_ = nowMs() + 60000;
 		stopLive(c["reason"].str("the core asked"));
 		writeStatus(true);
 	} else if (cmd == "edit") {

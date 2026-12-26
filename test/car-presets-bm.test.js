@@ -257,6 +257,8 @@ test("bm install: no BakkesMod or no DLL is said, not thrown", () => {
 
 const { SaveStore } = require("../core/kernel/storage");
 
+/** what the plugin of the last hub warned about */
+const warned = [];
 function hubWithBakkes(settings = {}, services = null, hooks = null) {
   const bm = tmp("hub-bm");
   fs.mkdirSync(path.join(bm, "plugins"), { recursive: true });
@@ -271,7 +273,7 @@ function hubWithBakkes(settings = {}, services = null, hooks = null) {
   const vars = { locker: lk, LOCKER_READY: false, bmDir: () => bm, saveId: "save-1", saveName: "Karriere 1", isProcessRunning: async () => false, drivenBody: () => 23, ownItemModCode: () => "", bmDataFile: (n) => path.join(bm, "data", "rlcareermode", n) };
   let store = null;
   const ctx = {
-    log: { info() {}, warn() {}, error() {}, debug() {} },
+    log: { info() {}, warn: (...a) => warned.push(a.join(" ")), error() {}, debug() {} },
     hooks: hooks || { has: () => false, after() {}, around() {} },
     events: { on: (name, fn) => (handlers[name] = handlers[name] || []).push(fn), emit: (name, payload) => (handlers[name] || []).forEach((fn) => fn(payload)) },
     settings: { get: (k) => settings[k], set() {}, onChange() {} },
@@ -936,5 +938,37 @@ test("item pictures: the worker waits while a match runs, and goes on afterwards
   } finally {
     await w.terminate();
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("bm main: where Rocket League stood still goes into the log, once", () => {
+  const timers = [];
+  const realSet = global.setInterval;
+  // @ts-ignore: the plugin's own timers, run by hand
+  global.setInterval = (fn, ms) => (timers.push([fn, ms]), { unref() {} });
+  let g;
+  try {
+    g = hubWithBakkes({});
+  } finally {
+    global.setInterval = realSet;
+  }
+  try {
+    const look = () => timers.filter(([, ms]) => ms === 3000).forEach(([fn]) => fn());
+    const file = path.join(g.p.dir, "freeze.txt");
+    fs.mkdirSync(g.p.dir, { recursive: true });
+    warned.length = 0;
+    look();
+    fs.writeFileSync(file, "Rocket League has stood still for 12 s: the game in freeLookTick\n");
+    look();
+    assert.deepEqual(warned, [], "still being written");
+    const before = new Date(Date.now() - 5000);
+    fs.utimesSync(file, before, before);
+    look();
+    look();
+    assert.equal(warned.length, 1);
+    assert.match(warned[0], /stood still for 12 s: the game in freeLookTick \(.*freeze\.dmp\)$/);
+    assert.ok(fs.existsSync(path.join(g.p.dir, "freeze-last.txt")), "kept for the next look");
+  } finally {
+    g.inst.deactivate();
   }
 });

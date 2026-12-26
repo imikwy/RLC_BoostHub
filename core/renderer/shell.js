@@ -136,6 +136,8 @@ class Shell {
     this.sideRoot = this.sideHost.attachShadow({ mode: "open" });
     this.sideTitle = h("div", { class: "rlc-side-title" });
     this.sideKey = h("div", { class: "rlc-side-key" });
+    // the way out with the mouse: a conversation back to its list, then out of the panel (the same as ○ / Esc)
+    this.sideOut = h("button", { class: "rlc-side-out rlc-no-focus", tabindex: "-1", onclick: () => this.leaveSide("mouse") });
     this.sideTabsEl = h("div", { class: "rlc-side-tabs" });
     this.sidePrev = h("button", { class: "rlc-bumper", tabindex: "-1", onclick: () => this.cycleSide(-1) });
     this.sideNext = h("button", { class: "rlc-bumper", tabindex: "-1", onclick: () => this.cycleSide(1) });
@@ -143,7 +145,7 @@ class Shell {
     this.sidePanel = h(
       "aside",
       { class: "rlc-side-panel" },
-      h("div", { class: "rlc-side-head" }, this.sideTitle, this.sideKey),
+      h("div", { class: "rlc-side-head" }, this.sideTitle, h("div", { class: "rlc-side-end" }, this.sideOut, this.sideKey)),
       h("div", { class: "rlc-side-tabrow rlc-no-focus" }, this.sidePrev, this.sideTabsEl, this.sideNext),
       this.sideBody
     );
@@ -412,7 +414,7 @@ class Shell {
       this.sideTabsEl.append(
         h(
           "button",
-          { class: ["rlc-side-tab", x.id === tab.id && "active"], tabindex: "-1", "aria-label": title, title, onclick: () => this.showSide(x.id) },
+          { class: ["rlc-side-tab", x.id === tab.id && "active"], tabindex: "-1", "aria-label": title, title, onclick: () => (x.id === this.sideTab && this.sideBackStep("mouse")) || this.showSide(x.id) },
           x.glyph ? h("span", { class: "rlc-side-glyph" }, String(x.glyph).slice(0, 2)) : icon(x.icon, 22),
           badgeEl(this.sideBadge(x)),
           h("span", { class: "rlc-side-tab-tip", "aria-hidden": "true" }, title)
@@ -446,6 +448,7 @@ class Shell {
     if (keep) keepFocus(this.sideBody, draw);
     else draw();
     this.sideBody.scrollTop = scroll;
+    this.drawSideOut();
     this.sideBadgeSig = this.sideSignature();
     // the selected control went away with the redraw (a message was sent): the tab's first one instead
     if (this.onSideDrawn) safe(() => this.onSideDrawn(), null, this.log);
@@ -486,6 +489,17 @@ class Shell {
   sideBackStep(source) {
     if (!this.sideOpen || !this.sideBack) return false;
     return !!safe(() => this.sideBack(source), false, this.log);
+  }
+
+  /** one step out of the side panel: the tab's own back, else the panel closes */
+  leaveSide(source) {
+    return this.sideBackStep(source) || this.closeMenu();
+  }
+
+  /** the button at the top of the side panel says where it leads: "Back" in a conversation, else "Close" */
+  drawSideOut() {
+    clear(this.sideOut);
+    this.sideOut.append(icon(this.sideBack ? "back" : "close", 16), ...keys(this.mode, "back"), h("span", null, this.t(this.sideBack ? "hint.back" : "hint.close")));
   }
 
   closeSide() {
@@ -1179,6 +1193,7 @@ class Shell {
     this.mode = mode;
     this.update();
     this.drawHints();
+    if (this.sideOpen) this.drawSideOut();
   }
 
   drawHints() {

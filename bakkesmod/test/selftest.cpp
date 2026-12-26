@@ -44,6 +44,7 @@
 #include "stage.h"
 #include "depth.h"
 #include "util.h"
+#include "freeze.h"
 
 using namespace rlcc;
 
@@ -719,6 +720,19 @@ static void testStream() {
 	CHECK(!parse(Json::parse("[1]"), &p, &why));
 	why.clear();
 	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"position":"nowhere"}})"), &p, &why) && p.on && p.pos == notices::Pos::TopLeft && !why.empty());
+	// moved from its spot: held inside the limits, never off the screen
+	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"position":"bottom-left","x":10,"y":-20}})"), &p, &why) && p.dx == 10 && p.dy == -20);
+	{
+		const notices::Spot from = notices::place(p.pos, 1920.f, 1080.f, 400.f, 200.f);
+		const notices::Spot to = place(p, 1920.f, 1080.f, 400.f, 200.f);
+		CHECK(to.x == from.x + 192.f && to.y == from.y - 216.f);
+		p.dx = -50;
+		p.dy = 50;
+		const notices::Spot edge = place(p, 1920.f, 1080.f, 400.f, 200.f);
+		CHECK(edge.x == 0.f && edge.y == 880.f);
+	}
+	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"x":900,"y":-900}})"), &p, &why) && p.dx == 50 && p.dy == -50);
+	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"position":"top-right"}})"), &p, &why) && p.dx == 0 && p.dy == 0);
 	// texts and colours
 	CHECK(viewersText(950, true) == "950" && viewersText(1234, true) == "1'234" && viewersText(1234, false) == "1,234");
 	CHECK(viewersText(12345, false) == "12.3K" && viewersText(10000, false) == "10K" && viewersText(2500000, false) == "2.5M" && viewersText(-5, false) == "0");
@@ -1748,6 +1762,37 @@ int main(int argc, char** argv) {
 		CHECK(find().x == b.x && find().y == b.y);
 	}
 	testDepth();
+	{
+		// the game stands still: which part of ours it was in, and a picture of its threads
+		namespace fz = rlcc::freeze;
+		CHECK(fz::text(14.2, nullptr, "", nullptr, 0) == "Rocket League has stood still for 14 s: the game in its own code, drawing in its own code, our lock free");
+		CHECK(fz::text(12, "a command", "board", "our drawing", 1) == "Rocket League has stood still for 12 s: the game in a command, last command board, drawing in our drawing, our lock held");
+		const auto dir = std::filesystem::temp_directory_path() / ("rlcc-freeze-" + std::to_string(std::rand()));
+		std::filesystem::create_directories(dir);
+		std::recursive_mutex mx;
+		auto read = [&] { return rlcc::readText(dir / L"freeze.txt").value_or(""); };
+		auto wait = [&](const char* what) {
+			for (int i = 0; i < 100 && read().find(what) == std::string::npos; i++) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			return read().find(what) != std::string::npos;
+		};
+		fz::start(dir, &mx, 240);
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		CHECK(read().empty());  // no tick yet: the game is not there, nothing stands still
+		fz::tick();
+		{
+			fz::Step a(fz::Game, "tick");
+			fz::Step b(fz::Game, "a command", "board");
+			std::lock_guard<std::recursive_mutex> lk(mx);
+			CHECK(wait("the game in a command, last command board, drawing in its own code, our lock held"));
+		}
+		CHECK(fz::g_place[fz::Game].part.load() == nullptr);
+		fz::tick();
+		CHECK(wait("it went on after"));
+		fz::stop();
+		std::error_code ec;
+		CHECK(std::filesystem::file_size(dir / L"freeze.dmp", ec) > 10000);
+		std::filesystem::remove_all(dir, ec);
+	}
 	std::printf("rlcc_selftest: %d passed, %d failed\n", passed, failed);
 	return failed ? 1 : 0;
 }

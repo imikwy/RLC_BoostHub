@@ -250,6 +250,10 @@ button { cursor: pointer; }
 .rlc-side-panel.in { animation: rlc-slide-r var(--rlc-speed) ease-out; }
 @keyframes rlc-slide-r { from { transform: translateX(30px); opacity: 0; } }
 .rlc-side-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px; margin-bottom: 16px; }
+.rlc-side-title { min-width: 0; } .rlc-side-end { display: flex; align-items: center; gap: 12px; flex: none; }
+.rlc-side-out { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--rlc-line); border-radius: 10px;
+  background: rgba(255,255,255,.04); color: var(--rlc-text-dim); font: inherit; font-size: 13.5px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.rlc-side-out:hover { color: var(--rlc-text); background: rgba(255,255,255,.09); }
 .rlc-side-title b { display: block; font-size: 20px; font-weight: 700; }
 .rlc-side-title span { display: block; margin-top: 2px; color: var(--rlc-text-dim); font-size: 13px; }
 .rlc-side-tabrow { display: flex; align-items: center; gap: 8px; padding: 0 22px 14px; border-bottom: 1px solid var(--rlc-line); }

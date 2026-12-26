@@ -546,7 +546,7 @@ module.exports = function activate(ctx) {
       const box = h("div", { class: "pl-chat" }, stream.lines.length ? stream.lines.map(chatLine) : h("p", { class: "sys" }, t(L("Der Chat füllt sich gleich.", "The chat fills up in a moment."))));
       requestAnimationFrame(() => (box.scrollTop = box.scrollHeight));
       return {
-        left: { nodes: [ig.panel(null, h("div", { class: "pl-top" }, name(stream.live.title), h("em", { class: "pl-on" }, "LIVE")), h("div", { class: "pl-live" }, liveNumbers()), stream.live.games ? ig.line(t(L("{n} Spiele, {w} gewonnen", "{n} games, {w} won"), { n: stream.live.games, w: stream.live.wins }), "dim") : ig.line(L("Spiel los: Der Chat schaut zu.", "Go and play: the chat is watching."), "dim")), h("div", { class: "g-cards g-rows cr-top" }, tw.raidTargets && tw.raidTargets.length ? dial({ key: "tw/raid", label: L("Raid am Ende", "Raid at the end"), note: L("Er merkt es sich", "They will remember it"), value: t(raids[stream.raid] || raids[""]), step: (n) => ((stream.raid = turn(raids, stream.raid, n)), page.draw()) }) : null), go("tw/end", "exit", L("Stream beenden", "End stream"), end, { soft: true })] },
+        left: { nodes: [ig.panel(null, h("div", { class: "pl-top" }, name(stream.live.title), h("em", { class: "pl-on" }, "LIVE")), h("div", { class: "pl-live" }, liveNumbers()), stream.live.games ? ig.line(t(L("{n} Spiele, {w} gewonnen", "{n} games, {w} won"), { n: stream.live.games, w: stream.live.wins }), "dim") : ig.line(L("Spiel los: Der Chat schaut zu.", "Go and play: the chat is watching."), "dim")), h("div", { class: "g-cards g-rows cr-top" }, tw.raidTargets && tw.raidTargets.length ? dial({ key: "tw/raid", label: L("Raid am Ende", "Raid at the end"), note: L("Er merkt es sich", "They will remember it"), value: t(raids[stream.raid] || raids[""]), step: (n) => ((stream.raid = turn(raids, stream.raid, n)), page.draw()) }) : null, spotRow(page)), go("tw/end", "exit", L("Stream beenden", "End stream"), end, { soft: true })] },
         right: { nodes: ig.panel(L("Chat", "Chat"), box) },
       };
     }
@@ -560,8 +560,29 @@ module.exports = function activate(ctx) {
     const last = tw.last || [];
     return {
       left: { title: L("Letzte Streams", "Last streams"), nodes: last.length ? ig.scroll("tw", h("div", { class: "g-cards g-rows" }, last.map((x, i) => ig.row({ i, title: x.title, sub: [ago(x.date), t(L("{n} Spiele, {w} gewonnen", "{n} games, {w} won"), { n: x.games, w: x.wins }), x.raided ? t(L("Raid zu {n}", "raided {n}"), { n: x.raided.name }) : ""].filter(Boolean).join("  ·  "), side: [h("small", { class: "g-dim" }, t(L("Spitze {n}", "Peak {n}"), { n: compact(x.peak) })), h("b", { class: "g-up" }, "+" + compact(x.follows))] })))) : ig.empty("pulse", L("Noch keine Streams", "No streams yet"), L("Geh live, bevor du spielst: Der Chat schaut mit und reagiert auf jedes Tor.", "Go live before you play: the chat watches and reacts to every goal.")) },
-      right: { title: L("Dein Kanal", "Your channel"), nodes: [ig.panel(null, ig.big([{ label: L("Follower", "Followers"), value: compact(tw.followers) }, { label: L("Abos", "Subs"), value: compact(tw.subs) }]), ig.kv([[L("Streams", "Streams"), compact(tw.streams)], [L("Verdient", "Earned"), dollars(tw.earned)], tw.unpaid ? [L("Diesen Monat", "This month"), "+" + dollars(tw.unpaid), "good"] : null])), h("div", { class: "g-cards g-rows cr-top" }, ig.row({ key: "tw/title", title: title || t(L("Titel des Streams", "Stream title")), sub: title ? "" : L("Leer: einer wird gewählt", "Empty: one is picked"), side: ctx.icon("edit", 22), run: async () => { const x = await typeText(L("Titel des Streams", "Stream title"), title); if (x != null) ((title = x), page.draw()); } }))] },
+      right: { title: L("Dein Kanal", "Your channel"), nodes: [ig.panel(null, ig.big([{ label: L("Follower", "Followers"), value: compact(tw.followers) }, { label: L("Abos", "Subs"), value: compact(tw.subs) }]), ig.kv([[L("Streams", "Streams"), compact(tw.streams)], [L("Verdient", "Earned"), dollars(tw.earned)], tw.unpaid ? [L("Diesen Monat", "This month"), "+" + dollars(tw.unpaid), "good"] : null])), h("div", { class: "g-cards g-rows cr-top" }, ig.row({ key: "tw/title", title: title || t(L("Titel des Streams", "Stream title")), sub: title ? "" : L("Leer: einer wird gewählt", "Empty: one is picked"), side: ctx.icon("edit", 22), run: async () => { const x = await typeText(L("Titel des Streams", "Stream title"), title); if (x != null) ((title = x), page.draw()); } }), spotRow(page))] },
       bar: { say: [h("strong", null, t(L("Der Chat schaut deine Spiele", "The chat watches your games"))), t(L("Kostet etwas Energie", "Costs a little energy"))], cta: { key: "tw/go", first: true, icon: "pulse", title: L("Live gehen", "Go live"), run: start } },
+    };
+  }
+
+  /** where the chat stands while you play: dragged with the mouse, or moved with left and right */
+  const spotRow = (page) => ig.row({ key: "tw/spot", art: ctx.icon("chat", 30), title: L("Chat in Rocket League verschieben", "Move the chat in Rocket League"), sub: Y().spot.NAME[Y().spot.now().position], side: chev(), run: () => page.open("spot") });
+  function spotPage(page) {
+    const S = Y().spot;
+    const now = S.now();
+    const move = (to) => (void S.move(to), page.draw());
+    const next = (n) => S.POSITIONS[(S.POSITIONS.indexOf(now.position) + n + S.POSITIONS.length) % S.POSITIONS.length];
+    const pct = (n) => (n > 0 ? "+" : "") + n + " %";
+    const by = (key, label) => dial({ key: "sp/" + key, label, value: pct(now[key]), step: (n) => move({ [key]: Math.max(-S.MAX, Math.min(S.MAX, now[key] + n)) }) });
+    return {
+      title: L("Stream-Chat", "Stream chat"),
+      left: {
+        nodes: [
+          h("div", { class: "g-cards g-rows" }, dial({ key: "sp/at", first: true, label: L("Stelle", "Position"), value: S.NAME[now.position], step: (n) => move({ position: next(n), x: 0, y: 0 }) }), by("x", L("Links / rechts", "Left / right")), by("y", L("Hoch / runter", "Up / down"))),
+          now.x || now.y ? go("sp/reset", "close", L("Zurück an die Stelle", "Back to the position"), () => move({ x: 0, y: 0 }), { soft: true }) : null,
+        ],
+      },
+      right: { nodes: ig.panel(L("So steht er im Spiel", "How it stands in the game"), S.screen(() => page.draw()), ig.line(L("Mit der Maus ziehen geht auch.", "You can drag it with the mouse too."), "dim")) },
     };
   }
 
@@ -631,6 +652,7 @@ module.exports = function activate(ctx) {
       if (page.sub === "upload") return upload(v, page);
       if (page.sub === "collab") return collab(v, page);
       if (page.sub === "stats") return numbers(v, page);
+      if (page.sub === "spot") return spotPage(page);
       if (page.sub === "video" && video) return videoPage(v, page);
       if (page.sub === "pr" && v.pr) return press(v, page);
       if (part === "youtube" || part === "twitch") safe(() => Y().markSeen(part), 0);

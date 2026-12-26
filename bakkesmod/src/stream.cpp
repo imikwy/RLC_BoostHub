@@ -8,6 +8,8 @@ namespace rlcc {
 namespace stream {
 
 namespace {
+constexpr int kMaxMove = 50;  // percent of the screen, as in the core (creator-hub/spot.js)
+
 int clampInt(int v, int lo, int hi) { return std::max(lo, std::min(hi, v)); }
 
 bool flag(const Json& o, const char* key, bool def) {
@@ -17,6 +19,13 @@ bool flag(const Json& o, const char* key, bool def) {
 }  // namespace
 
 bool shows(Where w, bool match, bool practice) { return match || (practice && w == Where::All); }
+
+notices::Spot place(const Profile& p, float sw, float sh, float w, float h) {
+	notices::Spot s = notices::place(p.pos, sw, sh, w, h);
+	s.x = std::round(std::max(0.f, std::min(s.x + sw * p.dx / 100.f, sw - w)));
+	s.y = std::round(std::max(0.f, std::min(s.y + sh * p.dy / 100.f, sh - h)));
+	return s;
+}
 
 float scaleOf(const std::string& size) {
 	if (size == "small") return 0.85f;
@@ -64,6 +73,8 @@ bool parse(const Json& cmd, Profile* out, std::string* why) {
 	const Json& o = cmd["overlay"];
 	if (o.isObject()) {
 		if (o["position"].isString() && !notices::fromName(o["position"].str(), &p.pos) && why) *why = "position \"" + o["position"].str() + "\" unknown: top-left";
+		p.dx = clampInt(o["x"].asInt(0), -kMaxMove, kMaxMove);
+		p.dy = clampInt(o["y"].asInt(0), -kMaxMove, kMaxMove);
 		p.scale = scaleOf(o["size"].str("medium"));
 		p.showViewers = flag(o, "viewers", true);
 		p.showTitle = flag(o, "title", false);

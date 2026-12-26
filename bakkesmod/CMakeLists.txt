@@ -55,7 +55,7 @@ add_library(rlcc_core STATIC
   src/titlefx.cpp)
 target_include_directories(rlcc_core PUBLIC src)
 
-add_executable(rlcc_selftest test/selftest.cpp)
+add_executable(rlcc_selftest test/selftest.cpp src/freeze.cpp)
 target_link_libraries(rlcc_selftest PRIVATE rlcc_core)
 
 # ---------------------------------------------------------------- the plugin
@@ -73,6 +73,7 @@ if(RLCC_PLUGIN)
 
   add_library(RLCareerCore SHARED
     src/plugin.cpp
+    src/freeze.cpp
     src/dump.cpp
     src/live.cpp
     src/pictures_game.cpp
@@ -111,6 +112,10 @@ if(RLCC_PLUGIN)
   target_include_directories(RLCareerCore PRIVATE src "${IMGUI_DIR}" "${BAKKESMOD_SDK}/include")
   target_link_libraries(RLCareerCore PRIVATE rlcc_core "${BAKKESMOD_SDK}/lib/pluginsdk.lib" Xinput d3d11)
   set_target_properties(RLCareerCore PROPERTIES OUTPUT_NAME "RLCareerCore")
+  # symbols to read a user's freeze.dmp with (build\RLCareerCore.pdb, kept with the release, never shipped); the DLL
+  # names the file without its folder
+  target_compile_options(RLCareerCore PRIVATE /Zi)
+  target_link_options(RLCareerCore PRIVATE /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:RLCareerCore.pdb)
   # the in-game menu without the game: pictures of gamemenu::draw (tools/menu_preview.cpp)
   add_executable(rlcc_menu_preview tools/menu_preview.cpp src/gamemenu_draw.cpp
     ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_widgets.cpp ${IMGUI_DIR}/imgui_impl_dx11.cpp)

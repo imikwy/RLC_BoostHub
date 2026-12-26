@@ -37,3 +37,19 @@ test("navigation: Team → Training is not what Team opens next time; every sele
   assert.equal(s.lastTabOf.get("team"), "player-staff.staff");
   assert.equal(s.navSeq, 7);
 });
+
+test("side panel: a step out leads from a conversation to its list, then closes the panel", () => {
+  const s = fakeShell([]);
+  const calls = [];
+  s.side = { classList: { contains: () => false } }; // open
+  s.closeMenu = () => (calls.push("close"), true);
+  s.sideBack = (source) => {
+    calls.push("list/" + source);
+    s.sideBack = null; // the list is drawn: nothing to go back to
+    return true;
+  };
+  s.leaveSide("mouse");
+  assert.deepEqual(calls, ["list/mouse"], "the conversation's own back first, the panel stays open");
+  s.leaveSide("mouse");
+  assert.deepEqual(calls, ["list/mouse", "close"]);
+});

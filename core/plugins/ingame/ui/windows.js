@@ -145,7 +145,7 @@ module.exports = function activate(ctx) {
     });
     const n = Math.max(heads.length, ...rows.map((r) => r.cells.length));
     // the name gets the room, numbers stay narrow
-    const cols = Array.from({ length: n }, (_, i) => ({ label: "", ...heads[i], w: rows.some((r) => (r.cells[i] || "").length > 9) || /spieler|player|name/i.test((heads[i] || { label: "" }).label) ? "1.6fr" : ".8fr" }));
+    const cols = Array.from({ length: n }, (_, i) => ({ label: "", ...heads[i], w: ((heads[i] || { label: "" }).label.length > 9 || rows.some((r) => (r.cells[i] || "").length > 9)) || /spieler|player|name/i.test((heads[i] || { label: "" }).label) ? "1.6fr" : ".8fr" }));
     return ig.panel(null, ig.table(cols, rows));
   }
   const ICON = { bench: "users", release: "forward", pick: "edit" };
@@ -162,7 +162,7 @@ module.exports = function activate(ctx) {
       box.append(node);
     };
     const acts = w.parts.filter((x) => x.k === "act");
-    const main = acts.find((x) => x.el.classList.contains("primary")) || acts[0];
+    const main = acts.find((x) => x.el.classList.contains("primary")) || acts.find((x) => !x.el.matches("[data-pf-more]")); // ("show all" stands in the middle of the page)
     for (const x of w.parts) {
       if (x.k === "head") lines(headOf(x.el));
       else if (x.k === "chips") lines(h("div", { class: "w-chips" }, x.list.map((c) => h("div", null, h("b", null, c.value), h("small", null, c.label)))));
@@ -193,7 +193,9 @@ module.exports = function activate(ctx) {
     el.classList.toggle("g-two", !!right.length);
     el.append(ig.head(w.title, "", leave, L("Zurück", "Back")));
     el.append(h("div", { class: "g-left" }, ig.scroll("win/l", left)));
-    if (right.length) el.append(h("div", { class: "g-right" }, ig.scroll("win/r", right)));
+    // (a profile with its history has wide tables: the right side gets the room the left one leaves)
+    const past = modal().querySelector(".pf");
+    if (right.length) el.append(h("div", { class: ["g-right", past && "w-past"] }, ig.scroll("win/r", right)));
   }
   ig.screens.set("win/modal", {
     shot: "page",

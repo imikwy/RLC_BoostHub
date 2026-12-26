@@ -458,6 +458,16 @@ module.exports = function bakkes(ctx, api) {
     else link.send(f, "match-look", p);
   }
 
+  /** Rocket League stood still (freeze.txt, bakkesmod/src/freeze.h): where, into our log, which is what users send */
+  function freezeLog() {
+    const f = files();
+    const file = f && path.join(f.dir, "freeze.txt");
+    if (!file || !fs.existsSync(file) || Date.now() - fs.statSync(file).mtimeMs < 1500) return; // being written
+    const text = fs.readFileSync(file, "utf8").replace(/\s+/g, " ").trim().slice(0, 400);
+    fs.renameSync(file, path.join(f.dir, "freeze-last.txt"));
+    if (text) log.warn(`${text} (the picture of its threads: ${path.join(f.dir, "freeze.dmp")})`);
+  }
+
   /**
    * The active preset for free play (freeLook in the plugin): it wears it in every arena, with no garage open. The
    * plugin says in its status which look it has; another one (a change, a restart, a new plugin) and it gets ours. An
@@ -1419,6 +1429,7 @@ module.exports = function bakkes(ctx, api) {
   every(5000, askGame);
   every(2000, holdPictures);
   every(1000, freeLook);
+  every(3000, freezeLog);
   every(1000, sendMatchBinds);
   every(1000, sendNotices);
   every(1000, sendKeys);

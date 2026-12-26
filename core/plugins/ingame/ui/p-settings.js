@@ -11,7 +11,7 @@ module.exports = function activate(ctx) {
 
   /** what matters (owner/key), and the features whose settings belong to the topic */
   const TOPICS = [
-    { id: "rl", title: L("Rocket League", "Rocket League"), top: ["ingame/menu", "ingame/arena", "ingame/titleScreen", "ingame/rumble", "ingame/sounds", "keep-rl-open/withHub", "keep-rl-open/enabled", "car-presets/inGame", "car-presets/gameMenu", "car-presets/noticePosition", "car-presets/scoreboard"], of: ["ingame", "keep-rl-open", "car-presets", "titles", "clan-tag", "match-report", "commentator"] },
+    { id: "rl", title: L("Rocket League", "Rocket League"), top: ["ingame/menu", "ingame/arena", "ingame/titleScreen", "ingame/rumble", "ingame/sounds", "keep-rl-open/withHub", "keep-rl-open/enabled", "car-presets/inGame", "car-presets/gameMenu", "car-presets/noticePosition", "creator-hub/overlayPosition", "car-presets/scoreboard"], of: ["ingame", "keep-rl-open", "car-presets", "titles", "clan-tag", "match-report", "commentator"] },
     { id: "keys", title: L("Steuerung", "Controls"), top: ["car-presets/keySearchPad", "car-presets/keySearchKb", "car-presets/keyForfeitPad", "car-presets/keyForfeitKb", "car-presets/matchBinds", "car-presets/bindTacticUp", "car-presets/bindTacticDown", "car-presets/bindKickoffLeft", "car-presets/bindKickoffRight"], core: /input|pad|control|hint|key|hold/i, chat: true, of: [] },
     { id: "match", title: L("Match & Bots", "Match & bots"), top: ["career-settings/difficulty", "career-settings/matchLength", "career-settings/seriesLength", "bot-tuning/presetAll", "bot-tuning/humanBots", "bot-tuning/chatAmount", "career-settings/forfeitBots", "career-settings/forfeitMine", "career-settings/botSystem"], of: ["career-settings", "bot-tuning", "sim-rest"], links: ["bot-tuning.presets"] },
     { id: "career", title: L("Karriere", "Career"), top: ["career-ui/nextStop", "training/xp", "training/level", "wellbeing/strength", "lifestyle/strength", "road-to-pro/pace"], first: ["editor.main"], of: ["career-ui", "career-setup", "road-to-pro", "career-history", "play-as-pro", "training", "wellbeing", "lifestyle", "player-staff"] },
@@ -24,6 +24,12 @@ module.exports = function activate(ctx) {
   const isChat = (s) => /^qc/.test(s.key);
 
   let query = "";
+  /** the topic the search was typed on: another one (L1/R1, a click) starts without it, or it would only show the same results */
+  let askedOn = "";
+  const onTopic = (/** @type {string} */ part) => {
+    if (part !== askedOn) query = "";
+    askedOn = part;
+  };
   const nameOf = (g) => (g.owner === "core" ? "BoostHub" : t((g.info && g.info.title) || (g.info && g.info.name) || g.owner));
 
   /** what the setting says now @param {any} s */
@@ -187,9 +193,10 @@ module.exports = function activate(ctx) {
     when: () => true,
     every: 60000,
     load: () => RLC.settings.describe(),
-    sig: (v) => [query, v.map((g) => g.settings.map((s) => s.value))],
+    sig: (v, part) => (onTopic(part), [query, v.map((g) => g.settings.map((s) => s.value))]),
     parts: () => TOPICS.map(({ id, title }) => ({ id, title })),
     view(v, part, page) {
+      onTopic(part);
       const topic = TOPICS.find((x) => x.id === part) || TOPICS[0];
       const items = itemsOf(page, v, topic);
       const ld = ig.listDetail({

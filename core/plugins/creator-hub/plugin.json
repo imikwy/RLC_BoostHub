@@ -2,7 +2,7 @@
   "id": "creator-hub",
   "name": "Social Hub",
   "title": { "de": "Social Hub", "en": "Social Hub" },
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": {
     "de": "Alle Kanäle an einem Ort: Y, YouTube und Twitch mit eigenen Zahlen, deine Profilkarte und eine Rangliste der Spieler, Clubs und Creator mit der grössten Reichweite. Auf YouTube lädst du Videos zu dem hoch, was in deiner Karriere passiert. Ersetzt die Socials-Seite des Spiels.",
     "en": "All channels in one place: Y, YouTube and Twitch with their own numbers, your profile card and a ranking of the players, clubs and creators with the biggest reach. On YouTube you upload videos about what happens in your career. Replaces the game's Socials page."
@@ -107,6 +107,7 @@
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
   "renderer": [
+    "spot.js",
     "ui.js"
   ],
   "provides": [
@@ -239,12 +240,12 @@
         "en": "LIVE in Rocket League"
       },
       "label": {
-        "de": "Wo",
-        "en": "Where"
+        "de": "Stelle des Stream-Chats",
+        "en": "Position of the stream chat"
       },
       "description": {
-        "de": "Die Stelle auf dem Bildschirm. Gilt sofort.",
-        "en": "The spot on the screen. Applies at once."
+        "de": "Wo LIVE, Zuschauer und Chat in Rocket League stehen. Auf der Seite deines Streams kannst du sie auch mit der Maus verschieben. Gilt sofort.",
+        "en": "Where LIVE, the viewers and the chat stand in Rocket League. On your stream's page you can also move them with the mouse. Applies at once."
       },
       "options": [
         {
@@ -304,6 +305,46 @@
           }
         }
       ]
+    },
+    {
+      "key": "overlayX",
+      "type": "number",
+      "default": 0,
+      "min": -50,
+      "max": 50,
+      "step": 1,
+      "section": {
+        "de": "LIVE in Rocket League",
+        "en": "LIVE in Rocket League"
+      },
+      "label": {
+        "de": "Stream-Chat nach links / rechts",
+        "en": "Stream chat left / right"
+      },
+      "description": {
+        "de": "Verschiebt ihn von seiner Stelle aus, in Prozent des Bildschirms. Minus: nach links.",
+        "en": "Moves it from its position, in percent of the screen. Minus: to the left."
+      }
+    },
+    {
+      "key": "overlayY",
+      "type": "number",
+      "default": 0,
+      "min": -50,
+      "max": 50,
+      "step": 1,
+      "section": {
+        "de": "LIVE in Rocket League",
+        "en": "LIVE in Rocket League"
+      },
+      "label": {
+        "de": "Stream-Chat nach oben / unten",
+        "en": "Stream chat up / down"
+      },
+      "description": {
+        "de": "Verschiebt ihn von seiner Stelle aus, in Prozent des Bildschirms. Minus: nach oben.",
+        "en": "Moves it from its position, in percent of the screen. Minus: up."
+      }
     },
     {
       "key": "overlaySize",

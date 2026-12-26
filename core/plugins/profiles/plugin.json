@@ -1,0 +1,26 @@
+{
+  "id": "profiles",
+  "name": "Profile",
+  "title": { "de": "Profile", "en": "Profiles" },
+  "version": "0.1.0",
+  "description": {
+    "de": "Mehr in den Profilen von Spielern und Clubs: jede Saison mit Club, Overall und Statistiken, jeder Wechsel mit Ablöse, Titel und Platzierungen. Alles ab dem Start deiner Karriere.",
+    "en": "More in the profiles of players and clubs: every season with club, overall and stats, every move with its fee, titles and placements. All of it from the start of your career on."
+  },
+  "features": [
+    { "de": "Spieler: jede Saison mit Club, Overall zum Saisonstart und Statistiken", "en": "Players: every season with club, overall at its start and stats" },
+    { "de": "Spieler: frühere Clubs und Wechsel mit Ablöse", "en": "Players: earlier clubs and moves with their fee" },
+    { "de": "Clubs: Titel und Platzierungen bei den grossen Turnieren", "en": "Clubs: titles and placements at the big tournaments" },
+    { "de": "Clubs: Zugänge und Abgänge", "en": "Clubs: players in and out" }
+  ],
+  "author": "BoostHub",
+  "license": "BoostHub License",
+  "core": ">=0.1.0",
+  "game": ">=0.2.0-beta.38",
+  "main": "main.js",
+  "renderer": ["ui.js"],
+  "styles": ["ui.css"],
+  "careers": ["player", "manager"],
+  "defaultEnabled": true,
+  "provides": ["profiles"]
+}

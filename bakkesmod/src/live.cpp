@@ -472,8 +472,10 @@ void RLCareerCore::freeLookTick(int64_t now) {
 	if (where_ != Where::Freeplay || gameWrapper->IsInOnlineGame()) {
 		freePri_ = 0;
 		freeTries_ = 0;
+		freeHold_ = 0;
 		return;
 	}
+	if (now < freeHold_) return;
 	if (liveOn_) {  // the preview's: it gives the car back as it was in the arena, so this goes on anew after it
 		freePri_ = 0;
 		return;
@@ -484,7 +486,12 @@ void RLCareerCore::freeLookTick(int64_t now) {
 	const int team = pri.GetTeamNum() == 1 ? 1 : 0;
 	if (freePri_ == pri.memory_address && freeTeam_ == team && freeCode_ == freeLook_) return;
 	if (freeLook_.empty()) {
-		if (freePri_ == pri.memory_address && liveOwn_.pri == freePri_) putDirect(nullptr, false, nullptr);
+		if (freePri_ == pri.memory_address && liveOwn_.pri == freePri_) {
+			putDirect(nullptr, false, nullptr);
+			liveOwn_ = OwnLoadout{};  // read anew before the next look: they may change their car in the meantime
+			liveTint_ = Tint{};
+			logLine("BoostHub: your own car is back");
+		}
 		freePri_ = 0;
 		return;
 	}
@@ -693,7 +700,14 @@ void RLCareerCore::liveAgain() {
 	if (applyLive(r.preset, r.orange, nullptr)) liveWorn(r);
 }
 
-void RLCareerCore::stopLive(const std::string& reason) {
+/**
+ * The preview ends. What the player drives then (the active preset or their own car) is freeLookTick's to put on: it
+ * takes over here, with what the player had. Both used to do it in the same tick, the own car and then the preset:
+ * two fresh cars at once, as a match was starting, and a tester's Rocket League stood still there every time (issue
+ * 78). Now it is one fresh car, none when the preview showed that very look, and none at all while a match starts.
+ * `ownNow`: the plugin goes, the own car has to be back before that.
+ */
+void RLCareerCore::stopLive(const std::string& reason, bool ownNow) {
 	if (!liveOn_) return;
 	igMoves(3000);
 	bool inFreeplay = gameWrapper->IsInFreeplay();
@@ -701,7 +715,18 @@ void RLCareerCore::stopLive(const std::string& reason) {
 		CarWrapper car = gameWrapper->GetLocalCar();
 		PriWrapper pri = car.IsNull() ? PriWrapper(0) : car.GetPRI();
 		// only on the player it was read from: the next arena starts with the own car anyway
-		if (inFreeplay && !pri.IsNull() && pri.memory_address == liveOwn_.pri) putDirect(nullptr, false, nullptr);
+		const bool same = inFreeplay && !pri.IsNull() && pri.memory_address == liveOwn_.pri;
+		if (same && !ownNow) {
+			liveOn_ = false;
+			livePri_ = 0;
+			setCode_.clear();
+			freePri_ = liveOwn_.pri;
+			freeCode_ = "?";  // no code: whatever is due counts as a change
+			freeTries_ = 0;
+			logLine("BoostHub: the preview is over (" + reason + ")");
+			return;
+		}
+		if (same) putDirect(nullptr, false, nullptr);
 		liveOwn_ = OwnLoadout{};
 		liveTint_ = Tint{};
 		livePri_ = 0;

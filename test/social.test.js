@@ -1038,3 +1038,11 @@ test("all chats: every conversation opens in the panel; Y mentions are answered 
   const gc = fs.readFileSync(path.join(PLUGIN_DIR, "gamechat.js"), "utf8");
   assert.ok(!/ß/.test(gc + ui));
 });
+
+test("one conversation at a time: every way into a chat closes the one before", () => {
+  const ui = fs.readFileSync(path.join(PLUGIN_DIR, "ui.js"), "utf8");
+  // a chat left open would stay in front of the new one, and "back" would lead into it instead of the list
+  assert.match(ui, /const show = \(open\) => \(view\.messages = \{ pid: null, pick: false, reveal: null, staff: null, game: null, talk: null, \.\.\.open \}\);/);
+  assert.doesNotMatch(ui, /view\.messages\.(staff|game|talk) = (?!null)/, "opened only through show()");
+  assert.doesNotMatch(ui, /view\.messages\.pid = (?!null)/, "opened only through show()");
+});

@@ -20,6 +20,7 @@
 #include "imgui_internal.h"
 
 #include "plugin.h"
+#include "freeze.h"
 #include "perf.h"
 #include "fonts.h"
 #include "ui_kit.h"
@@ -70,10 +71,12 @@ uint32_t hexOf(const std::string& h) {
 // ------------------------------------------------------------------ frame
 
 void RLCareerCore::Render() {
+	freeze::Step step(freeze::Draw, "our drawing");
 	perf::Scope t(perf::Render);
 	std::unique_lock<std::recursive_mutex> lk(mx_, std::defer_lock);
 	{
 		perf::Scope w(perf::Lock);
+		freeze::Step wait(freeze::Draw, "our drawing (waiting for the lock)");
 		lk.lock();
 	}
 	const int64_t now = nowMs();
