@@ -4,7 +4,8 @@ rem Settings -> Setup -> "Uninstall BoostHub" copy this file to %TEMP% and start
 rem goes, this file must not be in it. First argument: the install folder; the rest goes on to uninstall.js
 rem (--keep-saves, --delete-saves, --wait-pid <pid>).
 rem   1. the runtime: RL Career Hub's own (install.json hubDir), else BoostHub's copy of the game,
-rem   2. uninstall.js asks, checks and removes (see there),
+rem   2. uninstall.js checks and shows the question about the saves (code 5: the hub's runtime cannot read a key),
+rem      choice.exe takes 1, 2 or 3 here, and uninstall.js does the rest with that answer,
 rem   3. code 3: the runtime was the game copy: it is removed here, once uninstall.js has ended.
 rem No labels: works with LF line ends too. The last line deletes this file.
 setlocal EnableExtensions DisableDelayedExpansion
@@ -47,6 +48,13 @@ set "ELECTRON_RUN_AS_NODE=1"
 set "BOOSTHUB_LANG=%BH_LANG%"
 "%BH_EXE%" "%BH_ROOT%\installer\uninstall.js" --root "%BH_ROOT%" %*
 set "BH_RC=%errorlevel%"
+set "BH_ANSWER="
+if "%BH_RC%"=="5" (
+  "%SystemRoot%\System32\choice.exe" /c 123 /n
+  if errorlevel 4 (set "BH_ANSWER=none") else if errorlevel 3 (set "BH_ANSWER=3") else if errorlevel 2 (set "BH_ANSWER=2") else if errorlevel 1 (set "BH_ANSWER=1") else (set "BH_ANSWER=none")
+)
+if defined BH_ANSWER "%BH_EXE%" "%BH_ROOT%\installer\uninstall.js" --root "%BH_ROOT%" --answer %BH_ANSWER% %*
+if defined BH_ANSWER set "BH_RC=%errorlevel%"
 set "ELECTRON_RUN_AS_NODE="
 set "BOOSTHUB_LANG="
 if defined BH_CP chcp %BH_CP% >nul

@@ -324,10 +324,10 @@ module.exports = (ctx) => ctx.ui.addStyle(`
 .rp-two.cups { grid-template-columns: minmax(380px, 1fr) minmax(0, 1.35fr); }
 .rp-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .rp-col { display: flex; flex-direction: column; gap: 20px; min-height: 0; min-width: 0; }
-.fill .rp-col { overflow-y: auto; scrollbar-width: thin; }
+.fill .rp-col { overflow-y: auto; }
 .rp-card { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 22px 30px 18px; border-radius: 22px; box-sizing: border-box; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.25); }
 .rp-col > .rp-card { flex: none; }
-.rp-two.side > .rp-card:not(.grow) { overflow-y: auto; scrollbar-width: thin; }
+.rp-two.side > .rp-card:not(.grow) { overflow-y: auto; }
 .rp-card-h { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; min-height: 32px; flex: none; }
 .rp-card-h h3 { margin: 0; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
 .rp-card-r { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
@@ -350,7 +350,7 @@ module.exports = (ctx) => ctx.ui.addStyle(`
 .rp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .rp-acts:empty { display: none; }
 .rp-page *, .rp-ov * { scrollbar-color: rgba(255,255,255,.2) transparent; }
-.rp-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding-right: 6px; }
+.rp-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 6px; }
 .rp-scroll.shows { flex: none; max-height: calc(100vh - 620px); min-height: 260px; }
 .rp-scroll.short { max-height: 236px; }
 .rp-page button, .rp-ov button { font-family: inherit; }
@@ -530,7 +530,7 @@ button.rp-moment:hover, button.rp-log:hover, button.rp-line:hover, button.rp-tr:
 .rp-show { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
 .rp-show small { display: block; color: var(--rlc-text-dim); font-size: 14px; }
 .rp-show .rp-acts { margin-top: 8px; }
-.rp-offers { overflow-x: auto; scrollbar-width: thin; }
+.rp-offers { overflow-x: auto; }
 .rp-offer-r { display: grid; gap: 18px; align-items: start; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 16px; line-height: 1.4; }
 .rp-offer-r > span:first-child { color: var(--rlc-text-dim); }
 .rp-offer-r.head b { display: block; font-size: 20px; overflow-wrap: anywhere; }

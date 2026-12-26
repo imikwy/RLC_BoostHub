@@ -39,6 +39,9 @@ html.rlc-ingame.ig-front #app, html.rlc-ingame.ig-front #rlc-core-root { opacity
 /* title, line, way back */
 .g-head { position: absolute; left: 73px; top: 54px; }
 .g-head h1 { font-size: 61px; line-height: 1; font-weight: 400; font-stretch: 86%; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 18px rgba(0, 0, 0, .4); }
+/* 4:3 and 5:4: a long title ("Objectifs de la saison") ran into the box with the name and the date */
+@media (max-width: 1599px) { .g-head h1 { font-size: 45px; line-height: 61px; max-width: calc(100vw - 975px); overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 1399px) { .g-head h1 { font-size: 40px; } }
 .g-head p { margin-top: 12px; font-size: 21px; text-transform: uppercase; letter-spacing: .015em; color: var(--dim); }
 .g-chip { display: inline-flex !important; align-items: center; gap: 11px; height: 45px; padding: 0 17px 0 14px !important; font-size: 20px !important; font-weight: 550 !important; text-transform: uppercase; transition: border-color .15s, background .15s, transform .2s var(--out); }
 .g-head .g-chip { margin-top: 24px; } .g-chip svg.rlc-icon { color: var(--dim); }

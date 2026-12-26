@@ -2284,8 +2284,9 @@ module.exports = function activate(ctx) {
       const p = (byId ? safe("playerById", () => byId(state, id), null) : null) || ghostOf(state, id) || player(state, id);
       if (!p || !p.name || p.isUser) continue;
       const key = String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");
-      if (!key || exportedPhotoKeys.has(key)) continue;
       const dst = path.join(dir, `${key}.png`);
+      // (looked at each time: ranked takes its profile pictures away again after a match)
+      if (!key || (exportedPhotoKeys.has(key) && fs.existsSync(dst))) continue;
       try {
         if (fs.existsSync(dst)) {
           exportedPhotoKeys.add(key);

@@ -35,6 +35,9 @@ struct BoardName {
 std::vector<BoardName> boardNames(const Json& cmd);
 /** the line for the player the game calls `current` (its 32 characters, or the plain form of the name); null: none */
 const BoardName* boardName(const std::vector<BoardName>& list, const std::string& current);
+/** the same where the game may call them by the name with the clan tag (the user always, applyCareerName), while the list
+ *  has the one without: clans are the pairs { ordinary, tagged } */
+const BoardName* boardName(const std::vector<BoardName>& list, const std::string& current, const std::vector<std::pair<std::string, std::string>>& clans);
 
 struct Bot {
 	int team = -1;      // 0 or 1

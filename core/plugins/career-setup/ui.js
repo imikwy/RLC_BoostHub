@@ -48,11 +48,27 @@ function weakestClub(clubs) {
   return best;
 }
 
+/**
+ * The game stands on the club step and nobody was asked for the mode. Two ways lead there:
+ *  - "mode": "New career" out of a running career (Saves > New career) opens the club step at once, in every version
+ *    of the game; without a career open nobody gets there (a friend's report, 2026-12-25)
+ *  - "old": an RL Career Hub without the player career (before 0.2.0-beta.34) has no mode step at all
+ * @param {{ step: string, was: string, career: boolean, modes: boolean, left: boolean }} at
+ *   was: the step drawn before; modes: the game has a mode step; left: "New career" was pressed in a career
+ * @returns {""|"mode"|"old"}
+ */
+function modeMissed(at) {
+  if (at.career || at.step !== "club") return "";
+  if (at.modes) return at.left ? "mode" : "";
+  return ["club", "start"].includes(at.was) ? "" : "old";
+}
+
 module.exports = function activate(ctx) {
   const { h } = ctx.dom;
   // the language as the window texts have it: ctx.t of a { de, en } pair says which one is used
   const de = () => ctx.t({ de: "de", en: "en" }) === "de";
   const tx = (d, e) => (de() ? d : e);
+  const L = (/** @type {string} */ d, /** @type {string} */ e) => ({ de: d, en: e });
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const get = (n) => (ctx.game.has(n) ? ctx.game.get(n) : undefined);
 
@@ -563,8 +579,76 @@ module.exports = function activate(ctx) {
     true
   );
 
+  // ------------------------------------------------------------------ no mode was asked for
+
+  let was = ""; // the step drawn before ("" in a career)
+  let left = false; // "New career" was pressed in a career
+  let toldOld = false; // once per start
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-action="close-career"]') : null;
+      if (b) left = b.getAttribute("data-to") === "new";
+    },
+    true
+  );
+  /** the game's own "new career" button, pressed: it opens the mode step and loads what the next ones need */
+  function openModes() {
+    const app = document.querySelector("#app");
+    if (!app) return;
+    const b = document.createElement("button");
+    b.style.display = "none";
+    b.setAttribute("data-action", "pre-new");
+    app.append(b);
+    b.click();
+    b.remove();
+  }
+  async function tellOld() {
+    const version = (typeof RLC !== "undefined" && RLC.gameVersion) || "?";
+    const beta = /^0\.2\.0-beta\.(\d+)/.exec(version);
+    if (toldOld || (version !== "?" && (!beta || Number(beta[1]) >= 38))) return; // never "too old" on a new one
+    toldOld = true;
+    const load = await ctx.ui.choice({
+      kicker: "BoostHub",
+      title: L("Dein RL Career Hub hat keine Moduswahl", "Your RL Career Hub has no modes to choose from"),
+      text: ctx.t(
+        L(
+          "Version {version} ist zu alt: Sie kennt nur die Managerkarriere. Spielerkarriere, Road to Pro und RLCS History brauchen {min} oder neuer.\n\nInstalliere den neusten RL Career Hub und starte danach «Repair or update RLC BoostHub» im BoostHub-Ordner. Deine Karrieren bleiben.",
+          "Version {version} is too old: it only knows the manager career. Player career, Road to Pro and RLCS History need {min} or newer.\n\nInstall the newest RL Career Hub, then run \"Repair or update RLC BoostHub\" in the BoostHub folder. Your careers stay."
+        ),
+        { version, min: "0.2.0-beta.38" }
+      ),
+      options: [
+        { label: L("Neusten RL Career Hub laden", "Get the newest RL Career Hub"), hint: L("Öffnet die Download-Seite im Browser", "Opens the download page in your browser"), value: 1, first: true },
+        { label: L("Als Manager weiter", "Go on as a manager"), value: 0 },
+      ],
+    });
+    if (!load) return;
+    const r = await ctx.invoke("hubPage").catch(() => null);
+    if (!r || !r.ok) ctx.ui.toast((r && r.url) || L("Die Seite liess sich nicht öffnen.", "The page could not be opened."), "error");
+  }
+  function checkModes() {
+    const S = get("S");
+    if (!S) return;
+    const career = !!S.career;
+    const step = String(get("preStep") || "");
+    const missed = modeMissed({ step, was, career, modes: !!S.playerCareerAvailable, left });
+    was = career ? "" : step;
+    if (!career) left = false;
+    // after this draw: the game is still in the middle of its own button here
+    if (missed === "mode") setTimeout(openModes, 0);
+    else if (missed === "old") setTimeout(() => tellOld().catch((e) => ctx.log.warn("career setup: the old game's notice:", e)), 0);
+  }
+
   // the step bar and the own-team button after every draw of the new-career screens
   {
+    hook("after", "hub:render", () => {
+      try {
+        checkModes();
+      } catch (e) {
+        /* the game's own way */
+      }
+    });
     hook("after", "hub:render", () => {
       try {
         // the bar floats at the top of the window over every step (the steps' screens differ in their layout);
@@ -594,5 +678,6 @@ module.exports = function activate(ctx) {
 };
 
 module.exports.addRtpTile = addRtpTile;
+module.exports.modeMissed = modeMissed;
 module.exports.regionStep = regionStep;
 module.exports.weakestClub = weakestClub;

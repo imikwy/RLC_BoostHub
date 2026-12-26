@@ -628,6 +628,10 @@ static void testBotNames() {
 	CHECK(boardName(lines, "Kerian") == &lines[1]);  // as the game has it: plain letters
 	CHECK(!boardName(lines, "[1650] [GG] slipz") && !boardName(lines, "") && !boardName(lines, "nobody"));
 	CHECK(boardNames(Json::parse("{\"list\":[]}")).empty() && boardNames(Json::parse("{}")).empty());
+	// the user's row carries the clan tag in the game, the list has the name without it
+	const std::vector<std::pair<std::string, std::string>> clans = {{"slipz", "[GG] slipz"}, {"Zen", "[XX] Zen"}};
+	CHECK(boardName(lines, "[GG] slipz", clans) == &lines[0] && boardName(lines, "slipz", clans) == &lines[0]);
+	CHECK(!boardName(lines, "[GG] slipz", {}) && !boardName(lines, "[XX] Zen", clans) && !boardName(lines, "", clans));
 	// accents to ASCII, other characters out, spaces tidied
 	CHECK(plain("K\xC3\xA9rian") == "Kerian");
 	CHECK(plain("Stra\xC3\x9F" "e") == "Strasse");

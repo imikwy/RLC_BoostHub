@@ -257,7 +257,10 @@ void RLCareerCore::onLoad() {
 		});
 	for (const char* fn : {"Function TAGame.GFxData_PRI_TA.UpdatePlayerName",
 	                       "Function TAGame.GFxData_PRI_TA.HandlePlayerNameSet",
-	                       "Function TAGame.GFxData_PRI_TA.HandleClubIdChanged"})
+	                       "Function TAGame.GFxData_PRI_TA.HandleClubIdChanged",
+	                       // RL Career Hub's plugin has the game write the user's own row anew twice a second (its "scoreboard row
+	                       // recovery"): put right within the same frame, else the MMR was gone for one picture each time (issue 61)
+	                       "Function TAGame.GFxData_PRI_TA.UpdatePRIData"})
 		gameWrapper->HookEventWithCallerPost<ActorWrapper>(fn, [this](ActorWrapper caller, void*, std::string) {
 			clanHudName(reinterpret_cast<void*>(caller.memory_address), false);
 		});
