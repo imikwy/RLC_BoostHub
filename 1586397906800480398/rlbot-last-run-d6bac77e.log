@@ -1,0 +1,13 @@
+[pro liveries] bananahead: r1 Fennec / Red Forest / Cristiano / Alpha Boost / Classic
+[pro liveries] Fever: r2 Fennec / Ombre / Zomba / Alpha Boost / Classic
+[pro liveries] Slabs: (no replay) a pro's car, Fennec / Affluenter / Cristiano / Alpha Boost / Laser Wave III
+[pro liveries] Tatagane123: (no replay) a pro's car, Fennec / Affluenter / Cristiano / Alpha Boost / Classic
+[pro liveries] RemiK: r3 Octane / Road Kill / Zomba / Sparkles / Classic
+[career] starting match via C:\Users\[user]\Documents\RL Career Core\game\resources\rlbot\core\RLBotServer.exe
+[career] starting RLBotServer on port 23234 (shell-free)
+Failed to get console mode.
+[38;20m10:44:42[0m [94;20m INFO[0m[32;20m RLBotServer[0m[38;20m               Main:[0m [94;20mServer will use port 23234, expecting Rocket League on port 23233[0m
+[38;20m10:44:42[0m [94;20m INFO[0m[32;20m RLBotServer[0m[38;20m               Main:[0m [94;20mWaiting for connections...[0m
+[38;20m10:44:43 [0m[94;20m    INFO:[0m[32;20m   interface[0m[38;20m[    interface.py:205 -                   connect() ][0m [94;20mSocketRelay connected to port 23234 from port 50325![0m
+[38;20m10:44:43 [0m[94;20m    INFO:[0m[32;20m   interface[0m[38;20m[    interface.py:130 -               start_match() ][0m [94;20mPython interface is attempting to start match...[0m
+[38;20m10:44:43[0m [94;20m INFO[0m[32;20m RLBotServer[0m[38;20m FlatBuffersSession:[0m [94;20mClosing session for client 716 (w/o aid)[0m

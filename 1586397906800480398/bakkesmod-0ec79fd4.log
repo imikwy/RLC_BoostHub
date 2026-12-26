@@ -1,0 +1,1154 @@
+[10:43:42] C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod
+[10:43:42] Creating CVarmanager
+[10:43:42] Creating console
+[10:43:42] Created console
+[10:43:42] Initialized logging
+[10:43:42] Running BakkesMod from Dec 14 2026 16:06:49 [231]
+[10:43:42] the BakkesmodPath is: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod
+[10:43:42] Checking for symlink
+[10:43:43] GetPsyBuildID exists!
+[10:43:43] Got psy build id: 261215.33795.537503
+[10:43:43] Checking steam build ID
+[10:43:43] Checking steam version: 27407482
+[10:43:43] SteamVersion 27407482 is fine
+[10:43:43] Found game at 0x7ff739cd0000
+[10:43:45] Injector version 32
+[10:43:45] Injection mode 0
+[10:43:45] BakkesMod initialized
+[10:43:45] Performing one time config retrieval
+[10:43:45] Finding engine hook stores
+[10:43:45] Found game at 0x7ff739cd0000
+[10:43:46] Found engine hook stores
+[10:43:46] Creating pluginmanager
+[10:43:46] Succesfully loaded PluginSDK.dll
+[10:43:46] PluginSDK_Init returns 1337
+[10:43:46] 1
+[10:43:46] 2
+[10:43:46] 3
+[10:43:46] 4
+[10:43:46] Registering viewportmod
+[10:43:46] [GameViewportMod] Creating mod GameViewportMod
+[10:43:46] [GameViewportMod] Registered with ID 7
+[10:43:46] [bakkesmod] Initializing viewportmod
+[10:43:46] [GameViewportMod] TEST
+[10:43:46] [bakkesmod] Viewportmod initialized
+[10:43:46] [FreeplayMod] Creating mod FreeplayMod
+[10:43:46] [FreeplayMod] Registered with ID 13
+[10:43:46] [CustomTrainingMisc] Creating mod CustomTrainingMisc
+[10:43:46] [CustomTrainingMisc] Registered with ID 14
+[10:43:46] [CustomTrainingVariance] Creating mod CustomTrainingVariance
+[10:43:46] [CustomTrainingVariance] Registered with ID 15
+[10:43:46] [CustomTrainingNavigation] Creating mod CustomTrainingNavigation
+[10:43:46] [CustomTrainingNavigation] Registered with ID 16
+[10:43:46] [CustomTrainingGoalBlocker] Creating mod CustomTrainingGoalBlocker
+[10:43:46] [CustomTrainingGoalBlocker] Registered with ID 17
+[10:43:46] [AuthorativeSoccarMod] Creating mod AuthorativeSoccarMod
+[10:43:46] [AuthorativeSoccarMod] Registered with ID 18
+[10:43:46] [PlayerControllerMod] Creating mod PlayerControllerMod
+[10:43:46] [PlayerControllerMod] Registered with ID 19
+[10:43:46] [ReplayMod] Creating mod ReplayMod
+[10:43:46] [ReplayMod] Registered with ID 20
+[10:43:46] [AdminMod] Creating mod AdminMod
+[10:43:46] [AdminMod] Registered with ID 21
+[10:43:46] [RankTrackMod] Creating mod RankTrackMod
+[10:43:46] [RankTrackMod] Registered with ID 22
+[10:43:46] [RankShowMod] Creating mod RankShowMod
+[10:43:46] [RankShowMod] Registered with ID 23
+[10:43:46] [AutoGGMod] Creating mod AutoGGMod
+[10:43:46] [AutoGGMod] Registered with ID 24
+[10:43:46] [AnonymizerMod] Creating mod AnonymizerMod
+[10:43:46] [AnonymizerMod] Registered with ID 25
+[10:43:46] [DecalMod] Creating mod DecalMod
+[10:43:46] [DecalMod] Registered with ID 26
+[10:43:46] [LanMod] Creating mod LanMod
+[10:43:46] [LanMod] Registered with ID 27
+[10:43:46] [GameMod] Creating mod GameMod
+[10:43:46] [GameMod] Registered with ID 28
+[10:43:46] [POVReplayMod] Creating mod POVReplayMod
+[10:43:46] [POVReplayMod] Registered with ID 29
+[10:43:46] [CameraPresetMod] Creating mod CameraPresetMod
+[10:43:46] [CameraPresetMod] Registered with ID 30
+[10:43:46] [PermissionManager] Creating mod PermissionManager
+[10:43:46] [PermissionManager] Registered with ID 31
+[10:43:46] [SoccarCvars] Creating mod SoccarCvars
+[10:43:46] [SoccarCvars] Registered with ID 32
+[10:43:46] [OnlineGameMod] Creating mod OnlineGameMod
+[10:43:46] [OnlineGameMod] Registered with ID 33
+[10:43:46] [RandomMapMod] Creating mod RandomMapMod
+[10:43:46] [RandomMapMod] Registered with ID 34
+[10:43:46] [InventoryMod] Creating mod InventoryMod
+[10:43:46] [InventoryMod] Registered with ID 35
+[10:43:46] [WorkshopMod] Creating mod WorkshopMod
+[10:43:46] [WorkshopMod] Registered with ID 37
+[10:43:46] [ReplayFXMod] Creating mod ReplayFXMod
+[10:43:46] [ReplayFXMod] Registered with ID 38
+[10:43:46] [AutoQueueMod] Creating mod AutoQueueMod
+[10:43:46] [AutoQueueMod] Registered with ID 39
+[10:43:46] [SpectatorMod] Creating mod SpectatorMod
+[10:43:46] [SpectatorMod] Registered with ID 40
+[10:43:46] [QueueMod] Creating mod QueueMod
+[10:43:46] [QueueMod] Registered with ID 41
+[10:43:46] [SettingsMod] Creating mod SettingsMod
+[10:43:46] [SettingsMod] Registered with ID 42
+[10:43:46] [HttpMod] Creating mod HttpMod
+[10:43:46] [HttpMod] Registered with ID 43
+[10:43:46] [ModalMod] Creating mod ModalMod
+[10:43:46] [ModalMod] Registered with ID 44
+[10:43:46] [bakkesmod] Registering initialization timeout
+[10:43:46] [bakkesmod] Registered initialization timeout
+[10:43:46] [bakkesmod] Going to hook DX
+[10:43:46] [bakkesmod] Hooked DX
+[10:43:46] [bakkesmod] ImGui init
+[10:43:46] [bakkesmod] g_hWnd is 3016658
+[10:43:46] [bakkesmod] Creating factory
+[10:43:46] [bakkesmod] factory created
+[10:43:46] [bakkesmod] Creating swapchain, windowed = true
+[10:43:46] [bakkesmod] Result: 0
+[10:43:46] [bakkesmod] Created!!
+[10:43:46] [bakkesmod] wndproc hooked
+[10:43:47] [bakkesmod] Initializing console
+[10:43:47] [bakkesmod] Initialized console
+[10:43:47] [bakkesmod] Initializing AdminMod
+[10:43:47] [bakkesmod] Initialized AdminMod
+[10:43:47] [bakkesmod] Initializing AnonymizerMod
+[10:43:47] [bakkesmod] Initialized AnonymizerMod
+[10:43:47] [bakkesmod] Initializing AuthorativeSoccarMod
+[10:43:47] [bakkesmod] Initialized AuthorativeSoccarMod
+[10:43:47] [bakkesmod] Initializing AutoGGMod
+[10:43:47] [bakkesmod] Initialized AutoGGMod
+[10:43:47] [bakkesmod] Initializing AutoQueueMod
+[10:43:47] [bakkesmod] Initialized AutoQueueMod
+[10:43:47] [bakkesmod] Initializing CameraPresetMod
+[10:43:47] [bakkesmod] Initialized CameraPresetMod
+[10:43:47] [bakkesmod] Initializing CustomTrainingGoalBlocker
+[10:43:47] [bakkesmod] Initialized CustomTrainingGoalBlocker
+[10:43:47] [bakkesmod] Initializing CustomTrainingMisc
+[10:43:47] [bakkesmod] Initialized CustomTrainingMisc
+[10:43:47] [bakkesmod] Initializing CustomTrainingNavigation
+[10:43:47] [bakkesmod] Initialized CustomTrainingNavigation
+[10:43:47] [bakkesmod] Initializing CustomTrainingVariance
+[10:43:47] [bakkesmod] Initialized CustomTrainingVariance
+[10:43:47] [bakkesmod] Initializing DecalMod
+[10:43:47] [bakkesmod] defaultOnlineProduct is -951187904
+[10:43:47] [bakkesmod] Initialized DecalMod
+[10:43:47] [bakkesmod] Initializing FreeplayMod
+[10:43:47] [bakkesmod] Initialized FreeplayMod
+[10:43:47] [bakkesmod] Initializing GameMod
+[10:43:47] [bakkesmod] Initialized GameMod
+[10:43:47] [bakkesmod] Initializing GameViewportMod
+[10:43:47] [bakkesmod] Initialized GameViewportMod
+[10:43:47] [bakkesmod] Initializing HttpMod
+[10:43:47] [bakkesmod] Initialized HttpMod
+[10:43:47] [bakkesmod] Initializing InventoryMod
+[10:43:47] [bakkesmod] Initialized InventoryMod
+[10:43:47] [bakkesmod] Initializing LanMod
+[10:43:47] [bakkesmod] Initialized LanMod
+[10:43:47] [bakkesmod] Initializing ModalMod
+[10:43:47] [bakkesmod] Initialized ModalMod
+[10:43:47] [bakkesmod] Initializing OnlineGameMod
+[10:43:47] [bakkesmod] Initialized OnlineGameMod
+[10:43:47] [bakkesmod] Initializing POVReplayMod
+[10:43:47] [bakkesmod] Initialized POVReplayMod
+[10:43:47] [bakkesmod] Initializing PermissionManager
+[10:43:47] [bakkesmod] Initialized PermissionManager
+[10:43:47] [bakkesmod] Initializing PlayerControllerMod
+[10:43:47] [bakkesmod] Initialized PlayerControllerMod
+[10:43:47] [bakkesmod] Initializing QueueMod
+[10:43:47] [bakkesmod] reading current queue config
+[10:43:47] [bakkesmod] Initialized QueueMod
+[10:43:47] [bakkesmod] Initializing RandomMapMod
+[10:43:47] [bakkesmod] Initialized RandomMapMod
+[10:43:47] [bakkesmod] Initializing RankShowMod
+[10:43:47] [bakkesmod] Initialized RankShowMod
+[10:43:47] [bakkesmod] Initializing RankTrackMod
+[10:43:47] [RankTrackMod] Resync local MMR triggered
+[10:43:47] [bakkesmod] Initialized RankTrackMod
+[10:43:47] [bakkesmod] Initializing ReplayFXMod
+[10:43:47] [bakkesmod] Initialized ReplayFXMod
+[10:43:47] [bakkesmod] Initializing ReplayMod
+[10:43:47] [bakkesmod] Initialized ReplayMod
+[10:43:47] [bakkesmod] Initializing SettingsMod
+[10:43:47] [bakkesmod] Initialized SettingsMod
+[10:43:47] [bakkesmod] Initializing SoccarCvars
+[10:43:47] [bakkesmod] Initialized SoccarCvars
+[10:43:47] [bakkesmod] Initializing SpectatorMod
+[10:43:47] [bakkesmod] Initialized SpectatorMod
+[10:43:47] [bakkesmod] Initializing WorkshopMod
+[10:43:47] [bakkesmod] Initialized WorkshopMod
+[10:43:47] [bakkesmod] Parsing quicksetting airdribble.qk
+[10:43:47] [bakkesmod] Airdribble mode | Sets the configuration to airdribble mode.
+[10:43:47] [bakkesmod] Parsing quicksetting default.qk
+[10:43:47] [bakkesmod] Normal mode | Sets the configuration to normal.
+[10:43:47] [bakkesmod] Parsing quicksetting python.qk
+[10:43:47] [bakkesmod] Python mode | Sets the bindings for python scripts. Make sure you have python support installed! (File -> install python support in the injector)
+[10:43:47] [bakkesmod] Parsing quicksetting wallhitmode.qk
+[10:43:47] [bakkesmod] Wallhit mode | Sets the configuration to wallhit mode.
+[10:43:47] [bakkesmod] Parsing quicksetting z_variance_0.qk
+[10:43:47] [bakkesmod] No variance | Disables all variance in custom training except for boost
+[10:43:47] [bakkesmod] Parsing quicksetting z_variance_1.qk
+[10:43:47] [bakkesmod] Very low variance | Sets the variance of the shots in custom training to very low
+[10:43:47] [bakkesmod] Parsing quicksetting z_variance_2.qk
+[10:43:47] [bakkesmod] Low variance | Sets the variance of the shots in custom training to low
+[10:43:47] [bakkesmod] Parsing quicksetting z_variance_3.qk
+[10:43:47] [bakkesmod] Medium variance | Sets the variance of the shots in custom training to medium
+[10:43:47] [bakkesmod] Parsing quicksetting z_variance_4.qk
+[10:43:47] [bakkesmod] High variance | Sets the variance of the shots in custom training to high
+[10:43:47] [bakkesmod] Setting theme selected_index to 2
+[10:43:47] [bakkesmod] Adding new plugin settings model (Airdribble plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Auto replay uploader)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Ball prediction plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Defender plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Dollycam plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Kickoff plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Mechanical plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Plugin manager (beta))
+[10:43:47] [bakkesmod] Adding new plugin settings model (RCON plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rebound plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Recovery plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Redirect plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rocket Plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rumble freeplay)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rocket Host)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Special commands)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Wallhit plugin)
+[10:43:47] [bakkesmod] > plugin load defenderplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/defenderplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\DefenderPlugin\defenderplugin.cpp
+[10:43:47] [bakkesmod] Class Name: DefenderPlugin
+[10:43:47] [bakkesmod] Plugin Name: Defender plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin defenderplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load dribbleplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/dribbleplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\DribblePlugin\DribblePlugin.cpp
+[10:43:47] [bakkesmod] Class Name: DribblePlugin
+[10:43:47] [bakkesmod] Plugin Name: Dribble plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin dribbleplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load reboundplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/reboundplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\ReboundPlugin\ReboundPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: ReboundPlugin
+[10:43:47] [bakkesmod] Plugin Name: Rebound plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin reboundplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load redirectplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/redirectplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\RedirectPlugin\redirectplugin.cpp
+[10:43:47] [bakkesmod] Class Name: RedirectPlugin
+[10:43:47] [bakkesmod] Plugin Name: Redirect plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.2
+[10:43:47] [bakkesmod] Plugin redirectplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load trainingplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/trainingplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\TrainingPlugin\TrainingPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: TrainingPlugin
+[10:43:47] [bakkesmod] Plugin Name: Training plugin
+[10:43:47] [bakkesmod] Game events: 3
+[10:43:47] [bakkesmod] Plugin Version: 0.1.1
+[10:43:47] [bakkesmod] Plugin trainingplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load rconplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/rconplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: C:\Users\[user]\Documents\repositories\bakkesmod\BakkesMod2-Plugins\RCONPlugin\RCONPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: RCONPlugin
+[10:43:47] [bakkesmod] Plugin Name: RCON plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.2
+[10:43:47] [bakkesmod] > rcon_refresh_allowed
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: ws_inventory
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: sendback
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rcon_password
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: plugin
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: cl_settings_refreshplugins
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rcon_refresh_allowed
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_arm
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_disarm
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_start_match
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_set_bots
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_set_teams
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_watch_match
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_locker
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: unreal_command
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_save_replays
+[10:43:47] [bakkesmod] [class RCONPlugin] [RCON] Adding to allowlist: rlcareer_replay_name
+[10:43:47] [bakkesmod] Plugin rconplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load airdribbleplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/airdribbleplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: G:\C\source\repos\ThirdPartyPlugins\AirDribblePlugin\AirDribblePlugin.cpp
+[10:43:47] [bakkesmod] Class Name: AirDribblePlugin
+[10:43:47] [bakkesmod] Plugin Name: AirDribble plugin
+[10:43:47] [bakkesmod] Game events: 0
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin airdribbleplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load workshopplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/workshopplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\WorkshopPlugin\WorkshopPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: WorkshopPlugin
+[10:43:47] [bakkesmod] Plugin Name: Workshop plugin
+[10:43:47] [bakkesmod] Game events: 19
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin workshopplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load wallhitplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/wallhitplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: G:\C\source\repos\ThirdPartyPlugins\WallHitPlugin\WallHitPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: WallHitPlugin
+[10:43:47] [bakkesmod] Plugin Name: WallHit plugin
+[10:43:47] [bakkesmod] Game events: 0
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin wallhitplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load mechanicalplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/mechanicalplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\MechanicalPlugin\mechanicalplugin.cpp
+[10:43:47] [bakkesmod] Class Name: MechanicalPlugin
+[10:43:47] [bakkesmod] Plugin Name: Mechanical training plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin mechanicalplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load dollycamplugin2
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/dollycamplugin2.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\DollyCamPlugin2\DollyCamPlugin2\dollycamplugin.cpp
+[10:43:47] [bakkesmod] Class Name: DollyCamPlugin
+[10:43:47] [bakkesmod] Plugin Name: Dollycam plugin
+[10:43:47] [bakkesmod] Game events: 20
+[10:43:47] [bakkesmod] Plugin Version: 2.1
+[10:43:47] [bakkesmod] Plugin dollycamplugin2 loaded successfully.
+[10:43:47] [bakkesmod] > plugin load recoveryplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/recoveryplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\BakkesMod2-Plugins\RecoveryPlugin\RecoveryPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: RecoveryPlugin
+[10:43:47] [bakkesmod] Plugin Name: Recovery plugin
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.1
+[10:43:47] [bakkesmod] Plugin recoveryplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load autoreplayuploader
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/autoreplayuploader.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: K:\bakkesmod\AutoReplayUploader\AutoReplayUploader\AutoReplayUploaderPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: AutoReplayUploaderPlugin
+[10:43:47] [bakkesmod] Plugin Name: Auto replay uploader plugin
+[10:43:47] [bakkesmod] Game events: 0
+[10:43:47] [bakkesmod] Plugin Version: 0.2
+[10:43:47] [bakkesmod] Plugin autoreplayuploader loaded successfully.
+[10:43:47] [bakkesmod] > plugin load pluginmanager
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/pluginmanager.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: C:\Users\[user]\Documents\repositories\PluginManager\PluginManager\PluginManager.cpp
+[10:43:47] [bakkesmod] Class Name: PluginManager
+[10:43:47] [bakkesmod] Plugin Name: Plugin Manager
+[10:43:47] [bakkesmod] Game events: 0
+[10:43:47] [bakkesmod] Plugin Version: 2
+[10:43:47] [bakkesmod] [class PluginManager] Got unique id [account]
+[10:43:47] [bakkesmod] Plugin pluginmanager loaded successfully.
+[10:43:47] [bakkesmod] > plugin load rocketplugin
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/rocketplugin.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: D:\Documents\Rocket_League\Modding\BakkesMod\Plugins\RocketPlugin\RocketPlugin\RocketPlugin.cpp
+[10:43:47] [bakkesmod] Class Name: RocketPlugin
+[10:43:47] [bakkesmod] Plugin Name: Rocket Plugin
+[10:43:47] [bakkesmod] Game events: 0
+[10:43:47] [bakkesmod] Plugin Version: 0.7.4.1
+[10:43:47] [bakkesmod] ERROR: Function TAGame.GameViewportClient_TA.SetProgressMessage not found
+[10:43:47] [bakkesmod] Plugin rocketplugin loaded successfully.
+[10:43:47] [bakkesmod] > plugin load serverhost
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/serverhost.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: D:\RocketHost\RLBot\RocketHost\Merge\serverhostMulti\serverhost.cpp
+[10:43:47] [bakkesmod] Class Name: serverhost
+[10:43:47] [bakkesmod] Plugin Name: Rocket Host
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: [ip]
+[10:43:47] [bakkesmod] [class serverhost] Current Working Directory: C:\Program Files (x86)\Steam\steamapps\common\rocketleague\Binaries\Win64
+[10:43:47] [bakkesmod] [class serverhost] Target Directory: C:\Program Files (x86)\Steam\steamapps\common\rocketleague\TAGame\CookedPCConsole\mods
+[10:43:47] [bakkesmod] [class serverhost] endpoint: https://rllobby.martinn.no/rllobby
+[10:43:47] [bakkesmod] [class serverhost] ReverseProxy: Initializing...
+[10:43:47] [bakkesmod] [class serverhost] ReverseProxy CVars registered
+[10:43:47] [bakkesmod] [class serverhost] [INFO] Fetching server list from HTTP...
+[10:43:47] [bakkesmod] [class serverhost] Fetching server list from: http://proxy.jetfox.ovh/proxy
+[10:43:47] [bakkesmod] [class serverhost] [INFO] Plugin initialized
+[10:43:47] [bakkesmod] [class serverhost] FirewallManager initialized successfully
+[10:43:47] [bakkesmod] [class serverhost] [SUCCESS] Firewall manager initialized
+[10:43:47] [bakkesmod] [class serverhost] [SUCCESS] Firewall rule exists
+[10:43:47] [bakkesmod] [class serverhost] [FRPClientManager ERROR] frpc.exe not found at: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\ReverseProxy\frpc.exe
+[10:43:47] [bakkesmod] [class serverhost] [ERROR] Failed to initialize FRP manager: frpc.exe not found at: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\ReverseProxy\frpc.exe
+[10:43:47] [bakkesmod] [class serverhost] ReverseProxy: Ready!
+[10:43:47] [bakkesmod] Plugin serverhost loaded successfully.
+[10:43:47] [bakkesmod] > plugin load rlcareermode
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/rlcareermode.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Loading a plugin with a custom settings component
+[10:43:47] [bakkesmod] Adding new plugin settings model (RL Career League)
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: C:\Users\[user]\CLAUDE_Projects\.scratch\rlcareer-beta36\plugin\src\RLCareerMode.cpp
+[10:43:47] [bakkesmod] Class Name: RLCareerMode
+[10:43:47] [bakkesmod] Plugin Name: RL Career League
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 0.1.0
+[10:43:47] [bakkesmod] ERROR: Function TAGame.PC_TA.ServerSpectate not found
+[10:43:47] [bakkesmod] ERROR: Function Engine.PlayerController.ServerSpectate not found
+[10:43:47] [bakkesmod] ERROR: Function TAGame.PC_TA.ServerChangeTeam not found
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: scoreboard photos use live players (restored photo path)
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: scoreboard HUD capture ready
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: local scoreboard row recovery ready
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: bots get the default picture
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: titles ready
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: match card listens for countdown numbers and live clock updates
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: tactic balanced for team 0 (loaded)
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: timeout row with the controller ready
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career League loaded. Open the hub with: togglemenu rlcareermode
+[10:43:47] [bakkesmod] [class RLCareerMode] Tip: bind a key with: bind F3 "togglemenu rlcareermode"
+[10:43:47] [bakkesmod] Plugin rlcareermode loaded successfully.
+[10:43:47] [bakkesmod] > plugin load rlcareercore
+[10:43:47] [bakkesmod] Trying LoadLibraryW
+[10:43:47] [bakkesmod] On file: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\plugins/rlcareercore.dll. 
+[10:43:47] [bakkesmod] Called LoadLibraryW 
+[10:43:47] [bakkesmod] Loading a plugin with a custom settings component
+[10:43:47] [bakkesmod] Adding new plugin settings model (BoostHub)
+[10:43:47] [bakkesmod] Plugin Info: 
+[10:43:47] [bakkesmod] API Version: 95
+[10:43:47] [bakkesmod] File Name: src\plugin.cpp
+[10:43:47] [bakkesmod] Class Name: RLCareerCore
+[10:43:47] [bakkesmod] Plugin Name: BoostHub
+[10:43:47] [bakkesmod] Game events: 1
+[10:43:47] [bakkesmod] Plugin Version: 1.0.0
+[10:43:47] [bakkesmod] ERROR: Function TAGame.GameEvent_Soccar_TA.EventMatchCountdownBegin not found
+[10:43:47] [bakkesmod] ERROR: Function TAGame.GFxData_PRI_TA.HandlePlayerNameSet not found
+[10:43:47] [bakkesmod] ERROR: Function TAGame.GFxData_PRI_TA.HandleClubIdChanged not found
+[10:43:47] [bakkesmod] [class rlcc::RLCareerCore] BoostHub 1.0.0 loaded. Editor: rlcc_editor (or F2 -> Plugins -> BoostHub)
+[10:43:47] [bakkesmod] Plugin rlcareercore loaded successfully.
+[10:43:47] [bakkesmod] > //Warning: This file will automatically be rewritten, only make changes here when the mod is not running (or reexec the file manually)
+[10:43:47] [bakkesmod] > airdrib_boost "(-1.000000, -1.000000)"
+[10:43:47] [bakkesmod] airdrib_boost: 100 -> (-1.000000, -1.000000)
+[10:43:47] [bakkesmod] > airdrib_spin "0"
+[10:43:47] [bakkesmod] airdrib_spin: 0 -> 0
+[10:43:47] [bakkesmod] > airdrib_variance "200"
+[10:43:47] [bakkesmod] airdrib_variance: 200 -> 200
+[10:43:47] [bakkesmod] > alliteration_andy "0"
+[10:43:47] [bakkesmod] alliteration_andy: 0 -> 0
+[10:43:47] [bakkesmod] > bakkesmod_log_instantflush "1"
+[10:43:47] [bakkesmod] cvar bakkesmod_log_instantflush does not exist?
+[10:43:47] [bakkesmod] > bakkesmod_style_alpha "0.75"
+[10:43:47] [bakkesmod] bakkesmod_style_alpha: 0.9 -> 0.75
+[10:43:47] [bakkesmod] > bakkesmod_style_light "0"
+[10:43:47] [bakkesmod] bakkesmod_style_light: 0 -> 0
+[10:43:47] [bakkesmod] > theme_load "visibility.json"
+[10:43:47] [bakkesmod] Loaded theme visibility.json
+[10:43:47] [bakkesmod] > bakkesmod_style_scale "1"
+[10:43:47] [bakkesmod] bakkesmod_style_scale: 1 -> 1
+[10:43:47] [bakkesmod] > bakkesmod_style_theme "visibility.json"
+[10:43:47] [bakkesmod] bakkesmod_style_theme: visibility.json -> visibility.json
+[10:43:47] [bakkesmod] > theme_load "visibility.json"
+[10:43:47] [bakkesmod] Loaded theme visibility.json
+[10:43:47] [bakkesmod] > bounceaway_speed "(1100, 1200)"
+[10:43:47] [bakkesmod] bounceaway_speed: (1100, 1200) -> (1100, 1200)
+[10:43:47] [bakkesmod] > bounceto_speed "(850, 950)"
+[10:43:47] [bakkesmod] bounceto_speed: (850, 950) -> (850, 950)
+[10:43:47] [bakkesmod] > cl_alphaboost "0"
+[10:43:47] [bakkesmod] cl_alphaboost: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_alwaysshowcars "0"
+[10:43:47] [bakkesmod] cl_anonymizer_alwaysshowcars: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_bot "0"
+[10:43:47] [bakkesmod] cl_anonymizer_bot: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_hideforfeit "0"
+[10:43:47] [bakkesmod] cl_anonymizer_hideforfeit: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_kickoff_quickchat "0"
+[10:43:47] [bakkesmod] cl_anonymizer_kickoff_quickchat: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_mode_opponent "0"
+[10:43:47] [bakkesmod] cl_anonymizer_mode_opponent: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_mode_party "0"
+[10:43:47] [bakkesmod] cl_anonymizer_mode_party: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_mode_team "0"
+[10:43:47] [bakkesmod] cl_anonymizer_mode_team: 0 -> 0
+[10:43:47] [bakkesmod] > cl_anonymizer_scores "0"
+[10:43:47] [bakkesmod] cl_anonymizer_scores: 0 -> 0
+[10:43:47] [bakkesmod] > cl_autoreplayupload_ballchasing "0"
+[10:43:47] [bakkesmod] cl_autoreplayupload_ballchasing: 0 -> 0
+[10:43:47] [bakkesmod] > cl_autoreplayupload_ballchasing_authkey *redacted*
+[10:43:47] [bakkesmod] > cl_autoreplayupload_ballchasing_visibility "public"
+[10:43:47] [bakkesmod] cl_autoreplayupload_ballchasing_visibility: public -> public
+[10:43:47] [bakkesmod] > cl_autoreplayupload_calculated "0"
+[10:43:47] [bakkesmod] cl_autoreplayupload_calculated: 0 -> 0
+[10:43:47] [bakkesmod] > cl_autoreplayupload_calculated_visibility "DEFAULT"
+[10:43:47] [bakkesmod] cl_autoreplayupload_calculated_visibility: DEFAULT -> DEFAULT
+[10:43:47] [bakkesmod] > cl_autoreplayupload_filepath "./bakkesmod/data"
+[10:43:47] [bakkesmod] cl_autoreplayupload_filepath: ./bakkesmod/data/ -> ./bakkesmod/data
+[10:43:47] [bakkesmod] > cl_autoreplayupload_notifications "1"
+[10:43:47] [bakkesmod] cl_autoreplayupload_notifications: 1 -> 1
+[10:43:47] [bakkesmod] > cl_autoreplayupload_replaynametemplate "{YEAR}-{MONTH}-{DAY}.{HOUR}.{MIN} {PLAYER} {MODE} {WINLOSS}"
+[10:43:47] [bakkesmod] cl_autoreplayupload_replaynametemplate: {YEAR}-{MONTH}-{DAY}.{HOUR}.{MIN} {PLAYER} {MODE} {WINLOSS} -> {YEAR}-{MONTH}-{DAY}.{HOUR}.{MIN} {PLAYER} {MODE} {WINLOSS}
+[10:43:47] [bakkesmod] > cl_autoreplayupload_replaysequence "0"
+[10:43:47] [bakkesmod] cl_autoreplayupload_replaysequence: 0 -> 0
+[10:43:47] [bakkesmod] > cl_autoreplayupload_save "0"
+[10:43:47] [bakkesmod] cl_autoreplayupload_save: 0 -> 0
+[10:43:47] [bakkesmod] > cl_bakkesmod_enablesupportdialog "1"
+[10:43:47] [bakkesmod] cl_bakkesmod_enablesupportdialog: 1 -> 1
+[10:43:47] [bakkesmod] > cl_camera_cliptofield "1"
+[10:43:47] [bakkesmod] cl_camera_cliptofield: 1 -> 1
+[10:43:47] [bakkesmod] > cl_console_buffersize "200"
+[10:43:47] [bakkesmod] cl_console_buffersize: 200 -> 200
+[10:43:47] [bakkesmod] > cl_console_enabled "0"
+[10:43:47] [bakkesmod] cl_console_enabled: 0 -> 0
+[10:43:47] [bakkesmod] > cl_console_height "300"
+[10:43:47] [bakkesmod] cl_console_height: 300 -> 300
+[10:43:47] [bakkesmod] > cl_console_key "Tilde"
+[10:43:47] [bakkesmod] cl_console_key: Tilde -> Tilde
+[10:43:47] [bakkesmod] > cl_console_logkeys "0"
+[10:43:47] [bakkesmod] cl_console_logkeys: 0 -> 0
+[10:43:47] [bakkesmod] > cl_console_suggestions "14"
+[10:43:47] [bakkesmod] cl_console_suggestions: 14 -> 14
+[10:43:47] [bakkesmod] > cl_console_toggleable "0"
+[10:43:47] [bakkesmod] cl_console_toggleable: 1 -> 0
+[10:43:47] [bakkesmod] > cl_console_width "650"
+[10:43:47] [bakkesmod] cl_console_width: 650 -> 650
+[10:43:47] [bakkesmod] > cl_console_x "30"
+[10:43:47] [bakkesmod] cl_console_x: 30 -> 30
+[10:43:47] [bakkesmod] > cl_console_y "30"
+[10:43:47] [bakkesmod] cl_console_y: 30 -> 30
+[10:43:47] [bakkesmod] > cl_demo_autosave "0"
+[10:43:47] [bakkesmod] cl_demo_autosave: 0 -> 0
+[10:43:47] [bakkesmod] > cl_demo_nameplates "1"
+[10:43:47] [bakkesmod] cl_demo_nameplates: 1 -> 1
+[10:43:47] [bakkesmod] > cl_draw_fpsonboot "0"
+[10:43:47] [bakkesmod] cl_draw_fpsonboot: 0 -> 0
+[10:43:47] [bakkesmod] > cl_draw_systemtime "0"
+[10:43:47] [bakkesmod] cl_draw_systemtime: 0 -> 0
+[10:43:47] [bakkesmod] > cl_draw_systemtime_format "%I:%M %p"
+[10:43:47] [bakkesmod] cl_draw_systemtime_format: %H:%M %p -> %I:%M %p
+[10:43:47] [bakkesmod] > cl_freeplay_carcolor "0"
+[10:43:47] [bakkesmod] cl_freeplay_carcolor: 0 -> 0
+[10:43:47] [bakkesmod] > cl_freeplay_stadiumcolors "1"
+[10:43:47] [bakkesmod] cl_freeplay_stadiumcolors: 0 -> 1
+[10:43:47] [bakkesmod] > cl_goalreplay_pov "1"
+[10:43:47] [bakkesmod] cl_goalreplay_pov: 1 -> 1
+[10:43:47] [bakkesmod] > cl_goalreplay_timeout "0.4"
+[10:43:47] [bakkesmod] cl_goalreplay_timeout: 0.4 -> 0.4
+[10:43:47] [bakkesmod] > cl_itemmod_code ""
+[10:43:47] [bakkesmod] cl_itemmod_code:  -> 
+[10:43:47] [bakkesmod] > cl_itemmod_enabled "0"
+[10:43:47] [bakkesmod] cl_itemmod_enabled: 0 -> 0
+[10:43:47] [bakkesmod] > cl_loadout_blue_primary "0.0795848 0.103846 0.901961 -1"
+[10:43:47] [bakkesmod] cl_loadout_blue_primary: -1 -1 -1 -1 -> 0.0795848 0.103846 0.901961 -1
+[10:43:47] [bakkesmod] > cl_loadout_blue_secondary "1 0.99999 0.999995 -1"
+[10:43:47] [bakkesmod] cl_loadout_blue_secondary: -1 -1 -1 -1 -> 1 0.99999 0.999995 -1
+[10:43:47] [bakkesmod] > cl_loadout_color_enabled "0"
+[10:43:47] [bakkesmod] cl_loadout_color_enabled: 0 -> 0
+[10:43:47] [bakkesmod] > cl_loadout_color_same "0"
+[10:43:47] [bakkesmod] cl_loadout_color_same: 0 -> 0
+[10:43:47] [bakkesmod] > cl_loadout_orange_primary "1 0 7.00951e-05 -1"
+[10:43:47] [bakkesmod] cl_loadout_orange_primary: -1 -1 -1 -1 -> 1 0 7.00951e-05 -1
+[10:43:47] [bakkesmod] > cl_loadout_orange_secondary "0.999991 1 0.99999 -1"
+[10:43:47] [bakkesmod] cl_loadout_orange_secondary: -1 -1 -1 -1 -> 0.999991 1 0.99999 -1
+[10:43:47] [bakkesmod] > cl_mainmenu_background "-1"
+[10:43:47] [bakkesmod] cl_mainmenu_background: -1 -> -1
+[10:43:47] [bakkesmod] > cl_misophoniamode_enabled "0"
+[10:43:47] [bakkesmod] cl_misophoniamode_enabled: 0 -> 0
+[10:43:47] [bakkesmod] > cl_notifications_enabled_beta "0"
+[10:43:47] [bakkesmod] cl_notifications_enabled_beta: 0 -> 0
+[10:43:47] [bakkesmod] > cl_notifications_ranked "0"
+[10:43:47] [bakkesmod] cl_notifications_ranked: 0 -> 0
+[10:43:47] [bakkesmod] > cl_online_status_detailed "1"
+[10:43:47] [bakkesmod] cl_online_status_detailed: 1 -> 1
+[10:43:47] [bakkesmod] > cl_record_fps "30"
+[10:43:47] [bakkesmod] cl_record_fps: 30 -> 30
+[10:43:47] [bakkesmod] > cl_rendering_disabled "0"
+[10:43:47] [bakkesmod] cl_rendering_disabled: 0 -> 0
+[10:43:47] [bakkesmod] > cl_rendering_scaleform_disabled "0"
+[10:43:47] [bakkesmod] cl_rendering_scaleform_disabled: 0 -> 0
+[10:43:47] [bakkesmod] > cl_settings_ignoreminwindowsize "0"
+[10:43:47] [bakkesmod] cl_settings_ignoreminwindowsize: 0 -> 0
+[10:43:47] [bakkesmod] > cl_settings_logrefreshinfo "0"
+[10:43:47] [bakkesmod] cl_settings_logrefreshinfo: 0 -> 0
+[10:43:47] [bakkesmod] > cl_settings_plugin_favorites "Plugin manager (beta)"
+[10:43:47] [bakkesmod] cl_settings_plugin_favorites: Plugin manager (beta) -> Plugin manager (beta)
+[10:43:47] [bakkesmod] > cl_soccar_ballfadein "0"
+[10:43:47] [bakkesmod] cl_soccar_ballfadein: 0 -> 0
+[10:43:47] [bakkesmod] > cl_soccar_boostcounter "0"
+[10:43:47] [bakkesmod] cl_soccar_boostcounter: 1 -> 0
+[10:43:47] [bakkesmod] > cl_soccar_jumphelp "0"
+[10:43:47] [bakkesmod] cl_soccar_jumphelp: 0 -> 0
+[10:43:47] [bakkesmod] > cl_soccar_jumphelp_carcolor "0"
+[10:43:47] [bakkesmod] cl_soccar_jumphelp_carcolor: 1 -> 0
+[10:43:47] [bakkesmod] > cl_training_printjson "0"
+[10:43:47] [bakkesmod] cl_training_printjson: 0 -> 0
+[10:43:47] [bakkesmod] > cl_workshop_freecam "0"
+[10:43:47] [bakkesmod] cl_workshop_freecam: 0 -> 0
+[10:43:47] [bakkesmod] Can't run the comand from here
+[10:43:47] [bakkesmod] > defender_active "0"
+[10:43:47] [bakkesmod] defender_active: 0 -> 0
+[10:43:47] [bakkesmod] > defender_cooldown "(3000, 6000)"
+[10:43:47] [bakkesmod] defender_cooldown: (3000, 6000) -> (3000, 6000)
+[10:43:47] [bakkesmod] > defender_difficulty "8"
+[10:43:47] [bakkesmod] defender_difficulty: 8 -> 8
+[10:43:47] [bakkesmod] > defender_shotspeed "(800, 1100)"
+[10:43:47] [bakkesmod] defender_shotspeed: (800, 1100) -> (800, 1100)
+[10:43:47] [bakkesmod] > dolly_chaikin_degree "0"
+[10:43:47] [bakkesmod] dolly_chaikin_degree: 0 -> 0
+[10:43:47] [bakkesmod] > dolly_interpmode "0"
+[10:43:47] [bakkesmod] dolly_interpmode: 5 -> 0
+[10:43:47] [bakkesmod] dolly_interpmode_location: 5 -> 0
+[10:43:47] [bakkesmod] [class DollyCamPlugin] Now using linear interpolation for camera location.
+[10:43:47] [bakkesmod] dolly_interpmode_rotation: 5 -> 0
+[10:43:47] [bakkesmod] [class DollyCamPlugin] Now using linear interpolation for camera rotation.
+[10:43:47] [bakkesmod] > dolly_interpmode_location "0"
+[10:43:47] [bakkesmod] dolly_interpmode_location: 0 -> 0
+[10:43:47] [bakkesmod] [class DollyCamPlugin] Now using linear interpolation for camera location.
+[10:43:47] [bakkesmod] > dolly_interpmode_rotation "0"
+[10:43:47] [bakkesmod] dolly_interpmode_rotation: 0 -> 0
+[10:43:47] [bakkesmod] [class DollyCamPlugin] Now using linear interpolation for camera rotation.
+[10:43:47] [bakkesmod] > dolly_path_directory ""
+[10:43:47] [bakkesmod] dolly_path_directory:  -> 
+[10:43:47] [bakkesmod] > dolly_render "1"
+[10:43:47] [bakkesmod] dolly_render: 1 -> 1
+[10:43:47] [bakkesmod] > dolly_render_frame "1"
+[10:43:47] [bakkesmod] dolly_render_frame: 1 -> 1
+[10:43:47] [bakkesmod] > dolly_spline_acc "7500"
+[10:43:47] [bakkesmod] dolly_spline_acc: 7500 -> 7500
+[10:43:47] [bakkesmod] > gui_quicksettings_rows "5"
+[10:43:47] [bakkesmod] gui_quicksettings_rows: 5 -> 5
+[10:43:47] [bakkesmod] > inputbuffer_reset_automatic "0"
+[10:43:47] [bakkesmod] inputbuffer_reset_automatic: 0 -> 0
+[10:43:47] [bakkesmod] > mech_disable_boost "0"
+[10:43:47] [bakkesmod] mech_disable_boost: 0 -> 0
+[10:43:47] [bakkesmod] > mech_disable_handbrake "0"
+[10:43:47] [bakkesmod] mech_disable_handbrake: 0 -> 0
+[10:43:47] [bakkesmod] > mech_disable_jump "0"
+[10:43:47] [bakkesmod] mech_disable_jump: 0 -> 0
+[10:43:47] [bakkesmod] > mech_enabled "0"
+[10:43:47] [bakkesmod] mech_enabled: 0 -> 0
+[10:43:47] [bakkesmod] > mech_hold_boost "0"
+[10:43:47] [bakkesmod] mech_hold_boost: 0 -> 0
+[10:43:47] [bakkesmod] > mech_hold_roll "0"
+[10:43:47] [bakkesmod] mech_hold_roll: 0 -> 0
+[10:43:47] [bakkesmod] > mech_pitch_limit "1"
+[10:43:47] [bakkesmod] mech_pitch_limit: 1 -> 1
+[10:43:47] [bakkesmod] > mech_roll_limit "1"
+[10:43:47] [bakkesmod] mech_roll_limit: 1 -> 1
+[10:43:47] [bakkesmod] > mech_steer_limit "1"
+[10:43:47] [bakkesmod] mech_steer_limit: 1 -> 1
+[10:43:47] [bakkesmod] > mech_throttle_limit "1"
+[10:43:47] [bakkesmod] mech_throttle_limit: 1 -> 1
+[10:43:47] [bakkesmod] > mech_yaw_limit "1"
+[10:43:47] [bakkesmod] mech_yaw_limit: 1 -> 1
+[10:43:47] [bakkesmod] > mp_ip "[ip]"
+[10:43:47] [bakkesmod] mp_ip: 127.0.0.1 -> [ip]
+[10:43:47] [bakkesmod] > mp_port "7875"
+[10:43:47] [bakkesmod] mp_port: 7777 -> 7875
+[10:43:47] [bakkesmod] > queuemenu_close_joining "1"
+[10:43:47] [bakkesmod] queuemenu_close_joining: 1 -> 1
+[10:43:47] [bakkesmod] > queuemenu_open_mainmenu "0"
+[10:43:47] [bakkesmod] queuemenu_open_mainmenu: 0 -> 0
+[10:43:47] [bakkesmod] > queuemenu_open_match_ended "0"
+[10:43:47] [bakkesmod] queuemenu_open_match_ended: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_aprilfools "0"
+[10:43:47] [bakkesmod] ranked_aprilfools: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_autogg "0"
+[10:43:47] [bakkesmod] ranked_autogg: 1 -> 0
+[10:43:47] [bakkesmod] > ranked_autogg_delay "(250, 2500)"
+[10:43:47] [bakkesmod] ranked_autogg_delay: (250, 1200) -> (250, 2500)
+[10:43:47] [bakkesmod] > ranked_autogg_id "0"
+[10:43:47] [bakkesmod] ranked_autogg_id: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_autoqueue "0"
+[10:43:47] [bakkesmod] ranked_autoqueue: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_autosavereplay "0"
+[10:43:47] [bakkesmod] ranked_autosavereplay: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_autosavereplay_all "0"
+[10:43:47] [bakkesmod] ranked_autosavereplay_all: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_disableranks "0"
+[10:43:47] [bakkesmod] ranked_disableranks: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_disregardplacements "0"
+[10:43:47] [bakkesmod] ranked_disregardplacements: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_showranks "0"
+[10:43:47] [bakkesmod] ranked_showranks: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_showranks_casual "1"
+[10:43:47] [bakkesmod] ranked_showranks_casual: 1 -> 1
+[10:43:47] [bakkesmod] > ranked_showranks_casual_menu "0"
+[10:43:47] [bakkesmod] ranked_showranks_casual_menu: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_showranks_gameover "0"
+[10:43:47] [bakkesmod] ranked_showranks_gameover: 0 -> 0
+[10:43:47] [bakkesmod] > ranked_showranks_menu "1"
+[10:43:47] [bakkesmod] ranked_showranks_menu: 1 -> 1
+[10:43:47] [bakkesmod] > rcon_enabled "1"
+[10:43:47] [bakkesmod] rcon_enabled: 1 -> 1
+[10:43:47] [bakkesmod] > rcon_log "0"
+[10:43:47] [bakkesmod] rcon_log: 0 -> 0
+[10:43:47] [bakkesmod] > rcon_password "krhrnNtef3G8vhtL"
+[10:43:47] [bakkesmod] rcon_password: [removed] -> krhrnNtef3G8vhtL
+[10:43:47] [bakkesmod] > rcon_port "9002"
+[10:43:47] [bakkesmod] rcon_port: 9002 -> 9002
+[10:43:47] [bakkesmod] > rcon_timeout "5"
+[10:43:47] [bakkesmod] rcon_timeout: 5 -> 5
+[10:43:47] [bakkesmod] > rebound_addedheight "(300, 1400)"
+[10:43:47] [bakkesmod] rebound_addedheight: (300, 1400) -> (300, 1400)
+[10:43:47] [bakkesmod] > rebound_addedspin "(-6.000000, 6.000000)"
+[10:43:47] [bakkesmod] rebound_addedspin: (-6, 6) -> (-6.000000, 6.000000)
+[10:43:47] [bakkesmod] > rebound_resetspin "0"
+[10:43:47] [bakkesmod] rebound_resetspin: 0 -> 0
+[10:43:47] [bakkesmod] > rebound_shotspeed "(776.000000, 1128.000000)"
+[10:43:47] [bakkesmod] rebound_shotspeed: 780 -> (776.000000, 1128.000000)
+[10:43:47] [bakkesmod] > rebound_side_offset "(0.000000, 652.000000)"
+[10:43:47] [bakkesmod] rebound_side_offset: (0, 500) -> (0.000000, 652.000000)
+[10:43:47] [bakkesmod] > record "0"
+[10:43:47] [bakkesmod] record: 0 -> 0
+[10:43:47] [bakkesmod] > recovery_bumpspeed_angular "(-6.000000, 6.000000)"
+[10:43:47] [bakkesmod] recovery_bumpspeed_angular: (0, 6) -> (-6.000000, 6.000000)
+[10:43:47] [bakkesmod] > recovery_bumpspeed_linear "(800, 1100)"
+[10:43:47] [bakkesmod] recovery_bumpspeed_linear: (800, 1100) -> (800, 1100)
+[10:43:47] [bakkesmod] > recovery_bumpspeed_linear_z "(400, 700)"
+[10:43:47] [bakkesmod] recovery_bumpspeed_linear_z: (400, 700) -> (400, 700)
+[10:43:47] [bakkesmod] > recovery_cooldown "(3000, 6000)"
+[10:43:47] [bakkesmod] recovery_cooldown: (3000, 6000) -> (3000, 6000)
+[10:43:47] [bakkesmod] > redirect_on_ground "0"
+[10:43:47] [bakkesmod] redirect_on_ground: 0 -> 0
+[10:43:47] [bakkesmod] > redirect_pass_offset "50"
+[10:43:47] [bakkesmod] redirect_pass_offset: (-50, 50) -> 50
+[10:43:47] [bakkesmod] > redirect_pass_offset_z "200"
+[10:43:47] [bakkesmod] redirect_pass_offset_z: 200 -> 200
+[10:43:47] [bakkesmod] > redirect_pass_predict "1"
+[10:43:47] [bakkesmod] redirect_pass_predict: 1 -> 1
+[10:43:47] [bakkesmod] > redirect_predict_multiplier_x "2"
+[10:43:47] [bakkesmod] redirect_predict_multiplier_x: 2 -> 2
+[10:43:47] [bakkesmod] > redirect_predict_multiplier_y "2"
+[10:43:47] [bakkesmod] redirect_predict_multiplier_y: 2 -> 2
+[10:43:47] [bakkesmod] > redirect_shot_speed "(850, 1100)"
+[10:43:47] [bakkesmod] redirect_shot_speed: (850, 1100) -> (850, 1100)
+[10:43:47] [bakkesmod] > rhlobby_endpoint "https://rllobby.martinn.no/rllobby"
+[10:43:47] [bakkesmod] rhlobby_endpoint: https://rllobby.martinn.no/rllobby -> https://rllobby.martinn.no/rllobby
+[10:43:47] [bakkesmod] > rollaway_speed "(1550, 1650)"
+[10:43:47] [bakkesmod] rollaway_speed: (1550, 1650) -> (1550, 1650)
+[10:43:47] [bakkesmod] > rollto_speed "(800, 1000)"
+[10:43:47] [bakkesmod] rollto_speed: (800, 1000) -> (800, 1000)
+[10:43:47] [bakkesmod] > rp_auto_connect "0"
+[10:43:47] [bakkesmod] rp_auto_connect: 0 -> 0
+[10:43:47] [bakkesmod] > rp_custom_path "C:\\Program Files (x86)\\Steam\\steamapps\\common\\rocketleague\\Binaries\\Win64\\../../TAGame/CookedPCConsole\\mods"
+[10:43:47] [bakkesmod] rp_custom_path: C:\Program Files (x86)\Steam\steamapps\common\rocketleague\Binaries\Win64\../../TAGame/CookedPCConsole\mods -> C:\\Program Files (x86)\\Steam\\steamapps\\common\\rocketleague\\Binaries\\Win64\\../../TAGame/CookedPCConsole\\mods
+[10:43:47] [bakkesmod] > rp_gui_keybind "Home"
+[10:43:47] [bakkesmod] rp_gui_keybind: Home -> Home
+[10:43:47] [bakkesmod] > rp_preset_path "C:\\Users\\[user]\\AppData\\Roaming\\bakkesmod\\bakkesmod\\data\\RocketPlugin\\presets"
+[10:43:47] [bakkesmod] rp_preset_path: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\RocketPlugin\presets -> C:\\Users\\[user]\\AppData\\Roaming\\bakkesmod\\bakkesmod\\data\\RocketPlugin\\presets
+[10:43:47] [bakkesmod] > rp_rl_port "7777"
+[10:43:47] [bakkesmod] rp_rl_port: 7777 -> 7777
+[10:43:47] [bakkesmod] > rp_selected_server "-1"
+[10:43:47] [bakkesmod] rp_selected_server: -1 -> -1
+[10:43:47] [bakkesmod] > rp_server_list_url "http://proxy.jetfox.ovh/proxy"
+[10:43:47] [bakkesmod] rp_server_list_url: http://proxy.jetfox.ovh/proxy -> http://proxy.jetfox.ovh/proxy
+[10:43:47] [bakkesmod] > rp_workshop_path "C:\\Program Files (x86)\\Steam\\steamapps\\common\\rocketleague\\Binaries\\Win64\\../../../../workshop/content/252950"
+[10:43:47] [bakkesmod] rp_workshop_path: C:\Program Files (x86)\Steam\steamapps\common\rocketleague\Binaries\Win64\../../../../workshop/content/252950 -> C:\\Program Files (x86)\\Steam\\steamapps\\common\\rocketleague\\Binaries\\Win64\\../../../../workshop/content/252950
+[10:43:47] [bakkesmod] > shootatme_bounds_x "(-200, 200)"
+[10:43:47] [bakkesmod] shootatme_bounds_x: (-200, 200) -> (-200, 200)
+[10:43:47] [bakkesmod] > shootatme_bounds_y "(-200, 200)"
+[10:43:47] [bakkesmod] shootatme_bounds_y: (-200, 200) -> (-200, 200)
+[10:43:47] [bakkesmod] > shootatme_bounds_z "(-400, 400)"
+[10:43:47] [bakkesmod] shootatme_bounds_z: (-400, 400) -> (-400, 400)
+[10:43:47] [bakkesmod] > shootatme_speed "(800, 1000)"
+[10:43:47] [bakkesmod] shootatme_speed: (800, 1000) -> (800, 1000)
+[10:43:47] [bakkesmod] > shot_countdowntime "1"
+[10:43:47] [bakkesmod] shot_countdowntime: 1 -> 1
+[10:43:47] [bakkesmod] > shot_initial_ball_location_x "0"
+[10:43:47] [bakkesmod] shot_initial_ball_location_x: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_location_y "0"
+[10:43:47] [bakkesmod] shot_initial_ball_location_y: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_location_z "0"
+[10:43:47] [bakkesmod] shot_initial_ball_location_z: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_pitch "0"
+[10:43:47] [bakkesmod] shot_initial_ball_pitch: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_roll "0"
+[10:43:47] [bakkesmod] shot_initial_ball_roll: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_torque_pitch "0"
+[10:43:47] [bakkesmod] shot_initial_ball_torque_pitch: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_torque_roll "0"
+[10:43:47] [bakkesmod] shot_initial_ball_torque_roll: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_torque_yaw "0"
+[10:43:47] [bakkesmod] shot_initial_ball_torque_yaw: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_velocity_x "0"
+[10:43:47] [bakkesmod] shot_initial_ball_velocity_x: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_velocity_y "0"
+[10:43:47] [bakkesmod] shot_initial_ball_velocity_y: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_velocity_z "0"
+[10:43:47] [bakkesmod] shot_initial_ball_velocity_z: 0 -> 0
+[10:43:47] [bakkesmod] > shot_initial_ball_yaw "0"
+[10:43:47] [bakkesmod] shot_initial_ball_yaw: 0 -> 0
+[10:43:47] [bakkesmod] > shot_mirror "0"
+[10:43:47] [bakkesmod] shot_mirror: 0 -> 0
+[10:43:47] [bakkesmod] > shot_randomization "0"
+[10:43:47] [bakkesmod] shot_randomization: 0 -> 0
+[10:43:47] [bakkesmod] > shot_waitbeforeshot "0.2"
+[10:43:47] [bakkesmod] shot_waitbeforeshot: 0.2 -> 0.2
+[10:43:47] [bakkesmod] > sv_freeplay_bindings "0"
+[10:43:47] [bakkesmod] sv_freeplay_bindings: -1 -> 0
+[10:43:47] [bakkesmod] > sv_freeplay_enablegoal "0"
+[10:43:47] [bakkesmod] sv_freeplay_enablegoal: 0 -> 0
+[10:43:47] [bakkesmod] > sv_soccar_enablegoal "0"
+[10:43:47] [bakkesmod] sv_soccar_enablegoal: 0 -> 0
+[10:43:47] [bakkesmod] > sv_freeplay_enablegoal_bakkesmod "0"
+[10:43:47] [bakkesmod] sv_freeplay_enablegoal_bakkesmod: 0 -> 0
+[10:43:47] [bakkesmod] > sv_freeplay_goalspeed "1"
+[10:43:47] [bakkesmod] sv_freeplay_goalspeed: 1 -> 1
+[10:43:47] [bakkesmod] > sv_soccar_goalspeed "1"
+[10:43:47] [bakkesmod] sv_soccar_goalspeed: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_limitboost_default "0"
+[10:43:47] [bakkesmod] sv_freeplay_limitboost_default: 0 -> 0
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_boot "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_boot: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_disruptor "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_disruptor: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_freezer "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_freezer: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_grapplinghook "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_grapplinghook: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_haymaker "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_haymaker: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_magnetizer "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_magnetizer: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_plunger "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_plunger: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_powerhitter "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_powerhitter: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_spike "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_spike: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_swapper "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_swapper: 1 -> 1
+[10:43:47] [bakkesmod] > sv_freeplay_rumble_enable_tornado "1"
+[10:43:47] [bakkesmod] sv_freeplay_rumble_enable_tornado: 1 -> 1
+[10:43:47] [bakkesmod] > sv_password ""
+[10:43:47] [bakkesmod] sv_password:  -> 
+[10:43:47] [bakkesmod] > sv_soccar_enablegoal "0"
+[10:43:47] [bakkesmod] sv_soccar_enablegoal: 0 -> 0
+[10:43:47] [bakkesmod] > sv_soccar_enablegoal_onlyfirstball "0"
+[10:43:47] [bakkesmod] sv_soccar_enablegoal_onlyfirstball: 0 -> 0
+[10:43:47] [bakkesmod] > sv_soccar_goalslomo "1"
+[10:43:47] [bakkesmod] sv_soccar_goalslomo: 1 -> 1
+[10:43:47] [bakkesmod] > sv_soccar_goalspeed "1"
+[10:43:47] [bakkesmod] sv_soccar_goalspeed: 1 -> 1
+[10:43:47] [bakkesmod] > sv_soccar_unlimitedflips "0"
+[10:43:47] [bakkesmod] sv_soccar_unlimitedflips: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_allowmirror "1"
+[10:43:47] [bakkesmod] sv_training_allowmirror: 1 -> 1
+[10:43:47] [bakkesmod] > sv_training_autoshuffle "1"
+[10:43:47] [bakkesmod] sv_training_autoshuffle: 1 -> 1
+[10:43:47] [bakkesmod] > sv_training_clock "10"
+[10:43:47] [bakkesmod] sv_training_clock: 10 -> 10
+[10:43:47] [bakkesmod] > sv_training_enabled "1"
+[10:43:47] [bakkesmod] sv_training_enabled: 1 -> 1
+[10:43:47] [bakkesmod] > sv_training_goalblocker_enabled "0"
+[10:43:47] [bakkesmod] sv_training_goalblocker_enabled: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_limitboost "-1"
+[10:43:47] [bakkesmod] sv_training_limitboost: -1 -> -1
+[10:43:47] [bakkesmod] > sv_training_player_velocity "0"
+[10:43:47] [bakkesmod] sv_training_player_velocity: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_timeup_reset "0"
+[10:43:47] [bakkesmod] sv_training_timeup_reset: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_usefreeplaymap "1"
+[10:43:47] [bakkesmod] sv_training_usefreeplaymap: 1 -> 1
+[10:43:47] [bakkesmod] > sv_training_userandommap "0"
+[10:43:47] [bakkesmod] sv_training_userandommap: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_var_car_loc "0"
+[10:43:47] [bakkesmod] sv_training_var_car_loc: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_var_car_rot "0"
+[10:43:47] [bakkesmod] sv_training_var_car_rot: 0 -> 0
+[10:43:47] [bakkesmod] > sv_training_var_loc "(-150.000000, 150.000000)"
+[10:43:47] [bakkesmod] sv_training_var_loc: (-100, 100) -> (-150.000000, 150.000000)
+[10:43:47] [bakkesmod] > sv_training_var_loc_z "(-20.000000, 100.000000)"
+[10:43:47] [bakkesmod] sv_training_var_loc_z: (-30, 30) -> (-20.000000, 100.000000)
+[10:43:47] [bakkesmod] > sv_training_var_rot "(-2.500000, 2.500000)"
+[10:43:47] [bakkesmod] sv_training_var_rot: (-3, 3) -> (-2.500000, 2.500000)
+[10:43:47] [bakkesmod] > sv_training_var_speed "(-5.000000, 5.000000)"
+[10:43:47] [bakkesmod] sv_training_var_speed: (-3, 3) -> (-5.000000, 5.000000)
+[10:43:47] [bakkesmod] > sv_training_var_spin "(-6, 6)"
+[10:43:47] [bakkesmod] sv_training_var_spin: (-5000, 5000) -> (-6, 6)
+[10:43:47] [bakkesmod] > wallhit_default_mode "1"
+[10:43:47] [bakkesmod] wallhit_default_mode: 1 -> 1
+[10:43:47] [bakkesmod] > wallhit_expert_mode "0"
+[10:43:47] [bakkesmod] wallhit_expert_mode: 0 -> 0
+[10:43:47] [bakkesmod] > wallhit_floor "0"
+[10:43:47] [bakkesmod] wallhit_floor: 0 -> 0
+[10:43:47] [bakkesmod] > wallhit_freeze_dist "(20, 1000)"
+[10:43:47] [bakkesmod] wallhit_freeze_dist: (20, 1000) -> (20, 1000)
+[10:43:47] [bakkesmod] > wallhit_freeze_mode "0"
+[10:43:47] [bakkesmod] wallhit_freeze_mode: 0 -> 0
+[10:43:47] [bakkesmod] > wallhit_height "(1000, 1500)"
+[10:43:47] [bakkesmod] wallhit_height: (1000, 1500) -> (1000, 1500)
+[10:43:47] [bakkesmod] > wallhit_mode "0"
+[10:43:47] [bakkesmod] wallhit_mode: 0 -> 0
+[10:43:47] [bakkesmod] > wallhit_onwall_target_ahead "(1500, 4000)"
+[10:43:47] [bakkesmod] wallhit_onwall_target_ahead: (1500, 4000) -> (1500, 4000)
+[10:43:47] [bakkesmod] > wallhit_pop_mode "0"
+[10:43:47] [bakkesmod] wallhit_pop_mode: 0 -> 0
+[10:43:47] [bakkesmod] > wallhit_pop_speed "(1000, 1500)"
+[10:43:47] [bakkesmod] wallhit_pop_speed: (1000, 1500) -> (1000, 1500)
+[10:43:47] [bakkesmod] > wallhit_speed "(800, 1000)"
+[10:43:47] [bakkesmod] wallhit_speed: (800, 1000) -> (800, 1000)
+[10:43:47] [bakkesmod] > workshop_shot_random "1"
+[10:43:47] [bakkesmod] workshop_shot_random: 1 -> 1
+[10:43:47] [bakkesmod] > alias "airdribble_down" "rollaway;sv_training_mirror"
+[10:43:47] [bakkesmod] > alias "airdribble_left" "bounceaway;sv_training_prev"
+[10:43:47] [bakkesmod] > alias "airdribble_right" "bounceto;sv_training_next"
+[10:43:47] [bakkesmod] > alias "airdribble_up" "rollto; sv_training_random;"
+[10:43:47] [bakkesmod] > alias "default_down" "redirect_shoot;sv_training_mirror"
+[10:43:47] [bakkesmod] > alias "default_left" "rebound_shoot;sv_training_prev"
+[10:43:47] [bakkesmod] > alias "default_right" "rollto;sv_training_next"
+[10:43:47] [bakkesmod] > alias "default_up" "ballontop; sv_training_random;"
+[10:43:47] [bakkesmod] > //Warning: This file will automatically be rewritten, only make changes here when the mod is not running (or reexec the file manually)
+[10:43:47] [bakkesmod] > bind F2 "togglemenu settings"
+[10:43:47] [bakkesmod] > bind F6 "togglemenu console2; "
+[10:43:47] [bakkesmod] > bind F8 "togglemenu serverhost"
+[10:43:47] [bakkesmod] > bind Four "default_up"
+[10:43:47] [bakkesmod] > bind Home "togglemenu rocketplugin"
+[10:43:47] [bakkesmod] > bind One "default_down"
+[10:43:47] [bakkesmod] > bind Three "default_right"
+[10:43:47] [bakkesmod] > bind Two "default_left"
+[10:43:47] [bakkesmod] > bind XboxTypeS_DPad_Down "default_down"
+[10:43:47] [bakkesmod] > bind XboxTypeS_DPad_Left "default_left;"
+[10:43:47] [bakkesmod] > bind XboxTypeS_DPad_Right "default_right;"
+[10:43:47] [bakkesmod] > bind XboxTypeS_DPad_Up "default_up"
+[10:43:47] [bakkesmod] Adding new plugin settings model (Airdribble plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Auto replay uploader)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Ball prediction plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Defender plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Dollycam plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Kickoff plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Mechanical plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Plugin manager (beta))
+[10:43:47] [bakkesmod] Adding new plugin settings model (RCON plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rebound plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Recovery plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Redirect plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rocket Plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rumble freeplay)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Rocket Host)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Special commands)
+[10:43:47] [bakkesmod] Adding new plugin settings model (Wallhit plugin)
+[10:43:47] [bakkesmod] Adding new plugin settings model (BoostHub)
+[10:43:47] [bakkesmod] Adding new plugin settings model (RL Career League)
+[10:43:47] [bakkesmod] Registering sync callback
+[10:43:47] [bakkesmod] [class RCONPlugin] Starting server
+[10:43:47] [bakkesmod] [class RCONPlugin] RCON server started on port 9002
+[10:43:47] [DecalMod] Slot: 4 = ProductSlot_TA ProductSlots.Antenna
+[10:43:47] [DecalMod] Slot: 0 = ProductSlot_TA ProductSlots.Body
+[10:43:47] [DecalMod] Slot: 3 = ProductSlot_TA ProductSlots.Boost
+[10:43:47] [DecalMod] Slot: 8 = ProductSlot_TA ProductSlots.Bot
+[10:43:47] [DecalMod] Slot: 5 = ProductSlot_TA ProductSlots.Hat
+[10:43:47] [DecalMod] Slot: 7 = ProductSlot_TA ProductSlots.PaintFinish
+[10:43:47] [DecalMod] Slot: 1 = ProductSlot_TA ProductSlots.Skin
+[10:43:47] [DecalMod] Slot: 2 = ProductSlot_TA ProductSlots.Wheels
+[10:43:47] [DecalMod] Slot: 24 = ProductSlot_TA ProductSlots.Blueprint
+[10:43:47] [DecalMod] Slot: 11 = ProductSlot_TA ProductSlots.PremiumInventory
+[10:43:47] [DecalMod] Slot: 13 = ProductSlot_TA ProductSlots.EngineAudio
+[10:43:47] [DecalMod] Slot: 14 = ProductSlot_TA ProductSlots.SupersonicTrail
+[10:43:47] [DecalMod] Slot: 15 = ProductSlot_TA ProductSlots.GoalExplosion
+[10:43:47] [DecalMod] Slot: 9 = ProductSlot_TA ProductSlots.Logo
+[10:43:47] [DecalMod] Slot: 16 = ProductSlot_TA ProductSlots.PlayerBanner
+[10:43:47] [DecalMod] Slot: 21 = ProductSlot_TA ProductSlots.PlayerTitle
+[10:43:47] [DecalMod] Slot: 20 = ProductSlot_TA ProductSlots.PlayerAvatarBorder
+[10:43:47] [DecalMod] Slot: 22 = ProductSlot_TA ProductSlots.ESportsTeam
+[10:43:47] [DecalMod] Slot: 26 = ProductSlot_TA ProductSlots.Currency
+[10:43:47] [DecalMod] Slot: 25 = ProductSlot_TA ProductSlots.ShopItem
+[10:43:47] [DecalMod] Slot: 18 = ProductSlot_TA ProductSlots.MusicStingers
+[10:43:47] [bakkesmod] [class serverhost] Failed to fetch server list. HTTP code: 404
+[10:43:47] [bakkesmod] [class serverhost] [ERROR] Failed to fetch server list from HTTP
+[10:43:47] [bakkesmod] [class serverhost] [WARNING] Using default server configuration
+[10:43:47] [bakkesmod] [class serverhost] PingManager started with 1 worker threads
+[10:43:47] [bakkesmod] [class serverhost] [SUCCESS] Ping manager started
+[10:43:47] [bakkesmod] [class serverhost] Ping worker started for server: Default Server
+[10:43:47] [DecalMod] Paint 1
+[10:43:47] [DecalMod] Paint 1, label Crimson
+[10:43:47] [DecalMod] Paint 2
+[10:43:47] [DecalMod] Paint 2, label Lime
+[10:43:47] [DecalMod] Paint 3
+[10:43:47] [DecalMod] Paint 3, label Black
+[10:43:47] [DecalMod] Paint 4
+[10:43:47] [DecalMod] Paint 4, label Sky Blue
+[10:43:47] [DecalMod] Paint 5
+[10:43:47] [DecalMod] Paint 5, label Cobalt
+[10:43:47] [DecalMod] Paint 6
+[10:43:47] [DecalMod] Paint 6, label Burnt Sienna
+[10:43:47] [DecalMod] Paint 7
+[10:43:47] [DecalMod] Paint 7, label Forest Green
+[10:43:47] [DecalMod] Paint 8
+[10:43:47] [DecalMod] Paint 8, label Purple
+[10:43:47] [DecalMod] Paint 9
+[10:43:47] [DecalMod] Paint 9, label Pink
+[10:43:47] [DecalMod] Paint 10
+[10:43:47] [DecalMod] Paint 10, label Orange
+[10:43:47] [DecalMod] Paint 11
+[10:43:47] [DecalMod] Paint 11, label Grey
+[10:43:47] [DecalMod] Paint 12
+[10:43:47] [DecalMod] Paint 12, label Titanium White
+[10:43:47] [DecalMod] Paint 13
+[10:43:47] [DecalMod] Paint 13, label Saffron
+[10:43:47] [DecalMod] Paint 14
+[10:43:47] [DecalMod] Paint 14, label Gold
+[10:43:47] [DecalMod] Paint 15
+[10:43:47] [DecalMod] Paint 15, label Rose Gold
+[10:43:47] [DecalMod] Paint 16
+[10:43:47] [DecalMod] Paint 16, label White Gold
+[10:43:47] [DecalMod] Paint 17
+[10:43:47] [DecalMod] Paint 17, label Onyx
+[10:43:47] [DecalMod] Paint 18
+[10:43:47] [DecalMod] Paint 18, label Platinum
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: score line on, 130 px high on a 1920x1080 screen
+[10:43:47] [bakkesmod] [class RLCareerMode] RL Career: timeout row pictures loaded
+[10:43:47] [bakkesmod] Adding mmr notifier with ID: 328
+[10:43:47] [bakkesmod] [class PluginManager] {
+  "success": true,
+  "response": {
+    "plugins": {
+      "216": {
+        "version": 129,
+        "download_url": "https://cdn.modifyapp.com/mods/rocket-league/216/415/[id]/data.zip",
+        "verified": true
+      },
+      "26": {
+        "version": 28,
+        "download_url": "https://cdn.modifyapp.com/mods/rocket-league/26/14/[id]/RocketPlugin_0_7_4_1.zip",
+        "verified": true
+      }
+    }
+  }
+}
+[10:43:48] [bakkesmod] [class rlcc::RLCareerCore] caster: on, the match's moments go to the hub
+[10:43:48] [bakkesmod] [class rlcc::RLCareerCore] stream: live "Match Day!", the overlay shows at top-left
+[10:43:49] [bakkesmod] [class rlcc::RLCareerCore] game menu: Rocket League's menu "RootMenuMovie" (after "")
+[10:43:49] [bakkesmod] [class rlcc::RLCareerCore] ingame: on, arena EuroStadium_Dusk_P
+[10:43:49] [bakkesmod] > closemenu queuemenu
+[10:43:49] [bakkesmod] Window queuemenu is already closed.
+[10:43:49] [bakkesmod] [class RLCareerMode] RL Career: kickoff call cleared (match over)
+[10:43:50] [bakkesmod] Adding Message from the Wizard:Additional replay data provided by BakkesMod. You can support our work at: https://www.patreon.com/bakkesmod to the replay log
+[10:43:50] [bakkesmod] Adding GameStartTime:2026-12-26T10:43:50-0500 to the replay log
+[10:43:50] [bakkesmod] Received a mmr notification about a player that wasn't synced
+[10:43:50] [RankShowMod] New game event set
+[10:43:50] [RankShowMod] New game event set
+[10:43:50] [RankShowMod] Match ended -625784832
+[10:43:50] [RankShowMod] Match ended2 -1
+[10:43:50] [RankShowMod] New game event set
+[10:43:50] [RankShowMod] Player can now leave
+[10:43:50] [AuthorativeSoccarMod] User is in freeplay
+[10:43:50] [bakkesmod] [class rlcc::RLCareerCore] ingame: the hub's match card is off, our own screen stays while a match loads
+[10:43:50] [bakkesmod] Opened window rlcareercore
+[10:43:51] [bakkesmod] [class rlcc::RLCareerCore] BoostHub: your preset is on your car in free play
+[10:43:51] [bakkesmod] [class rlcc::RLCareerCore] binds: a match's keys were not put back last time: done now (nothing to change)
+[10:43:51] [bakkesmod] [class rlcc::RLCareerCore] BoostHub: 9604 items unchanged (104 ms)
+[10:43:52] [bakkesmod] Fetching favorites
+[10:43:52] [bakkesmod] Found a favorite training pack:  Wall Shots
+[10:43:52] [bakkesmod] Found a favorite training pack:  Double Tap Playground
+[10:43:52] [bakkesmod] Found a favorite training pack:  Aerial Shots - Redirects
+[10:43:52] [bakkesmod] Found a favorite training pack:  Shooting Consistency
+[10:43:52] [bakkesmod] Found a favorite training pack:  Surprisingly Difficult Shots
+[10:43:52] [bakkesmod] Found a favorite training pack:  In Front Redirects
+[10:43:52] [bakkesmod] Found a favorite training pack:  Wall To Air Dribble
+[10:43:52] [bakkesmod] Found a favorite training pack:  The ultimate warm-up
+[10:43:52] [bakkesmod] Found a favorite training pack:  Backboard Therapy
+[10:43:52] [bakkesmod] Found a favorite training pack:  Champion - GC Training
+[10:43:52] [bakkesmod] Found a favorite training pack:  deevo
+[10:43:52] [bakkesmod] Found a favorite training pack:  10 Shots to Master
+[10:43:52] [bakkesmod] Found a favorite training pack:  Backboard Defense
+[10:43:52] [bakkesmod] Found a favorite training pack:  Aerial Off-Wall
+[10:43:52] [bakkesmod] Found a favorite training pack:  Uncomfortable Saves
+[10:43:52] [bakkesmod] Found a favorite training pack:  Powershots
+[10:43:52] [bakkesmod] Found a favorite training pack:  Shots you shouldn't miss
+[10:43:52] [bakkesmod] ImGui raw mouse input enabled
+[10:43:52] [bakkesmod] Font rlcc_body with size 21 loaded successfully
+[10:43:52] [bakkesmod] Font rlcc_small with size 17 loaded successfully
+[10:43:52] [bakkesmod] Font rlcc_big with size 30 loaded successfully
+[10:43:52] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:43:53] [bakkesmod] ImGui raw mouse input disabled
+[10:44:02] [bakkesmod] [class RLCareerMode] RL Career: XboxTypeS_DPad_Up now also shifts the bots up
+[10:44:02] [bakkesmod] [class RLCareerMode] RL Career: One now also shifts the bots up
+[10:44:02] [bakkesmod] [class RLCareerMode] RL Career: XboxTypeS_DPad_Down now also shifts the bots down
+[10:44:02] [bakkesmod] [class RLCareerMode] RL Career: Two now also shifts the bots down
+[10:44:02] [bakkesmod] [class rlcc::RLCareerCore] binds: the hub's plugin took its keys for a match: Four="default_up" One="default_down; rlcareer_tactic up" Three="default_right" Two="default_left; rlcareer_tactic down" XboxTypeS_DPad_Down="default_down; rlcareer_tactic down" XboxTypeS_DPad_Left="default_left;" XboxTypeS_DPad_Right="default_right;" XboxTypeS_DPad_Up="default_up; rlcareer_tactic up"
+[10:44:02] [bakkesmod] [class rlcc::RLCareerCore] binds: own keys for this match: Eight = "rlcareer_kickoff right", Five = "default_up; rlcareer_tactic up", One = "default_down", Seven = "rlcareer_kickoff left", Six = "default_down; rlcareer_tactic down", Two = "default_left", XboxTypeS_DPad_Down = "default_down", XboxTypeS_DPad_Up = "default_up"
+[10:44:03] [bakkesmod] [class RLCareerMode] RL Career: Three now also does rlcareer_talk motivate
+[10:44:03] [bakkesmod] [class RLCareerMode] RL Career: XboxTypeS_DPad_Right now also does rlcareer_talk motivate
+[10:44:03] [bakkesmod] [class RLCareerMode] RL Career: Four now also does rlcareer_talk next
+[10:44:03] [bakkesmod] [class RLCareerMode] RL Career: XboxTypeS_DPad_Left now also does rlcareer_talk next
+[10:44:03] [bakkesmod] [class rlcc::RLCareerCore] binds: the hub set its keys again: ours again (Five = "rlcareer_tactic up", Four = "default_up", Six = "rlcareer_tactic down", Three = "default_right", XboxTypeS_DPad_Left = "default_left;", XboxTypeS_DPad_Right = "default_right;")
+[10:44:04] [bakkesmod] [class RLCareerMode] RL Career: XboxTypeS_DPad_Left now also calls the kickoff on the left
+[10:44:04] [bakkesmod] [class RLCareerMode] RL Career: Three now also calls the kickoff on the left
+[10:44:04] [bakkesmod] [class RLCareerMode] RL Career: XboxTypeS_DPad_Right now also calls the kickoff on the right
+[10:44:04] [bakkesmod] [class RLCareerMode] RL Career: Four now also calls the kickoff on the right
+[10:44:04] [bakkesmod] [class rlcc::RLCareerCore] binds: the hub set its keys again: ours again (Eight = "default_right; rlcareer_kickoff right", Four = "default_up", Seven = "default_left; rlcareer_kickoff left", Three = "default_right", XboxTypeS_DPad_Left = "default_left;", XboxTypeS_DPad_Right = "default_right;")
+[10:44:06] [bakkesmod] ImGui raw mouse input enabled
+[10:44:06] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:08] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:10] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:12] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:14] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:16] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:18] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:20] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:22] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:24] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:26] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:28] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:30] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:32] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:34] [bakkesmod] [class rlcc::RLCareerCore] depth: 0 seen, none fits 0x0 format 0
+[10:44:35] [bakkesmod] [class rlcc::RLCareerCore] BoostHub: your own car is back (career match)
+[10:44:35] [bakkesmod] [class rlcc::RLCareerCore] team names: "Wildcard" - "R.T.T." for match 524
+[10:44:35] [bakkesmod] [class rlcc::RLCareerCore] bot names: 2 mate(s), 3 opponent(s) for match 524
+[10:44:35] [bakkesmod] [class rlcc::RLCareerCore] scoreboard names: the game's own
