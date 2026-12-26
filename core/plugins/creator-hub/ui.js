@@ -1189,6 +1189,115 @@ module.exports = function activate(ctx) {
     );
   }
 
+  // ---- where the chat stands in Rocket League (also for the menu inside Rocket League, RLC.creatorHub.spot)
+
+  const SPOT = ctx.creatorHubSpot || (typeof require === "function" ? require("./spot") : null);
+  const SPOT_NAME = {
+    "top-left": L("Oben links", "Top left"),
+    "top-center": L("Oben Mitte", "Top centre"),
+    "top-right": L("Oben rechts", "Top right"),
+    "middle-left": L("Mitte links", "Middle left"),
+    "middle-right": L("Mitte rechts", "Middle right"),
+    "bottom-left": L("Unten links", "Bottom left"),
+    "bottom-center": L("Unten Mitte", "Bottom centre"),
+    "bottom-right": L("Unten rechts", "Bottom right"),
+  };
+  /** what was just chosen, until the window's settings know it too */
+  let spotSet = null;
+  const spotNow = () => spotSet || SPOT.clean({ position: ctx.settings.get("overlayPosition"), x: ctx.settings.get("overlayX"), y: ctx.settings.get("overlayY") });
+  async function moveSpot(to) {
+    const mine = (spotSet = SPOT.clean({ ...spotNow(), ...to }));
+    try {
+      await ctx.invoke("overlay.move", mine);
+      if (typeof RLC !== "undefined") await RLC.settings.describe();
+    } catch (e) {
+      ctx.log.warn("moving the stream chat failed:", e);
+      ctx.ui.toast(t("Das hat nicht geklappt.", "That did not work."), "error");
+    }
+    if (spotSet === mine) spotSet = null;
+  }
+  /** the small screen while the mouse holds the chat: the page may be drawn again meanwhile, and takes this one back in */
+  let held = null;
+  /** a small Rocket League screen with the chat on it, to drag with the mouse; `moved` after each drop */
+  function spotScreen(moved) {
+    if (held) return held;
+    const size = { small: 0.85, large: 1.2 }[ctx.settings.get("overlaySize")] || 1;
+    const w = 0.23 * size;
+    const hi = 0.24 * size;
+    const chat = h("div", { class: "shb-spot-chat", style: { width: w * 100 + "%", height: hi * 100 + "%" } }, h("b", null, "LIVE"), h("i"), h("i"), h("i"));
+    let from = null;
+    let pos = null;
+    const show = (p) => {
+      pos = p;
+      chat.style.left = p.x * 100 + "%";
+      chat.style.top = p.y * 100 + "%";
+    };
+    const mouse = (e) => {
+      const r = screen.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / (r.width || 1), y: (e.clientY - r.top) / (r.height || 1) };
+    };
+    const inside = (n, max) => Math.max(0, Math.min(max, n));
+    const drag = (e) => {
+      const m = mouse(e);
+      show({ x: inside(m.x - from.x, 1 - w), y: inside(m.y - from.y, 1 - hi) });
+    };
+    const drop = () => {
+      window.removeEventListener("pointermove", drag);
+      window.removeEventListener("pointerup", drop);
+      window.removeEventListener("pointercancel", drop);
+      held = null;
+      screen.classList.remove("drag");
+      const to = SPOT.at(pos.x, pos.y, w, hi);
+      show(SPOT.place(to, w, hi));
+      void moveSpot(to);
+      if (moved) moved();
+    };
+    const screen = h(
+      "div",
+      {
+        class: "shb-spot",
+        onpointerdown: (e) => {
+          if (held || e.button) return;
+          const m = mouse(e);
+          // beside the chat: it comes to the mouse
+          const on = m.x >= pos.x && m.x <= pos.x + w && m.y >= pos.y && m.y <= pos.y + hi;
+          from = on ? { x: m.x - pos.x, y: m.y - pos.y } : { x: w / 2, y: hi / 2 };
+          screen.classList.add("drag");
+          held = screen;
+          // on the window: the way of the mouse goes on outside the picture and while the page is drawn again
+          window.addEventListener("pointermove", drag);
+          window.addEventListener("pointerup", drop);
+          window.addEventListener("pointercancel", drop);
+          drag(e);
+          e.preventDefault();
+        },
+      },
+      chat
+    );
+    show(SPOT.place(spotNow(), w, hi));
+    return screen;
+  }
+  function spotCard() {
+    const inner = h("div", { class: "shb-spot-card" });
+    const draw = () => {
+      inner.textContent = "";
+      inner.append(
+        spotScreen(() => ctx.dom.keepFocus(inner, draw)),
+        kit.pills({
+          items: SPOT.POSITIONS.map((id) => ({ id, title: SPOT_NAME[id] })),
+          value: spotNow().position,
+          key: `${TAB}/spot`,
+          onSelect: (id) => {
+            void moveSpot({ position: id, x: 0, y: 0 });
+            ctx.dom.keepFocus(inner, draw);
+          },
+        })
+      );
+    };
+    draw();
+    return kit.card({ title: L("Chat in Rocket League verschieben", "Move the chat in Rocket League"), body: [h("span", { class: "shb-dim" }, t("Zieh den Chat mit der Maus an seinen Platz oder wähl eine Stelle. Gilt sofort.", "Drag the chat to its place with the mouse or pick a position. Applies at once.")), inner] });
+  }
+
   function bigStream(body) {
     const v = cache;
     if (!v) return;
@@ -1319,7 +1428,8 @@ module.exports = function activate(ctx) {
               kit.button(L("Stream beenden", "End stream"), { kind: "gold", icon: "exit", key: `${TAB}/end`, onClick: () => void end() }),
             ],
             className: "shb-raid",
-          })
+          }),
+          spotCard()
         ),
         h("div", { class: "shb-chat" }, h("div", { class: "shb-chat-head" }, t("Stream-Chat", "Stream chat")), chatBox)
       )
@@ -1759,6 +1869,13 @@ module.exports = function activate(ctx) {
     .shb-streamer-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
     .shb-stream-pic { display: flex; flex-direction: column; gap: 8px; }
     .shb-streamer-main > .rlc-card { margin: 0; }
+    .shb-spot-card { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+    .shb-spot { position: relative; width: 100%; max-width: 460px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; border: 1px solid rgba(255,255,255,.16); background: radial-gradient(ellipse at 50% 100%, rgba(255,255,255,.1), transparent 60%), var(--rlc-surface-3); }
+    .shb-spot.drag { cursor: grabbing; }
+    .shb-spot-chat { position: absolute; box-sizing: border-box; padding: 5px 6px; display: flex; flex-direction: column; gap: 5px; border-radius: 6px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.35); pointer-events: none; }
+    .shb-spot-chat b { align-self: flex-start; padding: 1px 5px; border-radius: 3px; background: var(--rlc-bad); color: #fff; font-size: 9px; line-height: 1.3; }
+    .shb-spot-chat i { height: 4px; border-radius: 2px; background: rgba(255,255,255,.5); }
+    .shb-spot-chat i:nth-of-type(2) { width: 70%; }
     .shb-raid .rlc-pills { margin: 8px 0 14px; }
     .shb-chat { display: flex; flex-direction: column; height: max(360px, calc(100vh - 400px)); overflow: hidden; border-radius: 22px; background: linear-gradient(180deg, rgba(22,25,33,.86), rgba(14,16,22,.86)); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 18px 40px rgba(0,0,0,.25); }
     .shb-chat-head { padding: 16px 22px 12px; border-bottom: 1px solid var(--rlc-line); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; font-size: 12.5px; color: var(--rlc-text-dim); }
@@ -1793,6 +1910,7 @@ module.exports = function activate(ctx) {
       return v;
     },
     invoke: (/** @type {string} */ name, /** @type {any} */ data) => ctx.invoke(name, data),
+    spot: { POSITIONS: SPOT.POSITIONS, MAX: SPOT.MAX, NAME: SPOT_NAME, now: spotNow, move: moveSpot, screen: spotScreen },
     openY, reloadGame, toStaff, staffOff, thumb, face, meFace, newsCount, markSeen, compact, dollars, ago, clock, percent, nameColor, KIND_NAME, CHANCE, TIER_NAMES, shown: inCareer,
   };
 };

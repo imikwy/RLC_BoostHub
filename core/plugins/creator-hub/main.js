@@ -6,6 +6,7 @@ const X = require("./texts");
 const V = require("./videos");
 const S = require("./streams");
 const PR = require("./pr");
+const SPOT = require("./spot");
 
 /**
  * Creator hub (main part): the user's YouTube and Twitch channels next to the game's Y, and the numbers the
@@ -1432,7 +1433,7 @@ module.exports = function activate(ctx) {
     const theirs = !stream && setting("overlayMates", state) !== false && mate && Date.now() - mate.at < 15000 ? mate : null;
     if (!stream && !theirs) return { on: false };
     const look = {
-      position: setting("overlayPosition", state) || "top-left",
+      ...SPOT.clean({ position: setting("overlayPosition", state), x: setting("overlayX", state), y: setting("overlayY", state) }),
       size: setting("overlaySize", state) || "medium",
       where: setting("overlayWhere", state) || "all",
       viewers: setting("overlayViewers", state) !== false,
@@ -1479,6 +1480,30 @@ module.exports = function activate(ctx) {
     overlayAt = Date.now();
     return true;
   }
+
+  // the look of the overlay changes: at once in Rocket League. A new spot starts unmoved: what was left of the way from
+  // the old one would only put it somewhere else again
+  let placing = false;
+  ctx.settings.onChange((/** @type {any} */ e) => {
+    if (placing || !/^overlay/.test(e.key)) return;
+    if (e.key === "overlayPosition") moveOverlay({ position: e.value });
+    else safe("overlay look", () => pushOverlay(true), null);
+  });
+  function moveOverlay(to) {
+    const p = SPOT.clean(to);
+    placing = true;
+    try {
+      ctx.settings.set("overlayPosition", p.position);
+      ctx.settings.set("overlayX", p.x);
+      ctx.settings.set("overlayY", p.y);
+    } finally {
+      placing = false;
+    }
+    safe("overlay look", () => pushOverlay(true), null);
+    return p;
+  }
+  /** the stream page's small screen: { position, x, y } in one go */
+  ctx.actions.register("overlay.move", (p) => ({ ok: true, ...moveOverlay(p) }));
 
   /** every few seconds while live: new games, chatter (more with more viewers), the viewers drift; then the overlay */
   function beat() {

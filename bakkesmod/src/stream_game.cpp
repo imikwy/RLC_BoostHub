@@ -58,6 +58,7 @@ void RLCareerCore::handleStream(const Json& c) {
 	const int64_t now = nowMs();
 	Lock lk(mx_);
 	const bool was = stream_.on;
+	const bool moved = was && p.on && (p.pos != stream_.pos || p.dx != stream_.dx || p.dy != stream_.dy);
 	if (!p.on) {
 		stream_ = stream::Profile{};
 		streamSeen_.clear();
@@ -74,7 +75,9 @@ void RLCareerCore::handleStream(const Json& c) {
 	streamSeen_.swap(seen);
 	stream_ = p;
 	streamAt_ = now;
-	if (!was) logLine("stream: live \"" + p.title + "\", the overlay shows at " + notices::name(p.pos));
+	const std::string spot = std::string(notices::name(p.pos)) + (p.dx || p.dy ? " (" + std::to_string(p.dx) + ", " + std::to_string(p.dy) + ")" : "");
+	if (!was) logLine("stream: live \"" + p.title + "\", the overlay shows at " + spot);
+	else if (moved) logLine("stream: the overlay moves to " + spot);
 }
 
 void RLCareerCore::streamTick() {
@@ -207,7 +210,7 @@ void RLCareerCore::renderStream() {
 	if (!rows.empty()) total += rowGap * 2.f + chatH - rowGap + pad * 2.f;
 	const float width = std::ceil(std::max(rowW, rows.empty() ? 0.f : chatW + pad * 2.f));
 
-	const notices::Spot at = notices::place(stream_.pos, io.DisplaySize.x, io.DisplaySize.y, width, total, 0.f);
+	const notices::Spot at = stream::place(stream_, io.DisplaySize.x, io.DisplaySize.y, width, total);
 	const int align = notices::align(stream_.pos);
 	auto xFor = [&](float w) { return align < 0 ? at.x : align > 0 ? at.x + width - w : at.x + std::round((width - w) * 0.5f); };
 	ImDrawList* dl = ImGui::GetForegroundDrawList();

@@ -24,6 +24,11 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 **Fix: the search in the settings stayed when you changed the tab** *(not released yet; tests pass; not seen in Rocket League)*
 - In the menu inside Rocket League, another tab of the settings starts with an empty search and shows its own settings. Until now the text stayed, and every tab showed the same results.
 
+**Move the stream chat in Rocket League** *(not released yet; tests pass; not yet seen in Rocket League)*
+- **Its place is on your stream's page now,** in the hub's window and in the menu inside Rocket League: drag the chat on a small screen with the mouse, or pick one of eight positions. Until now that was only a setting called "Where", three levels deep.
+- **Free placement:** from its position it moves left, right, up and down in steps of one percent, also with a controller. It never leaves the screen.
+- In the settings it is called "Position of the stream chat" and is found by searching for "chat". A change shows at once, not after up to three seconds (creator-hub 0.7.4, ingame 0.2.7, new BakkesMod plugin).
+
 **Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(released in v0.3.0-beta.25; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
 - **The preset you build is the one you drive.** A new or changed preset stayed in the garage until you pressed "Activate": it was on the car while you built it, and outside the old one, mostly your own car, came back. A new one, a copy, one from a code and every one whose parts or colours you change is active at once now, in the hub's window and in the menu inside Rocket League. Only looking at one changes nothing.
 - **Free play:** your active preset is on the car in every arena and however you got there. Until now it was only there while the garage or its menu showed it. New switch under Settings → Car presets, on by default.
