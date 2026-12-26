@@ -9,43 +9,43 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Fix: a face stayed in ranked, a profile picture in your club's matches** *(not released yet; found and seen fixed in Rocket League, over three ranked matches in a row; tests pass)*
+**Fix: a face stayed in ranked, a profile picture in your club's matches** *(released in v0.3.0-beta.23; found and seen fixed in Rocket League, over three ranked matches in a row; tests pass)*
 - **The first picture of a player stayed until Rocket League was closed.** RL Career Hub's plugin keeps every picture it has loaded. Whoever you met in ranked first kept the profile picture in your club's matches, and the other way round.
 - **Now it loads its pictures anew** before a match in which somebody needs another one, and only then. Its settings stay as you have them. That takes about two seconds of the loading.
 - **The title on the new banners can be read:** a red one had a red glow (ranked 0.5.37, car-presets 0.4.39).
 - Good to know: the banner shows in the goal replay. With Rocket League's own "skip goal replays" on, there is none.
 
-**60 legendary teams in every new career** (put together by M8 Poulet) *(not released yet; tests pass; checked with the game's own data for 2026 and 2027; not yet seen in the hub)*
+**60 legendary teams in every new career** (put together by M8 Poulet) *(released in v0.3.0-beta.23; tests pass; checked with the game's own data for 2026 and 2027; not yet seen in the hub)*
 - **FlipSid3 Tactics, iBUYPOWER, Gale Force, Mock-It, Cloud9, Team Liquid and 54 more** play in their regions with their old players, colours and coaches, for everybody, in new careers (world-plus 0.6.3). Careers already running stay as they are.
 - **Nobody is taken away from a club of today.** A legend who plays elsewhere now stays there, and a free player takes the place. Teams that still play, such as Dignitas, keep today's roster.
 - The teams wear a crest drawn in their colours. A region has room for up to 128 clubs now (it was 96), because Europe has over 100.
 
-**BoostHub in French** (M8 Poulet) *(not released yet; tests pass; about 40 pages seen in a separate hub with a career in French; not read by a native speaker; not seen in the menu inside Rocket League)*
+**BoostHub in French** (M8 Poulet) *(released in v0.3.0-beta.23; tests pass; about 40 pages seen in a separate hub with a career in French; not read by a native speaker; not seen in the menu inside Rocket League)*
 - **BoostHub's menus, settings, messages, mails and news are in French,** more than 11,000 texts. RL Career Hub has French itself, so until now its pages were French and BoostHub's stayed English in between.
 - Pick "Français" in the game's settings under Language. The words follow the game's own French (new plugin lang-fr 0.1.0).
 - **Still English:** the posts on Y, the messages in Road to Pro's Discord and what BoostHub's plugin writes over a running match, as in every language but German.
 - **For every language:** the texts of a new career and the training center now ask the language packs too (about 260 more texts, translated to French; Polish, Portuguese and Russian still show them in English), and dates in the header and in Road to Pro follow the language (career-setup 0.1.3, career-ui 0.1.24, road-to-pro 2.1.5).
 
-**Fix: club mates who were not in the match wrote in the chat of a ranked 3v3** (Sai6ix) *(not released yet; the cause reproduced in a test with a stand-in for an old RL Career Hub, and checked against the real 0.2.0-beta.38; not confirmed by Sai6ix; not seen in Rocket League)*
+**Fix: club mates who were not in the match wrote in the chat of a ranked 3v3** (Sai6ix) *(released in v0.3.0-beta.23; the cause reproduced in a test with a stand-in for an old RL Career Hub, and checked against the real 0.2.0-beta.38; not confirmed by Sai6ix; not seen in Rocket League)*
 - **An RL Career Hub older than 0.2.0-beta.38 put your club's team on the pitch,** not the players the queue had found. The scoreboard showed the right names, but the bots were your club mates, so their quick chat came under those names.
 - **The players the queue found play now,** in every version of RL Career Hub, also in 6Mans, Road to Pro cups and showmatches (ranked 0.5.37). 1v1 and 2v2 still need 0.2.0-beta.38.
 
-**RLCS History: the off-season can turn out differently** (PaLeRider) *(not released yet; tests pass; careers of up to 16 seasons simulated with the game's engine; the draft seen in the hub; not yet played in Rocket League)*
+**RLCS History: the off-season can turn out differently** (PaLeRider) *(released in v0.3.0-beta.23; tests pass; careers of up to 16 seasons simulated with the game's engine; the draft seen in the hub; not yet played in Rocket League)*
 - **New choice "Rosters" when you start:** as it was (as before), free, or a fantasy draft.
 - **Free:** everybody begins where he was. After that players stay, leave and sign between seasons, so a Turbopolsa can end up next to SquishyMuffinz. Everybody is still as strong each season as he really was, and starts and stops when he really did.
 - **Fantasy draft:** before the first season the clubs pick their players anew, in three rounds there and back. You pick yours. Free after that.
 - A mail says who went where after every off-season.
 
-**Kick Off with clubs of any season** (PaLeRider) *(not released yet; tests pass; seen in the hub and in the menu for Rocket League; a match only set up with the game's engine, not yet played)*
+**Kick Off with clubs of any season** (PaLeRider) *(released in v0.3.0-beta.23; tests pass; seen in the hub and in the menu for Rocket League; a match only set up with the game's engine, not yet played)*
 - **Each side has its own season:** FlipSid3 Tactics of Season 1 against Cloud9 of Season 6, or today's clubs against any of them. In the hub's window and in the menu inside Rocket League.
 - A player who meets himself gets the season behind his name: "GarrettG (S5)" against "GarrettG (S8)".
 - The cars are those of the time, as in RLCS History.
 
-**Your own club logos in RLCS History** (PaLeRider) *(not released yet; tests pass; seen in the hub)*
+**Your own club logos in RLCS History** (PaLeRider) *(released in v0.3.0-beta.23; tests pass; seen in the hub)*
 - **Settings → RLCS History → Your own club logos** opens a folder. Put PNG or JPEG files named after the club into it, or into a season's folder for that season only. "Club names.txt" in the folder lists every name.
 - They show in RLCS History and for past seasons in Kick Off. BoostHub still comes with no logos of its own; the folder can be shared.
 
-**Fixes in RLCS History** (PaLeRider) *(not released yet; tests pass; checked in simulated careers of ten seasons)*
+**Fixes in RLCS History** (PaLeRider) *(released in v0.3.0-beta.23; tests pass; checked in simulated careers of ten seasons)*
 - **NRG and Cloud9 were stuck in the open qualifiers.** Clubs with only a few series on record looked nearly as strong as league clubs, so big names went out of a field of 64 too often, and then missed the next season too. Also, the third seed of the Season 4 play-in always landed in the Rival Series.
 - **Open qualifiers no longer count for stats and records.** Only your own qualifier matches were played out, so your club's players topped every list. The Grid is left out for the same reason. In careers you already play, the numbers players have stay; single-game records from qualifiers go.
 - **Events have their real names:** RLCS, RLRS, Promotion, The Grid, Qualifier and Regional instead of "LCQ" and "Open".
@@ -1391,6 +1391,37 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.23] – French, legendary teams, RLCS rosters of your own (2026-12-26)
+
+BoostHub speaks French, 60 famous orgs of the past are back, and RLCS History can turn out differently.
+
+**French** (M8 Poulet)
+- **BoostHub is in French:** menus, settings, messages, mails and news, more than 11,000 texts. Pick "Français" in the game's settings under Language.
+
+**60 legendary teams** (put together by M8 Poulet)
+- **FlipSid3 Tactics, iBUYPOWER, Gale Force, Mock-It, Cloud9 and 55 more** with their old players, colours and coaches, in every new career. Careers already running stay as they are.
+- Nobody is taken away from a club of today, and teams that still play keep today's roster.
+
+**RLCS History** (PaLeRider)
+- **Rosters, your choice when you start:** as it was, free (players stay, leave and sign between seasons), or a fantasy draft with three picks of your own.
+- **Your own club logos:** Settings → RLCS History → "Your own club logos" opens a folder for your pictures.
+- **Fix: NRG and Cloud9 no longer get stuck in the open qualifiers.**
+- **Fix: open qualifiers and The Grid no longer count for stats and records.**
+- Events have their real names (RLCS, RLRS, Promotion), and about 600 players have their flag.
+
+**Kick Off** (PaLeRider)
+- **Clubs of any season, also against each other:** FlipSid3 Tactics of Season 1 against Cloud9 of Season 6.
+
+**Ranked**
+- **Fix: a profile picture stayed in your club's matches, or a face in ranked,** until Rocket League was closed.
+- **Fix: club mates who were not in the match wrote in the chat of a ranked 3v3** (Sai6ix). It happened with a RL Career Hub older than 0.2.0-beta.38.
+- The title on the new player banners can be read on every colour.
+
+**Good to know**
+- Player banners show in the goal replay. With Rocket League's own "skip goal replays" on, there is none.
+- Not played in Rocket League yet: a Kick Off match with clubs of past seasons, a season with free rosters, and the legendary teams. Tell us how they look.
+- The French texts were not read by a native speaker yet. Something sounds odd? Tell us on Discord.
 
 ## [0.3.0-beta.22] – Ranked with profile pictures and banners (2026-12-26)
 
