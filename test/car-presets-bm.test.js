@@ -354,6 +354,65 @@ test("bm main: the preset goes out again when Rocket League restarts for the mat
   }
 });
 
+test("bm main: the active preset goes to the plugin for free play, whenever the plugin has another one", () => {
+  const timers = [];
+  const realSet = global.setInterval;
+  const realNow = Date.now;
+  let skip = 0;
+  // @ts-ignore: the plugin's own timers, run by hand
+  global.setInterval = (fn, ms) => (timers.push([fn, ms]), { unref() {} });
+  const settings = {};
+  let g;
+  try {
+    g = hubWithBakkes(settings);
+  } finally {
+    global.setInterval = realSet;
+  }
+  try {
+    Date.now = () => realNow() + skip;
+    fs.writeFileSync(path.join(g.bm, "plugins", install.DLL), "dll");
+    const looks = () =>
+      fs
+        .readdirSync(g.p.inbox)
+        .map((n) => JSON.parse(fs.readFileSync(path.join(g.p.inbox, n), "utf8")))
+        .filter((c) => c.cmd === "free-look")
+        .map((c) => c.code);
+    const second = (more) => {
+      skip += 1000;
+      link.writeJsonAtomic(g.p.status, { v: 1, kind: "rlcareercore-status", at: Date.now(), loaded: true, where: "freeplay", pid: 1, look: "", ...more });
+      timers.filter(([, ms]) => ms === 1000).forEach(([fn]) => fn());
+    };
+    const presets = [{ name: "Empty", items: {} }, { name: "Mine", items: { body: { id: 23 }, wheels: { id: 376, paint: 1 } } }];
+    fs.mkdirSync(g.p.inbox, { recursive: true });
+    g.actions.save({ active: 0, presets });
+    second();
+    assert.deepEqual(looks(), [], "nothing in the preset: the own car stays, as the plugin has it");
+    g.actions.save({ active: 1, presets });
+    second({ look: undefined });
+    assert.deepEqual(looks(), [], "an older plugin is left alone");
+    second({ where: "offline-match" });
+    assert.deepEqual(looks(), [], "a match has a look of its own");
+    second();
+    assert.equal(looks().length, 1);
+    const code = looks()[0];
+    assert.match(code, /^CODE:.*376/);
+    second({ look: code });
+    assert.equal(looks().length, 1, "the plugin has it: once is enough");
+    second();
+    assert.equal(looks().length, 2, "a reloaded plugin has forgotten it: again");
+    settings.wearFree = false;
+    second({ look: code });
+    assert.equal(looks()[2], "", "switched off: the own car");
+    settings.wearFree = true;
+    settings.wear = false;
+    second({ look: code });
+    assert.equal(looks()[3], "", "no preset in this career: none in free play either");
+  } finally {
+    Date.now = realNow;
+    g.inst.deactivate();
+  }
+});
+
 test("bm main: live and edit need the plugin running; commands carry the look", () => {
   const g = hubWithBakkes();
   try {

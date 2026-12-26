@@ -314,6 +314,12 @@ module.exports = function activate(ctx) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 450);
   }
+  /** the preset you build is the one you drive: it stayed in the garage until somebody pressed "Activate" */
+  function driveThis() {
+    if (data().active === st.edit) return;
+    data().active = st.edit;
+    if (els) drawTop();
+  }
   function flush() {
     clearTimeout(saveTimer);
     saveTimer = null;
@@ -337,7 +343,7 @@ module.exports = function activate(ctx) {
     id: TAB,
     section: "garage",
     title: L("Auto", "Car"),
-    subtitle: L("Deine Auto-Presets. Das aktive trägst du in deinen Karriere-Spielen.", "Your car presets. You wear the active one in your career matches."),
+    subtitle: L("Deine Auto-Presets. Das aktive fährst du in Karriere-Spielen, im Freeplay und in Drills.", "Your car presets. You drive the active one in career matches, free play and drills."),
     order: 10,
     visible: careerShown,
     render(el, api) {
@@ -525,6 +531,7 @@ module.exports = function activate(ctx) {
     if (d.presets.length >= cat.max) return;
     d.presets.push({ name: t(L("Auto {n}", "Car {n}"), { n: d.presets.length + 1 }), items: {}, orange: null, colors: null });
     st.edit = d.presets.length - 1;
+    d.active = st.edit;
     st.view = "cats";
     st.preview = null;
     changed();
@@ -642,8 +649,8 @@ module.exports = function activate(ctx) {
     const copy = JSON.parse(JSON.stringify(preset()));
     copy.name = (copy.name + " 2").slice(0, 32);
     d.presets.splice(st.edit + 1, 0, copy);
-    if (d.active > st.edit) d.active++;
     st.edit++;
+    d.active = st.edit;
     changed();
     drawAll();
     ctx.ui.toast(t(L("Kopie erstellt: {name}", "Copy made: {name}"), { name: copy.name }));
@@ -1787,6 +1794,7 @@ module.exports = function activate(ctx) {
         if (!Object.keys(p.orange).length) p.orange = null;
       }
     }
+    driveThis();
     changed();
   }
 
@@ -1950,6 +1958,7 @@ module.exports = function activate(ctx) {
           if (hex) c[field] = hex;
           else delete c[field];
           p.colors = Object.keys(c).length ? c : null;
+          driveThis();
           changed();
           st.preview = null;
           for (const b of els.panel.querySelectorAll(`[data-focus-key^="cp/col/${field}/"]`)) b.classList.toggle("active", b.getAttribute("data-focus-key") === `cp/col/${field}/${hex || "own"}`);

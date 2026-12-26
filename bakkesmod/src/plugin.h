@@ -233,6 +233,13 @@ private:
 	std::optional<MatchLook> matchLook_;
 	void matchLook(const Json& c);            // game thread
 	void matchLookTick(int64_t now);          // game thread, every tick
+	std::string freeLook_;                    // the active preset for free play (item mod code, "" = the own car)
+	std::string freeCode_;                    // the code that is on the car now
+	uintptr_t freePri_ = 0;                   // the player that wears it
+	int freeTeam_ = -1;
+	int freeTries_ = 0;                       // how often in a row Rocket League did not take it
+	void freeLook(const Json& c);             // game thread
+	void freeLookTick(int64_t now);           // game thread, every tick
 	void* paintAttribute(int paint);
 	bool putAttributes(int team, const std::vector<int32_t>* ids, const std::map<int, int>& paints);  // nullptr: the own ones back
 	std::string savedEnabled_, savedCode_, setCode_;  // item mod values before the preview, and ours

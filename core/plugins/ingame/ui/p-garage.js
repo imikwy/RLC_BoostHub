@@ -3,7 +3,8 @@
 /**
  * The garage: the player's real car stands in the arena, every part under the selection is on it at once, and the
  * camera goes to the part. Left the parts (one deeper: the items), right the preset.
- * Everywhere else in the menu the car wears the active preset: the one driven in career matches.
+ * Everywhere else in the menu the car wears the active preset: the one driven in career matches, free play and drills.
+ * The preset you build is the active one: a new one or a changed one that was not came off again behind the garage.
  */
 module.exports = function activate(ctx) {
   const ig = ctx.ig;
@@ -76,6 +77,7 @@ module.exports = function activate(ctx) {
         if (!Object.keys(p.orange).length) p.orange = null;
       }
     }
+    st.v.data.active = st.edit;
     save();
   }
 
@@ -263,7 +265,7 @@ module.exports = function activate(ctx) {
       left: { nodes: h("div", { class: "gr-parts" }, tiles) },
       right: {
         nodes: [
-          ig.panel(L("Preset", "Preset"), h("div", { class: "gr-name" }, h("b", null, presetName(p)), on ? ig.tag(L("Aktiv", "Active")) : null), h("p", { class: "g-line dim" }, t(on ? L("Trägst du in deinen Karriere-Spielen", "You wear it in your career matches") : L("Noch nicht aktiv", "Not active yet")))),
+          ig.panel(L("Preset", "Preset"), h("div", { class: "gr-name" }, h("b", null, presetName(p)), on ? ig.tag(L("Aktiv", "Active")) : null), h("p", { class: "g-line dim" }, t(on ? L("Fährst du in Karriere-Spielen, im Freeplay und in Drills", "You drive it in career matches, free play and drills") : L("Noch nicht aktiv", "Not active yet")))),
           h(
             "div",
             { class: "g-cards g-rows" },
@@ -420,6 +422,7 @@ module.exports = function activate(ctx) {
                 if (hex) next[field] = hex;
                 else delete next[field];
                 preset().colors = Object.keys(next).length ? next : null;
+                st.v.data.active = st.edit;
                 st.peek = null;
                 save();
                 page.draw();
@@ -496,6 +499,7 @@ module.exports = function activate(ctx) {
     if (pick === "new") {
       presets().push({ name: t(L("Auto {n}", "Car {n}"), { n: presets().length + 1 }), items: {}, orange: null, colors: null });
       st.edit = presets().length - 1;
+      st.v.data.active = st.edit;
       save();
       page.go("car");
     } else if (pick === "code") code(page);
@@ -528,8 +532,8 @@ module.exports = function activate(ctx) {
       const copy = JSON.parse(JSON.stringify(p));
       copy.name = (cp().presetName(p) + " 2").slice(0, 32);
       presets().splice(st.edit + 1, 0, copy);
-      if (st.v.data.active > st.edit) st.v.data.active++;
       st.edit++;
+      st.v.data.active = st.edit;
       save();
       page.draw();
     } else if (pick === "code") code(page);

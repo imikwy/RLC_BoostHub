@@ -5,10 +5,10 @@
     "de": "Auto-Presets",
     "en": "Car presets"
   },
-  "version": "0.4.39",
+  "version": "0.4.40",
   "description": {
-    "de": "Bis zu 8 Looks für dein eigenes Auto, mit dem Auto in 3D vor Augen. Eines ist aktiv und fährt in deinen Karriere-Spielen mit, auch in Anstoss.",
-    "en": "Up to 8 looks for your own car, with the car in 3D in front of you. One is active and drives in your career matches, in Kick Off too."
+    "de": "Bis zu 8 Looks für dein eigenes Auto, mit dem Auto in 3D vor Augen. Eines ist aktiv und fährt in deinen Karriere-Spielen mit, auch in Anstoss, im Freeplay und in Drills.",
+    "en": "Up to 8 looks for your own car, with the car in 3D in front of you. One is active and drives in your career matches, in Kick Off, free play and drills too."
   },
   "features": [
     {
@@ -85,6 +85,20 @@
       "description": {
         "de": "Aus: dein Auto bleibt in Karriere-Spielen, wie es in Rocket League ist.",
         "en": "Off: career matches leave your car as it is in Rocket League."
+      }
+    },
+    {
+      "key": "wearFree",
+      "type": "boolean",
+      "default": true,
+      "section": "car-presets.career",
+      "label": {
+        "de": "Ausgerüstetes Preset auch im Freeplay tragen",
+        "en": "Wear the equipped preset in free play too"
+      },
+      "description": {
+        "de": "Aus: im Freeplay fährst du dein Auto aus Rocket League.",
+        "en": "Off: in free play you drive your car from Rocket League."
       }
     },
     {

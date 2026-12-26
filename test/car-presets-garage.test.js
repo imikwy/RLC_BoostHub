@@ -384,3 +384,37 @@ test("home card: your car with its real body and every part you drive", async ()
     restore();
   }
 });
+
+test("garage page: a new preset and one you change are the ones you drive, looking at one is not enough", async () => {
+  // Sai6ix, 2026-12-26: "if i make a preset the second i try to go to freeplay it just resets to my actual car"
+  const { win, asked, restore } = windowSetup({ active: 0 });
+  const saved = async () => {
+    await new Promise((r) => setTimeout(r, 500));
+    return asked.filter(([a]) => a === "save").pop();
+  };
+  try {
+    const el = win.render();
+    await settle(10);
+    win.click(byKey(el, "cp/p/1")[0]);
+    await settle();
+    assert.equal(await saved(), undefined, "only looked at");
+    win.click(byKey(el, "cp/cat/colors")[0]);
+    await settle();
+    win.click(byKey(el, "cp/col/blue/").pop());
+    const change = (await saved())[1];
+    assert.equal(change.active, 1, "the changed one");
+    assert.ok(change.presets[1].colors.blue);
+    win.click(byKey(el, "cp/new")[0]);
+    const added = (await saved())[1];
+    assert.equal(added.presets.length, 3);
+    assert.equal(added.active, 2, "the new one");
+  } finally {
+    restore();
+  }
+});
+
+test("the garage in Rocket League: every way to build a preset makes it the active one", () => {
+  const src = fs.readFileSync(path.join(PLUGIN, "..", "ingame", "ui", "p-garage.js"), "utf8");
+  // a part, a colour, a new one, a copy (a code and a pro's look are made active by the main part)
+  assert.equal(src.split("st.v.data.active = st.edit;").length - 1, 5, "with the Activate button");
+});
