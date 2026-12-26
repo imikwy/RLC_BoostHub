@@ -159,13 +159,17 @@ const MESSAGES = {
       `  1 = eine Kopie behalten (in ${v.dest}), dann deinstallieren\n` +
       `  2 = alles löschen\n` +
       `  3 = abbrechen\n` +
-      `Tippe 1, 2 oder 3 und drücke Enter: `,
+      `Drücke 1, 2 oder 3:`,
     en: (v) =>
       `What about your BoostHub saves (${v.size})?\n` +
       `  1 = keep a copy (in ${v.dest}), then uninstall\n` +
       `  2 = delete everything\n` +
       `  3 = cancel\n` +
-      `Type 1, 2 or 3 and press Enter: `,
+      `Press 1, 2 or 3:`,
+  },
+  unNoAnswer: {
+    de: (v) => `Keine Antwort erhalten: nichts wurde entfernt. Im Spiel geht es auch: Einstellungen, Setup, "${v.app.replace("RLC ", "")} deinstallieren".`,
+    en: (v) => `No answer came: nothing was removed. It also works in the game: Settings, Setup, "Uninstall ${v.app.replace("RLC ", "")}".`,
   },
   unCancelled: { de: "Abgebrochen: nichts wurde entfernt.", en: "Cancelled: nothing was removed." },
   unWaitHub: { de: (v) => `${v.app} ist noch offen: schliesse es, danach geht es von selbst weiter ...`, en: (v) => `${v.app} is still open: close it and the uninstall goes on by itself ...` },

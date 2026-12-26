@@ -800,7 +800,10 @@ function runPlugin(RLC, p, inner) {
     },
   };
 
-  for (const css of p.styles || []) {
+  // the menu inside Rocket League is only drawn there. In the hub's own window its style sheets would only hit the
+  // game's pages: its `.r` (a result screen) painted a dark layer over everything the game itself calls "r"
+  const styles = p.id === "ingame" && !skin.active() ? [] : p.styles || [];
+  for (const css of styles) {
     const el = document.createElement("style");
     el.dataset.rlcPlugin = p.id;
     el.dataset.rlcStyle = p.id;

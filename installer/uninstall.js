@@ -19,10 +19,15 @@
  *
  * Never touched: RL Career Hub, its saves (%APPDATA%\rl-career-hub), Rocket League, BakkesMod, RLBot.
  *
- * Exit codes: 0 done, 3 done but the game copy is still in use as this runtime (uninstall.cmd removes it once this
+ * The answer: RL Career Hub's runtime has no keyboard in a console window (its input is empty at once, so every
+ * uninstall ended as "Cancelled" before a key was pressed). There this file only shows the question and ends with
+ * code 5; uninstall.cmd, which owns the window, takes the key and starts this file again with --answer <1|2|3>.
+ *
+ * Exit codes: 5 the question is on the screen, uninstall.cmd takes the answer, 0 done, 3 done but the game copy is still in use as this runtime (uninstall.cmd removes it once this
  * process has ended), 4 cancelled, 2 refused, 1 an error or files left behind.
  *
- * Options: --root <dir> (default: the folder above this file), --keep-saves, --delete-saves, --wait-pid <pid>.
+ * Options: --root <dir> (default: the folder above this file), --keep-saves, --delete-saves, --answer <1|2|3|none>,
+ * --wait-pid <pid>.
  * The tests run it on folders of their own: BH_DOCUMENTS (where the copy goes), BH_DESKTOP and BH_LAYERS (desktop.ps1),
  * TEMP; a test install has no BakkesMod part, so the real BakkesMod is never looked at.
  */
@@ -176,8 +181,12 @@ function main() {
   const root = path.resolve(args.root && args.root !== true ? String(args.root) : path.join(__dirname, ".."));
   logTo(path.join(os.tmpdir(), "rlc-boosthub-uninstall.log"));
   logLine(`uninstall ${process.argv.slice(2).join(" ")} runtime ${process.execPath}`);
-  say(T("unTitle", { app: APP_NAME }));
-  say("");
+  // started again with the answer: what it is about is on the screen already
+  const answered = typeof args.answer === "string";
+  if (!answered) {
+    say(T("unTitle", { app: APP_NAME }));
+    say("");
+  }
 
   const inst = require("./install.js");
   const sys = inst.probe();
@@ -189,8 +198,10 @@ function main() {
   const why = lib.uninstallRefusal({ root, info, has: (n) => fs.existsSync(path.join(root, n)), protectedDirs: /** @type {string[]} */ (protectedDirs) });
   if (why) return finish(2, T("unRefused", { why, root, app: APP_NAME }));
 
-  say(T("unWhat", { app: APP_NAME, root }));
-  say("");
+  if (!answered) {
+    say(T("unWhat", { app: APP_NAME, root }));
+    say("");
+  }
 
   // the saves: asked here, or answered by the hub's own dialog
   const dataDir = path.join(root, "data");
@@ -199,10 +210,21 @@ function main() {
   const dest = path.join(docs, lib.backupFolderName(new Date()));
   /** @type {"keep"|"delete"|"cancel"|null} */
   let choice = args["keep-saves"] ? "keep" : args["delete-saves"] ? "delete" : null;
-  while (!choice) {
-    const answer = ask(T("unAsk", { size: formatSize(dataSize(dataDir), lang()), dest }));
-    if (answer === null) choice = "cancel";
-    else choice = parseAnswer(answer);
+  if (!choice && answered) {
+    choice = parseAnswer(args.answer);
+    if (!choice) return finish(4, T("unNoAnswer", { app: APP_NAME }));
+  }
+  if (!choice) {
+    const question = T("unAsk", { size: formatSize(dataSize(dataDir), lang()), dest });
+    if (!canRead()) {
+      say(question);
+      return finish(5, "");
+    }
+    while (!choice) {
+      const answer = ask(question);
+      if (answer === null) return finish(4, T("unNoAnswer", { app: APP_NAME }));
+      choice = parseAnswer(answer);
+    }
   }
   logLine(`saves: ${choice}`);
   if (choice === "cancel") return finish(4, T("unCancelled"));
@@ -303,6 +325,16 @@ function backupReadme(dest) {
 
 /** what was typed beyond the line ask() took (several lines can come in one read) */
 let typed = "";
+
+/** can an answer be read here: a real terminal, a pipe or a file; not the empty device a program without a keyboard gets */
+function canRead() {
+  if (require("tty").isatty(0)) return true;
+  try {
+    return !fs.fstatSync(0).isCharacterDevice();
+  } catch (e) {
+    return false;
+  }
+}
 
 /** Ask on the console, one line; null when there is no answer to read (no console, end of input). @param {string} prompt */
 function ask(prompt) {
