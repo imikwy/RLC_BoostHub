@@ -1708,3 +1708,23 @@ test("open qualifier: the region's unseeded clubs, a knockout to the Open's plac
   // an Open's qualifier is no tournament to win
   assert.ok(!log.memory.some((m) => m.type === "tournament:placings"));
 });
+
+test("start: a club that is gone since it said yes does not play, the cup goes on without it", () => {
+  const state = career(), data = T.newData();
+  const { env } = harness(state);
+  const r = T.announce(state, data, { preset: "invitational", size: 8, prize: 20000, format: { type: "de" }, includeOwn: true, startDate: addDays(state.currentDate, 20) }, planCtx(state), env);
+  assert.equal(r.ok, true, r.error);
+  const t = data.list[0];
+  runDays(state, data, env, 19);
+  assert.equal(t.status, "announced");
+  // the free agent's own team of Road to Pro: taken out of the career when he signed
+  const gone = t.invites.find((x) => x.status === "accepted" && x.teamId !== state.userTeamId).teamId;
+  state.teams = state.teams.filter((x) => x.id !== gone);
+  runDays(state, data, env, 1);
+  assert.equal(t.status, "running");
+  assert.equal(t.event.field.includes(gone), false);
+  assert.ok(t.event.field.length >= 4);
+  assert.equal(state.fixtures.some((f) => f.homeId === gone || f.awayId === gone), false);
+  runDays(state, data, env, 12);
+  assert.ok(!data.list.some((x) => x.id === t.id && x.status === "running"), "it is played to the end");
+});
