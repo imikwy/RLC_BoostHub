@@ -452,8 +452,9 @@ void drawPause(ImDrawList* dl, const DrawIn& in, DrawOut& out) {
 			const Item& it = list[i];
 			const bool focus = static_cast<int>(i) == st.focus;
 			if (in.mouse.x >= L && in.mouse.x <= R && in.mouse.y >= y && in.mouse.y <= y + rowH && it.enabled) {
-				if (in.mouseMoved) out.hoverFocus = static_cast<int>(i);
-				if (in.click && it.action != Action::Forfeit) out.clicked.push_back(it.action);
+				if (in.mouseMoved || in.click) out.hoverFocus = static_cast<int>(i);
+				if (it.action == Action::Forfeit) out.overForfeit = true;
+				else if (in.click) out.clicked.push_back(it.action);
 			}
 			const uint32_t ink = !it.enabled ? kFaint : focus ? kText : 0xe2e4e8;
 			const uint32_t ic = !it.enabled ? kFaint : focus ? kGold2 : 0xc9ccd2;
@@ -462,6 +463,7 @@ void drawPause(ImDrawList* dl, const DrawIn& in, DrawOut& out) {
 			dl->AddLine(V(L + 98.f * s, y + 16.f * s), V(L + 98.f * s, y + rowH - 16.f * s), col(0xffffff, (focus ? 0.12f : 0.06f) * a), 1.f);
 			text(dl, fSemi, 24.f * s, V(L + 122.f * s, y + 12.f * s), col(ink, a), label(it.action, de));
 			std::string sub = sublabel(it.action, de);
+			if (it.action == Action::Forfeit && !in.forfeitKeys.empty()) sub += (de ? " (auch " : " (or hold ") + in.forfeitKeys + ")";
 			if (it.why == "behind") sub = de ? "Nur im R\xC3\xBC" "ckstand m\xC3\xB6" "glich" : "Only while behind";
 			text(dl, fBody, 17.f * s, V(L + 123.f * s, y + 44.f * s), col(it.enabled ? kDim : kFaint, a), sub);
 			if (it.action == Action::Forfeit && focus && st.holdSince) {
