@@ -719,6 +719,19 @@ static void testStream() {
 	CHECK(!parse(Json::parse("[1]"), &p, &why));
 	why.clear();
 	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"position":"nowhere"}})"), &p, &why) && p.on && p.pos == notices::Pos::TopLeft && !why.empty());
+	// moved from its spot: held inside the limits, never off the screen
+	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"position":"bottom-left","x":10,"y":-20}})"), &p, &why) && p.dx == 10 && p.dy == -20);
+	{
+		const notices::Spot from = notices::place(p.pos, 1920.f, 1080.f, 400.f, 200.f);
+		const notices::Spot to = place(p, 1920.f, 1080.f, 400.f, 200.f);
+		CHECK(to.x == from.x + 192.f && to.y == from.y - 216.f);
+		p.dx = -50;
+		p.dy = 50;
+		const notices::Spot edge = place(p, 1920.f, 1080.f, 400.f, 200.f);
+		CHECK(edge.x == 0.f && edge.y == 880.f);
+	}
+	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"x":900,"y":-900}})"), &p, &why) && p.dx == 50 && p.dy == -50);
+	CHECK(parse(Json::parse(R"({"on":true,"overlay":{"position":"top-right"}})"), &p, &why) && p.dx == 0 && p.dy == 0);
 	// texts and colours
 	CHECK(viewersText(950, true) == "950" && viewersText(1234, true) == "1'234" && viewersText(1234, false) == "1,234");
 	CHECK(viewersText(12345, false) == "12.3K" && viewersText(10000, false) == "10K" && viewersText(2500000, false) == "2.5M" && viewersText(-5, false) == "0");
