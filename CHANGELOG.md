@@ -9,6 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: club mates who were not in the match wrote in the chat of a ranked 3v3** (Sai6ix) *(not released yet; the cause reproduced in a test with a stand-in for an old RL Career Hub, and checked against the real 0.2.0-beta.38; not confirmed by Sai6ix; not seen in Rocket League)*
+- **An RL Career Hub older than 0.2.0-beta.38 put your club's team on the pitch,** not the players the queue had found. The scoreboard showed the right names, but the bots were your club mates, so their quick chat came under those names.
+- **The players the queue found play now,** in every version of RL Career Hub, also in 6Mans, Road to Pro cups and showmatches (ranked 0.5.37). 1v1 and 2v2 still need 0.2.0-beta.38.
+
 **Fix: your MMR, clan tag and name flickered on the scoreboard** (Super Shad) *(released in v0.3.0-beta.22; measured and seen in Rocket League in a bot match; tests pass)*
 - **RL Career Hub's plugin writes your own row anew twice a second.** Ours put the MMR back a picture later, so it was gone for a moment each time, only in your row. Now it is put right in the same picture ([#61](https://github.com/imikwy/RLC_BoostHub/issues/61)).
 - **Your own MMR shows with a clan tag too.** With "Show clan tags in the SCORED! banner" off, the default, it was missing.

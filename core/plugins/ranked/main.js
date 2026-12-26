@@ -2180,6 +2180,26 @@ module.exports = function activate(ctx) {
       return isCareer(state) ? safe("line-up", () => lineupFor(state, f, ids), ids) : ids;
     });
 
+  const SKIP_PRIORITY = 5000; // outermost: above every plugin's own hooks on these game parts
+
+  // A match with line-ups of its own (ranked, 6Mans, Road to Pro cups, showmatches: { kickoff, lineups: { teamId: [ids] } })
+  // is played by exactly those players. RL Career Hub reads them since 0.2.0-beta.38; an older one put the user's club
+  // mates (and the other club) on the pitch instead, and they wrote their quick chat in a ranked 3v3 while our
+  // scoreboard named the real opponents (Sai6ix). Innermost: only the game's own answer is replaced.
+  const ownLineup = (/** @type {any} */ f, /** @type {any} */ teamId) => {
+    const ids = f && typeof f === "object" && f.kickoff && f.lineups && teamId != null ? f.lineups[teamId] : null;
+    return Array.isArray(ids) && ids.length ? ids.slice() : null;
+  };
+  const innermost = { anyCareer: true, priority: -SKIP_PRIORITY };
+  if (ctx.hooks.has("league:lineupFor"))
+    ctx.hooks.around("league:lineupFor", (next, state, team, f, ...rest) => ownLineup(f, team && team.id) || next(state, team, f, ...rest), innermost);
+  if (ctx.hooks.has("league:sideLineup"))
+    ctx.hooks.around("league:sideLineup", (next, state, f, ...rest) => {
+      if (!f || !f.kickoff || !f.lineups) return next(state, f, ...rest);
+      const side = league("userSideId");
+      return ownLineup(f, side ? safe("userSideId", () => side(state, f), null) : state && state.userTeamId) || next(state, f, ...rest);
+    }, innermost);
+
   // ------------------------------------------------------------------ scrims: a friend's club against yours
   //
   // A close friend at another org (often a party partner) proposes a scrim on Y: his club against the user's, a
@@ -2672,7 +2692,6 @@ module.exports = function activate(ctx) {
    * day settling afterwards), and the unknown players get a body through league:playerById.
    */
   const LIVE_HOOKS = ["league:playerById", "league:withIntlStats", "league:applySeriesResult", "league:adjustUserStrength", "league:socialAfterMatch", "league:openUserPostPrompt", "league:nextUserSeries", "league:applyUserResult"];
-  const SKIP_PRIORITY = 5000; // outermost: above every plugin's own hooks on these game parts
   let liveOff = null; // removers of the live hooks
   let inRanked = 0; // inside the game's recording of our fixture
   const ghosts = new Map(); // id -> the body of an unknown player
