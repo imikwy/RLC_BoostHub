@@ -17,7 +17,18 @@ module.exports = function activate(ctx) {
       return or;
     }
   };
-  const tick = (state) => (H.isCareer(state) ? safe("history", () => H.sync(state, store.get(state)), null) : null);
+  const tick = (state) =>
+    H.isCareer(state)
+      ? safe(
+          "history",
+          () => {
+            const data = H.sync(state, store.get(state));
+            if ((state.seasonHistory || []).some((h) => h && h.season !== state.season && !(data.past || {})[h.season])) H.keepPast(state, data, seasonsOf(state));
+            return data;
+          },
+          null
+        )
+      : null;
 
   ctx.events.on("game:career-loaded", ({ state }) => tick(state));
   ctx.events.on("game:day-advanced", ({ state }) => tick(state));
@@ -62,7 +73,7 @@ module.exports = function activate(ctx) {
     const data = tick(state);
     if (!data || id == null || !Number.isFinite(Number(id))) return null;
     const past = ctx.services.has("historical-career") ? ctx.services.get("historical-career") : null;
-    const opts = { season: seasonsOf(state), team: archive.team, typeOf: past && past.typeOf, label: past && past.label ? (n) => past.label(state, n) : undefined };
+    const opts = { season: seasonsOf(state), typeOf: past && past.typeOf, label: past && past.label ? (n) => past.label(state, n) : undefined };
     return what === "team" ? H.team(state, data, Number(id), opts) : H.player(state, data, Number(id), opts);
   }
 

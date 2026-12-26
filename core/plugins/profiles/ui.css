@@ -9,3 +9,4 @@
 .pf-t .pf-won td:last-child { color: #e5b453; }
 .pf-chips { justify-content: flex-start; margin: 10px 0 8px; }
 .pf-note { margin: 8px 0 0; font-size: var(--f-small); color: var(--text-dim); }
+.pf-more { margin: 10px 0 0; }

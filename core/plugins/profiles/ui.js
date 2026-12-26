@@ -11,7 +11,7 @@ module.exports = function activate(ctx) {
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   const FREE = -1;
   const RETIRED = -2;
-  /** lines in a window; the pages in Rocket League show all of them */
+  /** lines of a list in a window before "Show all" */
   const ROWS = 12;
 
   // ------------------------------------------------------------------ the data: asked once per day of the career
@@ -87,7 +87,7 @@ module.exports = function activate(ctx) {
     in: L("Zugang", "New arrival"),
     out: L("Abgang", "Departure"),
     none: L("Bisher kein Wechsel und kein Titel in dieser Karriere.", "No move and no title in this career so far."),
-    more: L("und {n} weitere", "and {n} more"),
+    more: L("Alle zeigen ({n})", "Show all ({n})"),
     ovrNote: L("OVR: das Overall zu Beginn der Saison.", "OVR: the overall as the season began."),
     late: L("Overall und Ablösen werden seit dem {d} festgehalten.", "Overall and fees are written down since {d}."),
   };
@@ -130,20 +130,21 @@ module.exports = function activate(ctx) {
   const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ""}>${v}</td>`;
   const table = (heads, rows) => `<table class="tbl compact pf-t"><thead><tr>${heads.map(([x, l]) => `<th${l ? ' class="l"' : ""}>${esc(t(x))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
   const head = (x) => `<div class="ev-sechead">${esc(t(x))}</div>`;
-  const rest = (n) => (n > ROWS ? `<p class="pf-note">${esc(t(WORD.more, { n: n - ROWS }))}</p>` : "");
+  const rest = (n, all) => (n > ROWS && !all ? `<div class="pf-more"><button type="button" class="btn ghost" data-pf-more data-focus-key="pf/more">${esc(t(WORD.more, { n }))}</button></div>` : "");
+  const some = (list, all) => (all ? list : list.slice(0, ROWS));
   const chips = (n) => {
     const all = titleList(n);
     return all.length ? `<div class="statchips pf-chips">${all.map(([k, label]) => `<div class="chip"><div class="v">${k}</div><div class="k">${esc(label)}</div></div>`).join("")}</div>` : "";
   };
-  const honours = (list, withClub) =>
+  const honours = (list, withClub, all) =>
     list.length
       ? table(
           [[WORD.season], [WORD.event, 1], ...(withClub ? [[WORD.club]] : []), [WORD.place]],
-          list.slice(0, ROWS).map((x) => `<tr${x.title ? ' class="pf-won"' : ""}>${cell(esc(seasonText(x)))}${cell(esc(eventText(x)), "l")}${withClub ? cell(esc(x.club || "–")) : ""}${cell(esc(x.label))}</tr>`)
-        ) + rest(list.length)
+          some(list, all).map((x) => `<tr${x.title ? ' class="pf-won"' : ""}>${cell(esc(seasonText(x)))}${cell(esc(eventText(x)), "l")}${withClub ? cell(esc(x.club || "–")) : ""}${cell(esc(x.label))}</tr>`)
+        ) + rest(list.length, all)
       : "";
 
-  function playerHtml(d) {
+  function playerHtml(d, all) {
     const seasons = d.seasons.length
       ? head(WORD.seasons) +
         table(
@@ -156,25 +157,25 @@ module.exports = function activate(ctx) {
       ? head(WORD.moves) +
         table(
           [[WORD.date], [WORD.from], [WORD.to, 1], [WORD.fee]],
-          d.moves.slice(0, ROWS).map((m) => `<tr${m.to >= 0 ? ` class="clickrow" data-action="club-detail" data-team="${m.to}"` : ""}>${cell(esc(whenText(m)))}${cell(esc(clubText(m.from, m.fromName)))}${cell(esc(clubText(m.to, m.toName)), "l")}${cell(esc(feeText(m)))}</tr>`)
+          some(d.moves, all).map((m) => `<tr${m.to >= 0 ? ` class="clickrow" data-action="club-detail" data-team="${m.to}"` : ""}>${cell(esc(whenText(m)))}${cell(esc(clubText(m.from, m.fromName)))}${cell(esc(clubText(m.to, m.toName)), "l")}${cell(esc(feeText(m)))}</tr>`)
         ) +
-        rest(d.moves.length)
+        rest(d.moves.length, all)
       : "";
-    const won = d.honours.length ? head(WORD.honours) + chips(d.titles) + honours(d.honours, true) : "";
+    const won = d.honours.length ? head(WORD.honours) + chips(d.titles) + honours(d.honours, true, all) : "";
     return seasons + moves + won + (moves || won ? "" : `<p class="pf-note">${esc(t(WORD.none))}</p>`);
   }
-  function teamHtml(d) {
+  function teamHtml(d, all) {
     const seasons = d.seasons.length
-      ? head(WORD.seasons) + table([[WORD.season, 1], [WORD.world], [WORD.points], [WORD.titles]], d.seasons.slice(0, ROWS).map((r) => `<tr>${cell(esc(seasonText(r)), "l")}${cell(rankText(r))}${cell(r.points || 0)}${cell(r.titles || "–")}</tr>`))
+      ? head(WORD.seasons) + table([[WORD.season, 1], [WORD.world], [WORD.points], [WORD.titles]], d.seasons.map((r) => `<tr>${cell(esc(seasonText(r)), "l")}${cell(rankText(r))}${cell(r.points || 0)}${cell(r.titles || "–")}</tr>`))
       : "";
-    const won = d.results.length ? head(WORD.honours) + chips(d.titles) + honours(d.results, false) : "";
+    const won = d.results.length ? head(WORD.honours) + chips(d.titles) + honours(d.results, false, all) : "";
     const moves = d.moves.length
       ? head(WORD.transfers) +
         table(
           [[WORD.date], [WORD.player, 1], [""], [WORD.club], [WORD.fee]],
-          d.moves.slice(0, ROWS).map((m) => `<tr${m.here ? ` class="clickrow" data-action="player-detail" data-pid="${m.pid}"` : ""}>${cell(esc(date(m.date)))}${cell(esc(m.name), "l")}${cell(esc(t(m.in ? WORD.in : WORD.out)))}${cell(esc(m.in ? clubText(m.from, m.fromName) : clubText(m.to, m.toName)))}${cell(esc(feeText(m)))}</tr>`)
+          some(d.moves, all).map((m) => `<tr${m.here ? ` class="clickrow" data-action="player-detail" data-pid="${m.pid}"` : ""}>${cell(esc(date(m.date)))}${cell(esc(m.name), "l")}${cell(esc(t(m.in ? WORD.in : WORD.out)))}${cell(esc(m.in ? clubText(m.from, m.fromName) : clubText(m.to, m.toName)))}${cell(esc(feeText(m)))}</tr>`)
         ) +
-        rest(d.moves.length)
+        rest(d.moves.length, all)
       : "";
     const note = notes(d, false);
     return won + seasons + moves + (note ? `<p class="pf-note">${esc(note)}</p>` : "");
@@ -194,6 +195,19 @@ module.exports = function activate(ctx) {
       el.hidden = false;
     }
   }
+  function onClick(e) {
+    const b = e.target && e.target.closest ? e.target.closest("[data-pf-more]") : null;
+    const el = b && b.closest("[data-pf]");
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const [, kind, id] = /^(player|team)(\d+)$/.exec(el.dataset.pf) || [];
+    const d = kind && peek(kind, Number(id));
+    if (!d) return;
+    el.innerHTML = HTML[kind](d, true);
+  }
+  document.addEventListener("click", onClick, true);
+
   function add(point, kind) {
     try {
       ctx.hooks.around(point, (next, x, ...more) => {
@@ -217,6 +231,7 @@ module.exports = function activate(ctx) {
   if (typeof RLC !== "undefined") RLC.profiles = { get, peek, WORD, FREE, RETIRED, date, seasonText, clubText, clubsText, feeText, whenText, eventText, titleList, notes, ovrText, rankText };
   return {
     deactivate() {
+      document.removeEventListener("click", onClick, true);
       if (typeof RLC !== "undefined") delete RLC.profiles;
     },
   };

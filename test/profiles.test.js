@@ -58,7 +58,7 @@ function nextSeason(state, end, start) {
   state.events = [];
   for (const p of state.players) Object.assign(p, { season: stats(), rating: p.rating + 1 });
 }
-const opts = (state) => ({ season: (n) => archive.season(state, n), team: archive.team });
+const opts = (state) => ({ season: (n) => archive.season(state, n) });
 
 // ---------------------------------------------------------------- the history
 
@@ -104,7 +104,7 @@ test("profiles: a cup of one or two is the club's, not everybody's in it", () =>
   H.sync(state, data);
   const tour = (id, teamSize) => ({ id, name: `Cup ${id}`, season: 1, startDate: "2025-12-01", endDate: "2025-12-02", status: "done", teamSize, ai: true, result: { placings: [{ teamId: 0, place: 1 }, { teamId: 1, place: 2 }] } });
   state.currentDate = "2026-01-01";
-  const o = { season: (n) => archive.season(state, n, { list: [], archive: [tour(1, 1), tour(2, 3)] }), team: archive.team };
+  const o = { season: (n) => archive.season(state, n, { list: [], archive: [tour(1, 1), tour(2, 3)] }) };
   assert.deepEqual(H.player(state, data, 1, o).honours.map((x) => x.name), ["Cup 2"]);
   assert.equal(H.team(state, data, 0, o).titles.other, 2);
 });
@@ -158,6 +158,31 @@ test("profiles: a club that is gone keeps its name, and forgotten people take no
   assert.equal(data.at[3], undefined);
   assert.equal(data.ovr[1][3], undefined);
   assert.equal(H.player(state, data, 99, opts(state)), null);
+});
+
+test("profiles: a friend who comes into a career later sees its earlier seasons too", () => {
+  const state = career({ ranking: { 0: 30, 1: 20, 2: 10 } });
+  const data = H.defaults();
+  H.sync(state, data);
+  state.events.push(event(1, "Open 1", "open", "2025-11-20", [0, 1, 2]), event(2, "Paris Major", "major", "2026-05-20", [2, 0, 1]));
+  state.currentDate = "2026-01-10";
+  move(state, data, 1, 1, 90000);
+  state.duels = { season: 1, sides: [], events: [] };
+  nextSeason(state, "2026-09-20", "2026-10-01");
+  H.sync(state, data);
+  H.keepPast(state, data, opts(state).season);
+  assert.deepEqual(Object.keys(data.past), ["1"]);
+  // what goes to the friend: the world without the game's archive
+  const theirs = structuredClone({ ...state, seasonHistory: [] });
+  const shared = JSON.parse(JSON.stringify(data));
+  for (const id of [1, 2, 4]) {
+    const host = H.player(state, data, id, opts(state));
+    const friend = H.player(theirs, shared, id, opts(theirs));
+    for (const p of [host, friend]) for (const s of p.seasons) for (const k of ["wins", "losses", "shots"]) delete s.stats[k]; // (not shown)
+    assert.deepEqual(friend, host, "player " + id);
+  }
+  for (const id of [0, 1, 2]) assert.deepEqual(H.team(theirs, shared, id, opts(theirs)), H.team(state, data, id, opts(state)), "club " + id);
+  assert.ok(JSON.stringify(data.past).length < 700, "and it stays small");
 });
 
 // ---------------------------------------------------------------- in the hub
@@ -216,10 +241,11 @@ async function windows(answer, { known = () => true, user = null } = {}) {
   };
   const before = { RLC: global.RLC, document: global.document };
   global.RLC = {};
-  global.document = { querySelectorAll: () => [] };
+  const clicks = [];
+  global.document = { querySelectorAll: () => [], addEventListener: (type, fn) => clicks.push(fn), removeEventListener() {} };
   require("../core/plugins/profiles/ui.js")(ctx);
   const api = global.RLC.profiles;
-  return { api, open: (hook, x) => hooks[hook](() => '<div class="modal-b"><div class="btnrow">x</div></div>', x), done: async () => (await new Promise((r) => setTimeout(r, 5)), Object.assign(global, before)) };
+  return { api, clicks, open: (hook, x) => hooks[hook](() => '<div class="modal-b"><div class="btnrow">x</div></div>', x), done: async () => (await new Promise((r) => setTimeout(r, 5)), Object.assign(global, before)) };
 }
 const seasonRow = { season: 1, seasonLabel: null, now: true, ovr: 84, clubs: [{ id: 0, name: "A<b>", abbrev: "A" }], stats: stats(3, 4) };
 const none = { all: 0, worlds: 0, major: 0, open: 0, other: 0 };
@@ -260,6 +286,25 @@ test("profiles: the club window has titles, seasons and who came and went; natio
     for (const x of ["Paris Major", "2021/22", "#3", "zen", "KC", "$575000", "New arrival", 'data-action="player-detail" data-pid="9"', "24 Dec 2025"]) assert.ok(html.includes(x), x);
     assert.doesNotMatch(html, /undefined|NaN/);
     assert.doesNotMatch(w.open("hub:clubModalHtml", { id: 5, national: true }), /data-pf/);
+  } finally {
+    await w.done();
+  }
+});
+
+test("profiles: a long list is short first, and one press shows all of it", async () => {
+  const results = Array.from({ length: 30 }, (_, i) => ({ season: 1, seasonLabel: null, name: `Cup no. ${i}`, place: 1, label: "1", title: true, who: null }));
+  const data = { id: 0, since: "2025-10-01", late: false, titles: { ...none, all: 30, other: 30 }, seasons: [], results, moves: [] };
+  const w = await windows(() => data);
+  try {
+    await w.api.get("team", 0);
+    const html = w.open("hub:clubModalHtml", { id: 0 });
+    assert.equal(html.match(/Cup no\. /g).length, 12);
+    assert.match(html, /<button[^>]* data-pf-more[^>]*>Show all \(30\)</);
+    const place = { dataset: { pf: "team0" }, innerHTML: "" };
+    const button = { closest: (q) => (q === "[data-pf-more]" ? button : q === "[data-pf]" ? place : null) };
+    w.clicks[0]({ target: button, preventDefault() {}, stopPropagation() {} });
+    assert.equal(place.innerHTML.match(/Cup no\. /g).length, 30);
+    assert.doesNotMatch(place.innerHTML, /data-pf-more/);
   } finally {
     await w.done();
   }

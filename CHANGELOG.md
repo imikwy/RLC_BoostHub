@@ -9,10 +9,10 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Profiles that tell a career** (mafe, issue 69) *(not released yet; tests pass; four seasons played with the game's own engine, one of RLCS History; seen in a separate hub, in its window and in the menu for Rocket League; not seen in Rocket League itself)*
+**Profiles that tell a career** (mafe, issue 69) *(not released yet; tests pass; four seasons played with the game's own engine, one of RLCS History; seen in the hub's window and inside Rocket League, there with the controller's buttons too; a career together tried with two hubs on one PC)*
 - **Players: season by season** with the club, the overall as the season began, games, goals, assists, saves and MVPs. Below it every move with its day and transfer fee, and the titles and places won with the club they had on that day.
 - **Clubs: titles and places** at Worlds, Majors, the LCQ and the cups, the world rank and points of every season, and who came and went for how much.
-- **All of it from the start of your career,** nothing from the real world. In a career that is running already, overall and fees begin with the update; clubs, numbers and titles of earlier seasons are there. What you have not scouted stays a "?".
+- **All of it from the start of your career,** nothing from the real world. In a career that is running already, overall and fees begin with the update; clubs, numbers and titles of earlier seasons are there. What you have not scouted stays a "?". Friends in a career together see the same, also when they come in later.
 - **Where:** in every player's and club's profile, and in the menu inside Rocket League also as "History" in the squad, the transfers, the world stats and your own stats (new plugin profiles 0.1.0, ingame 0.2.7).
 
 **Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(released in v0.3.0-beta.25; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
