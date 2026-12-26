@@ -313,10 +313,15 @@ void RLCareerCore::onUnload() {
 	box_.writeStatus(st);
 	box_.stop();
 	pads::stop();
-	Lock lk(mx_);
-	scoreboardOpen_ = false;
-	careerPortrait_.reset();
-	thumbs_.clear();
+	// the pictures go without our lock: that waits for the thread that draws, and it for the lock (handleGameMenu)
+	std::unique_ptr<ImageWrapper> picture;
+	decltype(thumbs_) thumbs;
+	{
+		Lock lk(mx_);
+		scoreboardOpen_ = false;
+		careerPortrait_.swap(picture);
+		thumbs_.swap(thumbs);
+	}
 }
 
 void RLCareerCore::logLine(const std::string& s) {
