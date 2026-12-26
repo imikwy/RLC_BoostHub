@@ -9,18 +9,18 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Fix: a dark layer over the World Cup, Kick Off and the finances** (Gash) *(not released yet; every page reproduced and fixed in a test hub in French, German and English, the slider with simulated mouse input; not yet on Gash's PC)*
+**Fix: a dark layer over the World Cup, Kick Off and the finances** (Gash) *(released in v0.3.0-beta.21; every page reproduced and fixed in a test hub in French, German and English, the slider with simulated mouse input; not yet on Gash's PC)*
 - **The cause: a style of the menu inside Rocket League reached the hub's own window.** Its result screen was called "r", and the game calls away teams and right arrows "r" too. So its dark background lay over whole pages. The menu's styles now stay inside Rocket League, and there they only touch its own result screens (ingame 0.2.5).
 - **The finances slider works with the mouse again.** The layer lay over it and took every click; only the arrow keys got through. The wage budget at its right end is back too.
 - **World Cup:** every match is one line inside its card again, with the away team on the right and the date unbroken (career-ui 0.1.23).
 - **The grey boxes on the right arrows** when you choose a club or region are gone.
 
-**Fix: dates over the names in the season calendar** (Gash) *(not released yet; seen in a test hub in French, wide and small)*
+**Fix: dates over the names in the season calendar** (Gash) *(released in v0.3.0-beta.21; seen in a test hub in French, wide and small)*
 - **The date's column is as wide as the language needs.** "VEN 30 OCT" ran into the event's name. In smaller windows the calendar changes to three columns earlier, so the names have room (tournaments 0.4.3).
 - **Scroll bars in our look** in the season calendar, the draft, Road to Pro and the co-op chat, instead of the white ones of Windows (road-to-pro 2.1.4, coop 0.6.2).
 - **Smaller things found on the way:** the two letters of a player without a picture sit in the middle again (creator-hub 0.7.3), and in Rocket League on 4:3 screens a long page title no longer runs into the box with your name.
 
-**Fix: "Uninstall RLC BoostHub.bat" cancelled by itself** (Gash) *(not released yet; seen in real console windows with test installs: keep a copy, delete everything, cancel, a wrong key)*
+**Fix: "Uninstall RLC BoostHub.bat" cancelled by itself** (Gash) *(released in v0.3.0-beta.21; seen in real console windows with test installs: keep a copy, delete everything, cancel, a wrong key)*
 - **The question about your saves was answered with "cancel" before you could press a key,** on every PC: the program that asked cannot read the keyboard in a console window. Now the window itself takes the key: press 1, 2 or 3, no Enter needed.
 - **If no answer comes,** it says so and names the other way: Settings → Setup → "Uninstall BoostHub". That button always worked.
 
@@ -1326,6 +1326,25 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Plugin browser** in game.
 
 ---
+
+## [0.3.0-beta.21] – The dark layer is gone, the uninstall works (2026-12-26)
+
+Four fixes for things Gash told us about: a dark layer over whole pages, a slider the mouse could not move, dates over names, and an uninstall that cancelled itself.
+
+**Pages you can read again** (Gash)
+- **Fix: a dark layer lay over the World Cup, Kick Off, the club choice and the finances** in the hub's own window. It came from the menu inside Rocket League and now stays there.
+- **World Cup:** every match is one line inside its card again, the away team included.
+- **Finances:** the slider works with the mouse again.
+- **The grey boxes on the right arrows are gone.**
+- **Season calendar:** the date no longer runs into the event's name.
+
+**Uninstall** (Gash)
+- **Fix: "Uninstall RLC BoostHub.bat" cancelled by itself** before you could press a key, on every PC. Now press 1, 2 or 3 and it goes on.
+
+**Smaller things**
+- Scroll bars in our look in the season calendar, the draft, Road to Pro and the co-op chat.
+- The two letters of a player without a picture sit in the middle again.
+- In Rocket League on 4:3 screens a long page title no longer runs into the box with your name.
 
 ## [0.3.0-beta.20] – Rocket League no longer feels slow, bots write in tournaments (2026-12-26)
 
