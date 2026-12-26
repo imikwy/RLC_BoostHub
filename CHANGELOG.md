@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(not released yet; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
+- **The preset you build is the one you drive.** A new or changed preset stayed in the garage until you pressed "Activate": it was on the car while you built it, and outside the old one, mostly your own car, came back. A new one, a copy, one from a code and every one whose parts or colours you change is active at once now, in the hub's window and in the menu inside Rocket League. Only looking at one changes nothing.
+- **Free play:** your active preset is on the car in every arena and however you got there. Until now it was only there while the garage or its menu showed it. New switch under Settings → Car presets, on by default.
+- **Drills and Heatseeker** start in their own way and never got the preset. They do now (car-presets 0.4.40, ingame 0.2.6, training 0.2.8).
+
 **Fix: a career stuck on one day, "This day could not be worked out"** (Kill-You, issue 70) *(released in v0.3.0-beta.24; cause reproduced with the game's own engine, same error in the same place; saves made stuck that way go on with the fix; not confirmed by Kill-You; not seen in the hub)*
 - **Road to Pro: who signed with a club stayed entered in cups as a free agent.** That team is gone after the signing, and on the day of its match nobody was there to score. The day broke off, again and again. Another club takes the place in the cup now (road-to-pro 2.1.6, tournaments 0.4.4).
 - **A team without players never stops the calendar any more:** the other team wins without a game. Careers that are already stuck go on with the next press.

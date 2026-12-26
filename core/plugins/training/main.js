@@ -522,6 +522,13 @@ module.exports = function activate(ctx) {
     return sent ? { ok: true } : { ok: false, error: "plugin" };
   });
 
+  /** the preset from the garage: a drill and Heatseeker go around the game's own match start, where it is put on */
+  const wearPreset = () =>
+    safe("your preset", () => {
+      const cars = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
+      if (cars && typeof cars.wearPreset === "function") cars.wearPreset();
+    }, null);
+
   /** RLBot launches: a Heatseeker match ("heatseeker", watched to the end) or free play ("freeplay", ends once up) */
   async function launch(mode, level) {
     const state = ctx.game.state();
@@ -540,6 +547,7 @@ module.exports = function activate(ctx) {
     if (how === "failed") return { ok: false, error: "rlbot" };
     if (state.pendingMatch != null || drillBusy()) return { ok: false, error: "busy" };
     const rl = how !== "closed";
+    if (mode === "heatseeker") wearPreset();
     // from here on it takes a while (the game may have to open): the window gets its answer now
     Object.assign(heat, { child: { pending: true }, mode, level: mode === "heatseeker" ? level : null, live: { stage: "starting" }, startedState: state, files: null, error: null, startedAt: Date.now() });
     push(mode === "heatseeker" ? "heat" : "freeplay", { stage: "starting", level });
@@ -1101,6 +1109,7 @@ module.exports = function activate(ctx) {
     if (how !== "server" && how !== "closed") log.info(`a drill starts in the open Rocket League: ${how}`);
     // closed: the drill opens it itself and sees to its display
     if (how === "server" || how === "linked") await display.prepare().catch((e) => log.warn("training: the game's display:", e));
+    wearPreset();
     return { ok: true, how };
   });
   ctx.actions.register("heat-start", async (q) => {

@@ -153,7 +153,7 @@ void RLCareerCore::onLoad() {
 		gameMenuFrame();   // our pause and end menu: its actions and what it shows (gamemenu_game.cpp)
 		chatFrame(now);
 		titleFxFrame(now); // animated titles (titlefx_game.cpp)
-		if (liveOn_) tintCar();  // a look's colours stay on the car (live.cpp)
+		if (liveOn_ || freePri_) tintCar();  // a look's colours stay on the car (live.cpp)
 		static int64_t last = 0;
 		if (now - last >= 200) {
 			last = now;
@@ -438,6 +438,7 @@ void RLCareerCore::tick() {
 	} else {
 		liveAgain();
 	}
+	freeLookTick(now);
 
 	// a preview only lives in freeplay: anywhere else your own car comes back at once
 	if (liveOn_ && where_ != Where::Freeplay) stopLive(std::string("left freeplay (") + whereName(where_) + ")");
@@ -527,6 +528,9 @@ void RLCareerCore::handleCommand(const Json& c) {
 			if (kv.second.missing) kv.second.missing = false, kv.second.used = 0;  // look again
 	} else if (cmd == "match-look") {
 		matchLook(c);
+	} else if (cmd == "free-look") {
+		freeLook(c);
+		writeStatus(true);
 	} else if (cmd == "game-thumbs") {
 		picturesWanted(c);
 	} else if (cmd == "forfeit-profile") {
@@ -610,6 +614,8 @@ void RLCareerCore::writeStatus(bool force) {
 		st.set("overWhy", done && why.empty() ? std::string("co-op over") : why);
 
 	}
+	st.set("look", freeLook_);  // the core sends "free-look" when this is not the active preset (a reloaded plugin has none)
+	st.set("lookOn", freePri_ != 0);
 	trainingStatus(st);
 	coopStatus(st);
 	Json live = Json::object();
