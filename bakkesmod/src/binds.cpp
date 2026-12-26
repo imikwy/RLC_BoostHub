@@ -28,6 +28,22 @@ bool isCareerBind(const std::string& bind) {
 	       bind.find("rlcareer_talk") != std::string::npos;
 }
 
+std::string withoutCareer(const std::string& bind) {
+	if (!isCareerBind(bind)) return bind;
+	std::string out;
+	for (size_t at = 0; at <= bind.size();) {
+		size_t end = bind.find(';', at);
+		if (end == std::string::npos) end = bind.size();
+		std::string part = bind.substr(at, end - at);
+		at = end + 1;
+		const size_t first = part.find_first_not_of(' ');
+		if (first == std::string::npos || isCareerBind(part)) continue;
+		part = part.substr(first, part.find_last_not_of(' ') - first + 1);
+		out += (out.empty() ? "" : "; ") + part;
+	}
+	return out;
+}
+
 bool hubHolds(const Binds& now) {
 	for (const std::string& k : hubKeys())
 		if (isCareerBind(get(now, k))) return true;
@@ -99,13 +115,14 @@ Plan planMatch(const Config& c, const Binds& user, const Binds& now, const Binds
 	Plan p;
 	const bool all = c.mode == "own" || c.mode == "off";
 	// the D-pad is always the player's (quick chat), in every mode; the keyboard's 1..4 with "own" and "off". Your
-	// binds from before the match back on them; not known: none (Rocket League's own quick chat then)
+	// binds from before the match back on them; not known: what is on them without the hub's commands (they once stayed
+	// on 1..4 then: every quick chat also changed the tactic, and they came back after the match, so it never ended)
 	for (const std::string& k : hubKeys()) {
 		if (!all && !isPadKey(k)) continue;
 		if (!user.empty()) p.ours[k] = get(user, k);
-		else if (isPadKey(k)) p.ours[k] = "";
+		else if (isPadKey(k) || isCareerBind(get(now, k))) p.ours[k] = withoutCareer(get(now, k));
 	}
-	if (user.empty() && all) p.notes.push_back("your binds from before the match are not known: the D-pad is free, 1..4 stay as the hub set them");
+	if (user.empty() && all) p.notes.push_back("your binds from before the match are not known: the hub's commands go off the D-pad and 1..4, the rest stays");
 	// your keys carry the career's commands (two actions on one key: both); never the D-pad
 	if (c.mode == "own") {
 		Binds byAction;
@@ -135,7 +152,7 @@ Plan planMatch(const Config& c, const Binds& user, const Binds& now, const Binds
 		auto kept = keep.find(k);
 		if (kept != keep.end()) p.restore[k] = kept->second;
 		else if (isHubKey(k) && !user.empty()) p.restore[k] = get(user, k);  // what the hub puts back at full time too
-		else if (isPadKey(k)) p.restore[k] = "";  // your D-pad binds not known: never the hub's buttons back on it
+		else if (isHubKey(k)) p.restore[k] = withoutCareer(get(now, k));  // yours not known: never the hub's buttons back on it
 		else p.restore[k] = get(now, k);
 		if (get(now, k) != kv.second) p.set.push_back({k, kv.second});
 	}

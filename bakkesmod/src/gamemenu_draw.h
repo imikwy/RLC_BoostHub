@@ -39,11 +39,13 @@ struct DrawIn {
     std::vector<void*> logos;
 	ImVec2 mouse = ImVec2(-1.f, -1.f);
 	bool mouseMoved = false, click = false;
+	std::string forfeitKeys;       // the player's keys to give up ("Square (X) or F"), "" = not in this menu
 };
 
 struct DrawOut {
 	std::vector<Action> clicked;  // actions clicked with the mouse
 	int hoverFocus = -1;          // the action under the moving mouse
+	bool overForfeit = false;     // the mouse is on the pause's forfeit (and it is possible): held there gives up
 	int clickedPage = -1;         // a page tab clicked
 	bool showHover = false, toggleDesign = false, toggleHide = false, toggleSide = false;
 	bool back = false;            // the pause's stats view clicked: back to the rows

@@ -287,6 +287,8 @@ private:
 	keys::Config keys_ = keys::defaults();  // the player's keys (the "keys" command, keys.json); under mx_
 	int freeKeys_[2] = {-1, -1};  // the hold to search again in free play: the scoreboard keys (View, Tab)   // the game's names of the keys (Square/X, F)
 	bool youKeyDown_ = false;     // one of them is down (from the game's own input, menus included)
+	bool youWatch_ = false;       // our pause menu is up and wants to know them
+	void youKeysFind();           // the game's names of the keys (once, again after a change)
 	void youKey(void* params);    // the game's key input (only read)
 	void forfeitEnding(ServerWrapper& sw, const int score[2], int64_t now);
 	bool readScores(ServerWrapper& sw, int out[2]);
@@ -405,6 +407,9 @@ private:
 	bool gmSwallowPause_ = false;              // game thread: that reopened pause is closed again when it shows
 	bool gmCursor_ = false;                    // render thread: ImGui draws the mouse cursor for our menu
 	bool gmGameClick_ = false;                 // under mx_: a left click Rocket League gave its menus (our menu's click)
+	bool gmForfeitKey_ = false;                // under mx_: the player's forfeit key is held in our pause (game thread sets it)
+	bool gmForfeitMouse_ = false;              // render thread: the mouse is held on the pause's forfeit
+	void gameMenuForfeitKey();                 // game thread, every frame: that key
 	bool gmResumeKeyed_ = false;               // under mx_: the resume came with a key Rocket League got too (Escape, Start, B)
 	bool gmResumeViaEsc_ = false;              // game thread: our resume pressed Escape for Rocket League (the fallback knows)
 	bool rlInFront();                          // is Rocket League's window the one in front (keys we send reach it)

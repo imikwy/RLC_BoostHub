@@ -26,6 +26,9 @@ bool isHubKey(const std::string& key);
 
 /** a bind made by the hub's plugin for a match (one of its match commands in it) */
 bool isCareerBind(const std::string& bind);
+/** a bind without the hub's match commands: what is left of it is the player's ("default_up; rlcareer_tactic up" ->
+ *  "default_up", "rlcareer_tactic up" -> "") */
+std::string withoutCareer(const std::string& bind);
 /** the hub's plugin holds its keys now (any of them carries a career bind) */
 bool hubHolds(const Binds& now);
 
@@ -57,7 +60,8 @@ struct Plan {
 };
 
 /** the hub has taken its keys: what we change. `user` is what was on the hub's keys before it took them (empty
- *  if not known: then the hub's keys are left alone), `now` the binds now (the hub's keys and the chosen keys),
+ *  if not known, e.g. Rocket League was closed in a match and the hub's buttons stayed in binds.cfg: then a key keeps
+ *  what is on it beside the hub's commands, and never gets those back), `now` the binds now (the hub's keys and the chosen keys),
  *  `keep` what the keys get back from an earlier plan of this match (it wins: the first "before" is the right one). */
 Plan planMatch(const Config& c, const Binds& user, const Binds& now, const Binds& keep = {});
 

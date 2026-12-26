@@ -4,7 +4,8 @@
 // The look is gamemenu_draw.cpp's. Controller: up / down the actions, A picks (Forfeit: hold), B / Start resume (in
 // the pause's stats view B goes back to the rows), LB / RB the end screen's pages, LT / RT its player. The buttons
 // come through Rocket League (its menus' input, so every controller it knows works, PlayStation ones too), XInput
-// only where they do not. Keyboard: arrow keys, Enter, Escape, Q / E. Mouse: hover and click.
+// only where they do not. Keyboard: arrow keys, Enter, Escape, Q / E. Mouse: hover and click (Forfeit: hold). The
+// player's own forfeit keys (keys.h) give up from every row of the pause.
 
 #include <windows.h>
 #include <Xinput.h>
@@ -52,7 +53,7 @@ void RLCareerCore::gameMenuInput() {
 	{
 		std::vector<std::pair<Btn, uint8_t>> got;
 		got.swap(gmBtns_);
-		const bool fresh = now - gms_.at < 150;
+		const bool fresh = now - gms_.at < kFreshMs;
 		for (auto& e : got) {
 			const bool stick = (e.second & 0x80) != 0;
 			const uint8_t ev = static_cast<uint8_t>(e.second & 0x7f);
@@ -76,14 +77,17 @@ void RLCareerCore::gameMenuInput() {
 	gmPad_.buttons = found && !gmGameButtons_ ? xs.Gamepad.wButtons : 0;
 	const float ly = found && !gmGameStick_ ? xs.Gamepad.sThumbLY / 32767.f : 0.f;
 	// the first frame takes what is held already (the Start that opened the pause is no "resume")
-	if (now - gms_.at < 150) gmPad_.prev = gmPad_.buttons;
+	if (now - gms_.at < kFreshMs) gmPad_.prev = gmPad_.buttons;
 	auto pressedX = [&](WORD b) { return (gmPad_.buttons & b) && !(gmPad_.prev & b); };
 	auto pressed = [&](Btn b, WORD x) { return tapped[static_cast<int>(b)] || pressedX(x); };
 	auto key = [&](ImGuiKey_ k) { return ImGui::IsKeyPressed(ImGui::GetKeyIndex(k), false); };
 
+	// Escape as the keyboard has it, not only as ImGui saw it: it gets the press that opened the pause a moment later
+	const bool esc = escape(gms_, rlInFront() && (GetAsyncKeyState(VK_ESCAPE) & 0x8000), key(ImGuiKey_Escape), now);
+
 	// the pause's stats view: B, A or Escape back to the rows; nothing else
 	if (gms_.ctx == Context::Pause && gms_.stats) {
-		if (pressed(Btn::B, XINPUT_GAMEPAD_B) || pressed(Btn::A, XINPUT_GAMEPAD_A) || key(ImGuiKey_Escape) || key(ImGuiKey_Enter)) gms_.stats = false;
+		if (pressed(Btn::B, XINPUT_GAMEPAD_B) || pressed(Btn::A, XINPUT_GAMEPAD_A) || esc || key(ImGuiKey_Enter)) gms_.stats = false;
 		if (pressed(Btn::Start, XINPUT_GAMEPAD_START)) gmQueue_.push_back(Action::Resume);
 		return;
 	}
@@ -120,9 +124,16 @@ void RLCareerCore::gameMenuInput() {
 		}
 	}
 
+	// the player's forfeit key, or the mouse held on the forfeit: that row, held
+	bool forfeitHold = false;
+	if (gms_.ctx == Context::Pause && (gmForfeitKey_ || gmForfeitMouse_))
+		for (size_t i = 0; i < list.size(); i++)
+			if (list[i].action == Action::Forfeit && list[i].enabled) gms_.focus = static_cast<int>(i), forfeitHold = true;
+
 	const Action a = pick(gms_, list);
 	const bool aPressed = pressed(Btn::A, XINPUT_GAMEPAD_A) || key(ImGuiKey_Enter);
-	const bool aDown = (gmPad_.buttons & XINPUT_GAMEPAD_A) || gmPad_.aHeld || ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_Enter));
+	const bool aDown = forfeitHold || (gmPad_.buttons & XINPUT_GAMEPAD_A) || gmPad_.aHeld || ImGui::IsKeyDown(ImGui::GetKeyIndex(ImGuiKey_Enter));
+	if (a != Action::Forfeit) gms_.holdSince = 0;
 	if (a == Action::Forfeit) {
 		// giving up is held, never a tap
 		if (aDown && !gms_.holdSince) gms_.holdSince = now;
@@ -137,7 +148,7 @@ void RLCareerCore::gameMenuInput() {
 		if (a == Action::Resume) gmResumeKeyed_ = false;  // A / Enter: Rocket League does not resume by itself
 		gmQueue_.push_back(a);
 	}
-	if (gms_.ctx == Context::Pause && (pressed(Btn::B, XINPUT_GAMEPAD_B) || pressed(Btn::Start, XINPUT_GAMEPAD_START) || key(ImGuiKey_Escape))) {
+	if (gms_.ctx == Context::Pause && (pressed(Btn::B, XINPUT_GAMEPAD_B) || pressed(Btn::Start, XINPUT_GAMEPAD_START) || esc)) {
 		gmResumeKeyed_ = true;  // Rocket League got the same key: it resumes its own pause itself
 		gmQueue_.push_back(Action::Resume);
 	}
@@ -184,6 +195,7 @@ void RLCareerCore::renderGameMenu() {
 	if (!visible(gms_)) {
 		gmShowHover_ = false;
 		gmSideOpen_ = false;
+		gmForfeitMouse_ = false;
         gmAnim_ = 0.f, gmFocusY_ = -1.f;
 		return;
 	}
@@ -246,11 +258,16 @@ void RLCareerCore::renderGameMenu() {
     }
     in.mouse = io.MousePos;
 	in.mouseMoved = io.MouseDelta.x != 0.f || io.MouseDelta.y != 0.f;
-	in.click = ImGui::IsMouseClicked(0) || gmGameClick_;  // or the click Rocket League gave its menus
+	in.click = (ImGui::IsMouseClicked(0) || gmGameClick_) && now - gms_.at >= kFreshMs;  // or the click Rocket League gave its menus
+	if (gms_.ctx == Context::Pause && !pauseUses(keys_.pad[keys::Forfeit]) && !pauseUses(keys_.kb[keys::Forfeit])) in.forfeitKeys = keys::label(keys_, keys::Forfeit, de);
 	gmGameClick_ = false;
 	gamemenu::DrawOut out;
 	gamemenu::draw(dl, in, out);
 	gmShowHover_ = out.showHover;
+	// the mouse on the forfeit: pressed there and still down (ImGui does not always get the button, Windows knows it)
+	const int left = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON;
+	if (in.click && out.overForfeit) gmForfeitMouse_ = true;
+	if (!out.overForfeit || !(GetAsyncKeyState(left) & 0x8000)) gmForfeitMouse_ = false;
 	if (out.toggleHide && in.now - gmHideAt_ >= 300) {
 		gms_.hidden = !gms_.hidden;
 		gms_.holdSince = 0;

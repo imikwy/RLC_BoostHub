@@ -668,8 +668,33 @@ void RLCareerCore::gameMenuResumeFallback(int64_t now) {
 
 // ------------------------------------------------------------------ every frame (game thread)
 
+/** the player's keys to give up (keys.h) work in our pause too: is one held, pressed after the pause opened */
+void RLCareerCore::gameMenuForfeitKey() {
+	bool want, use[2];
+	{
+		Lock lk(mx_);
+		want = gamemenu::takesInput(gms_) && gms_.ctx == gamemenu::Context::Pause && !gms_.stats && gm_.canForfeit;
+		use[0] = !gamemenu::pauseUses(keys_.pad[keys::Forfeit]);
+		use[1] = !gamemenu::pauseUses(keys_.kb[keys::Forfeit]);
+		if (!want) gmForfeitKey_ = false;
+	}
+	if (want != youWatch_) youKeyDown_ = false;
+	youWatch_ = want;
+	if (!want) return;
+	youKeysFind();
+	bool down = false;
+	if (rlInFront()) {
+		down = youKeyDown_ && use[0] && use[1];
+		for (int i = 0; i < 2; i++)
+			if (use[i] && youKeys_[i] > 0 && gameWrapper->IsKeyPressed(youKeys_[i])) down = true;
+	} else youKeyDown_ = false;  // its release goes to another window
+	Lock lk(mx_);
+	gmForfeitKey_ = gamemenu::forfeitHeld(gms_, down);
+}
+
 void RLCareerCore::gameMenuFrame() {
 	const int64_t now = nowMs();
+	gameMenuForfeitKey();
 	std::vector<gamemenu::Action> todo;
 	bool shown;
 	std::string restore;
