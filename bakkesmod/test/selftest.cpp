@@ -44,6 +44,7 @@
 #include "stage.h"
 #include "depth.h"
 #include "util.h"
+#include "freeze.h"
 
 using namespace rlcc;
 
@@ -1748,6 +1749,37 @@ int main(int argc, char** argv) {
 		CHECK(find().x == b.x && find().y == b.y);
 	}
 	testDepth();
+	{
+		// the game stands still: which part of ours it was in, and a picture of its threads
+		namespace fz = rlcc::freeze;
+		CHECK(fz::text(14.2, nullptr, "", nullptr, 0) == "Rocket League has stood still for 14 s: the game in its own code, drawing in its own code, our lock free");
+		CHECK(fz::text(12, "a command", "board", "our drawing", 1) == "Rocket League has stood still for 12 s: the game in a command, last command board, drawing in our drawing, our lock held");
+		const auto dir = std::filesystem::temp_directory_path() / ("rlcc-freeze-" + std::to_string(std::rand()));
+		std::filesystem::create_directories(dir);
+		std::recursive_mutex mx;
+		auto read = [&] { return rlcc::readText(dir / L"freeze.txt").value_or(""); };
+		auto wait = [&](const char* what) {
+			for (int i = 0; i < 100 && read().find(what) == std::string::npos; i++) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			return read().find(what) != std::string::npos;
+		};
+		fz::start(dir, &mx, 240);
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		CHECK(read().empty());  // no tick yet: the game is not there, nothing stands still
+		fz::tick();
+		{
+			fz::Step a(fz::Game, "tick");
+			fz::Step b(fz::Game, "a command", "board");
+			std::lock_guard<std::recursive_mutex> lk(mx);
+			CHECK(wait("the game in a command, last command board, drawing in its own code, our lock held"));
+		}
+		CHECK(fz::g_place[fz::Game].part.load() == nullptr);
+		fz::tick();
+		CHECK(wait("it went on after"));
+		fz::stop();
+		std::error_code ec;
+		CHECK(std::filesystem::file_size(dir / L"freeze.dmp", ec) > 10000);
+		std::filesystem::remove_all(dir, ec);
+	}
 	std::printf("rlcc_selftest: %d passed, %d failed\n", passed, failed);
 	return failed ? 1 : 0;
 }

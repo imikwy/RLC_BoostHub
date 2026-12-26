@@ -144,22 +144,29 @@ void RLCareerCore::handleGameMenu(const Json& c) {
 	if (!(pAvatar.size() < 80 && pAvatar.rfind("bh-", 0) == 0 && pAvatar.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-.") == std::string::npos))
 		pAvatar.clear();
 	if (pAvatar.empty() && !p.report.avatar.empty()) pAvatar = p.report.avatar;
+	// Your picture: loaded, and the one before let go, without our lock. Both wait for the thread that draws, and that
+	// one waits for our lock to draw the hub's menu: with the lock held here each waited for the other for good, and
+	// Rocket League stood still with its sound (issue 78). Only this thread changes and draws the picture.
+	const bool newPicture = pAvatar != careerAvatar_;
+	std::unique_ptr<ImageWrapper> picture;
+	if (newPicture && !pAvatar.empty()) {
+		const fs::path imgPath = box_.dir() / L"board" / fs::u8path(pAvatar);
+		std::error_code ec;
+		if (fs::exists(imgPath, ec)) picture = std::make_unique<ImageWrapper>(imgPath.wstring(), true, false);
+	}
 	{
 		Lock lk(mx_);
 		gm_ = p;
 		gm_.canForfeit = ff_.you;  // the forfeit profile says whether the user may give up (forfeit_game.cpp)
 		if (!p.on && gms_.shown != gamemenu::Shown::Closed) gamemenu::close(gms_);
 		if (!pName.empty()) careerName_ = pName;
-		if (pAvatar != careerAvatar_) {
+		if (newPicture) {
 			careerAvatar_ = pAvatar;
-			careerPortrait_.reset();
+			careerPortrait_.swap(picture);
 			portraitBoxX_ = portraitBoxY_ = portraitBoxSide_ = 0;
-			if (!careerAvatar_.empty()) {
-				const fs::path imgPath = box_.dir() / L"board" / fs::u8path(careerAvatar_);
-				if (fs::exists(imgPath)) careerPortrait_ = std::make_unique<ImageWrapper>(imgPath.wstring(), true, false);
-			}
 		}
 	}
+	picture.reset();
 	applyCareerName();
 	logLine(std::string("game menu: ") + (p.on ? "on" : "off") + (p.title.empty() ? "" : " (" + p.title + ")") +
 	        (pName.empty() ? "" : " [name=" + pName + "]") + (pAvatar.empty() ? "" : " [avatar=" + pAvatar + "]"));
