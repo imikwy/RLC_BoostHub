@@ -20,6 +20,10 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Scroll bars in our look** in the season calendar, the draft, Road to Pro and the co-op chat, instead of the white ones of Windows (road-to-pro 2.1.4, coop 0.6.2).
 - **Smaller things found on the way:** the two letters of a player without a picture sit in the middle again (creator-hub 0.7.3), and in Rocket League on 4:3 screens a long page title no longer runs into the box with your name.
 
+**Fix: "Uninstall RLC BoostHub.bat" cancelled by itself** (Gash) *(not released yet; seen in real console windows with test installs: keep a copy, delete everything, cancel, a wrong key)*
+- **The question about your saves was answered with "cancel" before you could press a key,** on every PC: the program that asked cannot read the keyboard in a console window. Now the window itself takes the key: press 1, 2 or 3, no Enter needed.
+- **If no answer comes,** it says so and names the other way: Settings → Setup → "Uninstall BoostHub". That button always worked.
+
 **Fix: Rocket League felt slow when BoostHub had opened it** (ale, Riesxz) *(released in v0.3.0-beta.20; measured and seen in Rocket League through Epic; not tried with Steam)*
 - **The cause: Rocket League ran without your account.** It then loads a guest's settings instead of yours: at most 60 frames a second, a field of view of 90, the standard camera, sensitivity and keys. Car, ball and clock are exactly as fast as in normal Rocket League (measured side by side), but it feels much slower, and it stayed so until Rocket League was closed.
 - **When Epic does not open the game,** BoostHub now tries once more. Before, the first match started it without an account.

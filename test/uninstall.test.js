@@ -221,13 +221,14 @@ function fakeInstall(T) {
 }
 
 /** uninstall.js as uninstall.cmd runs it, but with Node, its own %TEMP%, Desktop, Documents and registry key */
-function runUninstall(T, root, args, input) {
+function runUninstall(T, root, args, input, keyboard = true) {
   const temp = path.join(T, "temp");
   const docs = path.join(T, "Documents");
   for (const d of [temp, docs, path.join(T, "Desktop"), path.join(temp, "boosthub-coop")]) fs.mkdirSync(d, { recursive: true });
   const r = cp.spawnSync(process.execPath, [path.join(root, "installer", "uninstall.js"), "--root", root, ...args], {
     encoding: "utf8",
-    input: input || "",
+    // no keyboard: the empty device RL Career Hub's runtime has in a console window
+    ...(keyboard ? { input: input || "" } : { stdio: /** @type {any} */ (["ignore", "pipe", "pipe"]) }),
     windowsHide: true,
     timeout: 120000,
     // BH_BAKKESMOD: a BakkesMod folder of the test's own, so a run can never touch the player's real plugin
@@ -266,12 +267,13 @@ test("uninstall.js: delete everything, cancel, a wrong answer, a folder that is 
     // asked on the console: a wrong answer asks again, 3 cancels and nothing is touched
     let r = runUninstall(T, root, [], "x\n3\n");
     assert.equal(r.code, 4, r.out);
-    assert.equal((r.out.match(/Type 1, 2 or 3/g) || []).length, 2, "asked again after a wrong answer");
+    assert.equal((r.out.match(/Press 1, 2 or 3/g) || []).length, 2, "asked again after a wrong answer");
     assert.match(r.out, /Cancelled: nothing was removed/);
     assert.ok(fs.existsSync(path.join(root, "data", "saves", "career.json")));
-    // no answer at all (no console): cancelled too
+    // no answer at all: nothing goes, and it says so instead of "Cancelled"
     r = runUninstall(T, root, [], "");
     assert.equal(r.code, 4, r.out);
+    assert.match(r.out, /No answer came: nothing was removed.*"Uninstall BoostHub"/);
     assert.ok(fs.existsSync(root));
     // 2: everything goes, no copy
     r = runUninstall(T, root, [], "2\n");
@@ -294,6 +296,34 @@ test("uninstall.js: delete everything, cancel, a wrong answer, a folder that is 
     r = runUninstall(T, root, ["--delete-saves"]);
     assert.equal(r.code, 2, r.out);
     assert.ok(fs.existsSync(path.join(root, "data", "saves", "career.json")));
+  } finally {
+    fs.rmSync(T, { recursive: true, force: true });
+  }
+});
+
+test("uninstall.js: without a keyboard it shows the question and leaves the answer to uninstall.cmd (Gash: cancelled at once)", { skip: process.platform !== "win32" }, () => {
+  const T = tmp("run3");
+  try {
+    const root = fakeInstall(T);
+    let r = runUninstall(T, root, [], "", false);
+    assert.equal(r.code, 5, r.out);
+    assert.match(r.out, /3 = cancel\s+Press 1, 2 or 3:/);
+    assert.doesNotMatch(r.out, /Cancelled|No answer/);
+    for (const [answer, says] of [["3", /Cancelled/], ["none", /No answer came/], ["7", /No answer came/]]) {
+      r = runUninstall(T, root, ["--answer", String(answer)], "", false);
+      assert.equal(r.code, 4, r.out);
+      assert.match(r.out, /** @type {RegExp} */ (says));
+      assert.doesNotMatch(r.out, /This removes|Press 1/, "not shown twice");
+      assert.ok(fs.existsSync(path.join(root, "data", "saves", "career.json")));
+    }
+    r = runUninstall(T, root, ["--answer", "1"], "", false);
+    assert.equal(r.code, 0, r.out);
+    assert.equal(fs.existsSync(root), false);
+    assert.equal(fs.readdirSync(r.docs).length, 1, "1 keeps a copy");
+    // the window's script takes the key and hands it on
+    const cmd = fs.readFileSync(path.join(ROOT, "installer/uninstall.cmd"), "utf8");
+    assert.match(cmd, /if "%BH_RC%"=="5" \(\s+"%SystemRoot%\\System32\\choice\.exe" \/c 123 \/n/);
+    assert.match(cmd, /--answer %BH_ANSWER% %\*/);
   } finally {
     fs.rmSync(T, { recursive: true, force: true });
   }
