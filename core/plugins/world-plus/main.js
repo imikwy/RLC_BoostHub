@@ -242,7 +242,7 @@ module.exports = function activate(ctx) {
     return JSON.stringify([
       categoriesOn(),
       S("mode", "expand"),
-      S("maxPerRegion", 96),
+      S("maxPerRegion", 128),
       S("freeAgents", true),
       S("maxFreeAgents", 400),
       S("removeCreators", true),
@@ -298,7 +298,7 @@ module.exports = function activate(ctx) {
     const result = mergeWorld(real, loaded.packs, {
       categories: categoriesOn(),
       mode: S("mode", "expand"),
-      maxPerRegion: S("maxPerRegion", 96),
+      maxPerRegion: S("maxPerRegion", 128),
       freeAgents: S("freeAgents", true),
       maxFreeAgents: S("maxFreeAgents", 400),
       removeCreators: S("removeCreators", true),
@@ -835,7 +835,7 @@ module.exports = function activate(ctx) {
       enabled: true,
       on: categoriesOn().includes("custom"),
       expand: S("mode", "expand") !== "fix",
-      maxPerRegion: S("maxPerRegion", 96),
+      maxPerRegion: S("maxPerRegion", 128),
       folder: userDir(),
       regions: mine.REGIONS,
       roles: mine.STAFF_ROLES,

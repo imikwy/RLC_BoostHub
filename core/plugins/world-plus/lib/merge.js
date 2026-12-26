@@ -27,7 +27,7 @@ const { isMine } = require("./mine");
 const DEFAULTS = {
   categories: ["rl-active"],
   mode: "expand",
-  maxPerRegion: 96,
+  maxPerRegion: 128,
   freeAgents: true,
   maxFreeAgents: 400,
   maxRoster: 4,
@@ -39,8 +39,8 @@ const DEFAULTS = {
   onDate: null,
 };
 const MIN_SQUAD = 3;
-/** orgs in a region at most: room for every real org of the packs (Europe has about 64 with the game's 16) */
-const MAX_PER_REGION = 96;
+/** orgs in a region at most: room for every org of the packs (Europe has about 105 with the game's own and the legendary teams) */
+const MAX_PER_REGION = 128;
 const MAX_SQUAD = 7;
 const DEFUNCT = new Set(["disbanded", "fake", "inactive"]);
 
@@ -82,7 +82,7 @@ function mergeWorld(real, packs, options = {}) {
       for (const o of pack.orgs || []) {
         const keys = [o.name, o.id, ...(o.aliases || [])].map(fold).filter(Boolean);
         const prev = keys.map((k) => O.get(k)).find(Boolean) || null;
-        const rec = combineOrg(prev, { o, entry });
+        const rec = combineOrg(prev, { o: { ...o, fill: !!pack.manifest.fill }, entry });
         for (const k of new Set([...keys, fold(rec.o.name), ...(rec.o.aliases || []).map(fold)])) if (k) O.set(k, rec);
         if (o.coach) coachOf.set(fold(o.name), o.coach);
       }
@@ -196,21 +196,32 @@ function mergeWorld(real, packs, options = {}) {
     return rs.length ? teamStrength(rs) : 0;
   };
   for (const c of candidates) c.guess = guessRating(c);
-  // your own orgs first (they always get a place while the region has room), then the strongest
-  candidates.sort((a, b) => isMine(b.entry) - isMine(a.entry) || (a.o.tier || 5) - (b.o.tier || 5) || b.guess - a.guess || a.name.localeCompare(b.name));
+  // your own orgs first (they always get a place while the region has room), then the strongest; the orgs of the past
+  // (manifest.fill) last: who plays for an org of today stays there
+  const isFill = (c) => !!c.o.fill;
+  candidates.sort((a, b) => isMine(b.entry) - isMine(a.entry) || isFill(a) - isFill(b) || (a.o.tier || 5) - (b.o.tier || 5) || b.guess - a.guess || a.name.localeCompare(b.name));
+  /** @type {any[]} */ const past = [];
   for (const c of candidates) {
     for (const h of c.o.roster.filter(resolvable)) claim(c, h);
-    if (c.claimed.length < MIN_SQUAD) {
+    if (c.claimed.length < MIN_SQUAD && c.o.pastRoster) past.push(c);
+    else if (c.claimed.length < (isFill(c) ? 1 : MIN_SQUAD)) {
       release(c);
       c.dead = true;
     }
+  }
+  // after everybody else, as the orgs of the past
+  for (const c of past) {
+    release(c);
+    for (const h of c.o.pastRoster.filter(resolvable)) claim(c, h);
+    if (!c.claimed.length) c.dead = true;
   }
   const pool = candidates.filter((c) => !c.dead);
   const takeCandidate = (region, wanted) => {
     let i = wanted ? pool.findIndex((c) => c.region === region && fold(c.o.replaces) === fold(wanted)) : -1;
     // your own orgs come in addition: they never stand in for an org that is gone
-    if (i < 0) i = pool.findIndex((c) => c.region === region && !c.o.replaces && !isMine(c.entry));
-    if (i < 0) i = pool.findIndex((c) => c.region === region && !isMine(c.entry));
+    // (nor do the orgs of the past)
+    if (i < 0) i = pool.findIndex((c) => c.region === region && !c.o.replaces && !isMine(c.entry) && !isFill(c));
+    if (i < 0) i = pool.findIndex((c) => c.region === region && !isMine(c.entry) && !isFill(c));
     return i < 0 ? null : pool.splice(i, 1)[0];
   };
 
@@ -606,9 +617,13 @@ function combineOrg(prev, next) {
   if (!prev) return next;
   const a = prev.o;
   const b = next.o;
+  // an org of the past that still plays today (Dignitas): today's roster stays, the old one is only for a world where
+  // today's players are all elsewhere
+  if (b.fill && !a.fill && a.status === "active" && (a.roster || []).length) return { ...prev, o: { ...a, pastRoster: (b.roster || []).slice() } };
   const o = { ...a };
   for (const k of ["tag", "region", "colors", "coach", "tier", "socials", "followers", "replaces"]) if (b[k] != null) o[k] = b[k];
-  if (b.roster && b.roster.length) o.roster = b.roster.slice();
+  // the roster decides whether it is an org of the past (manifest.fill)
+  if (b.roster && b.roster.length) Object.assign(o, { roster: b.roster.slice(), fill: b.fill });
   if (b.results && b.results.length) o.results = b.results.slice();
   if (b.statusGiven) o.status = b.status;
   o.badLogo = !!(a.badLogo || b.badLogo);

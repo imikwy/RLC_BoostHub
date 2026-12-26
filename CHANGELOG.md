@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**60 legendary teams in every new career** (put together by M8 Poulet) *(not released yet; tests pass; checked with the game's own data for 2026 and 2027; not yet seen in the hub)*
+- **FlipSid3 Tactics, iBUYPOWER, Gale Force, Mock-It, Cloud9, Team Liquid and 54 more** play in their regions with their old players, colours and coaches, for everybody, in new careers (world-plus 0.6.3). Careers already running stay as they are.
+- **Nobody is taken away from a club of today.** A legend who plays elsewhere now stays there, and a free player takes the place. Teams that still play, such as Dignitas, keep today's roster.
+- The teams wear a crest drawn in their colours. A region has room for up to 128 clubs now (it was 96), because Europe has over 100.
+
 **BoostHub in French** (M8 Poulet) *(not released yet; tests pass; about 40 pages seen in a separate hub with a career in French; not read by a native speaker; not seen in the menu inside Rocket League)*
 - **BoostHub's menus, settings, messages, mails and news are in French,** more than 11,000 texts. RL Career Hub has French itself, so until now its pages were French and BoostHub's stayed English in between.
 - Pick "Français" in the game's settings under Language. The words follow the game's own French (new plugin lang-fr 0.1.0).
