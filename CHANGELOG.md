@@ -9,7 +9,7 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Fix: Rocket League freezes as a scheduled match starts** (spookems, issue 78) *(not released yet; tests pass; not tried in Rocket League yet, not confirmed by the tester)*
+**Fix: Rocket League freezes as a scheduled match starts** (spookems, issue 78) *(not released yet; tests pass; the freeze came in Rocket League with v0.3.0-beta.25 at the first picture, with the fix 150 pictures and the scheduled match went through; not confirmed by the tester)*
 - **Your profile picture no longer stops the game.** As a match started, the plugin loaded the picture while it held the lock the drawing waits for, and the loading waited for the drawing: both for good, picture and sound stood still. It is loaded without the lock now, and let go without it when the plugin is unloaded.
 - **A freeze says where it is.** When Rocket League stands still for more than 12 seconds, the plugin writes down which part of ours was running (data\rlcareercore\freeze.txt) and where every thread stands (freeze.dmp). The first of them goes into BoostHub's log by itself.
 - **No new car while a match starts.** When the car in the menu showed a preset, the start of a match put your own car back and the preset on again right after it. A preview that ends now gives one fresh car at most, and none while a match starts. (Not the cause: with the preset in free play switched off it froze as well.)
