@@ -18,6 +18,18 @@ let data = null;
 let first = null;
 
 const read = () => (data = data || JSON.parse(zlib.gunzipSync(fs.readFileSync(FILE)).toString("utf8")));
+
+/**
+ * A country as the game writes it. About 600 players of the records only have the code or the small letters of the
+ * wiki's flag ("uken", "chile"), and some the flag of a region, which is no country.
+ */
+const CODES = { uken: "England", uksc: "Scotland", ukwa: "Wales", ukni: "Northern Ireland", usca: null, mena: null, world: null, europe: null, "north america": null, "south america": null, "finland <!--": "Finland", "réunion": "Réunion" };
+function nationOf(raw) {
+  if (!raw) return null;
+  const k = String(raw).trim().toLowerCase();
+  if (Object.hasOwn(CODES, k)) return CODES[k];
+  return raw === k ? k.replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : raw;
+}
 const eraOf = (state, more = 0) => read().eras[(state.season || 1) - 1 + more] || null;
 
 /** a small number that is always the same for a text */
@@ -53,10 +65,10 @@ function person(id, season) {
   }
   rating = rating == null ? 55 : rating;
   const best = Math.max(rating, ...eras.slice(season - 1).map((e) => e.ratings[id] || 0));
-  return { key: id, name: (p.was && p.was[era.key]) || p.n, nation: p.c || null, rating, age: ageOn(id, era.start), potential: Math.min(97, best + 2) };
+  return { key: id, name: (p.was && p.was[era.key]) || p.n, nation: nationOf(p.c), rating, age: ageOn(id, era.start), potential: Math.min(97, best + 2) };
 }
 
 /** the line-up a club has in a part of a season: [phase, [ids], [substitutes]], null before it exists */
 const lineupOf = (club, phase) => club.by.filter((b) => b[0] <= phase).pop() || null;
 
-module.exports = { read, eraOf, person, ageOn, lineupOf, hash };
+module.exports = { nationOf, read, eraOf, person, ageOn, lineupOf, hash };

@@ -100,7 +100,7 @@ module.exports = function activate(ctx) {
     shot: "versus",
     mid: 0.12,
     cls: "m p-ko",
-    sig: () => JSON.stringify([txt($(".ko-wrap")), $$(".ko-leagues select").map((x) => x.value), RLC.shell.mode]),
+    sig: () => JSON.stringify([txt($(".ko-wrap")), $$(".ko-leagues select, .rlch-ko select").map((x) => x.value), RLC.shell.mode]),
     draw(el) {
       const a = side("home");
       const b = side("away");
@@ -108,10 +108,12 @@ module.exports = function activate(ctx) {
       const clubRow = (s, which, i) =>
         stepper({ key: "ko/" + which, label: s.who, value: s.name, art: s.img ? h("img", { src: s.img.src, alt: "" }) : null, i, first: i === 0, step: (n) => press($(`[data-action="ko-club"][data-side="${which}"][data-step="${n < 0 ? -1 : 1}"]`)), open: () => ((region = -1), (listSide = which), press($(`[data-action="ko-team-list"][data-side="${which}"]`))) });
       const regionRow = (s, which, i) => stepper({ key: "ko/r-" + which, label: t(L("Region", "Region")), value: s.region, i, step: (n) => press($(`[data-action="ko-region"][data-side="${which}"][data-step="${n < 0 ? -1 : 1}"]`)) });
-      const rows = $$(".cu-ko-diff").map((d, i) => pick($(".cu-ko-pick", d), "ko/set" + i, txt($(".cu-ko-diff-k", d)), 4 + i));
+      // (clubs of past seasons: the historical plugin puts the choice on each side's card)
+      const seasonRow = (which, i) => select("ko-season-" + which, "ko/s-" + which, t(L("Saison", "Season")), i);
+      const rows = $$(".cu-ko-diff").map((d, i) => pick($(".cu-ko-pick", d), "ko/set" + i, txt($(".cu-ko-diff-k", d)), 6 + i));
       el.append(
         ig.head(L("Kick Off", "Kick Off"), L("Jeder Verein gegen jeden", "Any club against any other"), () => ig.preBack(), L("Zurück", "Back")),
-        h("div", { class: "g-left p-list" }, clubRow(a, "home", 0), regionRow(a, "home", 1), clubRow(b, "away", 2), regionRow(b, "away", 3), h("div", { class: "g-hd" }, t(L("Match", "Match"))), rows, select("ko-year", "ko/year", t(L("Kader", "Rosters")), 8), select("ko-world", "ko/world", t(L("Welt", "World")), 9)),
+        h("div", { class: "g-left p-list" }, clubRow(a, "home", 0), seasonRow("home", 1), regionRow(a, "home", 2), clubRow(b, "away", 3), seasonRow("away", 4), regionRow(b, "away", 5), h("div", { class: "g-hd" }, t(L("Match", "Match"))), rows, select("ko-year", "ko/year", t(L("Kader", "Rosters")), 10), select("ko-world", "ko/world", t(L("Welt", "World")), 11)),
         club(a, "blue"),
         club(b, "orange"),
         h("div", { class: "p-vs" }, "VS"),

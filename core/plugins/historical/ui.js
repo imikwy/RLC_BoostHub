@@ -23,6 +23,22 @@ module.exports = function activate(ctx) {
   const REGION = { eu: L("Europa", "Europe"), na: L("Nordamerika", "North America"), oce: L("Ozeanien", "Oceania"), sam: L("Südamerika", "South America"), mena: L("Naher Osten & Nordafrika", "Middle East & North Africa"), apac: L("Asien-Pazifik", "Asia-Pacific"), apacn: L("Asien-Pazifik Nord", "Asia-Pacific North"), apacs: L("Asien-Pazifik Süd", "Asia-Pacific South"), ssa: L("Subsahara-Afrika", "Sub-Saharan Africa") };
   const STAGE = { groups: L("Gruppen", "Groups"), swiss: L("Swiss", "Swiss stage"), tree: L("Bracket", "Bracket"), open: L("Offenes Bracket", "Open bracket"), playoffs: L("Playoffs", "Playoffs"), pool: L("Deine Quali-Gruppe", "Your qualifier pool") };
   const ROUND = { final: L("Final", "Final"), semi: L("Halbfinals", "Semi-finals"), quarter: L("Viertelfinals", "Quarter-finals"), round: L("Runde {n}", "Round {n}") };
+  /** what an event is called in short, by its type (view.js typeOf) */
+  const TYPE = { league: L("RLCS", "RLCS"), rivals: L("RLRS", "RLRS"), promotion: L("Promotion", "Promotion"), qualifier: L("Qualifikation", "Qualifier"), grid: L("The Grid", "The Grid"), lcq: L("LCQ", "LCQ"), kickoff: L("Kick-Off", "Kick-Off"), open: L("Open", "Open"), regional: L("Regional", "Regional"), major: L("Major", "Major"), worlds: L("Worlds", "Worlds"), championship: L("Championship", "Championship") };
+  /** ... in the few letters a day of the calendar has room for */
+  const SHORT = { league: "RLCS", rivals: "RLRS", promotion: "PROMO", qualifier: "Q", grid: "GRID", kickoff: "KO", regional: "R", championship: "CH" };
+  /** ... and what it is about, where the game's own words mean today's RLCS */
+  const MEANING = {
+    league: L("Die Liga der RLCS: Die Besten der Region spielen danach um die Weltmeisterschaft.", "RLCS league play: the best of the region go on to the World Championship."),
+    rivals: L("Die zweite Liga: Die Besten spielen um einen Platz in der RLCS.", "The second league: the best play for a place in the RLCS."),
+    promotion: L("Die Letzten der RLCS gegen die Besten der Rival Series, um die Plätze der nächsten Saison.", "The last of the RLCS against the best of the Rival Series, for the places of next season."),
+    qualifier: L("Wer hier durchkommt, spielt im nächsten Event. Zählt nicht für Statistiken und Rekorde.", "Whoever comes through plays in the next event. Does not count for stats and records."),
+    grid: L("Wöchentliche Turniere mit Punkten für die Majors. Zählt nicht für Statistiken und Rekorde.", "Weekly tournaments with points for the Majors. Does not count for stats and records."),
+    kickoff: L("Der Auftakt der Saison.", "The first event of the season."),
+    worlds: L("Der Abschluss der Saison mit den Besten aller Regionen.", "The end of the season, with the best of every region."),
+    championship: L("Der Abschluss der Saison: Jede Region spielt um ihren eigenen Titel.", "The end of the season: every region plays for a title of its own."),
+  };
+  const typeName = (ev) => t(TYPE[V.typeOf(ev)] || L(String(ev.kind || ""), String(ev.kind || "")));
   /** what each season was about, in one line */
   const ABOUT = {
     1: L("Die erste RLCS: zwei Qualifikationen, dann das Finale in Los Angeles.", "The first RLCS: two qualifiers, then the finals in Los Angeles."),
@@ -112,10 +128,35 @@ module.exports = function activate(ctx) {
     return inside ? inside() : wizard();
   }
 
-  /** make it and open it; false: something went wrong and was said */
+  /**
+   * The draft before the career: your three picks, one after the other. The picks, or null when you left it.
+   */
+  async function draft(form) {
+    const picks = [];
+    for (;;) {
+      const { turn } = await ctx.invoke("draft", { ...form, picks });
+      if (!turn) return picks;
+      const id = await ctx.ui.choice({
+        kicker: t(L("Runde {r} von 3 · Pick {n} von {m}", "Round {r} of 3 · Pick {n} of {m}"), { r: turn.round, n: turn.pick, m: turn.of }),
+        title: L("Wen holst du?", "Who do you pick?"),
+        text: turn.gone.length ? t(L("Zuletzt weg: {list}", "Just gone: {list}"), { list: turn.gone.map((x) => `${x.name} (${x.club})`).join(", ") }) : "",
+        options: turn.options.map((p, i) => ({ value: p.key, label: p.name, hint: [p.nation && (get("nationText") ? get("nationText")(p.nation) : p.nation), t(L("{n} Jahre", "age {n}"), { n: p.age }), p.club].filter(Boolean).join(" · "), tag: String(p.rating), first: i === 0 })),
+      });
+      if (id == null) return null;
+      picks.push(id);
+    }
+  }
+
+  /** make it and open it; null: something went wrong and was said, or the draft was left */
   async function create(form) {
     let r;
     try {
+      if (form.rosters === "draft") {
+        const draftSeed = 1 + Math.floor(Math.random() * 999998);
+        const picks = await draft({ ...form, draftSeed });
+        if (!picks) return null;
+        form = { ...form, draftSeed, picks };
+      }
       r = await ctx.invoke("create", form);
     } catch (e) {
       ctx.log.warn("the career was not made:", e);
@@ -132,13 +173,20 @@ module.exports = function activate(ctx) {
   function options(info) {
     return {
       mode: [{ value: "player", label: L("Spielerkarriere", "Player career") }, { value: "manager", label: L("Managerkarriere", "Manager career") }],
+      rosters: [{ value: "real", label: L("Wie damals", "As it was") }, { value: "free", label: L("Frei", "Free") }, { value: "draft", label: L("Fantasy-Draft", "Fantasy draft") }],
       seriesLength: [{ value: "historical", label: L("Wie damals", "As it was") }, ...(info.lengths || []).map((x) => ({ value: x.id, label: x.name }))],
       difficulty: (info.difficulties || []).map((x) => ({ value: x.id, label: x.name })),
       eraBots: [{ value: false, label: L("Heutiges Niveau", "Today's level") }, { value: true, label: L("Niveau der Zeit", "Level of the time") }],
       matchLength: [3, 4, 5, 10].map((n) => ({ value: n, label: t(L("{n} Minuten", "{n} minutes"), { n }) })),
     };
   }
-  const defaults = (info) => ({ era: "1", region: "eu", club: "", mode: "player", playerName: "", playerNation: "", playerAge: 17, playerRating: info.rating.default, seriesLength: "historical", difficulty: "professional", eraBots: false, matchLength: 5 });
+  const defaults = (info) => ({ era: "1", region: "eu", club: "", mode: "player", playerName: "", playerNation: "", playerAge: 17, playerRating: info.rating.default, rosters: "real", seriesLength: "historical", difficulty: "professional", eraBots: false, matchLength: 5 });
+  /** what a choice of rosters means, in one line */
+  const ROSTERS = {
+    real: L("Jede Saison spielen alle dort, wo sie wirklich waren.", "Every season everybody plays where he really was."),
+    free: L("Alle beginnen, wo sie waren. Danach bleiben, wechseln und unterschreiben sie wie in jeder Karriere.", "Everybody begins where he was. After that they stay, leave and sign as in any career."),
+    draft: L("Vor der ersten Saison wählen die Clubs ihre Spieler neu, du auch: drei Runden. Danach frei.", "Before the first season the clubs pick their players anew, you too: three rounds. Free after that."),
+  };
   const nations = () => Object.keys(get("preFlags") || {}).sort();
 
   async function wizard() {
@@ -182,6 +230,8 @@ module.exports = function activate(ctx) {
             field(L("Land", "Country"), kit.select({ value: f.playerNation, key: "hist/nation", options: [{ value: "", label: t(L("Keine Angabe", "Not set")) }, ...nations().map((n) => ({ value: n, label: (get("nationText") && get("nationText")(n)) || n }))], onChange: (v) => (f.playerNation = v) })),
             f.mode === "player" ? field(L("Alter", "Age"), kit.slider({ value: f.playerAge, min: 15, max: 30, step: 1, key: "hist/age", onChange: (v) => (f.playerAge = v) })) : null,
             f.mode === "player" ? field(L("Startstärke", "Starting rating"), kit.slider({ value: f.playerRating, min: info.rating.min, max: info.rating.max, step: 1, key: "hist/rating", onChange: (v) => (f.playerRating = v) })) : null,
+            field(L("Kader", "Rosters"), pick("rosters", opts.rosters)),
+            h("p", { class: "rlch-note" }, t(ROSTERS[f.rosters])),
             field(L("Serienlänge", "Series length"), pick("seriesLength", opts.seriesLength)),
             field(L("Schwierigkeit", "Difficulty"), pick("difficulty", opts.difficulty)),
             field(L("Bots", "Bots"), pick("eraBots", opts.eraBots)),
@@ -237,6 +287,27 @@ module.exports = function activate(ctx) {
       ctx.log.warn("the new career could not be opened by itself:", e);
     }
   }
+
+  // ------------------------------------------------------------------ the game's own pages: what an event is called
+
+  // the game writes "LCQ" on everything that is no title, and "O5" on Season 5's league
+  const say = (name, fn) => {
+    try {
+      ctx.hooks.around("hub:" + name, (next, ev, ...rest) => (ev && ev.key && is() ? fn(ev, () => next(ev, ...rest)) : next(ev, ...rest)), { priority: 50 });
+    } catch (e) {
+      ctx.log.warn(`game part not found: ${name} (events of a recorded season keep the game's names there)`);
+    }
+  };
+  say("evShort", (ev, next) => (ev.kind === "lcq" && V.typeOf(ev) !== "lcq" ? ev.name : next()));
+  say("shortEventName", (ev, next) => {
+    const s = SHORT[V.typeOf(ev)];
+    return s ? s + (s === "R" ? (/(\d+)$/.exec(ev.key) || [])[1] || "" : "") : next();
+  });
+  say("eventMeaningHtml", (ev, next) => {
+    const html = next();
+    const m = MEANING[V.typeOf(ev)];
+    return m && typeof html === "string" ? html.replace(/(class="ev-feeds">)[^<]*/, (_, a) => a + esc(t(m))) : html;
+  });
 
   // ------------------------------------------------------------------ the season as a page
 
@@ -301,6 +372,7 @@ module.exports = function activate(ctx) {
 .rlch-c em, .rlch-side em { font-style: normal; font-weight: 700; }
 .rlch-form { display: flex; flex-direction: column; gap: 10px; max-height: 48vh; overflow: hidden auto; padding-right: 8px; }
 .rlch-f { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 10px; } .rlch-f > * { min-width: 0; }
+.rlch-note { margin: -4px 0 2px 120px; font-size: 13px; color: var(--rlc-text-dim, #a3a6ad); }
 .rlch-pick { display: flex; gap: 12px; align-items: center; } .rlch-pick img { width: 64px; height: 64px; object-fit: contain; } .rlch-pick small { display: block; }
 .rlch-page { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
 .rlch-evs { display: flex; flex-direction: column; gap: 6px; }
@@ -326,7 +398,10 @@ module.exports = function activate(ctx) {
       realWinner: (season, ev) => (ev && ev.stage === "done" && ctx.snapshot() && (ctx.snapshot().real || {})[`${season}/${ev.key}`]) || null,
       call: (a, p) => ctx.invoke(a, p),
       on: (name, fn) => ctx.on(name, fn),
-      text: { REGION, STAGE, ROUND, ABOUT },
+      text: { REGION, STAGE, ROUND, ABOUT, TYPE, MEANING, ROSTERS },
+      typeOf: V.typeOf,
+      /** "RLCS", "RLRS", "Qualifier" ...: an event ({ key, kind }) in short */
+      typeName,
       options,
       defaults,
       create,

@@ -11,7 +11,8 @@
  *
  * Sources: state.fixtures + seasonHistory[].fixtures (game lines exist for the own region and the international
  * events), players and seasonHistory[].players, the events' slots and standings of every region, the rankings.
- * 1v1/2v2 and World Cup series do not count.
+ * 1v1/2v2 and World Cup series do not count, nor do the qualifiers of a recorded RLCS season (the historical plugin
+ * marks them: fixture.qualifier, event.qualifier, event.qualifierStage).
  *
  * Pure functions: main.js keeps the book in the save, ui.js can build one from S.career when main is not running.
  */
@@ -112,7 +113,7 @@ function seasons(state) {
 
 /** a played 3v3 series between two clubs, with its games */
 function usable(f, teams) {
-  return f && f.played === true && f.wcId == null && f.duelId == null && f.mode == null && Array.isArray(f.games) && f.games.length > 0 && teams.has(f.homeId) && teams.has(f.awayId);
+  return f && f.played === true && !f.qualifier && f.wcId == null && f.duelId == null && f.mode == null && Array.isArray(f.games) && f.games.length > 0 && teams.has(f.homeId) && teams.has(f.awayId);
 }
 
 function seriesWinner(f) {
@@ -219,17 +220,19 @@ function scanSeason(s, top) {
 
   // every decided series of every region, in the order it was played (for win streaks)
   const series = [];
+  const out = new Set(s.fixtures.filter((f) => f && f.qualifier).map((f) => String(f.id))); // matches that do not count
   events
     .slice()
     .sort((a, b) => cmp(a.startDate, b.startDate) || num(a.id) - num(b.id))
     .forEach((e) => {
       list(e.slots).forEach((sl, i) => {
+        if (sl && (e.qualifier || (e.qualifierStage && sl.k === e.qualifierStage))) return void out.add(`${s.season}:${sl.id}`);
         if (!sl || sl.teamA == null || sl.teamB == null || sl.winner == null || !teams.has(sl.teamA) || !teams.has(sl.teamB)) return;
         series.push({ id: `${s.season}:${sl.id}`, date: e.startDate || "", i, a: sl.teamA, b: sl.teamB, winner: sl.winner, an: tname(sl.teamA), bn: tname(sl.teamB), season: s.season, ev: e.name || "" });
       });
     });
 
-  return { season: s.season, boards, games, titles, series };
+  return { season: s.season, boards, games, titles, series, out };
 }
 
 // ---------------------------------------------------------------- the whole career
@@ -314,7 +317,7 @@ function compute(state, opts) {
   }
   for (const tid of [...run.keys()]) close(tid, true);
 
-  return { boards, games };
+  return { boards, games, out: new Set(parts.flatMap((p) => [...p.out])) };
 }
 
 // ---------------------------------------------------------------- the book kept in the save
@@ -348,11 +351,13 @@ function merge(old, fresh, top) {
 function update(book, state, opts) {
   const o = opts || {};
   const top = o.top || TOP;
-  const { boards, games } = compute(state, { top });
+  const { boards, games, out } = compute(state, { top });
+  // (a book from before they were left out)
+  const counts = (c, e) => !out.size || !(c.group === "game" || c.group === "match" ? out.has(String(e.k).split(":")[0]) : c.id === "team.streak" && out.has(String(e.k).slice(String(e.k).indexOf(":") + 1)));
   const first = !book.built;
   const broken = [];
   for (const c of CATS) {
-    const old = book.books[c.id] || [];
+    const old = (book.books[c.id] || []).filter((e) => e && counts(c, e));
     const now = merge(old, boards[c.id], top);
     const held = (book.held[c.id] = book.held[c.id] || []);
     const a = old[0];

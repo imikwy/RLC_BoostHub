@@ -36,7 +36,7 @@ const powIn = (n) => 2 ** Math.floor(Math.log2(Math.max(1, n)));
 /**
  * Single or double elimination until `adv` clubs are left. `upper` places start in the upper bracket, `lower` in the
  * lower one (their seeds follow the upper ones); both are powers of two, empty places are byes.
- * out: the matches (or seeds) whose winners go on, upper bracket first.
+ * out: the matches (or seeds) whose winners go on, upper bracket first; up: how many of them are from the upper one.
  */
 function elimination(id, upper, lower, adv, opts) {
   const slots = [];
@@ -60,7 +60,7 @@ function elimination(id, upper, lower, adv, opts) {
       last = ids;
       up = ids.map(won);
     }
-    return { slots, out: up };
+    return { slots, out: up, up: up.length };
   }
   // what stays in each bracket at the end: 8 = 4 + 4, 6 = 4 + 2, 24 = 16 + 8; one winner: a grand final
   let keepUp = adv === 1 ? 1 : powIn(adv);
@@ -86,7 +86,7 @@ function elimination(id, upper, lower, adv, opts) {
     while (low.length > next) low = lowRound(low);
   }
   while (low.length > keepLow) low = lowRound(low);
-  if (adv > 1) return { slots, out: [...up, ...low] };
+  if (adv > 1) return { slots, out: [...up, ...low], up: up.length };
   make("final", "final", up[0], low[0], { left: 2 });
   if (opts.reset) make("final2", "final", won(id("final")), lost(id("final")), { left: 2, resetOf: id("final") });
   return { slots, out: [won(id(opts.reset ? "final2" : "final"))] };
@@ -231,6 +231,7 @@ function matches(st, p, each) {
   p.slots = [...p.seeds.slice(0, top), ...Array(upper - top).fill(BYE), ...p.seeds.slice(top), ...Array(lower - low).fill(BYE)];
   const b = elimination(id, upper, lower, each, { single: kind !== "de" || n < 3, reset: st.reset, third: st.third });
   p.out = b.out;
+  p.up = b.up;
   return b.slots;
 }
 
@@ -296,7 +297,11 @@ function orderOf(ev, st, p) {
   }
   const own = matchesOf(ev, st).filter((m) => m.id.startsWith(p.prefix));
   const byId = new Map(own.map((m) => [m.id, m]));
-  const on = p.out.map((r) => refersTo(byId, r, p.slots)).filter(isTeam);
+  const through = p.out.map((r) => refersTo(byId, r, p.slots));
+  // whoever came through together stands in the order of the seeds, not of the bracket: there the third seed is at the
+  // far end, and "the first six go to the league, the next eight to the Rival Series" sent him down every time
+  const bySeed = (list) => list.filter(isTeam).sort((a, b) => p.seeds.indexOf(a) - p.seeds.indexOf(b));
+  const on = p.up ? [...bySeed(through.slice(0, p.up)), ...bySeed(through.slice(p.up))] : through.filter(isTeam);
   const left = new Map(); // club -> the round of its last defeat (page and hybrid: how many were left before it)
   const small = ["page", "hybrid"].includes(st.t) && own.some((m) => m.left >= 5);
   for (const m of own) {

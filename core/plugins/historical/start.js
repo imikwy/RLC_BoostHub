@@ -9,6 +9,7 @@ const R = require("./records");
 const pictures = require("./pictures");
 const { REGION_ORDER, lineupFrom } = require("./squads");
 const { PRESEASON } = require("./season");
+const { draft } = require("./rosters");
 const { addDays } = require("../ewc/engine").dates;
 
 /** the clubs of a season that had a line-up when it began */
@@ -39,7 +40,7 @@ function clubs(eraKey, region) {
         name: c.name,
         tag: look.tag,
         colors: look.colors,
-        logo: pictures.crest(c.name, look),
+        logo: pictures.crest(c.name, look, era.key),
         strength: strengthOf(era, c),
         qualifier: c.level === 0 || (league && c.level < 2),
         players: c.by[0]
@@ -57,6 +58,7 @@ function clubs(eraKey, region) {
  * @param {any} q what the start page sent (main.js clean)
  */
 function build(game, q) {
+  const drafted = q.rosters === "draft" ? draft(q.era, { club: q.club, seed: q.draftSeed, picks: q.picks, auto: true, makeRand: game.makeRand }).squads : null;
   const data = R.read();
   const era = data.eras.find((e) => e.key === q.era);
   if (!era) throw new Error(`unknown season ${q.era}`);
@@ -71,14 +73,15 @@ function build(game, q) {
     names.set(name, c);
     nameOf.set(c, name);
   }
-  const people = (c) => c.by[0].slice(1).flat().slice(0, 4).map((id) => R.person(id, era.season));
+  const people = (c) => (drafted ? drafted.get(c.key) || [] : c.by[0].slice(1).flat().slice(0, 4)).map((id) => R.person(id, era.season));
+  const strengthNow = (c) => people(c).slice(0, 3).reduce((n, p) => n + p.rating, 0);
   const regions = REGION_ORDER.filter((r) => all.some((c) => c.region === r)).map((id) => ({
     id,
     name: id,
     short: id.toUpperCase(),
     teams: all
       .filter((c) => c.region === id)
-      .sort((a, b) => strengthOf(era, b) - strengthOf(era, a))
+      .sort((a, b) => strengthNow(b) - strengthNow(a))
       .map((c, i) => ({ name: nameOf.get(c), abbrev: data.looks[c.key].tag, colors: data.looks[c.key].colors, seed: i + 1, custom: true, logo: null, players: people(c).map((p) => ({ name: p.name, nation: p.nation, rating: p.rating, age: p.age, potential: p.potential, custom: true })) })),
   }));
   const preset = q.seriesLength && q.seriesLength !== "historical" ? q.seriesLength : null;
@@ -132,7 +135,8 @@ function build(game, q) {
   state.world = { name: "RLCS History" };
   state.season = era.season;
   state.currentDate = state.startDate;
-  state.historical = { version: 2, inactive: [] };
+  state.historical = { version: 2, inactive: [], marked: 1 };
+  if (q.rosters === "free" || q.rosters === "draft") state.historical.rosters = q.rosters;
   if (preset) state.historical.useSeriesPreset = true;
   if (q.eraBots) state.historical.eraBots = true;
   game.begin(state);

@@ -9,6 +9,27 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**RLCS History: the off-season can turn out differently** (PaLeRider) *(not released yet; tests pass; careers of up to 16 seasons simulated with the game's engine; the draft seen in the hub; not yet played in Rocket League)*
+- **New choice "Rosters" when you start:** as it was (as before), free, or a fantasy draft.
+- **Free:** everybody begins where he was. After that players stay, leave and sign between seasons, so a Turbopolsa can end up next to SquishyMuffinz. Everybody is still as strong each season as he really was, and starts and stops when he really did.
+- **Fantasy draft:** before the first season the clubs pick their players anew, in three rounds there and back. You pick yours. Free after that.
+- A mail says who went where after every off-season.
+
+**Kick Off with clubs of any season** (PaLeRider) *(not released yet; tests pass; seen in the hub and in the menu for Rocket League; a match only set up with the game's engine, not yet played)*
+- **Each side has its own season:** FlipSid3 Tactics of Season 1 against Cloud9 of Season 6, or today's clubs against any of them. In the hub's window and in the menu inside Rocket League.
+- A player who meets himself gets the season behind his name: "GarrettG (S5)" against "GarrettG (S8)".
+- The cars are those of the time, as in RLCS History.
+
+**Your own club logos in RLCS History** (PaLeRider) *(not released yet; tests pass; seen in the hub)*
+- **Settings → RLCS History → Your own club logos** opens a folder. Put PNG or JPEG files named after the club into it, or into a season's folder for that season only. "Club names.txt" in the folder lists every name.
+- They show in RLCS History and for past seasons in Kick Off. BoostHub still comes with no logos of its own; the folder can be shared.
+
+**Fixes in RLCS History** (PaLeRider) *(not released yet; tests pass; checked in simulated careers of ten seasons)*
+- **NRG and Cloud9 were stuck in the open qualifiers.** Clubs with only a few series on record looked nearly as strong as league clubs, so big names went out of a field of 64 too often, and then missed the next season too. Also, the third seed of the Season 4 play-in always landed in the Rival Series.
+- **Open qualifiers no longer count for stats and records.** Only your own qualifier matches were played out, so your club's players topped every list. The Grid is left out for the same reason. In careers you already play, the numbers players have stay; single-game records from qualifiers go.
+- **Events have their real names:** RLCS, RLRS, Promotion, The Grid, Qualifier and Regional instead of "LCQ" and "Open".
+- **Flags for about 600 players** who only had a code as their country.
+
 **Fix: Rocket League felt slow when BoostHub had opened it** (ale, Riesxz) *(released in v0.3.0-beta.20; measured and seen in Rocket League through Epic; not tried with Steam)*
 - **The cause: Rocket League ran without your account.** It then loads a guest's settings instead of yours: at most 60 frames a second, a field of view of 90, the standard camera, sensitivity and keys. Car, ball and clock are exactly as fast as in normal Rocket League (measured side by side), but it feels much slower, and it stayed so until Rocket League was closed.
 - **When Epic does not open the game,** BoostHub now tries once more. Before, the first match started it without an account.

@@ -10,6 +10,7 @@
 
 const season = require("./season");
 const squads = require("./squads");
+const rosters = require("./rosters");
 const arenas = require("./arenas");
 const slim = require("./slim");
 const regions = require("./regions");
@@ -126,11 +127,14 @@ module.exports = function makeHooks(ctx) {
     } finally {
       regions.split(state);
     }
+    const moves = state.historical.moves;
+    delete state.historical.moves;
+    if (moves && moves.length) own("news of the off-season", () => league("pushInbox")(state, { type: "transfer_done", title: ctx.t({ de: "Die Off-Season: wer wohin ging", en: "The off-season: who went where" }), body: moves.map((m) => `${m.name} (${m.rating}): ${m.from} → ${m.to}`).join("\n") }));
     return state.events;
   }
 
   /** crests and faces for whoever has none yet */
-  const dress = (state) => pictures.dress(state);
+  const dress = (state) => pictures.dress(state, (records.eraOf(state) || {}).key);
 
   function attach() {
     if (off.length) return;
@@ -207,6 +211,7 @@ module.exports = function makeHooks(ctx) {
       }
       const was = s.season;
       regions.together(s, () => season.keepPlaces(s));
+      rosters.remember(s);
       const away = s.regionEvents;
       const out = next(...args);
       if (s.season !== was)
@@ -243,6 +248,27 @@ module.exports = function makeHooks(ctx) {
       for (const f of s.fixtures || []) if (f.historicalGames && !f.played) f.historicalGames = f.bestOf;
       return out;
     });
+
+    // a qualifier counts for nobody's season: the same way the game keeps a national team's matches out of it
+    if (ctx.hooks.has("league:withIntlStats"))
+      off.push(
+        ctx.hooks.around(
+          "league:withIntlStats",
+          (next, s, f, lineups, ...rest) => {
+            if (!isH(s) || !f || !f.qualifier) return next(s, f, lineups, ...rest);
+            const ids = new Set((lineups || []).flat());
+            const kept = (s.players || []).filter((p) => p && p.season && ids.has(p.id)).map((p) => [p, p.season]);
+            for (const [p, was] of kept) p.season = { ...was };
+            try {
+              return next(s, f, lineups, ...rest);
+            } finally {
+              for (const [p, was] of kept) p.season = was;
+            }
+          },
+          { anyCareer: true, priority: 900 }
+        )
+      );
+    else log.warn("game part not found: league:withIntlStats (qualifiers count for the stats)");
 
     // squads and the transfer windows of the time
     wrap("league:autoLineup", (next, args) => {
@@ -385,6 +411,8 @@ module.exports = function makeHooks(ctx) {
         own("load", () => {
           delete state.historical.joined; // (a save written in the middle of a step)
           if (regions.together(state, () => season.upgrade(state, native(state)))) log.info("a career of the first RLCS History: its season starts again with the new records");
+          for (const p of state.players || []) if (p.historyKey && p.nation) p.nation = records.nationOf(p.nation);
+          if (season.markQualifiers(state)) log.info("the qualifiers of this career are marked: from now on they count for no stats and records");
         });
         return next(state, ...rest);
       },

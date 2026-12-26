@@ -71,6 +71,7 @@ module.exports = function activate(ctx) {
     } catch (e) {
       tours = [];
     }
-    return logic.summarize(state, data, { countOpens: ctx.settings.get("countOpens", state) !== false, tours });
+    const past = ctx.services.has("historical-career") ? ctx.services.get("historical-career") : null;
+    return logic.summarize(state, data, { countOpens: ctx.settings.get("countOpens", state) !== false, tours, ...(past && past.typeOf ? { typeOf: past.typeOf } : {}) });
   });
 };

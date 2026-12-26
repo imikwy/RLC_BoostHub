@@ -223,6 +223,7 @@ function gameEvent(src, ev, region, fixtures) {
     key: (region && !ev.international && ev.regionId ? "r" : "g") + ev.id,
     type: "rlcs",
     kind: ev.kind || "open",
+    ...(ev.key ? { of: ev.key } : {}), // a recorded season's event: what it is says its key (historical plugin)
     mode: 3,
     name: ev.name || "",
     region: ev.international ? null : region || ev.regionId || src.userRegion || null,

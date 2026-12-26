@@ -27,5 +27,6 @@ Ages without a birthday on record are estimates.
 
 None are shipped. Clubs and players the installed RL Career Hub knows wear its own crests and photos, every other club a
 crest BoostHub draws in its colours.
+Logos the user puts into the plugin's `logos` folder stay on that PC.
 
 Rocket League, RLCS and all club names are trademarks of their owners. BoostHub is not affiliated with them.
