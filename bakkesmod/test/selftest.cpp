@@ -632,6 +632,10 @@ static void testBotNames() {
 	const std::vector<std::pair<std::string, std::string>> clans = {{"slipz", "[GG] slipz"}, {"Zen", "[XX] Zen"}};
 	CHECK(boardName(lines, "[GG] slipz", clans) == &lines[0] && boardName(lines, "slipz", clans) == &lines[0]);
 	CHECK(!boardName(lines, "[GG] slipz", {}) && !boardName(lines, "[XX] Zen", clans) && !boardName(lines, "", clans));
+	// the settings of RL Career Hub's plugin in BakkesMod's config
+	const auto cfg = settingNames("cl_x \"1\" //a\r\nrlcareer_photos \"1\" //Career players' photos\nrlcareer_match_args \"?a b\"\nxrlcareer_no \"1\"\nrlcareer_broken\n", "rlcareer_");
+	CHECK(cfg.size() == 2 && cfg[0] == "rlcareer_photos" && cfg[1] == "rlcareer_match_args");
+	CHECK(settingNames("", "rlcareer_").empty());
 	// accents to ASCII, other characters out, spaces tidied
 	CHECK(plain("K\xC3\xA9rian") == "Kerian");
 	CHECK(plain("Stra\xC3\x9F" "e") == "Strasse");

@@ -413,6 +413,7 @@ void RLCareerCore::tick() {
 	coopTick();
 	reportTick(now);
 	nextMatchTick(now);
+	hubPicturesTick(now);
 	workshopTick(now);
 	picturesTick(now);
 	perfTick(now);
@@ -562,6 +563,8 @@ void RLCareerCore::handleCommand(const Json& c) {
 		handleTeamNames(c);
 	} else if (cmd == "board-names") {
 		handleBoardNames(c);
+	} else if (cmd == "hub-pictures") {
+		handleHubPictures();
 	} else if (cmd == "bot-names") {
 		handleBotNames(c);
 	} else if (cmd == "training") {

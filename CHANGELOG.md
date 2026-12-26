@@ -9,11 +9,17 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: a face stayed in ranked, a profile picture in your club's matches** *(not released yet; found and seen fixed in Rocket League, over three ranked matches in a row; tests pass)*
+- **The first picture of a player stayed until Rocket League was closed.** RL Career Hub's plugin keeps every picture it has loaded. Whoever you met in ranked first kept the profile picture in your club's matches, and the other way round.
+- **Now it loads its pictures anew** before a match in which somebody needs another one, and only then. Its settings stay as you have them. That takes about two seconds of the loading.
+- **The title on the new banners can be read:** a red one had a red glow (ranked 0.5.37, car-presets 0.4.39).
+- Good to know: the banner shows in the goal replay. With Rocket League's own "skip goal replays" on, there is none.
+
 **Fix: your MMR, clan tag and name flickered on the scoreboard** (Super Shad) *(released in v0.3.0-beta.22; measured and seen in Rocket League in a bot match; tests pass)*
 - **RL Career Hub's plugin writes your own row anew twice a second.** Ours put the MMR back a picture later, so it was gone for a moment each time, only in your row. Now it is put right in the same picture ([#61](https://github.com/imikwy/RLC_BoostHub/issues/61)).
 - **Your own MMR shows with a clan tag too.** With "Show clan tags in the SCORED! banner" off, the default, it was missing.
 
-**Profile pictures and banners in ranked** (Riesxz) *(released in v0.3.0-beta.22; tests pass; the pictures and banners made in a separate hub for a found match; not yet seen in Rocket League itself)*
+**Profile pictures and banners in ranked** (Riesxz) *(released in v0.3.0-beta.22; tests pass; seen in Rocket League after the release: the pictures on the scoreboard, the banner in the goal replay)*
 - **Everybody in a ranked match has a profile picture of their own** on Rocket League's scoreboard instead of their face, one of BoostHub's 240 ([#57](https://github.com/imikwy/RLC_BoostHub/issues/57)).
 - **And a player banner of their own** behind the name when they score, drawn for BoostHub in eight styles; some keep the standard one, as online. A player looks the same in every match.
 - **In your club's matches the faces stay.** A picture you chose for a player yourself stays too. Setting: Ranked → "Profile pictures and banners" (ranked 0.5.36). Matches with friends keep the faces for now.
