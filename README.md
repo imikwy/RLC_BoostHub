@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://github.com/imikwy/RLC_BoostHub/releases/latest"><b>⬇ Download the newest version</b></a>
   &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="FEATURES.md">All features</a>
+  &nbsp;·&nbsp; <a href="https://discord.gg/sRb9Y9nbd">Discord</a>
   &nbsp;·&nbsp; <a href="https://github.com/imikwy/RLC_BoostHub/issues/new?template=bug_report.yml">Report a bug</a>
 </p>
 
@@ -212,7 +213,10 @@ Every picture needs a free licence (CC0, CC-BY, CC-BY-SA, public domain) with au
 
 ## Bugs and ideas
 
-Please use [GitHub Issues](https://github.com/imikwy/RLC_BoostHub/issues):
+Come to [our Discord](https://discord.gg/sRb9Y9nbd): new versions, announcements, bug reports and ideas are all there,
+and others see what is known already. Please no private messages, they get lost.
+
+Or use [GitHub Issues](https://github.com/imikwy/RLC_BoostHub/issues):
 [report a bug](https://github.com/imikwy/RLC_BoostHub/issues/new?template=bug_report.yml) (attach
 `Documents\RL Career Core\logs\core.log`) or
 [suggest a feature](https://github.com/imikwy/RLC_BoostHub/issues/new?template=feature_request.yml).

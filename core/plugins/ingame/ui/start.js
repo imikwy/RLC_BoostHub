@@ -66,6 +66,7 @@ module.exports = function activate(ctx) {
     ig.sync();
   };
   let extras = false;
+  let beside = ""; // the entry of the list that "right" left for the Discord card
   const back = (id, fn) => {
     ig.back = id;
     fn();
@@ -127,7 +128,7 @@ module.exports = function activate(ctx) {
 
   ig.screens.set("door", {
     shot: "menu",
-    sig: () => JSON.stringify([saves(), extras, ig.friendCareers ? ig.friendCareers().map((x) => [x.id, x.title, x.sub, x.live]) : 0]),
+    sig: () => JSON.stringify([saves(), extras, ctx.i18n.language(), ig.friendCareers ? ig.friendCareers().map((x) => [x.id, x.title, x.sub, x.live]) : 0]),
     draw(el) {
       askSaves();
       const s = newest();
@@ -161,11 +162,37 @@ module.exports = function activate(ctx) {
           { id: "quit", icon: "exit", quiet: true, title: L("Beenden", "Quit"), run: () => ig.quit() }
         );
       }
+      items[0].on = true; // the start is the list, never the card above it
       el.append(menuList(items, { id: extras ? "more" : "door" }));
+      // top right, where a career has its date and money: the way to BoostHub's Discord (plugin "community")
+      const dc = extras ? null : RLC.community;
+      if (dc)
+        el.append(
+          h("button", { class: "s-discord g-glass", "data-focus-key": "ig/door/discord", onclick: () => dc.join() }, h("span", { class: "s-dc-mark" }, dc.mark(38)), h("span", { class: "s-dc-t" }, h("b", null, t(dc.say.title)), h("span", null, t(dc.say.what)), h("small", null, t(dc.say.soon))))
+        );
       if (!extras && s)
         el.append(
           h("button", { class: "ig-next g-glass rlc-no-focus", tabindex: "-1", onclick: () => open(s) }, h("small", null, [t(L("Letzter Spielstand", "Last save")), saveLine(s)].join(" • ")), h("div", null, crest(src(s.logo), s.club), h("b", null, s.club), h("span", { class: "d" }, nextLine(s) || safe(() => g("fmtDate")(s.date), s.date))))
         );
+    },
+    // the Discord card lies above the list's row, where left and right alone do not find it
+    action(a) {
+      if (a !== "left" && a !== "right") return false;
+      const card = ig.state.el && ig.state.el.querySelector(".s-discord");
+      const now = ctx.focus.current;
+      if (!card || !now) return false;
+      if (a === "right" && now.closest(".ig-list")) {
+        beside = now.getAttribute("data-focus-key");
+        ctx.focus.mark(card, true);
+        return true;
+      }
+      if (a === "left" && now === card) {
+        const rows = [...ig.state.el.querySelectorAll(".ig-item")];
+        const row = rows.find((x) => x.getAttribute("data-focus-key") === beside) || rows[0];
+        if (row) ctx.focus.mark(row, true);
+        return !!row;
+      }
+      return false;
     },
     back() {
       if (!extras) return;

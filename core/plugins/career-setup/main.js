@@ -64,6 +64,9 @@ function teamInput(q) {
   };
 }
 
+/** where RL Career Hub itself is downloaded (its own releases; the installer names the same page) */
+const HUB_PAGE = "https://github.com/Elekid123/RLCareerHub-releases/releases/latest";
+
 module.exports = function activate(ctx) {
   const log = ctx.log;
   let pending = null; // { at, settings }
@@ -77,6 +80,17 @@ module.exports = function activate(ctx) {
   ctx.actions.register("forget", () => {
     pending = null;
     return { ok: true };
+  });
+  /** the game is too old for the player career (ui.js): its download page, in the player's own browser */
+  ctx.actions.register("hubPage", async () => {
+    try {
+      const { shell } = require("electron");
+      await shell.openExternal(HUB_PAGE);
+      return { ok: true, url: HUB_PAGE };
+    } catch (e) {
+      log.warn("career setup: the download page did not open:", e);
+      return { ok: false, url: HUB_PAGE };
+    }
   });
   /** what each difficulty plays like (bot-tuning: the rank of the bots, an estimate) */
   ctx.actions.register("ranks", () => {
