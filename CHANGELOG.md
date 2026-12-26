@@ -9,27 +9,27 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
-**Profiles that tell a career** (mafe, issue 69) *(not released yet; tests pass; four seasons played with the game's own engine, one of RLCS History; seen in the hub's window and inside Rocket League, there with the controller's buttons too; a career together tried with two hubs on one PC)*
+**Profiles that tell a career** (mafe, issue 69) *(released in v0.3.0-beta.26; tests pass; four seasons played with the game's own engine, one of RLCS History; seen in the hub's window and inside Rocket League, there with the controller's buttons too; a career together tried with two hubs on one PC)*
 - **Players: season by season** with the club, the overall as the season began, games, goals, assists, saves and MVPs. Below it every move with its day and transfer fee, and the titles and places won with the club they had on that day.
 - **Clubs: titles and places** at Worlds, Majors, the LCQ and the cups, the world rank and points of every season, and who came and went for how much.
 - **All of it from the start of your career,** nothing from the real world. In a career that is running already, overall and fees begin with the update; clubs, numbers and titles of earlier seasons are there. What you have not scouted stays a "?". Friends in a career together see the same, also when they come in later.
 - **Where:** in every player's and club's profile, and in the menu inside Rocket League also as "History" in the squad, the transfers, the world stats and your own stats (new plugin profiles 0.1.0, ingame 0.2.7).
 
-**Fix: Rocket League freezes as a scheduled match starts** (spookems, issue 78) *(not released yet; tests pass; the freeze came in Rocket League with v0.3.0-beta.25 at the first picture, with the fix 150 pictures and the scheduled match went through; not confirmed by the tester)*
+**Fix: Rocket League freezes as a scheduled match starts** (spookems, issue 78) *(released in v0.3.0-beta.26; tests pass; the freeze came in Rocket League with v0.3.0-beta.25 at the first picture, with the fix 150 pictures and the scheduled match went through; not confirmed by the tester)*
 - **Your profile picture no longer stops the game.** As a match started, the plugin loaded the picture while it held the lock the drawing waits for, and the loading waited for the drawing: both for good, picture and sound stood still. It is loaded without the lock now, and let go without it when the plugin is unloaded.
 - **A freeze says where it is.** When Rocket League stands still for more than 12 seconds, the plugin writes down which part of ours was running (data\rlcareercore\freeze.txt) and where every thread stands (freeze.dmp). The first of them goes into BoostHub's log by itself.
 - **No new car while a match starts.** When the car in the menu showed a preset, the start of a match put your own car back and the preset on again right after it. A preview that ends now gives one fresh car at most, and none while a match starts. (Not the cause: with the preset in free play switched off it froze as well.)
 - **The log says what a match waits for.** When it has not loaded after 30 and 60 seconds, the log names the bots that are missing, or that Rocket League does not answer (car-presets 0.4.42, keep-rl-open 0.5.6).
 
-**Fix: the search in the settings stayed when you changed the tab** *(not released yet; tests pass; not seen in Rocket League)*
+**Fix: the search in the settings stayed when you changed the tab** *(released in v0.3.0-beta.26; tests pass; seen in Rocket League)*
 - In the menu inside Rocket League, another tab of the settings starts with an empty search and shows its own settings. Until now the text stayed, and every tab showed the same results.
 
-**Move the stream chat in Rocket League** *(not released yet; tests pass; not yet seen in Rocket League)*
+**Move the stream chat in Rocket League** *(released in v0.3.0-beta.26; tests pass; seen in Rocket League, moved to the bottom left in a match; not dragged with the mouse there)*
 - **Its place is on your stream's page now,** in the hub's window and in the menu inside Rocket League: drag the chat on a small screen with the mouse, or pick one of eight positions. Until now that was only a setting called "Where", three levels deep.
 - **Free placement:** from its position it moves left, right, up and down in steps of one percent, also with a controller. It never leaves the screen.
 - In the settings it is called "Position of the stream chat" and is found by searching for "chat". A change shows at once, not after up to three seconds (creator-hub 0.7.4, ingame 0.2.7, new BakkesMod plugin).
 
-**Fix: no way out of a chat with the mouse** *(tests pass; tried in the browser preview with the menu of Rocket League and with the hub's window; not seen in Rocket League yet)*
+**Fix: no way out of a chat with the mouse** *(released in v0.3.0-beta.26; tests pass; tried in the browser preview, and the button in Rocket League)*
 - **A Back button at the top of the panel** (Friends, Chats, News). In a conversation it leads to the list, in the list it says "Close". Until now only Esc or B / ○ led out, and after closing the panel the same chat was there again.
 - **Clicking the tab you are on** leads from a conversation back to its list too.
 - **A chat opened from somewhere else shows that chat.** While a chat with your staff was open, it stayed in front of every other one.
@@ -1433,6 +1433,33 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
 - **Plugin browser** in game.
+
+---
+
+## [0.3.0-beta.26] – No more freeze at the start of a match (2026-12-26)
+
+The most important fix: Rocket League could freeze as a match started. New are detailed player and club profiles, and you can move your stream chat.
+
+**Fix: Rocket League froze as a match started** (spookems)
+- BoostHub loads your profile picture for the match. At a bad moment that stopped the whole game, picture and sound. It can no longer happen there.
+- If Rocket League ever stands still for more than 12 seconds, BoostHub's log now says where. Please send it to us then.
+
+**Player and club profiles** (idea by mafe)
+- **Players:** every season with club, overall, games, goals, assists, saves and MVPs, every move with its transfer fee, and the titles they won.
+- **Clubs:** titles and places, world rank and points of every season, and who came and went for how much.
+- In a career that is running already, overall and fees begin with this update. Clubs, numbers and titles of earlier seasons are there.
+
+**Your stream chat in Rocket League**
+- **Put it where you want:** on your stream's page, drag it on a small screen or pick one of eight positions. It works with a controller too.
+
+**More fixes**
+- **Chats have a Back button.** With the mouse there was no way out of a conversation.
+- **A chat with your staff no longer covers** the other chats you open.
+- **The search in the settings** (menu inside Rocket League) is empty again when you change the tab.
+
+**Good to know**
+- Part of this update is the plugin for Rocket League. Close Rocket League, start BoostHub once and then play.
+- In a career together, everybody should update, so that all see the same profiles.
 
 ---
 

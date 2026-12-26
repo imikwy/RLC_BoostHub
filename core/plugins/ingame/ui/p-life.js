@@ -575,7 +575,7 @@ module.exports = function activate(ctx) {
     const pct = (n) => (n > 0 ? "+" : "") + n + " %";
     const by = (key, label) => dial({ key: "sp/" + key, label, value: pct(now[key]), step: (n) => move({ [key]: Math.max(-S.MAX, Math.min(S.MAX, now[key] + n)) }) });
     return {
-      title: L("Chat in Rocket League verschieben", "Move the chat in Rocket League"),
+      title: L("Stream-Chat", "Stream chat"),
       left: {
         nodes: [
           h("div", { class: "g-cards g-rows" }, dial({ key: "sp/at", first: true, label: L("Stelle", "Position"), value: S.NAME[now.position], step: (n) => move({ position: next(n), x: 0, y: 0 }) }), by("x", L("Links / rechts", "Left / right")), by("y", L("Hoch / runter", "Up / down"))),
