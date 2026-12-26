@@ -9,6 +9,11 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**60 legendary teams in every new career** (put together by M8 Poulet) *(not released yet; tests pass; checked with the game's own data for 2026 and 2027; not yet seen in the hub)*
+- **FlipSid3 Tactics, iBUYPOWER, Gale Force, Mock-It, Cloud9, Team Liquid and 54 more** play in their regions with their old players, colours and coaches, for everybody, in new careers (world-plus 0.6.3). Careers already running stay as they are.
+- **Nobody is taken away from a club of today.** A legend who plays elsewhere now stays there, and a free player takes the place. Teams that still play, such as Dignitas, keep today's roster.
+- The teams wear a crest drawn in their colours. A region has room for up to 128 clubs now (it was 96), because Europe has over 100.
+
 **Fix: your MMR, clan tag and name flickered on the scoreboard** (Super Shad) *(released in v0.3.0-beta.22; measured and seen in Rocket League in a bot match; tests pass)*
 - **RL Career Hub's plugin writes your own row anew twice a second.** Ours put the MMR back a picture later, so it was gone for a moment each time, only in your row. Now it is put right in the same picture ([#61](https://github.com/imikwy/RLC_BoostHub/issues/61)).
 - **Your own MMR shows with a clan tag too.** With "Show clan tags in the SCORED! banner" off, the default, it was missing.
