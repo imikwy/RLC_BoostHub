@@ -2,7 +2,7 @@
   "id": "career-ui",
   "name": "Karriere-Ansicht",
   "title": { "de": "Karriere-Ansicht", "en": "Career view" },
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": {
     "de": "Das Karriere-Menü im Look von BoostHub: Spieler-Badge, Bereiche, neue Startseite und Controller-Steuerung für jeden Bildschirm.",
     "en": "The career menu in the BoostHub look: player badge, sections, home dashboard, controller support for every screen."

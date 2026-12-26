@@ -442,13 +442,16 @@ const CSS = `
 .ts-act-bar { height: 3px; margin: 8px 8px 8px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
 .ts-act-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d9a943, #f3cf6b); }
 .ts-act.past .ts-act-bar i { opacity: .45; }
-.ts-list { display: flex; flex-direction: column; gap: 1px; max-height: calc(100vh - 612px); min-height: 260px; overflow-y: auto; scrollbar-width: thin; }
+/* one grid for all rows of an act: the date is as wide as the language writes it ("VEN 30 OCT"), the names stay in line;
+   the first column holds the row's own 6px and the 4px mark */
+.ts-list { display: grid; grid-template-columns: 10px minmax(50px, max-content) minmax(0, 1fr) auto; align-content: start; gap: 1px 9px; max-height: calc(100vh - 612px); min-height: 260px; overflow-y: auto; }
 /* a full season (the advanced calendar): tighter rows, so the year still fits the screen */
 .ts-acts.dense .ts-row { min-height: 35px; padding-top: 1px; padding-bottom: 1px; }
 .ts-acts.dense .ts-row.t-free { min-height: 22px; }
-.ts-acts.dense .ts-list { gap: 0; }
+.ts-acts.dense .ts-list { row-gap: 0; }
+.ts-list > * { grid-column: 1 / -1; }
 .ts-none { padding: 10px 8px; color: var(--rlc-text-faint); font-size: 13px; }
-.ts-row { display: grid; grid-template-columns: 4px 50px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 4px 8px 4px 6px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--rlc-speed, 160ms); }
+.ts-row { display: grid; grid-template-columns: subgrid; align-items: center; column-gap: 9px; width: 100%; min-height: 40px; padding: 4px 8px 4px 6px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--rlc-speed, 160ms); }
 .ts-row:hover, .ts-row.gp-focus, .ts-row:focus-visible { background: rgba(255,255,255,.06); outline: none; }
 .ts-row.on { background: var(--rlc-gold-soft); }
 .ts-date { color: var(--rlc-text-dim); font-size: 13px; white-space: nowrap; }
@@ -493,7 +496,7 @@ const CSS = `
 .ts-pool-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 12px 10px; }
 .ts-pool-h b { font-size: 19px; font-weight: 700; }
 .ts-pool-h span { color: var(--rlc-text-faint); font-size: 13px; }
-.ts-pool-l { display: flex; flex-direction: column; max-height: calc(100vh - 464px); min-height: 300px; overflow-y: auto; scrollbar-width: thin; }
+.ts-pool-l { display: flex; flex-direction: column; max-height: calc(100vh - 464px); min-height: 300px; overflow-y: auto; }
 .ts-pot { padding: 12px 12px 4px; color: var(--rlc-text-dim); font-size: 12.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 .ts-pp { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 50px; padding: 5px 12px; border: 0; border-top: 1px solid rgba(255,255,255,.05); background: none; color: inherit; font: inherit; text-align: left; }
 .ts-pp.can { cursor: pointer; border-radius: 10px; }
@@ -520,7 +523,9 @@ const CSS = `
 .ts-pl em { margin-left: 7px; color: var(--rlc-gold); font-size: 11px; font-style: normal; font-weight: 800; }
 .ts-pl.me span { color: var(--rlc-gold-2); font-weight: 700; }
 .ts-pl.open { color: var(--rlc-text-faint); }
-@media (max-width: 1300px) { .ts-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; } .ts-list { max-height: none; min-height: 0; } .ts-draft { grid-template-columns: minmax(0, 1fr); } .ts-focus { grid-template-columns: auto minmax(0, 1fr); } .ts-act-btns { grid-column: 1 / -1; } .ts-teams.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* below this five acts leave no room for the names beside a long date */
+@media (max-width: 1560px) { .ts-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; } .ts-list { max-height: none; min-height: 0; } }
+@media (max-width: 1300px) { .ts-draft { grid-template-columns: minmax(0, 1fr); } .ts-focus { grid-template-columns: auto minmax(0, 1fr); } .ts-act-btns { grid-column: 1 / -1; } .ts-teams.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-height: 860px) { .ts-focus { min-height: 100px; } .ts-list { max-height: calc(100vh - 470px); min-height: 220px; } .ts-row { min-height: 34px; } .ts-about { font-size: 13.5px; } }
 :host(.lite) .ts-row { transition: none; }
 
