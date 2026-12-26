@@ -162,12 +162,12 @@ module.exports = function activate(ctx) {
         ? h(
             "div",
             { class: "ch-rows" },
-            s.titles.map((x) => h("div", { class: "ch-row" }, h("span", { class: "ch-gold" }, ctx.icon("trophy", 18)), h("b", null, x.name), h("span", { class: "ch-dim" }, kindName(x.kind)), h("span", { class: "ch-right" }, t("Saison {n}", "Season {n}", { n: x.season }))))
+            s.titles.map((x) => h("div", { class: "ch-row" }, h("span", { class: "ch-gold" }, ctx.icon("trophy", 18)), h("b", null, x.name), h("span", { class: "ch-dim" }, kindName(x.type || x.kind)), h("span", { class: "ch-right" }, t("Saison {n}", "Season {n}", { n: x.season }))))
           )
         : h("p", { class: "ch-note" }, t("Kein Titel mit diesem Club.", "No title with this club."))
     );
 
-    const kinds = ["worlds", "major", "lcq", "open"].filter((k) => s.best[k]);
+    const kinds = BEST.filter((k) => s.best[k]);
     out.push(h("div", { class: "rlc-section-title" }, t("Beste Resultate", "Best results")));
     out.push(
       kinds.length
@@ -286,7 +286,11 @@ module.exports = function activate(ctx) {
         return t("Weiter zu {club}.", "Moved on to {club}.", { club: to });
     }
   }
+  /** the lines of "best results", the big events first (the ones in the middle: seasons on record) */
+  const BEST = ["worlds", "championship", "major", "kickoff", "lcq", "open", "regional", "league", "rivals", "promotion", "grid", "qualifier"];
   function kindName(k) {
+    const past = typeof RLC !== "undefined" && RLC.historical && RLC.historical.text.TYPE;
+    if (past && past[k] && !["open", "major", "lcq", "worlds"].includes(k)) return ctx.t(past[k]);
     return {
       open: t("Open", "Open"),
       major: t("Major", "Major"),
@@ -325,7 +329,7 @@ module.exports = function activate(ctx) {
   }
 
   // for the menu inside Rocket League (ingame/ui/p-stats.js)
-  if (typeof RLC !== "undefined") RLC.careerHistory = { view: () => ctx.invoke("summary"), headLine, reasonText, kindName, dates, ordinal };
+  if (typeof RLC !== "undefined") RLC.careerHistory = { view: () => ctx.invoke("summary"), headLine, reasonText, kindName, BEST, dates, ordinal };
 
   ctx.ui.addStyle(CSS);
 };

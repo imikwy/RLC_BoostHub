@@ -11,6 +11,8 @@
  *  - people without a match or title go once their season is over
  */
 
+const { isQualifier } = require("./view");
+
 const MAX_POSTS = 1500;
 
 const regionOf = (state) => ((state.teams || []).find((t) => t.id === state.userTeamId) || {}).region || state.userRegion;
@@ -52,10 +54,10 @@ function slimEvents(state) {
     const st = (e.stages || [])[0];
     if (foreign) {
       away.add(e.id);
-      if (e.kind === "lcq") e.slots = [];
+      if (isQualifier(e)) e.slots = [];
       else if (s) e.slots = e.slots.filter((m) => m.k !== st.key);
       e.standings = (e.standings || []).slice(0, 32);
-    } else if (e.kind === "lcq") strip.add(e.id);
+    } else if (isQualifier(e)) strip.add(e.id);
     for (const m of e.slots) for (const k of ["a", "b", "day", "internal", "allGames"]) delete m[k];
     for (const x of e.stages || []) {
       delete x.out;

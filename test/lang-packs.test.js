@@ -13,8 +13,8 @@ const { coreTexts, literal } = require("../scripts/lang-texts");
 const PLUGINS = path.join(__dirname, "..", "core", "plugins");
 const packs = fs.readdirSync(PLUGINS).filter((d) => /^lang-[a-z]{2,3}(-[a-z0-9]+)?$/.test(d));
 
-test("language packs: ru, pl and pt are there, each a valid plugin with its file", () => {
-  for (const id of ["lang-ru", "lang-pl", "lang-pt"]) assert.ok(packs.includes(id), id);
+test("language packs: ru, pl, pt and fr are there, each a valid plugin with its file", () => {
+  for (const id of ["lang-ru", "lang-pl", "lang-pt", "lang-fr"]) assert.ok(packs.includes(id), id);
   for (const id of packs) {
     const m = JSON.parse(fs.readFileSync(path.join(PLUGINS, id, "plugin.json"), "utf8"));
     const r = validateManifest(m);
@@ -109,11 +109,19 @@ function writtenTexts() {
 test("language packs: every text of the core and the plugins is in the menu's part of each pack", () => {
   const { plain, filled } = writtenTexts();
   assert.ok(plain.size > 7000 && filled.size > 250);
-  for (const l of ["pl", "pt", "ru"]) {
+  for (const l of ["fr", "pl", "pt", "ru"]) {
     const pack = JSON.parse(fs.readFileSync(path.join(__dirname, `../core/plugins/lang-${l}/${l}.json`), "utf8"));
     const missing = [...plain, ...filled].filter(([t]) => pack.core[t] === undefined).map(([t, where]) => `${where}: ${t}`);
     assert.deepEqual(missing.slice(0, 10), [], `${l}: ${missing.length} text(s) without a translation (sentences with values as {1}, {2})`);
   }
+});
+
+test("language packs: French has every text the finder knows, also those behind tx() (training, a new career)", () => {
+  const pack = JSON.parse(fs.readFileSync(path.join(PLUGINS, "lang-fr", "fr.json"), "utf8"));
+  const all = coreTexts();
+  assert.ok(all.includes("Training Center") && all.includes("Create your player"), "the finder reads tx() calls");
+  assert.deepEqual(all.filter((t) => pack.core[t] === undefined).slice(0, 10), []);
+  assert.equal(pack.core["Training Center"], "Centre d'entraînement");
 });
 
 test("language packs: a sentence with its values in it finds its translation, names are left alone", () => {

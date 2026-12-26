@@ -997,7 +997,7 @@ module.exports = function activate(ctx) {
     });
     return { left: { nodes: ig.scroll("ch/club", ld.list) }, right: { nodes: ld.detail } };
   }
-  const bestOf = (s) => ["worlds", "major", "lcq", "open"].filter((k) => s.best[k]).map((k) => ({ k, b: s.best[k] }));
+  const bestOf = (s) => (CH().BEST || ["worlds", "major", "lcq", "open"]).filter((k) => s.best[k]).map((k) => ({ k, b: s.best[k] }));
   function stintPanel(v, s) {
     const best = bestOf(s);
     return [
@@ -1025,7 +1025,7 @@ module.exports = function activate(ctx) {
     const add = (o) => rows.push(ig.row({ ...o, i, first: !i, key: "ch/one/" + i++, run: o.run || (() => {}) }));
     rows.push(h("div", { class: "g-hd" }, t(L("Titel", "Titles"))));
     if (!s.titles.length) rows.push(ig.line(L("Noch keiner mit diesem Club.", "None with this club yet."), "dim"));
-    for (const x of s.titles.slice().reverse()) add({ art: cup(x.kind) || ctx.icon("trophy", 30), cls: "st-won", title: t({ en: x.name }), sub: CH().kindName(x.kind), side: SEASON(x.season) });
+    for (const x of s.titles.slice().reverse()) add({ art: cup(x.kind) || ctx.icon("trophy", 30), cls: "st-won", title: t({ en: x.name }), sub: CH().kindName(x.type || x.kind), side: SEASON(x.season) });
     const best = bestOf(s);
     if (best.length) rows.push(h("div", { class: "g-hd" }, t(L("Beste Resultate", "Best results"))));
     for (const { k, b } of best) add({ art: place(b.place), title: CH().kindName(k), sub: t(L("{n}× gespielt", "played {n}×"), { n: b.played }), side: b.times > 1 ? b.times + "×" : "" });

@@ -2,7 +2,7 @@
   "id": "historical",
   "name": "RLCS History",
   "title": { "de": "RLCS-Historie", "en": "RLCS History" },
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": {
     "de": "Eine Karriere durch die echte RLCS: Start in einer von 16 Saisons (2016 bis 2027) mit den Clubs, Spielern, Regionen und Formaten von damals, samt Rival Series, Auf- und Abstieg und offenen Qualifikationen.",
     "en": "A career through the real RLCS: start in one of 16 seasons (2016 to 2027) with the clubs, players, regions and formats of the time, Rival Series, promotion and open qualifiers included."
@@ -12,14 +12,16 @@
     { "de": "Die Regionen, Kalender und Formate jeder Saison: am Anfang nur Europa und Nordamerika", "en": "Each season's regions, calendar and formats: at first only Europe and North America" },
     { "de": "Rival Series mit Auf- und Abstieg, Gruppen und offene Qualifikationen", "en": "Rival Series with promotion and relegation, groups and open qualifiers" },
     { "de": "Archiv, Rekorde, Awards und Statistiken über alle Saisons", "en": "Archive, records, awards and stats across every season" },
-    { "de": "Arenen und Autos der Zeit", "en": "Arenas and cars of the time" }
+    { "de": "Arenen und Autos der Zeit", "en": "Arenas and cars of the time" },
+    { "de": "Kick Off mit Clubs aus jeder Saison, auch gegeneinander", "en": "Kick Off with clubs of any season, against each other too" },
+    { "de": "Ein Ordner für deine eigenen Club-Logos, auch je Saison", "en": "A folder for your own club logos, per season too" }
   ],
   "author": "BoostHub",
   "license": "BoostHub License",
   "core": ">=0.1.0",
   "game": ">=0.2.0-beta.38",
   "main": "main.js",
-  "renderer": ["view.js", "ui.js"],
+  "renderer": ["view.js", "ui.js", "kickoff-ui.js"],
   "styles": ["setup.css"],
   "provides": ["historical-career"],
   "defaultEnabled": true,
@@ -39,6 +41,15 @@
       "section": "historical.section",
       "label": { "de": "Autos der Zeit", "en": "Cars of the time" },
       "description": { "de": "Kein Fennec vor Ende 2019, keine Club-Decals vor Season X. Ab 2024 fahren die Profis ihre bekannten Presets.", "en": "No Fennec before the end of 2019, no club decals before Season X. From 2024 the pros drive the presets they are known by." }
+    },
+    {
+      "key": "logos",
+      "type": "action",
+      "action": "openLogos",
+      "section": "historical.section",
+      "label": { "de": "Eigene Club-Logos", "en": "Your own club logos" },
+      "description": { "de": "Lege Bilder (PNG oder JPEG) mit dem Namen des Clubs in den Ordner, für eine einzelne Saison in ihren Unterordner. Sie gelten in RLCS-Historie und für frühere Saisons in Kick Off. «Club names.txt» im Ordner nennt alle Namen.", "en": "Put pictures (PNG or JPEG) named after the club into the folder, for a single season into its subfolder. They show in RLCS History and for past seasons in Kick Off. \"Club names.txt\" in the folder lists every name." },
+      "button": { "de": "Ordner öffnen", "en": "Open folder" }
     }
   ]
 }

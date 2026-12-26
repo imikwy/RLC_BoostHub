@@ -731,6 +731,38 @@ test("ranked: a Rocket League game that never happened is dropped and can be pla
   kernel.stop();
 });
 
+test("ranked: an RL Career Hub that knows no line-ups in a fixture still plays 3v3 with the people of the match", async () => {
+  // before 0.2.0-beta.38 the game took the clubs' own line-ups: the user's club mates stood on the pitch and wrote
+  // their quick chat, while the scoreboard named the real ones (Sai6ix)
+  const game = fakeGame(playerCareer());
+  game.run(`
+    var mapSize = teamSizeOf; teamSizeOf = function () { return 3; };
+    function userSideId(s, f) { return s.userTeamId; }
+    function sideLineup(s, f) { return teamById(s, s.userTeamId).playerIds.slice(0, 3); }
+    function lineupFor(s, team, f) { return team.id === s.userTeamId ? sideLineup(s, f) : team.playerIds.slice(0, 3); }
+    playMatch = function (fid) {
+      var fx = state.fixtures.find(function (f) { return f.id === fid; });
+      state.pendingMatch = fid;
+      var other = fx.homeId === state.userTeamId ? fx.awayId : fx.homeId;
+      sideLineup(state, fx).filter(function (id) { return id !== state.userPlayerId; }).forEach(function (id, i) { botTomlFor(playerById(state, id), 0, {}, "t0s" + i); });
+      lineupFor(state, teamById(state, other), fx).forEach(function (id, i) { botTomlFor(playerById(state, id), 0, {}, "t1s" + i); });
+      return Promise.resolve();
+    };
+  `);
+  const { kernel, inv } = boot(game, { placements: 2 });
+  await inv("start", { tier: "skill" });
+  await inv("queue", { mode: 3 });
+  assert.ok((await inv("play", { how: "rl" })).ok);
+  const fx = game.state().fixtures.find((f) => f.rlcRanked);
+  const away = fx.homeId === 10 ? fx.awayId : fx.homeId;
+  const bots = plain(game.run("bots"));
+  assert.deepEqual(bots.map((b) => b.id), [...plain(fx.lineups[10]).filter((id) => id !== 1), ...plain(fx.lineups[away])], "exactly the players the queue found");
+  assert.ok(bots.every((b) => b.name), "each with a name");
+  // a match of the club itself keeps the club's line-up
+  assert.deepEqual(plain(game.run("sideLineup(state, { homeId: 10, awayId: 20 })")), plain(game.state().teams[0].playerIds.slice(0, 3)));
+  kernel.stop();
+});
+
 test("ranked: Rocket League is refused with a reason when the game cannot play it", async () => {
   const game = fakeGame(playerCareer());
   const { kernel, inv } = boot(game, { placements: 2 });

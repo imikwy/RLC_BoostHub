@@ -164,4 +164,19 @@ std::vector<MenuBind> parseMenuBinds(const std::string& text) {
 	return out;
 }
 
+std::vector<std::string> settingNames(const std::string& configCfg, const std::string& prefix) {
+	std::vector<std::string> out;
+	for (size_t at = 0; at < configCfg.size();) {
+		size_t end = configCfg.find('\n', at);
+		if (end == std::string::npos) end = configCfg.size();
+		if (configCfg.compare(at, prefix.size(), prefix) == 0) {
+			size_t stop = at;
+			while (stop < end && (isalnum(static_cast<unsigned char>(configCfg[stop])) || configCfg[stop] == '_')) stop++;
+			if (stop + 1 < end && configCfg[stop] == ' ' && configCfg[stop + 1] == '"') out.push_back(configCfg.substr(at, stop - at));
+		}
+		at = end + 1;
+	}
+	return out;
+}
+
 }  // namespace rlcc

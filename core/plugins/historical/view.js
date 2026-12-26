@@ -148,5 +148,34 @@ function leadsTo(ev, events) {
   return out;
 }
 
-module.exports = { stages, leadsTo, scoreOf, tableOf, placeOf, treeOf };
+/**
+ * What a recorded event is. The game knows four kinds only ("open", "major", "lcq", "worlds"), and league play or the
+ * Rival Series are none of them. For an event of a normal career: its kind.
+ *   league, rivals, promotion, qualifier, grid, lcq, kickoff, open (2024 on), regional, major, worlds, championship
+ */
+function typeOf(ev) {
+  if (!ev || !ev.key) return (ev && ev.kind) || "";
+  const [region, last = region] = String(ev.key).split("/");
+  if (last === "kick-off") return "kickoff";
+  if (ev.kind === "major") return "major";
+  if (ev.kind === "worlds") return last === "championship" ? "championship" : "worlds";
+  if (last === "promotion") return "promotion";
+  if (last === "rivals") return "rivals";
+  if (last === "league" || last === "final") return "league";
+  if (/^grid/.test(last)) return "grid";
+  if (last === "lcq") return "lcq";
+  if (ev.kind === "lcq") return "qualifier";
+  // (Season 1 had no league: two qualifiers with groups and playoffs were its regional events)
+  if (/^qualifier/.test(last)) return "league";
+  return /^open-\d/.test(last) ? "open" : "regional";
+}
+/**
+ * The events around the season that nobody follows match by match: only yours are played out. So they count for
+ * nobody's stats and records: three wins 9:0 in an open qualifier made anybody the top scorer.
+ */
+const isQualifier = (ev) => ["qualifier", "grid"].includes(typeOf(ev));
+/** the open bracket a big event begins with, the same thing in one event: is its first stage one? */
+const opensWide = (ev, field) => list(ev.stages).length > 1 && ev.stages[0].t === "de" && num(field) > 16;
+
+module.exports = { stages, leadsTo, scoreOf, tableOf, placeOf, treeOf, typeOf, isQualifier, opensWide };
 if (typeof ctx === "object" && ctx) ctx.historicalView = module.exports;

@@ -11,7 +11,7 @@ When a career is made (and on the new-career screen, so both show the same world
 1. Orgs of the game a pack knows: roster, logo, colours, tag and coach from the pack.
 2. Orgs a pack calls `disbanded`, `inactive` or `fake`: replaced by an existing pack org of the same region.
 3. Content creators (a pack says so) leave pro rosters.
-4. Expand mode: new orgs join their region, up to `maxPerRegion` (16 to 96, every real org by default). No new regions.
+4. Expand mode: new orgs join their region, up to `maxPerRegion` (16 to 128, every org of the packs by default). No new regions.
 5. Every roster ends with at least 3 players: free pack players first (same region first), else the game
    makes one up, as it does for every club's fourth man.
 6. Expand mode: the packs' players without a club become free agents (the best first, capped).
@@ -76,7 +76,10 @@ as of 2026-12-15; the list with nation and category: [docs/MORE-REAL-PLAYERS.md]
 current roster of three or more, with coach, colours, tag and Y handle, and the disbanded ones. Only esports orgs become
 clubs: national, school and women's teams are left out (their players stay free agents). Hardly any team logo has a free
 licence (five do, from Wikimedia Commons), so the others wear a crest drawn for them in their own colours. The pictures'
-authors and licences: `packs/rl-liquipedia/CREDITS.md`. What is still missing, club by club: [docs/WORLD-GAPS.md](../../../docs/WORLD-GAPS.md).
+authors and licences: `packs/rl-liquipedia/CREDITS.md`.
+`rl-legendary-teams`: 60 famous orgs of the past with their players (FlipSid3 Tactics, iBUYPOWER, Gale Force ...), put
+together by M8 Poulet. Its manifest says `addOnly` and `fill`: orgs with `fill` take their players after every other org, an
+org that still plays keeps today's roster, and places whose player is elsewhere go to free players. What is still missing, club by club: [docs/WORLD-GAPS.md](../../../docs/WORLD-GAPS.md).
 
 ## Crests
 

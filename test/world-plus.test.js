@@ -230,9 +230,9 @@ test("the more-players pack and the nations plugin: each player once, nobody the
 test("merge: the more-players pack loads with the built-in packs; legends only with their switch", () => {
   let { packs: list, problems } = packs.loadPacks([{ path: path.join(PLUGIN, "packs"), source: "builtin" }]);
   assert.deepEqual(problems, []);
-  assert.deepEqual(list.map((e) => e.pack.manifest.id), ["rl-liquipedia", "rl-more-players", "rl-corrections"], "Liquipedia first: the hand-made packs win over it");
-  // this test is about the more-players pack: the Liquipedia pack (its rosters, its orgs) has tests of its own
-  list = list.filter((e) => e.pack.manifest.id !== "rl-liquipedia");
+  assert.deepEqual(list.map((e) => e.pack.manifest.id), ["rl-liquipedia", "rl-more-players", "rl-legendary-teams", "rl-corrections"], "Liquipedia first: the hand-made packs win over it");
+  // this test is about the more-players pack: the packs with orgs have tests of their own
+  list = list.filter((e) => !["rl-liquipedia", "rl-legendary-teams"].includes(e.pack.manifest.id));
   const game = hubReal();
   const active = mergeWorld(game, list, { ...BASE_OPTS, categories: ["rl-active"], maxFreeAgents: 2000 });
   const fa = (out, n) => (out.real.customFreeAgents || []).find((p) => p.name === n);
@@ -1101,15 +1101,15 @@ test("crest: the same crest for the same name, a tag of its own, colours and sha
   assert.ok(calls.includes("fillText") && calls.includes("clip"));
 });
 
-test("merge: new orgs without a logo wear a drawn crest, with its colours and tag; up to 96 a region", () => {
+test("merge: new orgs without a logo wear a drawn crest, with its colours and tag; up to 128 a region", () => {
   const { MAX_PER_REGION, DEFAULTS } = require("../core/plugins/world-plus/lib/merge");
   const C = require("../core/plugins/world-plus/lib/crest");
-  assert.equal(MAX_PER_REGION, 96);
-  assert.equal(DEFAULTS.maxPerRegion, 96, "by default every real org of the packs");
+  assert.equal(MAX_PER_REGION, 128);
+  assert.equal(DEFAULTS.maxPerRegion, 128, "by default every real org of the packs");
   const manifest = JSON.parse(fs.readFileSync(path.join(PLUGIN, "plugin.json"), "utf8"));
   const set = manifest.settings.find((s) => s.key === "maxPerRegion");
-  assert.equal(set.max, 96);
-  assert.equal(set.default, 96);
+  assert.equal(set.max, 128);
+  assert.equal(set.default, 128);
   const game = hubReal();
   const extra = Array.from({ length: 40 }, (_, i) => ({ name: `Crest Club ${i}`, region: "eu", status: "active", tier: 3, roster: [`cc${i}a`, `cc${i}b`, `cc${i}c`] }));
   const players = extra.flatMap((o) => o.roster.map((h) => ({ handle: h, nation: "France", role: "player", status: "active", team: o.name, tier: 3 })));
@@ -1118,7 +1118,7 @@ test("merge: new orgs without a logo wear a drawn crest, with its colours and ta
   const out = mergeWorld(game, [entry(pack)], { ...BASE_OPTS, photos: true, categories: ["rl-active"], crest: (name, used) => { const s = C.crestSpec(name, used); crests.push(name); return { key: "crest-" + name, colors: s.colors, tag: s.tag }; } });
   const eu = out.real.regions.find((r) => r.id === "eu");
   const added = eu.teams.filter((t) => /^Crest Club/.test(t.name));
-  assert.equal(added.length, 40, "all 40 join (room for 96)");
+  assert.equal(added.length, 40, "all 40 join (room for 128)");
   for (const t of added) {
     assert.equal(t.logo, "custom:crest-" + t.name, "its crest, not the placeholder");
     assert.equal(t.colors.length, 2);
@@ -1163,6 +1163,54 @@ test("merge: an add-only pack (Liquipedia) never changes the game's orgs or play
   assert.deepEqual(added.players.map((p) => p.name).sort(), ["New One", "New Three", "New Two"]);
   // the Liquipedia pack says so itself
   assert.equal(JSON.parse(fs.readFileSync(path.join(PLUGIN, "packs", "rl-liquipedia.json"), "utf8")).manifest.addOnly, true);
+});
+
+test("merge: orgs of the past (fill) take nobody from an org of today and are filled up with free players", () => {
+  const pack = (id, extra, orgs, players) => ({ format: "rlc-world-pack", formatVersion: 1, manifest: { id, name: "t", category: "rl-active", version: "1", date: "2026-01-01", ...extra, source: SOURCE }, orgs, players });
+  const p = (handle, team, status = "active") => ({ handle, nation: "France", role: "player", status, team, tier: 3 });
+  const today = pack("today", { addOnly: true }, [
+    { name: "Now Org", region: "eu", status: "active", tier: 4, roster: ["Star", "Nn2", "Nn3"] },
+    { name: "Still Here", region: "eu", status: "active", tier: 3, roster: ["S1", "S2", "S3"] },
+    { name: "Old Org", region: "na", status: "disbanded" },
+  ], [p("Star", "Now Org"), p("Nn2", "Now Org"), p("Nn3", "Now Org"), p("S1", "Still Here"), p("S2", "Still Here"), p("S3", "Still Here"), p("Legend", null, "retired"), p("Free A", null), p("Free B", null)]);
+  const past = pack("past", { addOnly: true, fill: true, priority: 5 }, [
+    // one of the three plays elsewhere today, one for a club of the game
+    { name: "Old Org", region: "eu", status: "active", tier: 1, roster: ["Star", "zen", "Legend"] },
+    { name: "Still Here", region: "eu", status: "active", tier: 1, roster: ["Then 1", "Then 2", "Then 3"] },
+    { name: "Nobody Left", region: "eu", status: "active", tier: 1, roster: ["Star", "zen", "ExoTiiK"] },
+  ], [{ handle: "Star" }, p("Legend", "Old Org"), p("Then 1", "Still Here"), p("Then 2", "Still Here"), p("Then 3", "Still Here")]);
+  const run = (/** @type {any} */ game) => mergeWorld(game, [entry(today), entry(past)], { ...BASE_OPTS, categories: ["rl-active"] });
+  const names = (/** @type {any} */ out, /** @type {string} */ org) => findTeam(out.real, org).players.map((/** @type {any} */ x) => x.name);
+  let out = run(hubReal());
+  assert.deepEqual(names(out, "Now Org"), ["Star", "Nn2", "Nn3"]);
+  assert.deepEqual(names(out, "Still Here"), ["S1", "S2", "S3"], "today's roster wins over the one of the past");
+  assert.deepEqual(names(out, "Team Vitality").slice(0, 3), ["zen", "ExoTiiK", "stizzy"]);
+  const old = names(out, "Old Org");
+  assert.equal(old[0], "Legend", "retired today, a player in his old org");
+  assert.equal(old.length, 3);
+  assert.equal(findTeam(out.real, "Nobody Left"), undefined, "nobody of its own left: not made up");
+  // a world where today's players of an org are all elsewhere: the roster of the past
+  const game = hubReal();
+  game.regions[1].teams.push(team("Buyer", 70, ["S1", "S2", "S3"]));
+  out = run(game);
+  assert.deepEqual(names(out, "Still Here"), ["Then 1", "Then 2", "Then 3"]);
+});
+
+test("the legendary teams: sixty orgs, each once, no warnings, everybody known", () => {
+  const raw = JSON.parse(fs.readFileSync(path.join(PLUGIN, "packs", "rl-legendary-teams.json"), "utf8"));
+  const r = packs.validatePack(raw, { file: "rl-legendary-teams.json" });
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.deepEqual(r.warnings, []);
+  assert.equal(r.pack.manifest.addOnly && r.pack.manifest.fill, true, "adds only, and fills up its rosters");
+  assert.equal(r.pack.orgs.length, 60);
+  assert.equal(new Set(r.pack.orgs.map((o) => o.tag)).size, 60);
+  const seats = r.pack.orgs.flatMap((o) => o.roster.map(fold));
+  assert.equal(new Set(seats).size, seats.length, "nobody in two orgs");
+  // with all built-in packs every one of them has a club, in a region with room
+  const { packs: list } = packs.loadPacks([{ path: path.join(PLUGIN, "packs"), source: "builtin" }]);
+  const out = mergeWorld(hubReal(), list, { ...BASE_OPTS, categories: ["rl-active"], maxPerRegion: 128 });
+  const regions = new Set(hubReal().regions.map((x) => x.id));
+  for (const o of r.pack.orgs) if (regions.has(o.region)) assert.ok(findTeam(out.real, o.name), o.name);
 });
 
 // ---------------------------------------------------------------- rosters from three sources, colours, portraits

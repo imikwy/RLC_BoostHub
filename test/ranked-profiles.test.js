@@ -91,3 +91,26 @@ test("ranked profiles: a banner by the name alone, every style in use, some keep
   assert.ok(plain > 140 && plain < 260, String(plain));
   assert.equal(new Set(all.filter(Boolean).map((x) => x.style)).size, STYLES.length);
 });
+
+test("ranked profiles: RL Career Hub's plugin is loaded anew only when somebody comes with another picture", (t) => {
+  const p = boot(t).make();
+  const as = (kind, ...names) => names.map((name) => ({ name, kind }));
+  assert.equal(p.seen(100, as("face", "Zen", "nass")), false, "a match of the club: the first in this Rocket League");
+  assert.equal(p.seen(100, as("profile", "grinder")), false, "ranked against nobody known");
+  assert.equal(p.seen(100, as("profile", "Zen")), true, "ranked against somebody whose face it has");
+  assert.equal(p.seen(100, as("profile", "Zen")), false, "again: nothing new");
+  assert.equal(p.seen(100, as("face", "nass")), false, "forgotten when it was loaded anew");
+  assert.equal(p.seen(100, as("face", "Zen")), true, "back in the club's match");
+  assert.equal(p.seen(200, as("profile", "Zen")), false, "another Rocket League has nothing loaded");
+  assert.equal(p.seen(0, as("face", "Zen")), false, "closed: it opens for this match");
+  assert.equal(p.seen(300, as("profile", "zen")), true, "the one that opened for it");
+});
+
+test("ranked profiles: a title on the banner can be read", () => {
+  const { titleOf } = makeProfiles;
+  assert.equal(titleOf(null), null);
+  assert.equal(titleOf({ text: "" }), null);
+  assert.deepEqual(titleOf({ text: "S16 Grand Champion", color: "FF2A1A", glow: "ff2a1a" }), { text: "S16 GRAND CHAMPION", color: "#ff2a1a", glow: "#05070d" }, "red on red: a dark edge");
+  assert.deepEqual(titleOf({ text: "x", color: "aef7ff", glow: "43afff" }), { text: "X", color: "#aef7ff", glow: "#43afff" });
+  assert.deepEqual(titleOf({ text: "x", color: "red" }), { text: "X", color: "#ffffff", glow: "#05070d" });
+});

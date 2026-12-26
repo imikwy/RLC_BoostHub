@@ -293,7 +293,7 @@ function finishedEvents(state) {
       const key = `${season}|${e.kind}|${e.name}|${e.startDate}|${e.regionId || regionId || ""}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ season, name: e.name, kind: e.kind, endDate: e.endDate || e.startDate || null, standings: e.standings });
+      out.push({ season, name: e.name, kind: e.kind, ...(e.key ? { key: e.key } : {}), endDate: e.endDate || e.startDate || null, standings: e.standings });
     }
   };
   for (const h of state.seasonHistory || []) {
@@ -336,7 +336,7 @@ function seasonRows(state, data) {
 
 /**
  * Everything the page shows.
- * @param {any} state @param {any} data @param {{ countOpens?: boolean }} [opts]
+ * @param {any} state @param {any} data @param {{ countOpens?: boolean, tours?: any[], typeOf?: (ev: any) => string }} [opts]
  */
 function summarize(state, data, opts = {}) {
   const player = isPlayerCareer(state);
@@ -371,8 +371,10 @@ function summarize(state, data, opts = {}) {
       if (!inside(e.endDate)) continue;
       const row = e.standings.find((x) => x && x.teamId === st.clubId);
       if (!row || !row.placement) continue;
-      if (row.placement === 1 && kinds.includes(e.kind)) titles.push({ season: e.season, name: e.name, kind: e.kind, date: e.endDate });
-      const b = best[e.kind] || (best[e.kind] = { place: 0, times: 0, played: 0 });
+      if (row.placement === 1 && kinds.includes(e.kind)) titles.push({ season: e.season, name: e.name, kind: e.kind, ...(e.key && opts.typeOf ? { type: opts.typeOf(e) } : {}), date: e.endDate });
+      // (a recorded season: league play, Rival Series and qualifiers each have a line of their own)
+      const what = e.key && opts.typeOf ? opts.typeOf(e) : e.kind;
+      const b = best[what] || (best[what] = { place: 0, times: 0, played: 0 });
       b.played++;
       if (!b.place || row.placement < b.place) {
         b.place = row.placement;

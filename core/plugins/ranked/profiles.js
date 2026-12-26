@@ -27,6 +27,11 @@ function avatarFile(name) {
  *
  * The files are the career's too: what was there is kept aside before and put back when any other match starts, when the
  * hub starts, and when the plugin stops.
+ *
+ * RL Career Hub's plugin keeps a picture it has loaded by the player's name until Rocket League closes (seen 2026-12-26:
+ * whoever was met in ranked kept the profile picture in the club's matches). So for each run of Rocket League it is
+ * noted who was there with which kind of picture (`seen`); when somebody comes with another kind, the plugin has to be
+ * loaded anew before the match (our plugin's command "hub-pictures").
  */
 
 /** the key of a player's pictures, as RL Career Hub makes it */
@@ -268,7 +273,44 @@ module.exports = function makeProfiles(io) {
     return n;
   }
 
-  return { wear, restore };
+  const SEEN = "seen.json";
+  /**
+   * Who plays the match that starts now, and with which kind of picture ("face", "profile").
+   * @param {number} pid Rocket League's process, 0 when it is closed (then it loads everything anew by itself)
+   * @param {{ name: string, kind: string }[]} people
+   * @returns {boolean} true: somebody was there with another kind since Rocket League opened
+   */
+  function seen(pid, people) {
+    let was = /** @type {any} */ (null);
+    try {
+      was = JSON.parse(fs.readFileSync(kept(SEEN), "utf8"));
+    } catch (e) {
+      /* nobody yet */
+    }
+    const now = Object.fromEntries((people || []).map((p) => [keyOf(p.name), p.kind]).filter(([k]) => k));
+    // 0 then: Rocket League opened for that match, so it is the one that runs now
+    const old = was && pid && (was.pid === pid || !was.pid) && was.kinds ? was.kinds : {};
+    const other = Object.keys(now).some((k) => old[k] && old[k] !== now[k]);
+    try {
+      fs.mkdirSync(io.keep(), { recursive: true });
+      // loaded anew it has forgotten everybody
+      fs.writeFileSync(kept(SEEN), JSON.stringify({ pid, kinds: other ? now : { ...old, ...now } }));
+    } catch (e) {
+      io.log.warn("ranked profiles: who was seen could not be noted:", e);
+    }
+    return other;
+  }
+
+  return { wear, restore, seen };
 };
 
-Object.assign(module.exports, { keyOf, bannerOf, drawBacks, STYLES, COLORS });
+/** a title on the banner: its colour, and a dark edge instead of a glow of the same colour (red on red could not be read) */
+function titleOf(t) {
+  if (!t || !t.text) return null;
+  const hex = (/** @type {any} */ c) => "#" + String(c || "").replace("#", "").toLowerCase();
+  const color = /^#[0-9a-f]{6}$/.test(hex(t.color)) ? hex(t.color) : "#ffffff";
+  const glow = /^#[0-9a-f]{6}$/.test(hex(t.glow)) && hex(t.glow) !== color ? hex(t.glow) : "#05070d";
+  return { text: String(t.text).toUpperCase(), color, glow };
+}
+
+Object.assign(module.exports, { keyOf, bannerOf, titleOf, drawBacks, STYLES, COLORS });

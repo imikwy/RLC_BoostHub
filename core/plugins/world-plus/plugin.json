@@ -2,14 +2,14 @@
   "id": "world-plus",
   "name": "Welt erweitern",
   "title": { "de": "Welt erweitern", "en": "World plus" },
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": {
     "de": "Bringt die ganze Szene ins Spiel: vollständige Orgs, Spieler mit Bildern und Y-Profilen, korrigierte Kader und Logos, aus Packs wie Liquipedia. Eigene Packs (Fussballer, Fortnite-Pros, Creator) legst du einfach in einen Ordner.",
     "en": "Brings the whole scene into the game: complete orgs, players with pictures and Y profiles, corrected rosters and logos, from packs such as Liquipedia. Own packs (footballers, Fortnite pros, creators) just go into a folder."
   },
   "features": [
     { "de": "Neue Karriere: Orgs und Kader des Spiels aus den Packs korrigiert (Kader, Logo, Farben, Coach, ob es die Org noch gibt)", "en": "New career: the game's orgs and rosters corrected from the packs (roster, logo, colours, coach, whether the org still exists)" },
-    { "de": "Alle echten Orgs der Szene: mehr Orgs pro Region (bis 96), jede mit einem eigenen Wappen, und viele vereinslose Spieler, keine neuen Regionen", "en": "Every real org of the scene: more orgs per region (up to 96), each with a crest of its own, and many free agents, no new regions" },
+    { "de": "Alle echten Orgs der Szene: mehr Orgs pro Region (bis 128), jede mit einem eigenen Wappen, und viele vereinslose Spieler, keine neuen Regionen", "en": "Every real org of the scene: more orgs per region (up to 128), each with a crest of its own, and many free agents, no new regions" },
     { "de": "Mitgeliefert: 935 echte Spieler von Liquipedia, die das Spiel nicht hat (Legenden der frühen RLCS-Jahre, aktive Spieler, Talente), mit Nation", "en": "Built in: 935 real players on Liquipedia the game does not have (legends of the early RLCS years, active players, talents), with their nation" },
     { "de": "Content Creator raus aus den Profi-Kadern", "en": "Content creators off the pro rosters" },
     { "de": "Open-Qualifikation, wenn eine Region mehr als 16 Orgs hat: dein Club spielt sie selbst, wenn er nicht gesetzt ist", "en": "An open qualifier when a region has more than 16 orgs: your club plays it itself when it is not seeded" },
@@ -53,12 +53,12 @@
       "key": "maxPerRegion",
       "type": "number",
       "min": 16,
-      "max": 96,
+      "max": 128,
       "step": 1,
-      "default": 96,
+      "default": 128,
       "section": { "de": "Welt erweitern", "en": "World plus" },
       "label": { "de": "Orgs pro Region höchstens", "en": "Orgs per region at most" },
-      "description": { "de": "Das Spiel hat 16. Standard: alle echten Orgs der Packs (Europa hat rund 64). Mehr Orgs spielen eine Qualifikation für die Opens.", "en": "The game has 16. By default every real org of the packs (Europe has about 64). More orgs play a qualifier for the opens." }
+      "description": { "de": "Das Spiel hat 16. Standard: alle echten Orgs der Packs (Europa hat rund 105). Mehr Orgs spielen eine Qualifikation für die Opens.", "en": "The game has 16. By default every real org of the packs (Europe has about 105). More orgs play a qualifier for the opens." }
     },
     {
       "key": "freeAgents",

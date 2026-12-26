@@ -352,6 +352,11 @@ private:
 	// the lines of Rocket League's own scoreboard with everybody's MMR (the core's "board-names" command)
 	std::vector<botnames::BoardName> boardNames_;  // game thread
 	void handleBoardNames(const Json& c);
+	// RL Career Hub's plugin loaded anew for other pictures (hubplugin_game.cpp), game thread
+	int64_t hubAgainAt_ = 0;
+	std::vector<std::pair<std::string, std::string>> hubSettings_;
+	void handleHubPictures();
+	void hubPicturesTick(int64_t now);
 	/** does an open scoreboard show other names than the game has? */
 	bool boardNamed() const { return !boardNames_.empty() || (!clanNames_.empty() && !clanScored_); }
 	std::string careerAvatar_;

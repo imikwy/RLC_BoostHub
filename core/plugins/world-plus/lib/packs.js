@@ -175,6 +175,9 @@ function validatePack(raw, info = {}) {
       // only adds to the world: never changes an org or a player of the game (a scraped source like Liquipedia: its
       // "active squad" of a big org can be its academy or its staff, the game's own rosters are curated)
       addOnly: m.addOnly === true,
+      // orgs of the past: they come after every other org, and a roster whose players are elsewhere by now is filled up with
+      // free players (one of its own is enough), instead of leaving the org out
+      fill: m.fill === true,
     },
     orgs: [],
     players: [],

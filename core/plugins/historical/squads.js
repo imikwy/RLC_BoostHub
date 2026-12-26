@@ -65,6 +65,7 @@ function spares(season, busy) {
  */
 function apply(state, game, opts) {
   const h = state.historical;
+  if (h.rosters) return require("./rosters").apply(state, game, opts); // the line-ups go their own way
   const era = R.eraOf(state);
   const phase = h.phase || 0;
   const people = new Map(state.players.filter((p) => p.historyKey).map((p) => [p.historyKey, p]));
@@ -187,7 +188,7 @@ function apply(state, game, opts) {
     state.regions = REGION_ORDER.filter((r) => used.has(r)).map((id) => ({ id, name: REGION[id][0], short: REGION[id][1] }));
     if (mine) state.userRegion = mine.region;
   }
-  pictures.dress(state);
+  pictures.dress(state, era.key);
 }
 
 /** a number nobody has: other plugins (the crew) number their people after the last player, not by the game's counter */
@@ -273,4 +274,4 @@ function remember(state, p, from, to) {
   h.moved.to[p.historyKey] = to.id;
 }
 
-module.exports = { apply, replacement, remember, lineupFrom, REGION, REGION_ORDER };
+module.exports = { apply, replacement, remember, lineupFrom, REGION, REGION_ORDER, newClub, setPerson, nextPlayer };

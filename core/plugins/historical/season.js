@@ -6,7 +6,8 @@
  *
  * In the save, state.historical = {
  *   version: 2, activeKey, label, endDate, phase (the split), inactive, moved (squads.js), last (who finished where in
- *   the leagues of the season before), fixtures, joined (regions.js), userBorn, useSeriesPreset, eraBots }
+ *   the leagues of the season before), fixtures, joined (regions.js), userBorn, useSeriesPreset, eraBots,
+ *   rosters (rosters.js: "free" or "draft", nothing: as it was) }
  * Events have the game's fields and: key, phase, stages, at, field, entries (where the field comes from), noTitle.
  */
 
@@ -14,6 +15,7 @@ const R = require("./records");
 const S = require("./stages");
 const Q = require("./squads");
 const E = require("../ewc/engine");
+const { isQualifier, opensWide } = require("./view");
 
 const { addDays, daysBetween } = E.dates;
 const later = (a, b) => (a > b ? a : b);
@@ -55,6 +57,7 @@ function makeEvent(state, plan, id, index) {
   };
   if (plan.div) ev.division = plan.div;
   if (plan.kind === "lcq") ev.noTitle = 1;
+  if (isQualifier(ev)) ev.qualifier = 1;
   if (world) ev.international = true;
   if (plan.lan) Object.assign(ev, { lan: true, city: plan.city || null });
   if (plan.slots) ev.regionSlots = Object.fromEntries(Object.entries(plan.slots).filter(([r]) => r !== "*").map(([r, s]) => [r, s.take]));
@@ -89,6 +92,30 @@ function begin(state, id, game) {
   return state.events;
 }
 
+/**
+ * A career from before the qualifiers were marked: its events and matches get the mark, so that the record book can
+ * leave them out. The stats already in the players stay. Once per save.
+ */
+function markQualifiers(state) {
+  const h = state.historical;
+  if (h.marked) return false;
+  const all = (x) => [...list(x.events), ...Object.values(x.regionEvents || {}).flatMap(list)];
+  for (const part of [state, ...list(state.seasonHistory)]) {
+    const by = new Map();
+    for (const ev of all(part)) {
+      if (!ev || !ev.key) continue;
+      const first = list(ev.stages)[0];
+      if (isQualifier(ev)) ev.qualifier = 1;
+      else if (first && first.key && opensWide(ev, ev.open ? ev.open.field : list(first.parts).length === 1 ? list(first.parts[0].seeds).length : 0)) ev.qualifierStage = first.key;
+      else continue;
+      by.set(ev.id, ev.qualifier ? null : new Set(list(ev.slots).filter((m) => m.k === first.key).map((m) => m.fixtureId)));
+    }
+    for (const f of [...list(part.fixtures), ...(part === state ? list(h.fixtures) : [])]) if (f && by.has(f.eventId) && (!by.get(f.eventId) || by.get(f.eventId).has(f.id))) f.qualifier = 1;
+  }
+  h.marked = 1;
+  return true;
+}
+
 /** a season is half a year in the early RLCS: you get older by the calendar, not by the season */
 function ageUser(state, h) {
   const me = list(state.players).find((p) => p.isUser);
@@ -103,6 +130,13 @@ const area = (r) => (/^apac/.test(r || "") ? "apac" : r);
 const clubsIn = (state, region) => state.teams.filter((t) => !t.national && !t.resting && t.playerIds.length >= 3 && (t.region === region || (region === "apac" && area(t.region) === "apac")));
 const matches = (pattern, key) => (pattern[0] === "*" ? key.endsWith(pattern.slice(1)) : pattern.endsWith("*") ? key.startsWith(pattern.slice(0, -1)) : key === pattern);
 
+/**
+ * Qualifiers: points on top of the strength for a club that played in the league (2) or in the Rival Series, a
+ * regional or a main qualifier (1) that season. The records hold only a few series of the many clubs that never came
+ * that far, so these look nearly as strong as a league club, and in a field of 64 the big names went out too often.
+ */
+const EDGE = { 2: 9, 1: 4 };
+
 function helper(state) {
   const players = new Map(state.players.map((p) => [p.id, p]));
   const kept = new Map();
@@ -115,7 +149,16 @@ function helper(state) {
     return s;
   };
   const best = (region) => clubsIn(state, region).map((t) => t.id).sort((a, b) => strength(b) - strength(a) || a - b);
-  return { strength, best };
+  // how good a club is in a qualifier: its strength and how far it came that season for real
+  const era = R.eraOf(state);
+  const level = new Map(era ? era.clubs.map((c) => [c.key, c.level]) : []);
+  const edge = new Map(state.teams.map((t) => [t.id, EDGE[level.get(t.historyKey)] || 0]));
+  // (free rosters: what a club did for real says little about who plays there now; the strongest of a region have it)
+  if (state.historical.rosters)
+    for (const r of new Set(state.teams.map((t) => t.region))) clubsIn(state, r).map((t) => t.id).sort((a, b) => strength(b) - strength(a)).forEach((id, i) => edge.set(id, i < 10 ? EDGE[2] : i < 24 ? EDGE[1] : 0));
+  const form = (id) => strength(id) + (edge.get(id) || 0);
+  const entrants = (region) => best(region).sort((a, b) => form(b) - form(a));
+  return { strength, best, form, entrants };
 }
 
 /** the ranking over some events: [clubId], most points first */
@@ -138,7 +181,8 @@ function lastPlaces(state, key) {
     const now = {};
     for (const m of men || []) if (here.has(on.get(m))) now[on.get(m)] = (now[on.get(m)] || 0) + 1;
     const [to] = Object.entries(now).sort((a, b) => b[1] - a[1]);
-    if (id === state.userTeamId) return id;
+    // (free rosters: players come and go, the place is the club's as long as there is the club)
+    if (id === state.userTeamId || (state.historical.rosters && here.has(id))) return id;
     return to && to[1] > 1 && Number(to[0]) !== state.userTeamId ? Number(to[0]) : here.has(id) ? id : null;
   });
 }
@@ -218,7 +262,7 @@ function fieldOf(state, plan) {
     if (f.open) {
       size = Math.max(size, f.open);
       const safe = safeFrom(state, plan.key, H);
-      const free = H.best(plan.region).filter((id) => !safe.has(id) && !out.includes(id));
+      const free = H.entrants(plan.region).filter((id) => !safe.has(id) && !out.includes(id));
       // (whoever wants to may enter an open qualifier: you always do)
       if (me && free.indexOf(me.id) >= f.open - out.length) free.splice(Math.max(0, f.open - out.length - 1), 0, ...free.splice(free.indexOf(me.id), 1));
       add(free, f.open);
@@ -273,12 +317,12 @@ function worldField(state, plan, H) {
 
 // ------------------------------------------------------------------ day by day
 
-/** a match nobody watches: qualifiers without you. Better players win more of their games. */
+/** a match nobody watches: qualifiers without you. Better players win more of their games: 10 points are 3 of 4. */
 function simulator(state, ev, game) {
   const H = helper(state);
   return (m) => {
     const rand = game.makeRand(R.hash(`${state.season}/${ev.id}/${m.id}/${m.teamA}-${m.teamB}/${state.nextId}`));
-    const chance = 1 / (1 + 10 ** ((H.strength(m.teamB) - H.strength(m.teamA)) / 24));
+    const chance = 1 / (1 + 10 ** ((H.form(m.teamB) - H.form(m.teamA)) / 20));
     const need = Math.ceil((m.bestOf || 5) / 2);
     const s = [0, 0];
     while (Math.max(...s) < need) s[rand() < chance ? 0 : 1]++;
@@ -291,18 +335,19 @@ function play(state, ev, game) {
   const byId = game.fixtures;
   const me = state.userTeamId;
   const preset = state.historical.useSeriesPreset;
+  // qualifiers, and the open bracket a big event begins with: only your own matches are played out, and no stats count
+  const quiet = (key) => !!ev.qualifier || (ev.qualifierStage != null && ev.qualifierStage === key);
   const over = S.run(ev, {
     today: state.currentDate,
     dateOf: (day) => later(addDays(ev.startDate, day), state.currentDate),
     fixture: (id) => byId().get(id) || null,
     create(m, date) {
       if (preset && !m.sets) m.bestOf = game.ev.bestOfFor(ev.kind, m.stage, state.seriesLength) || m.bestOf;
-      const f = E.makeFixture(state, ev, m, { eventId: ev.id, date, round: m.round || 0, ...(m.allGames && !preset ? { historicalGames: m.bestOf } : {}) });
+      const f = E.makeFixture(state, ev, m, { eventId: ev.id, date, round: m.round || 0, ...(quiet(m.k) ? { qualifier: 1 } : {}), ...(m.allGames && !preset ? { historicalGames: m.bestOf } : {}) });
       byId().set(f.id, f);
       return f;
     },
-    // small qualifiers, and the crowded first stage of an Open: only your own matches are played out
-    internal: (m, st) => m.teamA !== me && m.teamB !== me && (ev.kind === "lcq" || (st.parts.length === 1 && st.t === "de" && st.parts[0].seeds.length > 16 && ev.stages.length > 1)),
+    internal: (m) => m.teamA !== me && m.teamB !== me && quiet(m.k),
     simulate: simulator(state, ev, game),
   });
   const st = ev.stages[ev.at];
@@ -374,6 +419,8 @@ function progress(state, game) {
         const plan = planOf(state, ev);
         if (!plan || state.currentDate < addDays(ev.startDate, -DRAW) || !ready(state, plan)) continue;
         ev.field = fieldOf(state, plan);
+        // (the first stage drawn has the letter A: stages.js)
+        if (!ev.qualifier && opensWide(ev, ev.field.length)) ev.qualifierStage = "A";
       }
       if (!play(state, ev, game)) continue;
       finish(state, ev);
@@ -475,8 +522,9 @@ function upgrade(state, game) {
   state.fixtures = [];
   state.pendingMatch = null;
   delete h.endDate;
+  h.marked = 1;
   begin(state, list(state.events).reduce((n, e) => Math.max(n, e.id || 0), 1000) + 1, game);
   return true;
 }
 
-module.exports = { PRESEASON, begin, progress, nextAvailable, keepPlaces, titleOf, transferWindow, windows, windowKey, upgrade, planOf, fieldOf, ranking };
+module.exports = { PRESEASON, begin, progress, nextAvailable, keepPlaces, titleOf, transferWindow, windows, windowKey, upgrade, markQualifiers, planOf, fieldOf, ranking };

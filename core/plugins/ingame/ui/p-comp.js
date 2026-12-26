@@ -319,7 +319,9 @@ module.exports = function activate(ctx) {
 
   /** what an event is about, in one line (the game's own wording) */
   const meaning = (e) =>
-    e.mode
+    e.key && window.RLC && RLC.historical && RLC.historical.text.MEANING[RLC.historical.typeOf(e)]
+      ? t(RLC.historical.text.MEANING[RLC.historical.typeOf(e)])
+      : e.mode
       ? S().duels && S().duels.toWorlds
         ? e.kind === "finals"
           ? tl("Four qualifiers, single elimination.")
@@ -348,7 +350,7 @@ module.exports = function activate(ctx) {
       ig.panel(
         null,
         h("div", { class: "c-evhead" }, e.duel ? h("b", { class: "c-mode big" }, `${e.mode}v${e.mode}`) : cup(KIND[e.kind] || "regional"), h("div", null, h("b", null, x.name || e.name), h("small", null, `${days(x.startDate, x.endDate)} · ${x.stage === "pending" ? (past && x.international ? t(L("International", "International")) : x.international || x.kind === "finals" ? tl("All seven regions") : call("myRegionName") || "") : stageOf(x)}`)), mine ? h("strong", { class: (mine.placement || mine.place) <= 3 ? "c-gold" : "" }, place(mine.placement || mine.place)) : null),
-        x.stage === "pending" && !past ? ig.line(meaning(x), "dim") : null,
+        x.stage === "pending" || past ? ig.line(meaning(x), "dim") : null,
         next ? h("div", { class: "g-box c-nextm" }, mark(next.opp), h("span", null, h("small", null, t(L("Dein nächstes Spiel", "Your next match"))), h("b", null, nameOf(next.opp))), h("em", null, "Bo" + (next.slot.bestOf || 3))) : null,
         top.length ? h("div", { class: "c-top" }, top.map((r) => h("div", { class: mineIn(x, r.id) ? "me" : "" }, h("em", null, place(r.p)), mark(club(r.id)), h("b", null, nameOf(club(r.id))), h("small", null, r.prize ? cash(r.prize) : "")))) : null,
         x.stage === "done" && x.myShare ? ig.line(t(L("Dein Anteil am Preisgeld: {m}", "Your share of the prize money: {m}"), { m: cash(x.myShare) }), "dim") : null,
