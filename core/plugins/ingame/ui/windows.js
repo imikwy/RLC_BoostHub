@@ -193,7 +193,9 @@ module.exports = function activate(ctx) {
     el.classList.toggle("g-two", !!right.length);
     el.append(ig.head(w.title, "", leave, L("Zurück", "Back")));
     el.append(h("div", { class: "g-left" }, ig.scroll("win/l", left)));
-    if (right.length) el.append(h("div", { class: "g-right" }, ig.scroll("win/r", right)));
+    // (a profile with its history has wide tables: the right side gets the room the left one leaves)
+    const past = modal().querySelector(".pf");
+    if (right.length) el.append(h("div", { class: ["g-right", past && "w-past"] }, ig.scroll("win/r", right)));
   }
   ig.screens.set("win/modal", {
     shot: "page",

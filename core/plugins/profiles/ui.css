@@ -1,0 +1,11 @@
+/* the history in the game's player and club windows */
+.pf { margin: 6px 0 4px; }
+.pf .ev-sechead { margin-top: 20px; }
+.tbl.pf-t td, .tbl.pf-t th { padding-left: 7px; padding-right: 7px; white-space: nowrap; }
+.tbl.pf-t td.l { white-space: normal; overflow-wrap: anywhere; }
+.tbl.pf-t td:first-child, .tbl.pf-t th:first-child { padding-left: 0; text-align: left; }
+.tbl.pf-t td:last-child, .tbl.pf-t th:last-child { padding-right: 0; text-align: right; }
+.pf-t .pf-won td { font-weight: 700; }
+.pf-t .pf-won td:last-child { color: #e5b453; }
+.pf-chips { justify-content: flex-start; margin: 10px 0 8px; }
+.pf-note { margin: 8px 0 0; font-size: var(--f-small); color: var(--text-dim); }

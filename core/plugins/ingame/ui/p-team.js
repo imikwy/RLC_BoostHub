@@ -398,6 +398,7 @@ module.exports = function activate(ctx) {
       mate && say1("release", L("Abgang vorschlagen", "Suggest letting go")),
       voice && voice.on && !mate && !p.isUser && !ours && say1("sign", L("Der Org vorschlagen", "Suggest to the org")),
       ctx.game.has("photoOf") && plugin("player-photos") !== null && !p.isUser && { key: "pl/photo", icon: "user", title: L("Eigenes Bild wählen", "Choose own picture"), run: () => pressed({ ppPhoto: "pick", pid: String(id) }) },
+      ig.past && ig.past.on() && { key: "pl/past", icon: "calendar", title: ig.past.title, sub: L("Saisons, Clubs, Titel", "Seasons, clubs, titles"), run: () => page.into({ kind: "past", pid: id }) },
       safe(() => plugin("player-photos").own[id], null) && { key: "pl/photo0", icon: "trash", title: L("Eigenes Bild entfernen", "Remove own picture"), run: () => pressed({ ppPhoto: "clear", pid: String(id) }) },
       ig.editPlayer && RLC.editor && RLC.editor.on() && { key: "pl/edit", icon: "edit", title: L("Im Editor ändern", "Change in the editor"), run: () => ig.editPlayer(id) },
     ].filter(Boolean);
@@ -559,6 +560,7 @@ module.exports = function activate(ctx) {
     const s = page.sub;
     if (!s) return null;
     if (s.kind === "player") return profile(page, s);
+    if (s.kind === "past") return { title: (byId(s.pid) || { name: "" }).name, sub: ig.past.title, ...ig.past.player(s.pid, page, "past" + s.pid) };
     if (s.kind === "bid") return bidPage(page, s);
     if (s.kind === "deal") return dealPage(page, s);
     return null;
