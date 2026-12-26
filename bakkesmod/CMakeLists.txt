@@ -100,6 +100,7 @@ if(RLCC_PLUGIN)
     src/titlefx_game.cpp
     src/teamnames_game.cpp
     src/botnames_game.cpp
+    src/hubplugin_game.cpp
     src/coop_game.cpp
     src/training_game.cpp
     src/editor_state.cpp

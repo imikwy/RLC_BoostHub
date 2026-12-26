@@ -4030,7 +4030,13 @@ module.exports = function activate(ctx) {
       const fid = Array.isArray(args) ? Number(args[0]) : NaN;
       const fx = isCareer(state) ? (state.fixtures || []).find((f) => f && f.id === fid) : null;
       const p = fx && fx.rlcRanked ? data(state).pending : null;
-      if (!p || p.fixtureId !== fid || ctx.settings.get("profilePictures") === false) return void profiles.restore();
+      const pid = gamePid();
+      if (!p || p.fixtureId !== fid || ctx.settings.get("profilePictures") === false) {
+        profiles.restore();
+        // the faces again: also for whoever had a profile picture in a ranked match before
+        anew = profiles.seen(pid, playersOf(state, fx).map((name) => ({ name, kind: "face" })));
+        return;
+      }
       const clans = clanMatch(state, p);
       const portrait = ctx.services.has("career-portrait") ? ctx.services.get("career-portrait") : null;
       const titles = ctx.services.has("titles") ? ctx.services.get("titles") : null;
@@ -4041,17 +4047,54 @@ module.exports = function activate(ctx) {
         return {
           name: (clans && clans[side].gameNames[k]) || gameNameOf(e),
           own: !!(portrait && portrait.forPlayer(e.name)),
-          title: t && t.text ? { text: String(t.text).toUpperCase(), color: "#" + String(t.color).replace("#", ""), glow: "#" + String(t.glow || t.color).replace("#", "") } : null,
+          title: makeProfiles.titleOf(t),
         };
       };
       // (a friend's player keeps what they have)
       const people = [...p.mates.map((e, k) => [e, "blue", k + 1]), ...p.opps.map((e, k) => [e, "orange", k])].filter(([e]) => !e.coop).map(([e, side, k]) => one(e, side, k));
-      profiles.wear(people).then(
-        (n) => n && ctx.log.info(`ranked: ${n} profile picture(s) and the player banners for this match`),
+      anew = profiles.seen(pid, people.map((x) => ({ name: x.name, kind: x.own ? "face" : "profile" })));
+      wearing = profiles.wear(people).then(
+        (n) => void (n && ctx.log.info(`ranked: ${n} profile picture(s) and the player banners for this match`)),
         (e) => ctx.log.warn("ranked: profile pictures:", e)
       );
     })
   );
+  /** Rocket League's process while our plugin answers from it, else 0 */
+  const gamePid = () => {
+    const bm = ctx.services.has("bm-plugin") ? ctx.services.get("bm-plugin") : null;
+    const st = bm && typeof bm.status === "function" ? safe("bm status", () => bm.status(), null) : null;
+    return st && st.alive ? Number(st.pid) || 0 : 0;
+  };
+  /** the names of everybody in a match as Rocket League has them (its line-ups, else both squads) */
+  function playersOf(state, fx) {
+    if (!fx || !Array.isArray(state.players)) return [];
+    const squads = [fx.homeId, fx.awayId].map((id) => (state.teams || []).find((t) => t && t.id === id)).flatMap((t) => (t && t.playerIds) || []);
+    const ids = new Set([].concat(...Object.values(fx.lineups || {}), squads));
+    return state.players.filter((x) => x && ids.has(x.id)).map((x) => gameNameOf({ kind: "p", id: x.id, name: x.name }));
+  }
+  let anew = false; // RL Career Hub's plugin still has another picture of somebody in this match
+  let wearing = Promise.resolve();
+  /** before the match goes to Rocket League: its pictures are written, and the plugin shows them */
+  async function freshPictures() {
+    if (!anew) return;
+    anew = false;
+    await Promise.race([wearing, new Promise((r) => setTimeout(r, 4000))]);
+    if (!gamePid() || !bmSend({ cmd: "hub-pictures" })) return;
+    ctx.log.info("ranked: somebody in this match has another picture than before: RL Career Hub's plugin loads its pictures anew");
+    await new Promise((r) => setTimeout(r, PICTURES_MS));
+  }
+  const PICTURES_MS = process.env.NODE_TEST_CONTEXT ? 1 : 1500;
+  // both ways into Rocket League, before the game tells its plugin about the match
+  for (const name of ["playMatchRlbot", "prepareCareerLaunch"])
+    if (mainFn(name))
+      ctx.hooks.around("main:" + name, async (/** @type {Function} */ next, /** @type {any[]} */ ...args) => {
+        try {
+          await freshPictures();
+        } catch (e) {
+          ctx.log.warn("ranked: fresh pictures:", e);
+        }
+        return next(...args);
+      });
   // another match starts: a ranked profile still open goes (career-settings sends the profile of every other match)
   ctx.events.on("game:match-starting", ({ state, args }) =>
     safe("forfeit", () => {

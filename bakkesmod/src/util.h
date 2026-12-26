@@ -36,4 +36,7 @@ struct MenuBind {
 };
 std::vector<MenuBind> parseMenuBinds(const std::string& bindsCfg);
 
+/** the settings in BakkesMod's config.cfg whose names start with `prefix` (lines like `rlcareer_photos "1" //...`) */
+std::vector<std::string> settingNames(const std::string& configCfg, const std::string& prefix);
+
 }  // namespace rlcc
