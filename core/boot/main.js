@@ -80,6 +80,12 @@ function boot(hostArgs) {
       log.error("the hub stays in its own window:", e);
     }
   }
+  // why the app disappeared or its window went empty: written down, and the window loads itself again
+  try {
+    require("./crash-log").watchCrashes({ app, logger: logger.child("crash"), dataDir, version: coreVersion });
+  } catch (e) {
+    log.error("crashes are not written down:", e);
+  }
   // BoostHub's own icon on its windows: the taskbar showed the plain game's, the same as RL Career Hub's
   const appIcon = path.join(CORE_DIR, "assets", "boosthub.ico");
   if (process.platform === "win32" && fs.existsSync(appIcon)) {

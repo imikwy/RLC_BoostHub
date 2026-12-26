@@ -9,6 +9,14 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**Fix: a career stuck on one day, "This day could not be worked out"** (Kill-You, issue 70) *(released in v0.3.0-beta.24; cause reproduced with the game's own engine, same error in the same place; saves made stuck that way go on with the fix; not confirmed by Kill-You; not seen in the hub)*
+- **Road to Pro: who signed with a club stayed entered in cups as a free agent.** That team is gone after the signing, and on the day of its match nobody was there to score. The day broke off, again and again. Another club takes the place in the cup now (road-to-pro 2.1.6, tournaments 0.4.4).
+- **A team without players never stops the calendar any more:** the other team wins without a game. Careers that are already stuck go on with the next press.
+
+**When BoostHub closes by itself, the log says so** (mafe, issue 71) *(released in v0.3.0-beta.24; tests pass; tried in a separate hub with a window that was crashed on purpose; the cause of mafe's crash is not known yet)*
+- If the window goes empty because Windows or the graphics card ended it, the reason is in `logs\core.log`, and the window loads itself again. The career stays open.
+- If the whole app disappeared, the next start notes it in the log.
+
 **Fix: a face stayed in ranked, a profile picture in your club's matches** *(released in v0.3.0-beta.23; found and seen fixed in Rocket League, over three ranked matches in a row; tests pass)*
 - **The first picture of a player stayed until Rocket League was closed.** RL Career Hub's plugin keeps every picture it has loaded. Whoever you met in ranked first kept the profile picture in your club's matches, and the other way round.
 - **Now it loads its pictures anew** before a match in which somebody needs another one, and only then. Its settings stay as you have them. That takes about two seconds of the loading.
@@ -1389,6 +1397,23 @@ Everything builds on the shared career system (condition, relationships, memory)
 - **Italian and Polish**, complete and translated by people.
 - **Menu themes**, **couch transitions** (the hub comes to the front automatically after the series).
 - **Plugin browser** in game.
+
+---
+
+## [0.3.0-beta.24] – Careers stuck on one day go on (2026-12-26)
+
+A small update: a career can no longer get stuck because a team in a cup has no players.
+
+**Career**
+- **Fix: "This day could not be worked out", again and again** (Kill-You). Whoever signed with a club in Road to Pro could still be entered in a cup with the old free agent team. That team no longer exists, and on its match day the career stopped.
+- **Already stuck? Press "To the match" again.** The team without players loses without a game, and your career goes on.
+
+**When BoostHub closes by itself** (mafe)
+- **An empty window loads itself again** after a crash of the window, and your career stays open.
+- The reason is now in `logs\core.log`. If BoostHub disappears altogether, the next start notes it there. Please send us that file.
+
+**Good to know**
+- mafe's crash itself is not solved yet: the log did not show a reason. This update helps us to find it.
 
 ---
 

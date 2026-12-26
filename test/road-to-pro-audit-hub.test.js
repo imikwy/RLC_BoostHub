@@ -160,3 +160,13 @@ test("Audit hub • somebody of the community keeps his picture when he becomes 
   assert.equal(all.find((x) => x.club && x.playerId != null).community, undefined);
   lab.stop();
 });
+
+test("Audit hub • whoever signs is out of the cups the free agent's own team had said yes to", async () => {
+  const lab = await begin(), gone = [];
+  lab.kernel.services.provide("tournaments", "test", { clubGone: (state, id) => gone.push(id) });
+  const fa = lab.state().userTeamId;
+  await join(lab, "Northgate", 72);
+  assert.deepEqual(gone, [fa]);
+  assert.equal(lab.state().teams.some((t) => t.id === fa), false);
+  lab.stop();
+});

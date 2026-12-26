@@ -856,6 +856,9 @@ module.exports = function activate(ctx) {
     }
 
     state.teams = state.teams.filter((x) => x !== fa);
+    // the cups it had said yes to: another club goes in its place
+    const cups = ctx.services.has("tournaments") ? ctx.services.get("tournaments") : null;
+    if (cups && typeof cups.clubGone === "function") safe("cups", () => cups.clubGone(state, fa.id));
     const u = user(state);
     if (r) {
       r.club = club.name;

@@ -3,6 +3,7 @@
 
 const { objectTarget } = require("../kernel/hooks");
 const { guardSaves } = require("./saves");
+const { guardWalkovers } = require("./walkover");
 
 /**
  * Everything the core knows about the game's main process lives here, and only here.
@@ -146,6 +147,7 @@ class GameAdapter {
         return out;
       }, { priority: 1000 });
     }
+    if (this.scopes.league && !guardWalkovers(k, (name) => this.scopeGet("league", name), this.log)) this.log.debug("the game's match simulation was not found: a team without players may stop a day");
     this.saves = guardSaves(k, (name) => this.scopeGet("main", name), this.log);
     if (!this.sponsorsForPlayers()) this.log.debug("the game's sponsor call was not found: a player may not be able to accept offers");
   }
