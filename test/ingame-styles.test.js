@@ -71,7 +71,7 @@ test("World Cup and season calendar: a date in any language keeps to its column"
   assert.ok(cols && Number(cols[1]) >= 80, "room for the longest date");
   assert.match(skin, /#office-root \.wc-mdate \{ white-space: nowrap; \}/);
   const cal = read("plugins/tournaments/season-ui.js");
-  assert.match(cal, /\.ts-list \{ display: grid; grid-template-columns: 4px minmax\(50px, max-content\) minmax\(0, 1fr\) auto;/);
+  assert.match(cal, /\.ts-list \{ display: grid; grid-template-columns: 10px minmax\(50px, max-content\) minmax\(0, 1fr\) auto;/);
   assert.match(cal, /\.ts-row \{ display: grid; grid-template-columns: subgrid;/);
 });
 
