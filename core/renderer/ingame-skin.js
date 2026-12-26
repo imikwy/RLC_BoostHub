@@ -193,6 +193,8 @@ h1, h2, h3, .rlc-subhead-title { font-stretch: 84%; letter-spacing: 0; }
 .rlc-side-tab.active { color: #fff; border-color: #ff7d64; background: linear-gradient(180deg, rgba(255, 125, 100, .3), rgba(255, 125, 100, .12)); box-shadow: 0 0 20px rgba(255, 112, 84, .32); } .rlc-side-tab.active::after { display: none; }
 .rlc-side-tab .badge { top: -9px; right: -6px; min-width: 25px; height: 23px; padding: 0 6px; border: 0; border-radius: 6px; font-size: 14.5px; font-weight: 600; background: #f0634e; color: #fff; } .rlc-side-tab .badge.dot { top: -4px; right: -4px; min-width: 12px; width: 12px; height: 12px; }
 .rlc-side-glyph { font-size: 27px; } .rlc-side-tab-tip { display: none; } .rlc-side-key { display: none; }
+.rlc-side-out { height: 45px; gap: 11px; padding: 0 17px 0 14px; border: 1.5px solid rgba(146, 178, 208, .4); border-radius: 8px; background: rgba(16, 24, 37, .5); color: #fff; font-size: 18px; font-weight: 550; text-transform: uppercase; }
+.rlc-side-out:hover { border-color: #ff7d64; background: rgba(70, 90, 116, .5); } .rlc-side-out svg { width: 18px; height: 18px; color: #b9c6d6; }
 .rlc-side-tabs.few .rlc-side-tab { display: inline-flex; align-items: center; justify-content: center; gap: 10px; } .rlc-side-tabs.few .rlc-side-tab svg { width: 22px; height: 22px; }
 .rlc-side-tabs.few .rlc-side-tab-tip { display: block; position: static; transform: none; opacity: 1; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font-size: 17px; font-weight: 600; } .rlc-side-tabs.few .rlc-side-tab:hover .rlc-side-tab-tip { transform: none; }
 .rlc-side-body { padding: 20px 26px 22px; scrollbar-width: thin; scrollbar-color: rgba(146, 178, 208, .4) transparent; } .rlc-side-page { zoom: 1.32; min-height: calc(100% / 1.32); }

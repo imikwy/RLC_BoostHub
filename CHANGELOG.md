@@ -29,6 +29,12 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **Free placement:** from its position it moves left, right, up and down in steps of one percent, also with a controller. It never leaves the screen.
 - In the settings it is called "Position of the stream chat" and is found by searching for "chat". A change shows at once, not after up to three seconds (creator-hub 0.7.4, ingame 0.2.7, new BakkesMod plugin).
 
+**Fix: no way out of a chat with the mouse** *(tests pass; tried in the browser preview with the menu of Rocket League and with the hub's window; not seen in Rocket League yet)*
+- **A Back button at the top of the panel** (Friends, Chats, News). In a conversation it leads to the list, in the list it says "Close". Until now only Esc or B / ○ led out, and after closing the panel the same chat was there again.
+- **Clicking the tab you are on** leads from a conversation back to its list too.
+- **A chat opened from somewhere else shows that chat.** While a chat with your staff was open, it stayed in front of every other one.
+- A staff member's chat is read again when you open it: "again in 1 day" no longer stays there after that day (social 0.1.9).
+
 **Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(released in v0.3.0-beta.25; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
 - **The preset you build is the one you drive.** A new or changed preset stayed in the garage until you pressed "Activate": it was on the car while you built it, and outside the old one, mostly your own car, came back. A new one, a copy, one from a code and every one whose parts or colours you change is active at once now, in the hub's window and in the menu inside Rocket League. Only looking at one changes nothing.
 - **Free play:** your active preset is on the car in every arena and however you got there. Until now it was only there while the garage or its menu showed it. New switch under Settings → Car presets, on by default.

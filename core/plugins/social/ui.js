@@ -330,6 +330,8 @@ module.exports = function activate(ctx) {
   // ------------------------------------------------------------------ Friends
 
   const view = { friends: { pid: null }, messages: { pid: null, pick: false, reveal: null, staff: null, game: null }, lastRow: {} };
+  /** one conversation is open at a time: another one takes its place, and "back" leads to the list from any of them */
+  const show = (open) => (view.messages = { pid: null, pick: false, reveal: null, staff: null, game: null, talk: null, ...open });
 
   function personRow(p, onOpen, keyPrefix, quiet) {
     const chips = [];
@@ -497,7 +499,8 @@ module.exports = function activate(ctx) {
         last: p.last || null,
         date: dateOf(p),
         run: (api) => {
-          view.messages.staff = p.role;
+          show({ staff: p.role });
+          staffChats.delete(p.role); // read again: a day later he can be asked again
           if (api) api.refresh();
         },
       });
@@ -672,8 +675,7 @@ module.exports = function activate(ctx) {
   const threads = new Map();
   function openThread(api, pid) {
     if (realOf(pid)) return openTalk(`p${pid}`, api); // somebody real: they answer themselves
-    view.messages.pid = pid;
-    view.messages.pick = false;
+    show({ pid });
     view.lastRow.m = pid;
     view.friends.pid = view.friends.pid === pid ? null : view.friends.pid;
     threads.delete(pid);
@@ -920,10 +922,7 @@ module.exports = function activate(ctx) {
 
   /** open one of the game's chats in the panel (from the list, the game's chat list or another plugin) */
   function openGame(kind, id, api) {
-    view.messages.game = { kind, id };
-    view.messages.staff = null;
-    view.messages.pid = null;
-    view.messages.pick = false;
+    show({ game: { kind, id } });
     view.lastRow.m = `${kind}/${id}`;
     gameChats.delete(gameKey(view.messages.game));
     if (api) return ui.sideTab !== TABS.messages ? api.open(TABS.messages) : api.refresh();
@@ -1465,7 +1464,7 @@ module.exports = function activate(ctx) {
   let draft = "";
   let writing = false;
   function openTalk(key, api) {
-    view.messages = { pid: null, pick: false, reveal: null, staff: null, game: null, talk: key };
+    show({ talk: key });
     view.lastRow.m = key;
     draft = "";
     lines.key = "";
@@ -1690,9 +1689,7 @@ module.exports = function activate(ctx) {
   function openFor(pid) {
     if (!on()) return;
     if (realOf(pid)) return openTalk(`p${Number(pid)}`, null);
-    view.messages.talk = null;
-    view.messages.pid = Number(pid);
-    view.messages.pick = false;
+    show({ pid: Number(pid) });
     view.lastRow.m = Number(pid);
     threads.delete(Number(pid));
     if (ui.sideOpen && ui.sideTab === TABS.messages) ui.refreshSide();
@@ -1701,9 +1698,7 @@ module.exports = function activate(ctx) {
   /** open the panel on a chat with your own staff (plugin player-staff): role "coach", "mental", ... */
   function openStaffFor(role) {
     if (!on()) return;
-    view.messages.staff = String(role);
-    view.messages.pid = null;
-    view.messages.pick = false;
+    show({ staff: String(role) });
     staffChats.delete(String(role));
     if (ui.sideOpen && ui.sideTab === TABS.messages) ui.refreshSide();
     else ui.openSide(TABS.messages);
