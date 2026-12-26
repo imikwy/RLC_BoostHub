@@ -9,6 +9,16 @@ The full feature overview is in [FEATURES.md](FEATURES.md).
 
 Currently being built as built-in plugins. Each one can be switched off on its own in the settings.
 
+**BoostHub in French** (M8 Poulet) *(not released yet; tests pass; about 40 pages seen in a separate hub with a career in French; not read by a native speaker; not seen in the menu inside Rocket League)*
+- **BoostHub's menus, settings, messages, mails and news are in French,** more than 11,000 texts. RL Career Hub has French itself, so until now its pages were French and BoostHub's stayed English in between.
+- Pick "Français" in the game's settings under Language. The words follow the game's own French (new plugin lang-fr 0.1.0).
+- **Still English:** the posts on Y, the messages in Road to Pro's Discord and what BoostHub's plugin writes over a running match, as in every language but German.
+- **For every language:** the texts of a new career and the training center now ask the language packs too (about 260 more texts, translated to French; Polish, Portuguese and Russian still show them in English), and dates in the header and in Road to Pro follow the language (career-setup 0.1.3, career-ui 0.1.24, road-to-pro 2.1.5).
+
+**Fix: club mates who were not in the match wrote in the chat of a ranked 3v3** (Sai6ix) *(not released yet; the cause reproduced in a test with a stand-in for an old RL Career Hub, and checked against the real 0.2.0-beta.38; not confirmed by Sai6ix; not seen in Rocket League)*
+- **An RL Career Hub older than 0.2.0-beta.38 put your club's team on the pitch,** not the players the queue had found. The scoreboard showed the right names, but the bots were your club mates, so their quick chat came under those names.
+- **The players the queue found play now,** in every version of RL Career Hub, also in 6Mans, Road to Pro cups and showmatches (ranked 0.5.37). 1v1 and 2v2 still need 0.2.0-beta.38.
+
 **RLCS History: the off-season can turn out differently** (PaLeRider) *(not released yet; tests pass; careers of up to 16 seasons simulated with the game's engine; the draft seen in the hub; not yet played in Rocket League)*
 - **New choice "Rosters" when you start:** as it was (as before), free, or a fantasy draft.
 - **Free:** everybody begins where he was. After that players stay, leave and sign between seasons, so a Turbopolsa can end up next to SquishyMuffinz. Everybody is still as strong each season as he really was, and starts and stops when he really did.

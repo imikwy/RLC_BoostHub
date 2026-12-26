@@ -2215,6 +2215,15 @@ module.exports = function activate(ctx) {
     if (!m) return iso || "";
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     const de = ctx.dom && RLC_lang() === "de";
+    const code = ctx.i18n && typeof ctx.i18n.language === "function" ? String(ctx.i18n.language() || "en") : "en";
+    if (!de && code !== "en") {
+      try {
+        const s = d.toLocaleDateString(code, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      } catch (e) {
+        /* a language this browser does not know: English below */
+      }
+    }
     const wd = (de ? ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])[d.getUTCDay()];
     const mo = (de ? ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])[d.getUTCMonth()];
     return de ? `${wd}, ${d.getUTCDate()}. ${mo} ${d.getUTCFullYear()}` : `${wd}, ${d.getUTCDate()} ${mo} ${d.getUTCFullYear()}`;

@@ -52,7 +52,7 @@ function literal(raw) {
 }
 
 const STR = String.raw`("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|` + "`[^`]*`)";
-const CALL = new RegExp(String.raw`\b(?:L|t|T|tr|tt|lt)\(\s*` + STR + String.raw`\s*,\s*` + STR, "g");
+const CALL = new RegExp(String.raw`\b(?:L|t|T|tr|tt|lt|tx|deEn|inline)\(\s*` + STR + String.raw`\s*,\s*` + STR, "g");
 const DE_EN = new RegExp(String.raw`["']?de["']?\s*:\s*` + STR + String.raw`\s*,\s*["']?en["']?\s*:\s*` + STR, "g");
 const EN_DE = new RegExp(String.raw`["']?en["']?\s*:\s*` + STR + String.raw`\s*,\s*["']?de["']?\s*:\s*` + STR, "g");
 
