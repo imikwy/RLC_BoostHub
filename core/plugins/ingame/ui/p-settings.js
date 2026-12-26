@@ -24,6 +24,12 @@ module.exports = function activate(ctx) {
   const isChat = (s) => /^qc/.test(s.key);
 
   let query = "";
+  /** the topic the search was typed on: another one (L1/R1, a click) starts without it, or it would only show the same results */
+  let askedOn = "";
+  const onTopic = (/** @type {string} */ part) => {
+    if (part !== askedOn) query = "";
+    askedOn = part;
+  };
   const nameOf = (g) => (g.owner === "core" ? "BoostHub" : t((g.info && g.info.title) || (g.info && g.info.name) || g.owner));
 
   /** what the setting says now @param {any} s */
@@ -187,9 +193,10 @@ module.exports = function activate(ctx) {
     when: () => true,
     every: 60000,
     load: () => RLC.settings.describe(),
-    sig: (v) => [query, v.map((g) => g.settings.map((s) => s.value))],
+    sig: (v, part) => (onTopic(part), [query, v.map((g) => g.settings.map((s) => s.value))]),
     parts: () => TOPICS.map(({ id, title }) => ({ id, title })),
     view(v, part, page) {
+      onTopic(part);
       const topic = TOPICS.find((x) => x.id === part) || TOPICS[0];
       const items = itemsOf(page, v, topic);
       const ld = ig.listDetail({

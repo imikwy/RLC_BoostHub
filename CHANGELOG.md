@@ -21,6 +21,9 @@ Currently being built as built-in plugins. Each one can be switched off on its o
 - **No new car while a match starts.** When the car in the menu showed a preset, the start of a match put your own car back and the preset on again right after it. A preview that ends now gives one fresh car at most, and none while a match starts. (Not the cause: with the preset in free play switched off it froze as well.)
 - **The log says what a match waits for.** When it has not loaded after 30 and 60 seconds, the log names the bots that are missing, or that Rocket League does not answer (car-presets 0.4.42, keep-rl-open 0.5.6).
 
+**Fix: the search in the settings stayed when you changed the tab** *(not released yet; tests pass; not seen in Rocket League)*
+- In the menu inside Rocket League, another tab of the settings starts with an empty search and shows its own settings. Until now the text stayed, and every tab showed the same results.
+
 **Fix: your preset was gone as soon as you left the garage** (Sai6ix and others) *(released in v0.3.0-beta.25; tests pass; seen in Rocket League with a test hub: a new preset in free play and in a drill, a pro's look in a bot match; not confirmed by the testers)*
 - **The preset you build is the one you drive.** A new or changed preset stayed in the garage until you pressed "Activate": it was on the car while you built it, and outside the old one, mostly your own car, came back. A new one, a copy, one from a code and every one whose parts or colours you change is active at once now, in the hub's window and in the menu inside Rocket League. Only looking at one changes nothing.
 - **Free play:** your active preset is on the car in every arena and however you got there. Until now it was only there while the garage or its menu showed it. New switch under Settings → Car presets, on by default.

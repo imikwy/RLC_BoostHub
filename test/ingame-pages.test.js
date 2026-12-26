@@ -179,3 +179,39 @@ test("ingame: the keyboard on the screen only when it is switched on", () => {
   assert.equal(def.default, false);
   assert.match(read("pad.js"), /settings\.get\("screenKeys"\) !== true\) return/);
 });
+
+test("ingame: another topic of the settings starts without the search of the one before", () => {
+  const h = (tag, attrs, ...kids) => ({ tag, attrs: attrs || {}, kids });
+  let def, shown;
+  const ig = {
+    h,
+    L: (de, en) => ({ de, en }),
+    t: (x) => (x && x.en) || String(x),
+    text: (x) => x,
+    own: (_, d) => (def = d),
+    listDetail: (o) => ((shown = o), { list: null, detail: null }),
+    scroll: () => null,
+  };
+  const RLC = { events: { on() {} }, state: {}, shell: { tabs: new Map() }, settings: {} };
+  // the menu's files find the hub in the window
+  const file = { exports: /** @type {any} */ (null) };
+  new Function("module", "RLC", read("p-settings.js"))(file, RLC);
+  file.exports({ ig, icon: () => null, ui: {}, focus: {} });
+
+  const v = [{ owner: "menu-music", info: {}, settings: [{ key: "volume", type: "number", label: "Volume", value: 5, available: true }] }];
+  const page = { part: "rl", sub: null, draw() {} };
+  const see = (part) => {
+    page.part = part;
+    const sig = def.sig(v, part);
+    return { sig: JSON.stringify(sig), field: def.view(v, part, page).tools };
+  };
+  see("rl").field.attrs.oninput({ target: { value: "volume" } });
+  assert.equal(see("rl").field.attrs.value, "volume", "drawn again on the same topic: the search stays");
+  assert.equal(shown.id, "set/find");
+  assert.deepEqual(shown.items.filter((x) => x.kind === "set").map((x) => x.id), ["menu-music/volume"]);
+  const next = see("hub");
+  assert.equal(next.field.attrs.value, "");
+  assert.equal(shown.id, "set/hub", "the topic itself, not the results");
+  assert.equal(see("hub").sig, next.sig, "nothing left to draw a second time");
+  assert.equal(see("rl").field.attrs.value, "", "and it does not come back");
+});
