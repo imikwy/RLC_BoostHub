@@ -45,6 +45,28 @@ void open(State& s, Context c, const std::string& top, int64_t now) {
 	s.holdSince = 0;
 	s.searching = false;
 	s.own = false;
+	s.escUp = s.forfeitUp = false;
+}
+
+bool escape(State& s, bool down, bool tapped, int64_t now) {
+	if (!s.escUp) {
+		if (!down && !tapped && now - s.at >= kFreshMs) s.escUp = true;
+		return false;
+	}
+	if (!down && !tapped) return false;
+	s.escUp = false;
+	return true;
+}
+
+bool forfeitHeld(State& s, bool down) {
+	if (!down) s.forfeitUp = true;
+	return down && s.forfeitUp;
+}
+
+bool pauseUses(const std::string& key) {
+	if (key == "Up" || key == "Down" || key == "Enter" || key == "Escape") return true;
+	const Btn b = buttonOf(key);
+	return b == Btn::Up || b == Btn::Down || b == Btn::A || b == Btn::B || b == Btn::Start;
 }
 
 void move(State& s, const std::vector<Item>& list, int dir) {
@@ -104,6 +126,7 @@ bool topChanged(State& s, const std::string& top, int64_t now) {
 	if (s.shown == Shown::Away && top == s.root && now - s.at >= 250) {
 		s.shown = Shown::Open;
 		s.at = now;
+		s.escUp = s.forfeitUp = false;  // the Escape that left the settings is no "resume" either
 		return true;
 	}
 	return false;

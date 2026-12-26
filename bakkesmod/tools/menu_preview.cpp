@@ -261,6 +261,7 @@ int wmain(int argc, wchar_t** argv) {
             if(rank) in.logos.assign(sn.players.size(),rank);
             in.st = &st, in.profile = &pr, in.snap = &sn, in.next = &nx;
 			in.de = de, in.now = 4200, in.W = static_cast<float>(W), in.H = static_cast<float>(H), in.anim = 1.f, in.dt = 1.f, in.focusY = &focusY;
+			in.forfeitKeys = de ? "Viereck (X) oder F" : "Square (X) or F";
 			in.fonts = {black, italic, body, light, semi, hero};
 			gamemenu::DrawOut o;
 			gamemenu::draw(dl, in, o);

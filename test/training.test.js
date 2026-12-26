@@ -765,3 +765,10 @@ test("training: drill pace follows the match strength (rank -> pace -> the game'
   assert.equal(P.stepsOf("nope"), P.stepsOf("professional"));
   assert.equal(P.PACE.length, require("../core/plugins/bot-tuning/presets").RANKS.length);
 });
+
+test("training: a drill and Heatseeker ask for the garage's preset (they pass no match start that puts it on)", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "core", "plugins", "training", "main.js"), "utf8");
+  const ready = src.slice(src.indexOf('register("drill-ready"'), src.indexOf('register("heat-start"'));
+  assert.match(ready, /link\.ready\(\)[\s\S]*wearPreset\(\);/, "after a plugin that may have been put in anew");
+  assert.match(src, /if \(mode === "heatseeker"\) wearPreset\(\);/);
+});

@@ -361,7 +361,7 @@ bool RLCareerCore::putDirect(const CodeTeam* look, bool orange, std::string* why
  * alone after a while.
  */
 void RLCareerCore::tintCar() {
-	if (!liveOn_ || liveMethod_ != "direct" || !liveOwn_.pri) return;
+	if (!((liveOn_ && liveMethod_ == "direct") || freePri_) || !liveOwn_.pri) return;
 	CarWrapper car = gameWrapper->GetLocalCar();
 	if (car.IsNull()) return;
 	uint8_t* mesh = static_cast<uint8_t*>(reflect_->object(reinterpret_cast<void*>(car.memory_address), "CarMesh"));
@@ -456,6 +456,55 @@ void RLCareerCore::matchLookTick(int64_t now) {
 	logLine("BoostHub: your preset is on your car for this match");
 }
 
+/**
+ * The active preset in free play. A preview (the garage, the editor) lives only while somebody looks at it, and the
+ * match look only in a career match: a player who had built a car and drove off into free play sat in their own again.
+ * This one stays: the core says which look it is ("" for the own car), and every player object of every free play
+ * wears it. A preview goes on top and, when it ends, this comes back.
+ */
+void RLCareerCore::freeLook(const Json& c) {
+	const std::string code = c["code"].str();
+	freeLook_ = !code.empty() && decodeLoadout(code) ? code : std::string();
+	freeTries_ = 0;
+}
+
+void RLCareerCore::freeLookTick(int64_t now) {
+	if (where_ != Where::Freeplay || gameWrapper->IsInOnlineGame()) {
+		freePri_ = 0;
+		freeTries_ = 0;
+		return;
+	}
+	if (liveOn_) {  // the preview's: it gives the car back as it was in the arena, so this goes on anew after it
+		freePri_ = 0;
+		return;
+	}
+	if (now - freeplayAt_ < 300 || !uobjReady() || !directReady()) return;
+	PriWrapper pri = localPri();
+	if (pri.IsNull()) return;
+	const int team = pri.GetTeamNum() == 1 ? 1 : 0;
+	if (freePri_ == pri.memory_address && freeTeam_ == team && freeCode_ == freeLook_) return;
+	if (freeLook_.empty()) {
+		if (freePri_ == pri.memory_address && liveOwn_.pri == freePri_) putDirect(nullptr, false, nullptr);
+		freePri_ = 0;
+		return;
+	}
+	if (freeTries_ >= 25) return;  // this Rocket League does not take it: no fresh car five times a second for ever
+	const auto code = decodeLoadout(freeLook_);
+	if (!code) return;
+	const CodeTeam look = team == 1 && code->orange ? *code->orange : code->blue;
+	igMoves(3000);
+	freePri_ = pri.memory_address;  // before the car comes: its colours are set right there
+	if (!putDirect(&look, team == 1, nullptr, true)) {
+		freePri_ = 0;
+		if (++freeTries_ == 25) logLine("BoostHub: Rocket League did not take your preset in free play");
+		return;
+	}
+	freeTries_ = 0;
+	freeTeam_ = team;
+	freeCode_ = freeLook_;
+	logLine("BoostHub: your preset is on your car in free play");
+}
+
 /** the player object we read is gone (another arena): nothing of it is ours any more */
 void RLCareerCore::liveWatch() {
 	if (!liveOwn_.pri) return;
@@ -466,6 +515,7 @@ void RLCareerCore::liveWatch() {
 	liveTint_ = Tint{};
 	liveAttrs_[0].clear(), liveAttrs_[1].clear();
 	livePri_ = 0;
+	freePri_ = 0;
 	if (liveOn_ && liveMethod_ == "direct") liveOn_ = false;
 }
 

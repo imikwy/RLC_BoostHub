@@ -80,6 +80,8 @@ struct State {
 	int64_t holdSince = 0;    // the forfeit is held since
 	bool searching = false;   // after "Search again": the hub searches (the next-match stages)
 	bool hidden = false;      // only the Show UI button remains; Rocket League owns the controls
+	bool escUp = false;       // Escape was seen up since ours opened (see escape())
+	bool forfeitUp = false;   // the player's forfeit key was seen up since ours opened (see forfeitHeld())
 	bool own = false;         // Rocket League's menu was taken off its stack: ours alone is on the screen (and its
 	                          // menu stack being empty then does not close ours)
 };
@@ -102,6 +104,17 @@ void pickPlayer(State& s, int count, int me, int dir);
 int shownPlayer(const State& s, int count, int me);
 /** A on the action in focus: what to do (Cancel when nothing: a disabled one) */
 Action pick(const State& s, const std::vector<Item>& list);
+
+/** the presses right after opening are the ones that opened it (or a boost on the mouse), never for the menu */
+constexpr int64_t kFreshMs = 150;
+/** Escape, once per press. The press that opened the pause is still down when ours shows: it counts only after the key
+ *  was up (it once resumed at once, so the pause closed by itself again and again). `down`: the key is down now,
+ *  `tapped`: a press came in this frame (it may be up again already). */
+bool escape(State& s, bool down, bool tapped, int64_t now);
+/** the player's forfeit key (keys.h) is held for ours: only a press that began after ours opened */
+bool forfeitHeld(State& s, bool down);
+/** the pause needs this key itself (move, pick, resume): it can not be the forfeit's there */
+bool pauseUses(const std::string& key);
 
 /** Rocket League's top menu changed. Returns true when ours should show again (back at the root after the
  *  settings). An empty top (no menu) while ours shows or is away: the menu is gone (the game resumed). */

@@ -169,7 +169,14 @@ module.exports = function activate(ctx) {
       preset = d.presets[d.active] || null;
       if (match.id != null && ctx.settings.get("clubKit", state) === true) kit = call("lockerKitFor", match, { clubKit: true }) || null;
     }
-    if (!preset && !kit) return "";
+    return encodeLook(preset, kit);
+  }
+
+  /** a preset (and the club's colours) as the item mod code, over your own setup; "" when nothing is put on */
+  function encodeLook(preset, kit) {
+    const lk = locker();
+    const c = cat();
+    if (!lk || !c || typeof lk.encode !== "function" || (!preset && !kit)) return "";
     let own = null;
     try {
       const code = call("ownItemModCode");
@@ -185,6 +192,30 @@ module.exports = function activate(ctx) {
       useBody: ctx.settings.get("body") !== false,
     });
     return lo ? lk.encode(lo) : "";
+  }
+
+  /**
+   * The active preset for free play, asked once a second (bm.js): made anew when something it is made of changed, and
+   * twice a minute for what lies outside (your own setup in BakkesMod, the car in your garage).
+   */
+  let free = { sig: "", code: "", at: 0 };
+  function freeCode() {
+    const state = ctx.game.state();
+    let preset = null;
+    let kit = null;
+    if (state && !lockerReady() && ctx.settings.get("wearFree") !== false) {
+      if (state.kickoff) preset = ctx.settings.get("kickoff") === false ? null : kickoffPreset();
+      else if (isCareer(state) && ctx.settings.get("wear", state) !== false) {
+        const d = dataOf(state);
+        preset = d.presets[d.active] || null;
+        const club = ctx.settings.get("clubKit", state) === true ? clubColours(state) : null;
+        if (club) kit = { primary: model.hexToRgb(club.primary), secondary: model.hexToRgb(club.secondary) };
+      }
+    }
+    if (!preset && !kit) return "";
+    const sig = JSON.stringify([preset, kit, ctx.settings.get("body") !== false]);
+    if (sig !== free.sig || Date.now() - free.at > 30000) free = { sig, code: encodeLook(preset, kit), at: Date.now() };
+    return free.code;
   }
 
   let armed = false;
@@ -698,6 +729,7 @@ module.exports = function activate(ctx) {
       d.presets.push(preset);
       index = d.presets.length - 1;
     }
+    d.active = index; // taken over means worn, as with a pro's look
     setData(state, d);
     log.info(`a preset from a code: ${Object.keys(preset.items).join(", ") || "orange only"}`);
     return { ok: true, index, ...view(state) };
@@ -742,6 +774,7 @@ module.exports = function activate(ctx) {
     setData,
     view,
     wearTogether,
+    freeCode,
     cookedDir,
     packageKey,
     cat,

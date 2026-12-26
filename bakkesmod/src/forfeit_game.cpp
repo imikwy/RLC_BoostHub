@@ -316,9 +316,21 @@ void RLCareerCore::youKey(void* params) {
 	const bool nextKey = free ? (key == freeKeys_[0] || key == freeKeys_[1]) : (key == searchKeys_[0] || key == searchKeys_[1]);
 	if (nextKey && (type == 0 || type == 1)) nextMatchKey(key, type == 0);
 	if (key != youKeys_[0] && key != youKeys_[1]) return;
-	if (!youOffer_) return;
+	if (!youOffer_ && !youWatch_) return;
 	if (type == 0) youKeyDown_ = true;
 	else if (type == 1) youKeyDown_ = false;
+}
+
+void RLCareerCore::youKeysFind() {
+	if (youKeys_[0] >= 0) return;
+	// the player's keys to give up (keys.h; by default Square (X) on a PlayStation controller and F)
+	keys::Config k;
+	{
+		Lock lk(mx_);
+		k = keys_;
+	}
+	youKeys_[0] = gameWrapper->GetFNameIndexByString(k.pad[keys::Forfeit]);
+	youKeys_[1] = gameWrapper->GetFNameIndexByString(k.kb[keys::Forfeit]);
 }
 
 bool RLCareerCore::youForfeitCheck(ServerWrapper& sw, const int score[2], float played, int64_t now) {
@@ -326,23 +338,14 @@ bool RLCareerCore::youForfeitCheck(ServerWrapper& sw, const int score[2], float 
 	bool menu;
 	{
 		Lock lk(mx_);
-		menu = gm_.on;  // our menu has the forfeit in its pause (gamemenu_ui.cpp): no notice of its own then
+		menu = gm_.on;  // our menu has the forfeit in its pause, with the same keys (gamemenu_ui.cpp): no notice of its own then
 	}
 	const bool can = ff_.you && !menu && !khHolding_ && score[1] - score[0] >= 1 && gamePausedNow();
 	if (!can) {
 		youOfferOff();
 		return false;
 	}
-	if (youKeys_[0] < 0) {
-		// the player's keys to give up (keys.h; by default Square (X) on a PlayStation controller and F)
-		keys::Config k;
-		{
-			Lock lk(mx_);
-			k = keys_;
-		}
-		youKeys_[0] = gameWrapper->GetFNameIndexByString(k.pad[keys::Forfeit]);
-		youKeys_[1] = gameWrapper->GetFNameIndexByString(k.kb[keys::Forfeit]);
-	}
+	youKeysFind();
 	if (!youOffer_) {
 		youOffer_ = true;
 		youKeyDown_ = false;

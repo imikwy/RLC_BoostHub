@@ -978,9 +978,26 @@ static void testBinds() {
 	onHub.key[TacticUp] = "One";
 	p = planMatch(onHub, user, hub);
 	CHECK(p.ours["One"] == "rlcareer_tactic up" && p.restore["One"] == "default_down" && p.set.size() == 7);
-	// your binds from before are not known: 1..4 stay the hub's, the D-pad is free, the chosen keys still work
-	p = planMatch(own, {}, now);
-	CHECK(!p.ours.count("One") && p.ours.count("F5") && p.ours["XboxTypeS_DPad_Down"].empty() && !p.notes.empty());
+	// your binds from before are not known (Rocket League was closed in a match, the hub's stayed in binds.cfg): the hub's
+	// commands go off 1..4 and the D-pad, what was beside them stays, and they do not come back after the match either
+	// (every quick chat on 1..4 also changed the tactic: poggerinho)
+	CHECK(withoutCareer("rlcareer_tactic up").empty() && withoutCareer("default_up; rlcareer_talk next; rlcareer_kickoff right;") == "default_up");
+	CHECK(withoutCareer("default_left;") == "default_left;" && withoutCareer("").empty());
+	{
+		Binds stuck = hub;
+		stuck["Four"] = "default_up; rlcareer_talk next; rlcareer_kickoff right";
+		stuck["XboxTypeS_LeftThumbStick"] = "", stuck["F5"] = "my_macro", stuck["F7"] = "";
+		p = planMatch(own, {}, stuck);
+		CHECK(p.ours.count("One") && p.ours["One"].empty() && p.ours["Four"] == "default_up" && p.ours["XboxTypeS_DPad_Down"].empty() && !p.notes.empty());
+		CHECK(p.ours["F5"] == "rlcareer_tactic down" && p.restore["F5"] == "my_macro");
+		for (auto& kv : p.set) stuck[kv.first] = kv.second;
+		CHECK(!hubHolds(stuck));
+		for (auto& kv : planRestore(p.restore, p.ours, stuck)) stuck[kv.first] = kv.second;
+		CHECK(!hubHolds(stuck) && stuck["F5"] == "my_macro" && stuck["Four"] == "default_up");  // from now on they are known
+		// a key without the hub's commands is left alone
+		p = planMatch(own, {}, now);
+		CHECK(!p.ours.count("One") && p.ours.count("F5"));
+	}
 	// a D-pad key chosen for an action (an older setting): it stays yours, the action has no key
 	Config onPad;
 	onPad.mode = "own";
@@ -1362,6 +1379,25 @@ static void testGameMenu() {
 		CHECK(topChanged(o, "MidGameMenuMovie", 11000) && visible(o));  // back from the settings: ours again
 		topChanged(o, "None", 11500);  // resumed in Rocket League's own menu: ours closes
 		CHECK(o.shown == Shown::Closed && !o.own);
+	}
+	{
+		// the Escape that opened the pause is no "resume" (it closed by itself again and again: poggerinho), however long
+		// it is held and whenever ImGui hears of it; the next press is, once
+		State o;
+		open(o, Context::Pause, "MidGameMenuMovie", 1000);
+		CHECK(!escape(o, true, true, 1000) && !escape(o, true, false, 1016) && !escape(o, true, true, 1600));
+		CHECK(!escape(o, false, false, 1700) && escape(o, true, true, 1800));
+		CHECK(!escape(o, true, false, 1816));
+		// a tap already up again, heard a frame late
+		open(o, Context::Pause, "MidGameMenuMovie", 3000);
+		CHECK(!escape(o, false, false, 3000) && !escape(o, false, true, 3040) && !escape(o, false, false, 3200) && escape(o, false, true, 3300));
+		// back from the settings with Escape: ours stays
+		away(o, 4000);
+		CHECK(topChanged(o, "MidGameMenuMovie", 5000) && !escape(o, true, true, 5010) && !escape(o, false, false, 5200) && escape(o, true, true, 5300));
+		// the forfeit key: only a press that began in the pause
+		open(o, Context::Pause, "MidGameMenuMovie", 6000);
+		CHECK(!forfeitHeld(o, true) && !forfeitHeld(o, true) && !forfeitHeld(o, false) && forfeitHeld(o, true) && forfeitHeld(o, true));
+		CHECK(pauseUses("XboxTypeS_A") && pauseUses("XboxTypeS_Start") && pauseUses("Up") && !pauseUses("XboxTypeS_X") && !pauseUses("F") && !pauseUses("XboxTypeS_LeftShoulder"));
 	}
 	// the controller through Rocket League: Xbox names for every controller (a PlayStation Cross is "XboxTypeS_A")
 	CHECK(buttonOf("XboxTypeS_A") == Btn::A && buttonOf("XboxTypeS_B") == Btn::B && buttonOf("XboxTypeS_Start") == Btn::Start);

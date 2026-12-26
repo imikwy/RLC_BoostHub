@@ -720,3 +720,12 @@ test("car presets: a preset from a design code (decoded): known items in their s
   assert.equal(M.fromLoadout({ blue: { items: { 0: { id: 7, paint: 0 } } } }, cat, "x"), null, "nothing known: no preset");
   assert.equal(M.fromLoadout(null, cat), null);
 });
+
+test("a design taken over from a code is the car you drive", () => {
+  const g = setup();
+  g.lk.decode = () => ({ blue: { items: { 2: { id: 1580, paint: 3 } }, colors: null } });
+  g.actions.save({ active: 0, presets: [{ name: "A", items: {} }] });
+  const r = g.actions.importCode({ code: "hAZKC1wAHESq" });
+  assert.equal(r.index, 1);
+  assert.equal(r.data.active, 1);
+});

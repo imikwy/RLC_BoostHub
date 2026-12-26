@@ -326,6 +326,7 @@ module.exports = function bakkes(ctx, api) {
       i = 0;
       d.presets[0] = preset;
     }
+    d.active = i; // what was built in the game is what you drive
     setData(state, d);
     const name = (dataOf(state).presets[i] || {}).name || "";
     log.info(`preset "${name}" was saved in Rocket League (slot ${i + 1})`);
@@ -455,6 +456,25 @@ module.exports = function bakkes(ctx, api) {
     const p = { code: typeof code === "string" ? code : "" };
     if (matchId != null) sendForMatch(f, "match-look", p, matchId);
     else link.send(f, "match-look", p);
+  }
+
+  /**
+   * The active preset for free play (freeLook in the plugin): it wears it in every arena, with no garage open. The
+   * plugin says in its status which look it has; another one (a change, a restart, a new plugin) and it gets ours. An
+   * older plugin says nothing and is left alone.
+   */
+  let freeAt = 0;
+  function freeLook() {
+    const f = files();
+    if (!f || !enabled()) return;
+    const st = link.readStatus(f);
+    if (!st.alive || typeof st.look !== "string" || !["menu", "freeplay"].includes(st.where)) return;
+    const now = Date.now();
+    if (now - freeAt < 900) return; // the last one is still on its way
+    const code = api.freeCode();
+    if (code === st.look) return;
+    freeAt = now;
+    link.send(f, "free-look", { code });
   }
 
   /** stop the live look before a career match (the hub's Locker owns the item mod then); waits up to 1.5 s */
@@ -1398,6 +1418,7 @@ module.exports = function bakkes(ctx, api) {
   every(800, poll);
   every(5000, askGame);
   every(2000, holdPictures);
+  every(1000, freeLook);
   every(1000, sendMatchBinds);
   every(1000, sendNotices);
   every(1000, sendKeys);

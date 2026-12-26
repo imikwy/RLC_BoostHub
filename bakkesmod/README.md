@@ -263,6 +263,7 @@ A preset has the core's shape:
 | `preview` | `preset`, `team` (`blue`/`orange`) | shows the preset on your car (freeplay only, `rlcc_live` on); the newest wins |
 | `stop` | `reason` | ends the live look; your own item mod values come back |
 | `match-look` | `code` (an item mod code, `""` for none) | the preset of the coming career match. BakkesMod's item mod (the base game's locker) puts decal, wheels and paints on, but no longer the car's body; the plugin writes the same code into the player's lists in the offline match, body included. Sent once for every game of a series; ignored when it was sent more than 10 minutes ago. A look that comes while a match is still open is also for the match after it, through the menu or straight on; it ends with the match it was worn to the end in, or 5 minutes after it came when no match follows |
+| `free-look` | `code` (an item mod code, `""` for the own car) | the active preset for free play: every player object of every free play wears it until another code comes. `status.json` says which one the plugin has (`look`) and whether it is on the car now (`lookOn`); the core sends it whenever `look` is not the active preset. A `preview` goes on top of it |
 | `edit` | `career`, `careerName`, `active`, `index` (-1 new, -2 active), `team`, `presets`, optional `preset` | opens the editor; refused online (event `refused`) |
 | `close` | – | closes the editor without saving |
 | `presets` | – | reads `presets.json` again |
@@ -332,6 +333,8 @@ exhibition). The plugin acts only in an offline match: never online, never in fr
   `XboxTypeS_X` or `F` for 1.5 s (read from the game's own input, menus included, and `IsKeyPressed`) gives up
   for blue: the same notice ("Du gibst auf" / "You forfeit", a team votes), then the same end once the pause
   is closed (the notice says so meanwhile). The `forfeit` event then has `team: "blue"` and `you: true`.
+  With our own pause menu on, the same keys work in it from every row (held 1.2 s), and so does the mouse held on
+  "Forfeit"; a key the menu needs itself (A, B, Start, up, down) does not.
 - **Cleared**: when the match ends, when it is left, when the plugin unloads, and by a new profile.
 
 ### Hold the first kickoff
@@ -511,6 +514,10 @@ match, ours are put again. After the match (`EventMatchEnded`, leaving the match
 the hub taking its keys) and when the plugin unloads, every key we changed gets back what it had, unless it was
 bound again meanwhile. `binds-active.json` keeps the record while a match runs; after a crash it is put back 4 s
 after the next start. Log lines start with `binds:`.
+
+What was on the keys may not be known: Rocket League was closed in a match before our plugin saw the keys free, and
+BakkesMod kept the hub's commands in `binds.cfg`. The hub's commands then go off the D-pad and 1–4, what is beside
+them stays (`default_up; rlcareer_tactic up` → `default_up`), and they do not come back after the match.
 
 ### The live look and the user's own item mod
 

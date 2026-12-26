@@ -2,7 +2,7 @@
   "id": "training",
   "name": "Training",
   "title": { "de": "Training", "en": "Training" },
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": {
     "de": "Das Training des Spiels, neu: Freeplay zählt, Heatseeker gegen einen Bot, Rekorde für jeden Drill, Wochenziele und Drills, die du dir durch Leistung erspielst. Alles auf der Trainingsseite des Spiels.",
     "en": "The game's training, renewed: free play counts, Heatseeker against a bot, records for every drill, weekly goals and drills you earn by playing. All on the game's Training page."
