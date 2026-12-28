@@ -1,0 +1,65 @@
+float dSat(float v) { return clamp(v, 0.0, 1.0); }
+float dWave(float x) { return 0.5 + 0.5 * cos(6.2831853 * x); }
+vec3 dRound(float t, float k, float s) { float a = 6.2831853 * t + k; return vec3(cos(a), sin(a), cos(a + 1.9)) * s; }
+vec3 dRamp(float v, vec3 a, vec3 b, vec3 c, vec3 d) {
+  v = clamp(v, 0.0, 1.0);
+  return v < 0.33 ? mix(a, b, v / 0.33) : v < 0.7 ? mix(b, c, (v - 0.33) / 0.37) : mix(c, d, (v - 0.7) / 0.3);
+}
+vec3 dHue(float h) { return vec3(0.5 + 0.5 * cos(6.2831853 * h), 0.5 + 0.5 * cos(6.2831853 * (h - 0.33)), 0.5 + 0.5 * cos(6.2831853 * (h - 0.67))); }
+// centimetres on the car: x tail to nose, y up, z out from the middle
+vec3 dPlace(vec2 uv) { vec3 p = fxMap3(uv).xyz * 269.804; return vec3(p.x - 60.364, p.y - 9.361, p.z); }
+// the car's side laid out flat, up to the middle of the roof
+vec2 dSheet(vec3 p) { return vec2(p.x, p.y + 0.9 * (32.0 - p.z)); }
+// parts nobody looks at (the ground side) are dark
+vec3 dEnd(vec3 c, float dim) { c = clamp(c * (dim < 0.1 ? 1.0 : 0.25 + 0.75 * dim), 0.0, 1.0); return dim < 0.1 ? c * 0.07 + vec3(0.012, 0.013, 0.017) : c; }
+
+// emerald scales with gold rims; fire breathes under them and glows out of three claw marks
+vec3 dPaint(vec2 uv, float t, float soft, vec4 e) {
+  vec4 a = fxMap1(uv);
+  float claw = (fxMap2(uv).r - 0.5) * 6.0;
+  vec3 p = dPlace(uv);
+  vec2 s = dSheet(p);
+  float in1 = smoothstep(0.02, 0.10, a.r);
+  float rim = in1 * (1.0 - smoothstep(0.10, 0.19, a.r));
+  float big = fxNoise(p * 0.05 + dRound(t, 0.0, 0.3));
+  // the light goes from nose to tail over the scales, each a little late
+  float run = dWave(s.x / 120.0 + 0.10 * s.y / 30.0 + t + a.g * 0.13);
+  run = run * run; run = run * run;
+  float glint = dWave(s.x / 60.0 - s.y / 90.0 + 2.0 * t + a.g * 0.22);
+  glint = glint * glint * glint; glint = glint * glint;
+  float back = smoothstep(30.0, 58.0, s.y);
+  vec3 deep = mix(vec3(0.0, 0.035, 0.030), vec3(0.0, 0.018, 0.040), back);
+  vec3 body = mix(vec3(0.0, 0.36, 0.20), vec3(0.0, 0.25, 0.34), back);
+  vec3 tip = mix(vec3(0.10, 0.80, 0.36), vec3(0.06, 0.70, 0.66), back);
+  float shade = dSat(a.b * 0.95 + 0.10);
+  vec3 col = mix(deep, body, shade * (0.55 + 0.75 * a.g));
+  col = mix(col, tip, smoothstep(0.55, 1.0, shade) * (0.25 + 0.45 * big));
+  // a keel on every scale
+  float keel = 1.0 - smoothstep(0.02, 0.13, abs(a.a - 0.5));
+  col += tip * (keel * 0.18 * in1 * shade);
+  vec3 gold = mix(vec3(0.50, 0.25, 0.03), vec3(1.0, 0.80, 0.34), dSat(0.10 + 0.85 * glint + 0.35 * big));
+  col = mix(col, gold, rim * 0.92);
+  col = mix(vec3(0.01, 0.025, 0.02), col, in1);
+  col += vec3(0.25, 1.0, 0.55) * (glint * 0.26 * in1);
+  // breath: some scales let the fire through
+  float fire = run * smoothstep(0.45, 0.95, a.g + 0.25 * big);
+  col = mix(col, vec3(1.0, 0.52, 0.08), fire * 0.70 * in1);
+  col += vec3(1.0, 0.35, 0.03) * ((1.0 - in1) * run * 0.95);
+  // the marks
+  float n = fxNoise(vec3(p.x * 0.16 + 8.0 * t, p.y * 0.22, p.z * 0.2)) * 0.6 + fxNoise(vec3(p.x * 0.42 + 16.0 * t, p.y * 0.55, 3.0)) * 0.4;
+  float aa = 0.05 + 0.04 * soft;
+  float hot = dSat(-claw * 0.62) * 0.75 + n * 0.55 - 0.10;
+  vec3 lava = dRamp(hot, vec3(0.45, 0.02, 0.0), vec3(0.98, 0.22, 0.01), vec3(1.0, 0.66, 0.10), vec3(1.0, 0.97, 0.74));
+  col += vec3(1.0, 0.36, 0.04) * (exp(-max(claw, 0.0) * 0.55) * (0.55 + 0.35 * dWave(2.0 * t)) * step(-0.2, claw));
+  col = mix(col, vec3(0.03, 0.012, 0.0), (1.0 - smoothstep(0.28, 0.28 + aa, claw)) * 0.95);
+  col = mix(col, lava, 1.0 - smoothstep(-aa, aa, claw));
+  col = mix(col, gold, dSat(e.r * 0.85));
+  return dEnd(col, e.b);
+}
+
+vec3 design(vec2 uv, float at, float soft) {
+  vec4 e = fxMap0(uv);
+  vec3 c = vec3(0.012, 0.013, 0.017);
+  if (e.b > 0.01) c = dPaint(uv, at, soft, e);
+  return c;
+}

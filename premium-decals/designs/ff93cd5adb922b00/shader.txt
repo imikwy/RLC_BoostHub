@@ -1,0 +1,72 @@
+float dSat(float v) { return clamp(v, 0.0, 1.0); }
+float dWave(float x) { return 0.5 + 0.5 * cos(6.2831853 * x); }
+vec3 dRound(float t, float k, float s) { float a = 6.2831853 * t + k; return vec3(cos(a), sin(a), cos(a + 1.9)) * s; }
+vec3 dRamp(float v, vec3 a, vec3 b, vec3 c, vec3 d) {
+  v = clamp(v, 0.0, 1.0);
+  return v < 0.33 ? mix(a, b, v / 0.33) : v < 0.7 ? mix(b, c, (v - 0.33) / 0.37) : mix(c, d, (v - 0.7) / 0.3);
+}
+vec3 dHue(float h) { return vec3(0.5 + 0.5 * cos(6.2831853 * h), 0.5 + 0.5 * cos(6.2831853 * (h - 0.33)), 0.5 + 0.5 * cos(6.2831853 * (h - 0.67))); }
+// centimetres on the car: x tail to nose, y up, z out from the middle
+vec3 dPlace(vec2 uv) { vec3 p = fxMap2(uv).xyz * 269.804; return vec3(p.x - 60.364, p.y - 9.361, p.z); }
+// the car's side laid out flat, up to the middle of the roof
+vec2 dSheet(vec3 p) { return vec2(p.x, p.y + 0.9 * (32.0 - p.z)); }
+// parts nobody looks at (the ground side) are dark
+vec3 dEnd(vec3 c, float dim) { c = clamp(c * (dim < 0.1 ? 1.0 : 0.25 + 0.75 * dim), 0.0, 1.0); return dim < 0.1 ? c * 0.07 + vec3(0.012, 0.013, 0.017) : c; }
+
+// a city at night: the sun of the eighties goes down behind it, the grid runs over bonnet and roof
+vec3 dPaint(vec2 uv, float t, float soft, vec4 e) {
+  vec4 a = fxMap1(uv);
+  vec3 p = dPlace(uv);
+  vec2 s = dSheet(p);
+  float aa = 0.05 + 0.05 * soft;
+  float up = s.y;
+  vec3 sky = dRamp((up + 4.0) / 42.0, vec3(1.0, 0.33, 0.36), vec3(0.88, 0.08, 0.58), vec3(0.30, 0.03, 0.55), vec3(0.045, 0.012, 0.17));
+  // clouds of light
+  float n = fxNoise(vec3(p.x * 0.028, p.y * 0.16, p.z * 0.05) + dRound(t, 1.0, 0.35));
+  sky = mix(sky, sky * 0.55 + vec3(0.02, 0.0, 0.10), smoothstep(0.42, 0.70, n) * 0.75);
+  vec3 col = sky;
+  // the sun
+  vec2 c = s - vec2(8.0, 13.5);
+  float r = length(c);
+  float bars = abs(fract(c.y / 3.0 - 4.0 * t) - 0.5) * 3.0;
+  float gap = dSat((7.0 - c.y) / 22.0) * 1.35;
+  float cut = smoothstep(gap - aa, gap + aa, bars) ;
+  vec3 sun = mix(vec3(1.0, 0.10, 0.52), vec3(1.0, 0.92, 0.30), dSat((c.y + 11.0) / 24.0));
+  col += vec3(1.0, 0.25, 0.42) * (0.62 * exp(-max(r - 12.5, 0.0) / 7.0));
+  col = mix(col, sun, (1.0 - smoothstep(12.5 - aa, 12.5 + aa, r)) * cut);
+  // the towns
+  vec3 far = mix(vec3(0.42, 0.04, 0.48), vec3(0.16, 0.02, 0.33), dSat(up / 24.0));
+  col = mix(col, far, a.r);
+  vec3 dNear = mix(vec3(0.045, 0.02, 0.12), vec3(0.015, 0.008, 0.055), dSat(up / 18.0));
+  col = mix(col, dNear, a.g);
+  float tw = fract(a.b * 7.3);
+  float lit = 0.40 + 0.60 * smoothstep(0.25, 0.60, dWave(t + tw) );
+  vec3 lamp = tw < 0.34 ? vec3(0.15, 0.95, 1.0) : tw < 0.68 ? vec3(1.0, 0.28, 0.75) : vec3(1.0, 0.82, 0.40);
+  col = mix(col, lamp, smoothstep(0.08, 0.22, a.b) * lit * a.g);
+  float dLine = 1.0 - smoothstep(0.06, 0.06 + 1.6 * aa, a.a * 1.5);
+  float runl = dWave(s.x / 70.0 - 2.0 * t); runl = runl * runl * runl;
+  col += mix(vec3(0.0, 0.85, 1.0), vec3(1.0, 0.45, 1.0), dSat(runl)) * (dLine * (0.45 + 0.9 * runl) * smoothstep(-15.0, 0.0, up));
+  col += vec3(0.0, 0.55, 0.85) * (exp(-a.a * 5.0) * 0.20);
+  // the grid: from the shoulders up
+  float g = smoothstep(27.5, 30.5, up);
+  vec2 cell = vec2(p.x / 6.0 + 4.0 * t, p.z / 4.4);
+  vec2 f = abs(fract(cell) - vec2(0.5, 0.5));
+  float gx1 = (0.5 - f.x) * 6.0, gz1 = (0.5 - f.y) * 4.4;
+  float gl = max(1.0 - smoothstep(0.13, 0.13 + 2.0 * aa, gx1), 1.0 - smoothstep(0.13, 0.13 + 2.0 * aa, gz1));
+  float halo = exp(-gx1 * 1.5) + exp(-gz1 * 1.5);
+  vec3 floor1 = mix(vec3(0.055, 0.01, 0.17), vec3(0.015, 0.005, 0.07), dSat((up - 28.0) / 30.0)) + vec3(0.45, 0.02, 0.55) * halo * 0.45;
+  float pulse = dWave(p.x / 95.0 + t); pulse = pulse * pulse; pulse = pulse * pulse;
+  floor1 = mix(floor1, mix(vec3(0.95, 0.12, 0.85), vec3(0.45, 1.0, 1.0), pulse), gl);
+  col = mix(col, floor1, g);
+  float hor = abs(up - 29.0);
+  col += vec3(0.2, 0.95, 1.0) * (1.0 - smoothstep(0.28, 0.28 + 2.0 * aa, hor)) + vec3(0.0, 0.5, 0.75) * exp(-hor * 0.75);
+  col += vec3(0.10, 0.90, 1.0) * (e.r * 0.75 + e.g * 0.25);
+  return dEnd(col, e.b);
+}
+
+vec3 design(vec2 uv, float at, float soft) {
+  vec4 e = fxMap0(uv);
+  vec3 c = vec3(0.012, 0.013, 0.017);
+  if (e.b > 0.01) c = dPaint(uv, at, soft, e);
+  return c;
+}

@@ -1,0 +1,30 @@
+{
+ "v": 1,
+ "id": "c9dc573a2f19c0e4",
+ "name": "Hanami",
+ "body": 23,
+ "side": 1024,
+ "loop": 14,
+ "maps": [
+  {
+   "file": "map0.bin",
+   "side": 1024,
+   "kind": "rgba8"
+  },
+  {
+   "file": "map1.bin",
+   "side": 1024,
+   "kind": "rgba8"
+  },
+  {
+   "file": "map2.bin",
+   "side": 1024,
+   "kind": "rgba8"
+  },
+  {
+   "file": "place.bin",
+   "side": 512,
+   "kind": "rgba16"
+  }
+ ]
+}

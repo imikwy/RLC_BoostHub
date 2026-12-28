@@ -1,0 +1,55 @@
+float dSat(float v) { return clamp(v, 0.0, 1.0); }
+float dWave(float x) { return 0.5 + 0.5 * cos(6.2831853 * x); }
+vec3 dRound(float t, float k, float s) { float a = 6.2831853 * t + k; return vec3(cos(a), sin(a), cos(a + 1.9)) * s; }
+vec3 dRamp(float v, vec3 a, vec3 b, vec3 c, vec3 d) {
+  v = clamp(v, 0.0, 1.0);
+  return v < 0.33 ? mix(a, b, v / 0.33) : v < 0.7 ? mix(b, c, (v - 0.33) / 0.37) : mix(c, d, (v - 0.7) / 0.3);
+}
+vec3 dHue(float h) { return vec3(0.5 + 0.5 * cos(6.2831853 * h), 0.5 + 0.5 * cos(6.2831853 * (h - 0.33)), 0.5 + 0.5 * cos(6.2831853 * (h - 0.67))); }
+// centimetres on the car: x tail to nose, y up, z out from the middle
+vec3 dPlace(vec2 uv) { vec3 p = fxMap2(uv).xyz * 269.804; return vec3(p.x - 60.364, p.y - 9.361, p.z); }
+// the car's side laid out flat, up to the middle of the roof
+vec2 dSheet(vec3 p) { return vec2(p.x, p.y + 0.9 * (32.0 - p.z)); }
+// parts nobody looks at (the ground side) are dark
+vec3 dEnd(vec3 c, float dim) { c = clamp(c * (dim < 0.1 ? 1.0 : 0.25 + 0.75 * dim), 0.0, 1.0); return dim < 0.1 ? c * 0.07 + vec3(0.012, 0.013, 0.017) : c; }
+
+// cut crystal: every facet breaks the light its own way, and the light turns
+vec3 dPaint(vec2 uv, float t, float soft, vec4 e) {
+  vec4 a = fxMap1(uv);
+  vec3 p = dPlace(uv);
+  vec2 s = dSheet(p);
+  float d = a.r * 2.0;
+  float aa = 0.05 + 0.05 * soft;
+  float grad = a.a - 0.5;
+  float n = fxNoise(p * 0.045 + dRound(t, 0.5, 0.4));
+  float h = s.x / 88.0 + s.y / 120.0 + 0.42 * a.g + grad * 0.75 + 0.45 * n - t;
+  vec3 hue = dHue(h);
+  vec3 rich = hue * hue * (3.0 - 2.0 * hue) * vec3(1.0, 0.86, 1.0);
+  // three kinds of facet: deep colour, pearl, mirror
+  float shade = 0.34 + 0.95 * a.b * (0.55 + a.a * 0.8);
+  vec3 deep = rich * shade;
+  vec3 pearl = mix(vec3(0.90, 0.90, 0.97), hue, 0.45) * (0.62 + 0.38 * a.a);
+  float mir = 0.5 + 0.5 * cos(6.2831853 * (2.0 * t + a.b * 3.0 + grad * 1.6));
+  vec3 mirror = mix(vec3(0.03, 0.03, 0.09), vec3(1.0, 1.0, 1.0), mir * mir * mir) * mix(vec3(1.0, 1.0, 1.0), hue, 0.45);
+  float kind = fract(a.g * 5.0 + a.b * 3.0);
+  vec3 col = kind < 0.62 ? deep : kind < 0.74 ? pearl : mirror;
+  // a facet lights up when its angle is met
+  float met = dWave(t + a.b); met = met * met; met = met * met; met = met * met; met = met * met;
+  col = mix(col, vec3(1.0, 1.0, 1.0), met * (0.15 + 0.65 * a.a));
+  // inner reflections, thin rainbow lines
+  float in1 = abs(fract(d * 1.05 + a.g * 3.0) - 0.5);
+  col += dHue(h + 0.35) * ((1.0 - smoothstep(0.02, 0.10, in1)) * 0.20 * smoothstep(0.2, 0.6, d));
+  float edge = 1.0 - smoothstep(0.09, 0.09 + 1.6 * aa, d);
+  float run = dWave((s.x + 0.4 * s.y) / 80.0 + t); run = run * run * run;
+  col = mix(col, mix(vec3(0.93, 0.95, 1.0), vec3(1.0, 1.0, 1.0), run), edge * (0.30 + 0.70 * run));
+  col += vec3(0.75, 0.85, 1.0) * (exp(-d * 3.6) * (0.04 + 0.50 * run));
+  col = mix(col, mix(vec3(1.0, 1.0, 1.0), dHue(h + 0.5), 0.25), dSat(e.r * 0.45));
+  return dEnd(col, e.b);
+}
+
+vec3 design(vec2 uv, float at, float soft) {
+  vec4 e = fxMap0(uv);
+  vec3 c = vec3(0.012, 0.013, 0.017);
+  if (e.b > 0.01) c = dPaint(uv, at, soft, e);
+  return c;
+}
