@@ -1,0 +1,550 @@
+Feature & Mechanics Specification — Staff Rework + Youth Academy (v4.0.2)
+=========================================================================
+
+This document describes exactly what the two addons do — every feature, rule, and exact number — so
+that the creators of another RL Career Hub mod can implement the same features and mechanics in
+their own mod. It is intentionally implementation-agnostic: there is no addon-manager wiring, no
+code architecture, and no save-schema detail here. How you build it is up to you; this is the
+requirements spec of what to build.
+
+----------------------------------------------------------------------------------------------------
+
+1. Overview
+===========
+
+Two addons ship together and interoperate:
+
+Addon         | What it adds
+--------------+----------------------------------------------
+Staff Rework  | Eleven staff roles across three tiers, role
+              | attributes that scale effects, 1–5 season
+              | contracts with renewals and expiry, a staff
+              | market, XP/training, loan management,
+              | financial preferences, and an Analysis tab.
+Youth Academy | A buildable/upgradeable academy (levels
+              | 1–10), scouting hub with prospect generation,
+              | weekly academy development, youth loans,
+              | prospect promotion to first-team contracts,
+              | and specialisations (Training Ground,
+              | Performance Lab, Second Chance, Residence,
+              | Open Trials, Scouting Hub).
+
+Staff Rework is the dependency: Youth Academy reads staff roles (Scout, Youth Development Coach,
+Loan Manager, Engineer, Financial Director) and their attributes to scale its own mechanics.
+
+----------------------------------------------------------------------------------------------------
+
+2. Staff Rework — Features & Mechanics
+======================================
+
+2.1 Staff Roles & Tiers
+-----------------------
+
+Eleven roles, each with three tiers (Tier I / II / III). Each role has a hard cap on how many can be
+hired simultaneously:
+
+Role                    | Max hired | HQ required for Tier II    | HQ required for Tier III
+------------------------+-----------+----------------------------+---------------------------
+Scout                   | 3         | Training centre (HQ III)   | Esports campus (HQ V)
+Mental Coach            | 1         | Performance centre (HQ IV) | Flagship HQ (HQ VI)
+Media Trainer           | 1         | Gaming house (HQ I)        | Performance centre (HQ IV)
+Assistant Coach         | 1         | Bootcamp house (HQ II)     | Performance centre (HQ IV)
+Engineer                | 1         | None                       | None
+Physiotherapist         | 1         | Performance centre (HQ IV) | Esports campus (HQ V)
+Youth Development Coach | 1         | Training centre (HQ III)   | Esports campus (HQ V)
+Playstyle Coach         | 1         | Performance centre (HQ IV) | Flagship HQ (HQ VI)
+Loan Manager            | 1         | Training centre (HQ III)   | Esports campus (HQ V)
+Financial Director      | 1         | None                       | None
+Data Analyst            | 1         | None                       | None
+
+Losing or downgrading an HQ does not remove or demote existing staff; hiring/upgrading above the
+current HQ unlock is blocked until the facility tier is restored.
+
+2.2 Attributes & Effect Scaling
+-------------------------------
+
+Every hired staff member (except Data Analyst) carries role-specific attributes. Each attribute
+rolls within its tier's band:
+
+Tier     | Attribute band | Floor anchor
+---------+----------------+-------------
+Tier I   | 3–8            | 3
+Tier II  | 9–14           | 9
+Tier III | 15–20          | 15
+
+Effect formula: each attribute point above the floor anchor adds +3% to that role's effect values.
+At the anchor the multiplier is exactly 1.00; five points above gives x1.15 (+15% max). Wages,
+signing fees, and renewal asks follow the same rule: the listed value is the tier base at the
+anchor, rising up to +15% for a candidate five points above it.
+A fresh market hire rolls each attribute inside its tier band, so new signings usually land slightly
+above the anchor. Upgrading a member to a higher tier sets each attribute to the new tier's floor —
+but keeps any attribute already above that floor, so training never makes anyone worse. Staff from
+older saves without attribute data act at their tier's anchor, delivering exactly the documented
+tier effects.
+
+2.3 Role-by-Role Effects
+------------------------
+
+Scout — Higher tiers shorten player-scouting jobs and narrow potential estimates; assigned to Youth
+Academy they improve prospect estimates but cannot take regular scouting jobs.
+
+Tier | Speed          | Spread | Regional youth | Potential      | Rating range    | Specialism
+     |                |        | prospect odds  | range width    | width           | bonus in own
+     |                |        | (Standard /    |                |                 | region
+     |                |        | Promising /    |                |                 |
+     |                |        | Prodigy)       |                |                 |
+-----+----------------+--------+----------------+----------------+-----------------+----------------
+I    | 1.0x           | ±3     | 70% / 25% / 5% | up to 30 pts   | up to 15 pts    | +3 pts Standard
+     |                |        |                |                |                 | ->Promising
+II   | 1.3x (~23%     | ±2     | 55% / 35% /    | up to 20 pts   | up to 10 pts    | +4 pts
+     | shorter)       |        | 10%            |                |                 |
+III  | 1.8x (~44%     | ±1     | 45% / 40% /    | up to 15 pts   | up to 5 pts     | +5 pts
+     | shorter)       |        | 15%            |                |                 |
+
+Searches outside the club's region trade 5 points of Standard for Prodigy. Scout's Efficiency
+attribute speeds up scouting jobs; Eye for Talent shifts Youth Academy prospect quality odds by 0.5
+percentage points per point above anchor.
+Mental Coach — On each game advance: restores X% of squad morale lost and adds Y% to morale gained;
+restores Z% of morale drops from player-chat replies/refusals/media offers; reduces form loss after
+defeats by W%.
+
+Tier | Morale restored | Morale gained | Chat/refusal/media restore | Form loss reduction
+-----+-----------------+---------------+----------------------------+--------------------
+I    | 5%              | 3%            | 5%                         | 10%
+II   | 10%             | 6%            | 10%                        | 20%
+III  | 15%             | 10%           | 20%                        | 30%
+
+Media Trainer — Boosts club sponsorship income and follower growth; reduces cooldown after an
+accepted media offer; with Club Business, supported income also receives the same boost.
+
+Tier | Sponsorship & follower boost | Cooldown reduction
+-----+------------------------------+-------------------
+I    | 10%                          | up to 3 days
+II   | 20%                          | up to 4 days
+III  | 30%                          | up to 5 days
+
+Optional preferences (off by default): manual handling, auto-accept the highest-paying schedule-safe
+offer per player, or email recommendation per player's highest-paying safe offer. Auto-accept and
+recommendations are mutually exclusive.
+Assistant Coach — Shortens training cooldown and increases training gains. Every tier unlocks Auto-
+Train.
+
+Tier | Cooldown reduction | Training gain increase | Auto-Train preferences unlocked
+-----+--------------------+------------------------+----------------------------------------------
+I    | 1 day              | 5%                     | runs only manually-filled sessions; Auto-
+     |                    |                        | Fill, skip-ceiling, slot-selection locked
+II   | 2 days             | 7%                     | unlocks Auto-Fill and skip-ceiling
+III  | 2 days             | 10%                    | unlocks all slot-selection strategies +
+     |                    |                        | kickoff-strategy training preference
+
+Kickoff strategies (learned via base-game session requirements): Delay (1 session), Fake (2),
+Directional (2), Spanish (3), Wall (3). While learning a kickoff strategy, Auto-Train learns it
+instead of training players; Auto-Fill and other preferences pause and resume afterward.
+Engineer — Discounts facility purchase/upgrade costs, monthly facility rent/upkeep, all Youth
+Academy costs, and Club Business building purchases.
+
+Tier | Discount
+-----+---------
+I    | 15%
+II   | 25%
+III  | 40%
+
+Scaled by the Engineer's Cost Control attribute (+3% per point above anchor), capped at 45%.
+Available without an HQ unlock at all tiers.
+Physiotherapist — Shortens each newly applied player absence by up to X% (rounded down to whole
+days; at least 1 day remains; existing absences not shortened retroactively).
+
+Tier | Absence reduction
+-----+------------------
+I    | 10%
+II   | 20%
+III  | 35%
+
+Youth Development Coach — Adds +X to reachable potential for club players aged 22 or younger (up to
+99); restores X% of rating lost by players aged 24+ at season start. In Youth Academy, adds a weekly
+growth chance and +0.25 rating per success at ages 15–17.
+
+Tier | Potential boost | Season-start rating     | Academy weekly growth   | Academy gain per
+     |                 | restore (24+)           | chance (15–17)          | success (15–17)
+-----+-----------------+-------------------------+-------------------------+------------------------
+I    | +1              | 15%                     | 10%                     | +0.25
+II   | +2              | 30%                     | 15%                     | +0.25
+III  | +3              | 50%                     | 20%                     | +0.25
+
+Coach chance falls by 5 percentage points and gain by 0.05 every three-year age band, to floors of
+5%/10%/15% chance and +0.05 gain (ages 27+). Not scaled by Teaching. These bonuses stack with the
+Academy's level-based growth.
+Playstyle Coach — Choose one of six playstyle focuses (Bruiser, Relentless, Tiki Taka, Anticipate,
+Technical, Trickster). Matching players (style is main, secondary, or tertiary) who appear in a
+completed series get one development roll; draws and unused substitutes get none. Gains stop at
+reachable potential and 99.
+
+Tier | Win chance | Loss chance | Rating gain
+-----+------------+-------------+------------
+I    | 25%        | 12.5%       | +0.05
+II   | 40%        | 20%         | +0.05
+III  | 40%        | 20%         | +0.10
+
+If the coach's style specialism matches the focus, win chance gains 4 points and loss chance gains
+2, capped at 50%. Sends an inbox report after each completed series.
+Loan Manager — Enables youth and non-youth loan lists and incoming offers with a random weekly wage
+split in 10-point increments from 0/100 to 100/0. Sends monthly reports (including quiet months) and
+immediate completion reports. Loans are recalled seven days before the next season; returned
+players' morale is restored to Happy (70), wants-out/refusal flags cleared.
+
+Tier | Active loan capacity (shared youth + non- | Youth dev: win / loss | Non-youth dev: win / loss
+     | youth)                                    |                       |
+-----+-------------------------------------------+-----------------------+--------------------------
+I    | 2                                         | 30% / 15% of +0.05    | 20% / 10% of +0.02
+II   | 3                                         | 40% / 20% of +0.05    | 30% / 15% of +0.02
+III  | 5                                         | 50% / 25% of +0.05    | 40% / 20% of +0.02
+
+Development roll per completed host-club fixture; appearance is not required; growth stops at
+reachable potential and 99.
+Financial Director — Reduces player, content-creator, and staff wage demands during new negotiations
+(never for Financial Director hires themselves). Also reduces content-creator DM demands when a new
+DM is opened. Existing DMs and user-entered offers are unchanged. No transfer-fee reduction.
+
+Tier | Wage demand reduction | Creator DM reduction
+-----+-----------------------+---------------------
+I    | 5%                    | 5%
+II   | 10%                   | 10%
+III  | 15%                   | 15%
+
+Financial Preferences (unlocked while employed): Auto-manage Finances (off by default) with policies
+— "Correct payroll shortfalls only", "Keep payroll covered; move excess wage allowance to
+transfers", "Prioritize wages over transfers". Can automatically pay outstanding facility rent on
+the next supported finance update. Optional monthly expense reports (off by default).
+Data Analyst — Unlocks the full Analysis tab. Higher tiers add optional monthly club reports and
+pre-match opponent previews. Exempt from XP (no attributes to train).
+
+Tier | Analysis features
+-----+----------------------------------------------
+I    | All Analysis features using available
+     | recorded career data
+II   | + optional monthly report on club results,
+     | standout players, areas to watch
+III  | + optional detailed preview of the next
+     | opponent before each user-club fixture
+
+2.4 Contracts System
+--------------------
+
+Hiring: Staff sign for 1 to 5 seasons (default 2). Asking wages and signing fees are computed from
+tier base x attribute factor x personal factor (0.95–1.05 random), rounded to the nearest 100
+(standard money) or 5 (real money). Financial Director discount applies to staff demands (never for
+Financial Director hires themselves). Requires weekly wage budget room and club budget for fee + any
+severance.
+Renewals: Open during the final 11 months of a contract (335 days). A 1-week warning mail is also
+sent. Renewal asking wage is recalculated from the member's current attributes and personal factor —
+trained staff (higher attributes) cost more to keep. Renewal extends the contract end date by the
+chosen number of seasons and adds to contractSeasons. Wage budget room required for any increase.
+Expiry & departure: When a contract expires without renewal, the staff member departs immediately.
+Active scouting searches assigned to them are cancelled (no refund, no report). Their accumulated XP
+and attributes are lost. They return to the market as a 30-day listing with their current attributes
+and asking terms.
+Severance: Replacing or firing contracted staff mid-term charges severance:
+severance = min(52 weeks, remaining weeks x 0.5) x weekly wage
+(remaining weeks = days left on contract ÷ 7). Paid from club budget on top of any signing fee.
+Staff market: Market listings are generated per role and tier — 3 listings per role/tier (4 per tier
+for Scout). About one in three non-permanent listings leave each month ("taken by another club") and
+are replaced by newly generated listings in the same role and tier; empty slots refill at the next
+monthly refresh. Data Analyst listings are permanent (one per tier, never leave). Former staff
+return as 30-day listings. Listings carry rolled attributes, personal factor, specialism (Scout: one
+of 7 regions; Playstyle Coach: one of 6 styles), asking wage and fee.
+Tier upgrades: Cost $25,000 (Tier II) or $100,000 (Tier III) flat training fee from club budget.
+Resets the XP bar to zero. Attributes set to the new tier's floor, keeping any already above it.
+Wage, hire date, and contract length/end date stay untouched until the next renewal.
+
+2.5 XP & Training
+-----------------
+
+Every non-exempt staff member earns XP from work:
+
+Event                                         | XP
+----------------------------------------------+----
+Played club fixture                           | +5
+Delivered scouting report                     | +15
+Academy growth week (Youth Coach, while >=1   | +5
+prospect enrolled)                            |
+Successful loan development roll (Loan        | +5
+Manager)                                      |
+
+Data Analyst earns 0 XP (exempt). XP accrual pauses while every attribute sits at the tier cap.
+Each tier has its own bar size: Tier I = 100, Tier II = 150, Tier III = 200. A full bar means one
+training point is ready. The bar holds at full; any further XP is discarded until the point is
+spent. Spending the point (Train +1) raises one role attribute by +1, capped at the tier maximum
+(Tier I = 8, Tier II = 14, Tier III = 20). Without a choice, the weakest trainable attribute is
+raised. Spending resets the bar to zero.
+When a bar fills, the inbox receives one "Staff Training Ready" mail per member, naming the member,
+role, tier, and which attribute Train +1 will raise. One mail per full bar; spending the point or
+upgrading the member clears the marker so the next full bar mails again.
+
+2.6 Analysis Tab (requires Data Analyst)
+----------------------------------------
+
+The Analysis tab is always visible but locked without a hired Data Analyst (lock screen with a
+button to the Staff tab). With a Data Analyst it contains three sections: Overview, Team Analytics,
+and Player Analytics. The former Analysis Preferences section now lives in the Staff tab's Staff
+Responsibilities/Preferences view (see section 2.7).
+Overview cards: Club vs Region Average, Player vs Accessible-Player Average, Latest vs Previous
+Recorded Fixtures, Player Performance by Fixture Result, Top Players, Player Quadrant Comparison,
+Finishing Efficiency, Defensive Contribution, Player Trend.
+Key derived metrics:
+- Saves per Goal Allowed (SVPGA) = player saves ÷ club goals conceded
+- Goal Participation% = (player goals + assists) ÷ team goals
+- Shot Conversion% = goals ÷ shots
+- Win rate, goals for/against per fixture, goal difference per fixture
+- Player Score = summed match-line points
+Quadrant chart: Splits the filtered player pool at each stat's median. Your club's players are blue;
+other clubs' players are pink/hollow. Click a point to inspect name, club, plotted values.
+Club Attack vs Defense: Compares each club's goals for and goals against per individual game; marks
+the managed club with a contrasting outline; reports W/L and fixture sample.
+Defensive Contribution: Plots player saves per individual game against club's goals conceded per
+individual game; SVPGA available on a selected player.
+Finishing Efficiency: Compares player shots per individual game with Shot Conversion%; includes
+goals per individual game plus player-season games and shots sample.
+Reports (Data Analyst Tier II/III): Monthly club report (previous completed calendar month: win
+rate, goals for/against per fixture, goal contribution concentration, save leaders, player
+improvements/declines, best/worst series, biggest mover) and opponent preview (next unplayed user-
+club fixture within 7 days: form, series record, goals per fixture, head-to-head, key findings,
+standout players, tactical sections — style profile, top two threats, defensive weak point). Reports
+are sent once per month/once per next fixture, not backlogged.
+
+2.7 Staff Tab Layout — Club Staff & Staff Responsibilities/Preferences
+----------------------------------------------------------------------
+
+The Staff tab is organized into two views:
+- Club Staff — shows only the staff themselves: the roster, hiring, the staff market, contracts,
+  attributes, XP/training points, and tier upgrades.
+- Staff Responsibilities/Preferences — gathers every preference panel in one place: training
+  preferences (Assistant Coach), media offer preferences (Media Trainer), financial preferences
+  (Financial Director), and the Data Analyst report preferences (monthly club report, opponent
+  preview).
+Preference behaviour and defaults are unchanged — only their location moved. The Analysis tab keeps
+Overview, Team Analytics, and Player Analytics; its former Analysis Preferences section lives in the
+Staff Responsibilities/Preferences view.
+
+----------------------------------------------------------------------------------------------------
+
+3. Youth Academy — Features & Mechanics
+=======================================
+
+3.1 Facility Build & Upgrades
+-----------------------------
+
+The academy is a facility with levels 1–10, always accessible from the Squad tab (below Training).
+Building and upgrading costs money, grants youth slots, and improves weekly growth chance and rating
+gain per success.
+
+Level | Base cost (real money) | Slots (base) | Weekly growth chance | Rating gain per success
+------+------------------------+--------------+----------------------+------------------------
+1     | 200,000                | 2            | 10.25%               | +0.01
+2     | 500,000                | 3            | 11.00%               | +0.02
+3     | 1,000,000              | 4            | 11.75%               | +0.03
+4     | 1,200,000              | 5            | 12.50%               | +0.04
+5     | 1,400,000              | 6            | 13.25%               | +0.05
+6     | 1,600,000              | 7            | 14.00%               | +0.06
+7     | 1,800,000              | 8            | 14.75%               | +0.07
+8     | 2,000,000              | 9            | 15.50%               | +0.08
+9     | 3,000,000              | 10           | 16.25%               | +0.09
+10    | 5,000,000              | 11           | 17.00%               | +0.10
+
+Formula: weekly chance = 10.25% + (level - 1) x 0.75 pp; rating gain = level x 0.01. Costs scale x35
+in legacy economy mode. Engineer discount applies (15/25/40%, scaled by Cost Control, capped at
+45%).
+
+3.2 Rent, Arrears & Suspension
+------------------------------
+
+Monthly rent = 1.5% of cumulative discounted facility spend (build + upgrades, Engineer-discounted),
+paid each month. Specialisation fees do not change rent.
+- Missed payment -> arrears accumulate; inbox mail on misses 1–3.
+- 3 consecutive missed payments -> Academy suspended: development, new searches, upgrades, and
+  specialisation actions blocked until rent paid. Facility is never lost.
+- Pay arrears via "Pay now" or Financial Director auto-pay; paying rent + arrears reopens the
+  academy and sends a "Youth Academy reopened" mail.
+
+3.3 Specialisations
+-------------------
+
+Unlock at Level 5; Rank II upgrade at Level 10. One active specialisation at a time. Switching costs
+2,000,000, once per season (first choice does not consume the switch), resets the new specialisation
+to Rank I with no refund, blocked if suspended or if leaving Residence would leave more enrolled
+prospects than base capacity.
+
+Specialisation       | Rank I effect         | Rank II effect        | Rank I cost | Rank II upgrade
+---------------------+-----------------------+-----------------------+-------------+----------------
+Training Ground      | +5 pp weekly growth   | +10 pp                | 1,500,000   | 2,500,000
+                     | chance                |                       |             |
+Performance Lab      | +0.10 rating per      | +0.15                 | 1,500,000   | 2,500,000
+                     | success               |                       |             |
+Second Chance        | 25% retry on failed   | 50% retry             | 1,500,000   | 2,500,000
+Programme            | roll                  |                       |             |
+Residence            | +2 Academy places     | +5 places (max 16 at  | 3,000,000   | 5,000,000
+                     |                       | L10)                  |             |
+Open Trials          | 1 free home           | 2–3 prospects, Tier   | 500,000     | 1,000,000
+                     | trial/season: 1–2     | II odds + 1 paid      |             |
+                     | prospects, Tier I     | overseas trial/season |             |
+                     | odds                  |                       |             |
+Scouting Hub         | Every search is free, | Searches stay free    | 1,500,000   | 2,500,000
+                     | home or overseas (a   | and finish 1 month    |             |
+                     | $0 "Free (Scouting    | sooner (options 2/4/6 |             |
+                     | Hub)" line is still   | -> effective 1/3/5)   |             |
+                     | recorded in the club  |                       |             |
+                     | ledger)               |                       |             |
+
+All specialisation spend is tracked separately from rent spend, so it never changes monthly rent.
+
+3.4 Scouting & Prospect Generation
+----------------------------------
+
+Requires a hired Staff Rework Scout (role === "scout") not already assigned to the Academy and not
+busy on normal scouting jobs. Multiple scouts may search the same country/region simultaneously.
+Search options: 2 / 4 / 6 months (effective 1 / 3 / 5 months under Scouting Hub Rank II). Fees are
+paid upfront and non-refundable (a free Scouting Hub search charges nothing and forfeits nothing on
+cancel); no report if canceled early.
+
+Option   | Same-region cost | Different-region cost | Prospect count
+---------+------------------+-----------------------+---------------
+2 months | 20,000           | 40,000                | 0–1
+4 months | 35,000           | 70,000                | 1–2
+6 months | 50,000           | 100,000               | 1–3
+
+Under Scouting Hub Rank I or II every search is free — home and overseas alike — regardless of the
+prices above; a $0 "Free (Scouting Hub)" expense line is still recorded in the club ledger for
+visibility, and cancelling a free search forfeits nothing. Without the specialisation, cost is
+independent of Scout tier.
+Prospect generation: Seeded per save (randomSeed) + assignment + month, deterministic via
+SHA-256/xorshift128 PRNG. Every prospect is age 15 with an esports-handle name, base rating 40–69,
+and a bot playstyle profile (10 profiles across 6 styles).
+Quality odds by Scout tier (Standard / Promising / Prodigy, rating–79 / 80–89 / 90–99):
+- Tier I: 70% / 25% / 5%
+- Tier II: 55% / 35% / 10%
+- Tier III: 45% / 40% / 15%
+Modifiers:
+- Different region: Standard -5%, Prodigy +5%
+- Scout Eye for Talent: +0.5 pp per point above tier anchor (shifted from Standard, 70%->Promising,
+  30%->Prodigy; Standard floored at 20%)
+- Scout regional specialism (matches search region): +3/+4/+5 pp Standard->Promising at Tiers
+  I/II/III
+- Youth Coach potential bonus: +1/+2/+3 to rolled potential at Tiers I/II/III
+Estimate windows (shown to player, not true values): rating width 15/10/5, potential width 30/20/15
+at Tiers I/II/III, randomly shifted and clamped so the true rating isn't leaked.
+Inbox reports: Delivered when the search completes. Found > 0: names the scout, count, location,
+duration. Found 0 (only possible on the 2-month/1-month option): "unable to find any youth
+prospects; the search fee is not refunded" + guarantee sentence ("Searches of 4 or 6 months always
+find at least one prospect" — or "3 or 5 months" under Scouting Hub Rank II). Up to 28 reports
+retained per scout assignment.
+
+3.5 Weekly Academy Development
+------------------------------
+
+Weekly rolls every 7 days (max 520 catch-up weeks per tick), with or without a Youth Development
+Coach. Combined chance = academy level chance + spec bonus + coach chance (Teaching-scaled), capped
+at 95%. Repeat-roll loop until a failed roll ends the week; optional single retry from Second Chance
+Programme. Stops at min(99, potential).
+Coach growth by age band (15–17 base): chance 10%/15%/20% and gain +0.25 at Tiers I/II/III; falls by
+5 pp chance and 0.05 gain every three years, to floors of 5%/10%/15% chance and +0.05 gain.
+Monthly development report mail + last 6 months inline rating history. Max 24 development reports
+retained. Prospects age +1 on season rollover.
+
+3.6 Promotion to First-Team Contract
+------------------------------------
+
+Sign an academy prospect as starter (200/week, clears native sub role) or sub (100/week, sets native
+sub role) for 2 seasons. Checks: 7-player roster limit (including reserved loan returns), 1-import
+limit (including reserved loan returns), and verified weekly wage room. Preserves exact rating,
+floored rating, age, potential base, potential, coach bonus, and playstyles. Frees the academy slot.
+Promoted players are excluded from future academy development reports.
+When a promoted youth player's main-squad contract renews from <=1 season to more than before, they
+are reclassified as non-youth, clearing loan listings/offers and making them eligible for standard
+staff-rework loans.
+
+3.7 Youth Loans (requires Loan Manager)
+---------------------------------------
+
+Managed from Squad rows and Transfers > Youth Loans. Shared active-loan capacity with staff-rework
+non-youth loans (2/3/5 at Loan Manager Tiers I/II/III).
+Offers appear in open transfer windows: 10–50 fixtures in steps of 5, capped to the host's best-case
+remaining fixtures (no offers/accepts within 7 days of next season). Random parent/host wage split
+in 10-point increments from 0/100 to 100/0.
+Per completed host-club fixture (appearance not required): youth development roll — Tier I 30% win /
+15% loss of +0.05; Tier II 40% / 20%; Tier III 50% / 25%. Scaled by Loan Manager Mentoring
+attribute. Capped at reachable potential and 99.
+Monthly + immediate final inbox reports. Manual recall anytime; automatic recall 7 days before next
+season plus season rollover safety net. On return, morale restored to >=70 (Happy), wants-
+out/refusal flags cleared.
+
+3.8 Transfer Guards
+-------------------
+
+Wraps the game's transfer completion to:
+- Block transferring out actively loaned youth (except recall to parent, same host, or expired
+  contract return).
+- Block incoming transfers that would violate the parent's reserved 7-player roster cap or 1-import
+  limit.
+
+----------------------------------------------------------------------------------------------------
+
+4. Cross-Addon Interactions
+===========================
+
+Interaction             | How it works
+------------------------+----------------------------------------------
+Engineer discount       | Staff Rework's Engineer discounts Youth
+                        | Academy
+                        | build/upgrade/specialisation/switch/search
+                        | costs and monthly rent (15/25/40%, scaled by
+                        | Cost Control, capped at 45%).
+Scout                   | Youth Academy scouting requires a hired Staff
+                        | Rework Scout; assigned scouts are stripped
+                        | from the normal scouting picker. Scout Eye
+                        | for Talent shifts prospect quality odds;
+                        | Scout regional specialism gives +3/+4/+5 pp.
+Youth Development Coach | Adds weekly growth chance (+10/15/20%) and
+                        | +0.25 rating per success to academy
+                        | development; Teaching attribute does not
+                        | scale it.
+Loan Manager            | Shared active-loan capacity (2/3/5) across
+                        | youth loans and staff-rework non-youth loans;
+                        | wage splits allocate payroll between parent
+                        | and host clubs.
+Financial Director      | Auto-pay can settle Youth Academy rent
+                        | arrears; staff demand discounts apply to
+                        | Youth Academy hiring/renewal wages.
+XP grant                | Youth Academy reports { growthWeeks,
+                        | scoutReports, loanDevelopments } to Staff
+                        | Rework for staff XP after each game advance.
+
+----------------------------------------------------------------------------------------------------
+
+5. Exact Numbers Reference (quick copy)
+=======================================
+
+Attribute bands: Tier I 3–8 (anchor 3), Tier II 9–14 (anchor 9), Tier III 15–20 (anchor 15). Effect:
++3% per point above anchor, max +15%.
+XP bars: Tier I 100 / Tier II 150 / Tier III 200. Train +1 caps: 8 / 14 / 20. Tier upgrade cost:
+$25,000 / $100,000. XP awards: +5 fixture / +15 scouting report / +5 academy week / +5 loan dev
+roll.
+Contracts: Length 1–5 seasons (default 2). Renewal window: final 11 months (335 days) + 1-week
+warning. Severance: min(52, remainingWeeks x 0.5) x weekly wage. Departed staff -> 30-day market
+listing. Market: 3 listings per role/tier (4 for Scout), ~1/3 turnover monthly.
+Academy levels: Costs 200k/500k/1M/1.2M/1.4M/1.6M/1.8M/2M/3M/5M. Slots 2->11. Weekly chance
+10.25%->17.00% (+0.75 pp/level). Rating gain +0.01->+0.10 per level. Rent 1.5%/month of cumulative
+spend. Suspend after 3 missed months.
+Specialisations: Unlock Level 5, Rank II Level 10, switch 2,000,000 once/season. Effects as in §3.3
+table.
+Scouting: Durations 2/4/6 months (effective 1/3/5 under Scouting Hub II). Scouting Hub Rank I+ makes
+every search free ($0 "Free (Scouting Hub)" ledger line kept); base costs otherwise 20k/40k,
+35k/70k, 50k/100k (same/different region). Counts [0,1]/[1,2]/[1,3]. Quality odds: 70/25/5,
+55/35/10, 45/40/15.
+Promotion: Starter 200/week, sub 100/week, 2 seasons. Roster max 7, import limit 1.
+Loans: Capacity 2/3/5 shared. Fixture options 10–50 step 5. Youth dev odds: 30/15, 40/20, 50/25 of
++0.05. Non-youth dev odds: 20/10, 30/15, 40/20 of +0.02. Wage split 0–100% in 10% steps. Recall 7
+days before season. Morale restore to 70 on return.
+
+----------------------------------------------------------------------------------------------------
+
+End of specification. If you need any mechanic clarified (exact rounding behavior, edge cases, or
+mail wording) before implementing, ask and I can pin it down from the source.
