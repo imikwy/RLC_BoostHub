@@ -39,6 +39,17 @@ node scripts/decal-codes.js upload "<decal>"
 for friends needs ffmpeg. Packed again under the same id, a decal is replaced for everybody who redeems from then on.
 Who has it already keeps the old one.
 
+Several at once: `pack` also takes a folder with design folders in it, and `upload` and `make` take `all`:
+
+```powershell
+node scripts/decal-codes.js pack "C:\path\to\designs"
+node scripts/decal-codes.js upload all
+node scripts/decal-codes.js make all 5 supporters
+```
+
+`upload all` leaves out what is on the server already, so it can be started again after a broken line. `make all 5` makes five
+codes for **each** decal.
+
 ## Set up, once
 
 1. `node scripts/decal-codes.js setup` makes our signing key and the word the server knows us by, in

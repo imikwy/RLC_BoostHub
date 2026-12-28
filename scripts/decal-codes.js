@@ -11,6 +11,7 @@
  *   node scripts/decal-codes.js setup                      once: makes the keys, writes the public one into the app
  *   node scripts/decal-codes.js server <address>           the server's address, for the app and for this script
  *   node scripts/decal-codes.js pack <folder>              a design's folder (decal-designs.js) becomes a package
+ *   node scripts/decal-codes.js pack <folder of folders>   every design in it, one package each
  *   node scripts/decal-codes.js pack <picture.png> --name <name> --body <car's number>     a still decal, 2048 x 2048
  *   node scripts/decal-codes.js upload <decal>             the package goes to the server
  *   node scripts/decal-codes.js make <decal> <how many> [label] [--until 2027-01-31]
@@ -19,7 +20,8 @@
  *   node scripts/decal-codes.js replace <code>             a new code for somebody who lost theirs; the old one goes off
  *   node scripts/decal-codes.js ping                       is it awake? (a free server sleeps after a week without use)
  *
- * <decal>: its name, or the first letters of its id.
+ * <decal>: its name, or the first letters of its id. For upload and make also "all": every packed decal (upload: those that
+ * are not on the server yet; make: so many codes for each).
  */
 
 const fs = require("fs");
@@ -118,6 +120,14 @@ function tool({ home = path.join(path.dirname(access.FILE), "decals"), app = APP
     },
     pack(/** @type {string} */ from, /** @type {any} */ _, /** @type {any} */ __, /** @type {any} */ opt) {
       const o = owner();
+      // a folder of designs: all are looked at before the first is packed, so a broken one does not leave half of them
+      if (fs.statSync(from).isDirectory() && !fs.existsSync(path.join(from, "design.json"))) {
+        const all = fs.readdirSync(from).filter((n) => designs.ID.test(n)).sort().map((n) => path.join(path.resolve(from), n));
+        if (!all.length) throw new Error("no design in this folder");
+        for (const d of all) designs.read(d);
+        for (const d of all) does.pack(d, _, __, {});
+        return;
+      }
       const list = load("decals.json", []);
       /** @type {Record<string, Buffer>} */ let files = {};
       let what;
@@ -153,6 +163,11 @@ function tool({ home = path.join(path.dirname(access.FILE), "decals"), app = APP
       say(`packed: ${what.name} (${what.id}), ${(data.length / 1048576).toFixed(1)} MB. Next: upload`);
     },
     async upload(/** @type {string} */ which) {
+      if (which === "all") {
+        const rest = load("decals.json", []).filter((/** @type {any} */ x) => !x.up);
+        for (const x of rest) await does.upload(x.id);
+        return void (rest.length || say("nothing to upload: every packed decal is on the server"));
+      }
       const d = find(which);
       const { url } = await ask({ do: "admin.upload", file: d.file });
       const r = await fetch(url, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: fs.readFileSync(at(d.id + ".bhg")), signal: AbortSignal.timeout(600000) });
@@ -162,6 +177,14 @@ function tool({ home = path.join(path.dirname(access.FILE), "decals"), app = APP
       say(`${d.name} is on the server`);
     },
     async make(/** @type {string} */ which, /** @type {string} */ many, /** @type {string} */ label, /** @type {any} */ opt) {
+      if (which === "all") {
+        const list = load("decals.json", []);
+        const waits = list.filter((/** @type {any} */ x) => !x.up);
+        if (!list.length || waits.length) throw new Error(list.length ? `upload first: ${waits.map((/** @type {any} */ x) => x.name).join(", ")}` : "no packed decal");
+        /** @type {string[]} */ const made = [];
+        for (const x of list) made.push(...(await does.make(x.id, many, label, opt)));
+        return made;
+      }
       const d = find(which);
       const n = Number(many);
       if (!(Number.isInteger(n) && n > 0 && n <= 1000)) throw new Error("how many? 1 to 1000");

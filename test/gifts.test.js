@@ -220,6 +220,49 @@ test("the whole way: packed, five codes, redeemed once, worn without internet, n
   await assert.rejects(me.off("BHD-1"), /no decal code/);
 });
 
+test("several at once: a folder of designs packed, all uploaded once, codes for each", async (t) => {
+  const { serve } = await import(pathToFileURL(path.join(__dirname, "../server/local.mjs")).href);
+  const home = path.join(tempDir("bh-gift-owner-"), "decals");
+  const app = path.join(tempDir("bh-gift-app-"), "gifts.json");
+  fs.writeFileSync(app, '{"server":"","keys":[]}');
+  const said = [];
+  const me = tool({ home, app, say: (x) => said.push(x) });
+  me.setup();
+  const s = await serve({ admin: /GIFTS_ADMIN:\n([a-f0-9]{64})$/.exec(said.at(-1))[1], sleep: async () => {}, log: () => {} });
+  t.after(() => s.close());
+  me.server(s.url);
+  const decals = () => JSON.parse(fs.readFileSync(path.join(home, "decals.json"), "utf8"));
+
+  const many = tempDir("bh-gift-many-");
+  assert.throws(() => me.pack(many, null, null, {}), /no design in this folder/);
+  await assert.rejects(me.make("all", "2", "", {}), /no packed decal/);
+  const ids = ["00000000000000a1", "00000000000000a2", "00000000000000a3"];
+  ids.forEach((id, i) => fs.renameSync(design(id, `Made up ${i}`), path.join(many, id)));
+  fs.writeFileSync(path.join(many, "open.json"), "{}"); // what is no design is left alone
+  const shader = path.join(many, ids[2], "shader.txt");
+  const text = fs.readFileSync(shader);
+  fs.writeFileSync(shader, "nothing");
+  assert.throws(() => me.pack(many, null, null, {}), /shader\.txt/);
+  assert.ok(!fs.existsSync(path.join(home, "decals.json")), "a broken one: none is packed");
+  fs.writeFileSync(shader, text);
+  me.pack(many, null, null, {});
+  assert.deepEqual(decals().map((d) => [d.id, d.up]), ids.map((id) => [id, false]));
+
+  await me.upload("Made up 0");
+  await assert.rejects(me.make("all", "2", "", {}), /upload first: Made up 1, Made up 2/);
+  said.length = 0;
+  await me.upload("all");
+  assert.deepEqual(said, ["Made up 1 is on the server", "Made up 2 is on the server"], "what is there already does not go up again");
+  await me.upload("all");
+  assert.match(said.at(-1), /nothing to upload/);
+
+  const made = await me.make("all", "2", "testers", {});
+  assert.equal(new Set(made).size, 6);
+  const pc = install({ config: JSON.parse(fs.readFileSync(app, "utf8")) }).start();
+  for (const code of [made[0], made[2], made[4]]) assert.equal((await pc.special.redeem(code)).ok, true);
+  assert.deepEqual(pc.lib.list().map((d) => d.id).sort(), ids);
+});
+
 test("when something is missing: no internet, a server that sleeps, a line that breaks, a package that is not ours", async (t) => {
   const { serve } = await import(pathToFileURL(path.join(__dirname, "../server/local.mjs")).href);
   const home = path.join(tempDir("bh-gift-owner-"), "decals");
