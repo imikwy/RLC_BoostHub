@@ -1,0 +1,1952 @@
+2026-12-31T13:12:22.257Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T13:12:22.315Z INFO  [ingame] the hub is drawn inside Rocket League
+2026-12-31T13:12:22.386Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T13:12:22.391Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T13:12:22.399Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T13:12:22.400Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T13:12:22.403Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T13:12:22.409Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T13:12:22.442Z INFO  [ranked] Ranked ready
+2026-12-31T13:12:22.443Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T13:12:22.447Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T13:12:22.450Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T13:12:22.469Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T13:12:22.470Z INFO  [bot-tuning] ready
+2026-12-31T13:12:22.470Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T13:12:22.471Z INFO  [browser] browser ready
+2026-12-31T13:12:22.472Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T13:12:22.520Z INFO  [car-presets] ready
+2026-12-31T13:12:22.520Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T13:12:22.523Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T13:12:22.528Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T13:12:22.530Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T13:12:22.533Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T13:12:22.536Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T13:12:22.538Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T13:12:22.544Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T13:12:22.550Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T13:12:22.554Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T13:12:22.559Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T13:12:22.565Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T13:12:22.569Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T13:12:22.598Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T13:12:22.604Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T13:12:22.607Z INFO  [coop] ready
+2026-12-31T13:12:22.607Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T13:12:22.633Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T13:12:22.642Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T13:12:22.647Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T13:12:22.657Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T13:12:22.659Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T13:12:22.662Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T13:12:22.665Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T13:12:22.670Z INFO  [editor] Editor ready
+2026-12-31T13:12:22.671Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T13:12:22.699Z INFO  [event-formats] ready
+2026-12-31T13:12:22.699Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T13:12:22.704Z INFO  [ewc] bracket functions: the game's
+2026-12-31T13:12:22.704Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T13:12:22.708Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T13:12:22.713Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T13:12:22.726Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T13:12:22.742Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T13:12:22.747Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T13:12:22.759Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T13:12:22.760Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T13:12:22.761Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T13:12:22.761Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T13:12:22.762Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T13:12:22.767Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T13:12:22.771Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T13:12:22.777Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T13:12:22.782Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T13:12:22.785Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T13:12:22.787Z INFO  [match-report] ready
+2026-12-31T13:12:22.787Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T13:12:22.793Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T13:12:22.795Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T13:12:22.798Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T13:12:22.800Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T13:12:22.802Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T13:12:22.806Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T13:12:22.808Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T13:12:22.811Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T13:12:22.817Z INFO  [player-staff] ready
+2026-12-31T13:12:22.818Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T13:12:22.823Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T13:12:22.828Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T13:12:22.834Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T13:12:22.838Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T13:12:22.841Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T13:12:22.846Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T13:12:22.847Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T13:12:22.850Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T13:12:22.906Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T13:12:22.910Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T13:12:22.918Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T13:12:22.925Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T13:12:22.932Z INFO  [social] Friends & messages ready
+2026-12-31T13:12:22.933Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T13:12:22.935Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T13:12:22.940Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T13:12:22.947Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T13:12:22.961Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T13:12:22.987Z INFO  [together] ready
+2026-12-31T13:12:22.988Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T13:12:22.996Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T13:12:23.005Z INFO  [training] ready
+2026-12-31T13:12:23.006Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T13:12:23.015Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T13:12:23.018Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T13:12:23.023Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T13:12:23.082Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T13:12:23.084Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T13:12:23.109Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T13:12:23.110Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T13:12:23.115Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T13:12:23.116Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T13:12:23.363Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T13:12:23.364Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T13:12:25.390Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T13:12:25.515Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T13:12:26.839Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T13:12:30.380Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T13:12:31.397Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T13:12:31.402Z INFO  [window] core UI started in the game window
+2026-12-31T13:12:35.458Z WARN  [setup] Rocket League build ++Prime+Update61-CL-537503 is newer than BakkesMod 231 knows (++Prime+Update61-CL-537086, ++Prime+Update61-CL-537086): BakkesMod needs its update
+2026-12-31T13:12:43.944Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T13:12:55.211Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T13:13:16.266Z INFO  [keep-rl-open] Rocket League with the hub: BakkesMod ne s'était pas chargé dans le jeu, il a donc été redémarré. Connexion du suivi des résultats...
+2026-12-31T13:14:26.072Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T13:14:26.233Z WARN  [keep-rl-open] Rocket League with the hub: it closed again right after it opened; the next match opens it
+2026-12-31T13:14:34.330Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T13:14:34.424Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T13:14:55.243Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T13:15:21.780Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T13:15:21.787Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2026-12-31T13:15:21.791Z INFO  [car-presets] notices in the match: top-center
+2026-12-31T13:15:21.794Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2026-12-31T13:15:21.902Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T13:15:22.805Z INFO  [ingame] the hub shows in Rocket League (NeoTokyo_Standard_P, from: menu)
+2026-12-31T13:15:23.021Z INFO  [ingame] ingame: the plugin takes the pictures
+2026-12-31T13:15:25.469Z INFO  [ingame] ingame: the pictures go to the game on the graphics card from the next start on
+2026-12-31T13:15:25.796Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T13:15:37.175Z INFO  [ingame] the menu's design was asked for once: "standard"
+2026-12-31T13:15:56.869Z INFO  [world-plus] world: 4 orgs corrected, 0 replaced, 186 added, 0 creators off pro rosters, 1 moves, 0 dropped, 317 free agents, 0 made-up players
+2026-12-31T13:17:50.681Z INFO  [historical] historical career: its seasons are on
+2026-12-31T13:17:51.061Z INFO  [historical] new career: Scald eSports, 2026, player, save scald-esports-2026
+2026-12-31T13:17:51.062Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T13:17:52.790Z INFO  [historical] historical career: its seasons are on
+2026-12-31T13:17:52.860Z INFO  [ranked] ranked world seeded: 845 pros, 1000 unknown players
+2026-12-31T13:17:53.122Z INFO  [crew] crew: 36 member(s) joined the career as free agents
+2026-12-31T13:17:53.166Z INFO  [lifestyle] started on 2025-10-24 (economy x1)
+2026-12-31T13:17:53.184Z INFO  [wellbeing] started on 2025-10-24 with 4 player(s)
+2026-12-31T13:17:53.190Z INFO  [world-plus] 459 player(s) without a photo have a drawn portrait now
+2026-12-31T13:17:53.376Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T13:17:54.280Z INFO  [car-presets] 192 item(s) the hub's list does not know were added from the game's list
+2026-12-31T13:18:54.764Z INFO  [car-presets] item pictures for Rocket League: 5171 made (of 7817)
+2026-12-31T13:18:57.492Z INFO  [ranked] ranked match hooks on
+2026-12-31T13:18:57.493Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 1105 (Scald eSports vs Pepepitos Canyons), top #5 2543 MMR = rating 92.6, bots 89.2 vs 89/88.1
+2026-12-31T13:18:57.498Z INFO  [ranked] ranked: you may forfeit fixture 1105 (pause menu, when behind)
+2026-12-31T13:18:57.498Z INFO  [ranked] ranked forfeit profile sent (fixture 1105): orange Fairy Peak/Lyvex13 from 5 goals down, 0.065 a goal, time 0.54, grit 0.62/0.4
+2026-12-31T13:18:57.511Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T13:18:57.582Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T13:18:57.591Z INFO  [setup] replays of career matches: BakkesMod now takes rlcareer_save_replays, rlcareer_replay_name
+2026-12-31T13:18:57.593Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T13:18:57.596Z INFO  [titles] titles in Rocket League: 3 held (match)
+2026-12-31T13:18:57.596Z INFO  [titles] title effects: none in Rocket League (your title was not found; match)
+2026-12-31T13:19:00.306Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T13:19:00.670Z INFO  [titles] titles in Rocket League: 3 held (the match's titles)
+2026-12-31T13:19:00.864Z INFO  [ui/core] controller connected: DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T13:19:00.865Z INFO  [ui/core] controller connected: PS5 Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T13:19:01.261Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T13:19:01.866Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T13:19:01.873Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T13:19:05.005Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T13:19:09.913Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T13:19:10.597Z INFO  [keep-rl-open] match loaded: Rocket League not in front yet (fail, PickerHost is)
+2026-12-31T13:19:18.745Z INFO  [ui/core] controller connected: PS5 Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T13:19:18.762Z INFO  [ui/core] controller connected: DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T13:19:24.901Z INFO  [car-presets] Rocket League: the first kickoff of match 1105 goes on (input)
+2026-12-31T13:21:01.121Z INFO  [car-presets] the first minute and a half of the match ran at 238 fps, the slowest 1% at 186, 0 pause(s) of 50 ms and more in 90 s with 4 cars; BoostHub's part 0.03 ms a picture (longest 7.9)
+2026-12-31T13:26:30.863Z INFO  [match-report] match report: 5:4 (won), 1595 samples
+2026-12-31T13:26:30.865Z INFO  [titles] title effect unlocked: fire
+2026-12-31T13:26:30.866Z INFO  [titles] title earned: ON FIRE
+2026-12-31T13:26:30.874Z INFO  [car-presets] the match ran at 238 fps, the slowest 1% at 186, 0 pause(s) of 50 ms and more in 330 s with 4 cars; BoostHub's part 0.03 ms a picture (longest 10.5)
+2026-12-31T13:26:31.015Z INFO  [ranked] ranked: Fairy Peak posted about the game (lost)
+2026-12-31T13:26:31.027Z INFO  [titles] title effect unlocked: void
+2026-12-31T13:26:31.028Z INFO  [titles] title earned: OUT OF THE VOID
+2026-12-31T13:26:31.030Z INFO  [titles] title effect unlocked: eternal
+2026-12-31T13:26:31.031Z INFO  [titles] title earned: ETERNAL
+2026-12-31T13:26:31.035Z INFO  [ranked] ranked forfeit profile cleared (fixture 1105, match over)
+2026-12-31T13:26:31.036Z INFO  [ranked] ranked result applied: 2v2 won 5-4, MMR 2022 -> 2057 (+35), placement 1/10 (fixture 1105)
+2026-12-31T13:26:31.040Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T13:26:31.064Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T13:26:31.065Z INFO  [ranked] ranked match hooks off
+2026-12-31T13:26:34.079Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T13:26:40.972Z INFO  [ranked] next match in game: off (the menu is back)
+2026-12-31T13:26:40.972Z INFO  [ingame] the hub shows in Rocket League (FF_Dusk_P, from: offline-match)
+2026-12-31T13:26:46.329Z INFO  [car-presets] item pictures: 2732 asked of Rocket League itself (packages only the game opens)
+2026-12-31T13:27:11.737Z INFO  [world-plus] 180 player(s) without a photo have a drawn portrait now
+2026-12-31T13:27:13.648Z INFO  [ui/career-ui] next event (both): VEN 24 OCT 2025 -> LUN 27 OCT 2025, 3 day(s), 0 simulated, stopped: training
+2026-12-31T13:27:23.733Z INFO  [ui/career-ui] next event (both): LUN 27 OCT 2025 -> VEN 31 OCT 2025, 4 day(s), 0 simulated, stopped: stopped
+2026-12-31T13:27:58.808Z INFO  [car-presets] item pictures: Rocket League read 2678 itself so far
+2026-12-31T13:28:34.087Z INFO  [ranked] ranked: The Last Last Dance signed Billy (#51 3v3, free agent)
+2026-12-31T13:28:35.907Z INFO  [ui/career-ui] next event (both): VEN 31 OCT 2025 -> LUN 3 NOV 2025, 3 day(s), 0 simulated, stopped: training
+2026-12-31T13:28:35.981Z INFO  [career-events] event "link" on 2025-11-04
+2026-12-31T13:28:38.928Z INFO  [ranked] ranked: dangers signed Looxsk (#8 2v2, unknown player)
+2026-12-31T13:28:38.936Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T13:28:38.950Z INFO  [world-plus] 1 player(s) without a photo have a drawn portrait now
+2026-12-31T13:28:39.691Z INFO  [ranked] ranked: 1 missing mode(s) of pros seeded (every pro plays 1v1, 2v2 and 3v3)
+2026-12-31T13:28:40.392Z INFO  [ui/career-ui] next event (both): LUN 3 NOV 2025 -> DIM 9 NOV 2025, 6 day(s), 0 simulated, stopped: stopped
+2026-12-31T13:29:21.957Z INFO  [ui/career-ui] next event (both): DIM 9 NOV 2025 -> LUN 10 NOV 2025, 1 day(s), 0 simulated, stopped: training
+2026-12-31T13:29:51.565Z INFO  [ranked] ranked match hooks on
+2026-12-31T13:29:51.566Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 1441 (Scald eSports vs S.E.A. Dragons), top #5 2559 MMR = rating 92.6, bots 88.3 vs 85.4/88.9
+2026-12-31T13:29:51.571Z INFO  [ranked] ranked: you may forfeit fixture 1441 (pause menu, when behind)
+2026-12-31T13:29:51.572Z INFO  [ranked] ranked forfeit profile sent (fixture 1441): orange Lyvex13/CipherJolt from 5 goals down, 0.069 a goal, time 0.58, grit 0.3/0.59
+2026-12-31T13:29:51.586Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T13:29:51.667Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T13:29:51.673Z INFO  [titles] titles in Rocket League: 3 held (match)
+2026-12-31T13:29:54.846Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T13:29:55.283Z INFO  [titles] title effects: fire on "ON FIRE", 3 title(s) held (the match's titles)
+2026-12-31T13:29:55.828Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T13:29:56.414Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T13:29:56.424Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T13:29:59.320Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T13:29:59.463Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T13:30:03.548Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T13:30:04.125Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T13:30:08.029Z INFO  [car-presets] Rocket League: the first kickoff of match 1441 goes on (input)
+2026-12-31T13:31:45.872Z INFO  [car-presets] the first minute and a half of the match ran at 239 fps, the slowest 1% at 195, 0 pause(s) of 50 ms and more in 90 s with 4 cars; BoostHub's part 0.04 ms a picture (longest 2.7)
+2026-12-31T13:43:02.452Z INFO  [ranked] ranked forfeit profile cleared (fixture 1441, match over)
+2026-12-31T13:43:02.453Z INFO  [ranked] ranked result applied: 2v2 lost 3-4 OT, MMR 2057 -> 2027 (-30), placement 2/10 (fixture 1441)
+2026-12-31T13:43:02.456Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T13:43:02.478Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T13:43:02.479Z INFO  [ranked] ranked match hooks off
+2026-12-31T13:43:02.874Z INFO  [match-report] match report: 3:4 OT (lost), 1593 samples
+2026-12-31T13:43:02.877Z INFO  [car-presets] the match ran at 238 fps, the slowest 1% at 186, 3 pause(s) of 50 ms and more in 677 s with 0 cars; BoostHub's part 0.05 ms a picture (longest 18.7)
+2026-12-31T13:43:05.518Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T13:43:12.055Z INFO  [ranked] next match in game: off (the menu is back)
+2026-12-31T13:43:12.056Z INFO  [ingame] the hub shows in Rocket League (UF_Night_P, from: offline-match)
+2026-12-31T13:44:52.499Z INFO  [titles] title effects: fire on "ON FIRE", 3 title(s) held (picked)
+2026-12-31T13:45:45.631Z INFO  [titles] title effects: fire on "ON FIRE", 3 title(s) held (picked)
+2026-12-31T13:46:04.552Z INFO  [career-events] event "lag" on 2025-11-12
+2026-12-31T13:46:04.556Z INFO  [creator-challenges] creator challenge: Ballatw (61600) asks for "giant", reach 241
+2026-12-31T13:46:04.568Z INFO  [world-plus] 1 player(s) without a photo have a drawn portrait now
+2026-12-31T13:46:05.999Z INFO  [game] advance stopped: matchday on 2025-11-14 fixture 1394 2025-11-14 39-56 kind - event 1000 played false
+2026-12-31T13:46:06.391Z INFO  [ui/career-ui] next event (both): LUN 10 NOV 2025 -> VEN 14 NOV 2025, 4 day(s), 0 simulated, stopped: match
+2026-12-31T13:46:26.537Z INFO  [ranked] pictures: 1 file(s) for Rocket League that RL Career Hub has not (own pictures, drawn portraits, names with other letters)
+2026-12-31T13:46:26.586Z INFO  [car-presets] scoreboard: minimal (Scald eSports - Wooka Esport, game 1 of 3)
+2026-12-31T13:46:26.594Z INFO  [titles] title effects: fire on "ON FIRE", 3 title(s) held (match)
+2026-12-31T13:46:29.659Z INFO  [career-settings] forfeits for fixture 1394, game 1: cocoo/dno./energizer from 4 goals down, you may give up (pause menu)
+2026-12-31T13:46:30.406Z INFO  [titles] titles in Rocket League: 1 held (the match's titles)
+2026-12-31T13:46:30.406Z INFO  [titles] title effects: none in Rocket League (your title "RLCS 2024 CONTENDER" has no effect; the match's titles)
+2026-12-31T13:46:30.620Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T13:46:31.058Z INFO  [keep-rl-open] next match is 3v3 after 2v2: the open game goes to its menu and the match starts in it (no restart)
+2026-12-31T13:46:37.837Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T13:46:37.983Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (open-boston wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T13:46:41.632Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T13:46:42.528Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T13:48:32.902Z INFO  [car-presets] the first minute and a half of the match ran at 239 fps, the slowest 1% at 195, 0 pause(s) of 50 ms and more in 90 s with 5 cars; BoostHub's part 0.03 ms a picture (longest 2.2)
+2026-12-31T13:51:51.480Z WARN  [car-presets] Rocket League has stood still for 12 s: the game in its own code, last command panels, drawing in its own code, our lock free, threads 22264 and 14448 (the picture of its threads: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\rlcareercore\freeze.dmp)
+2026-12-31T13:51:54.660Z WARN  [keep-rl-open] the match did not start: Rocket League closed. No result was recorded for the interrupted game. Play the match again to continue.
+2026-12-31T13:52:07.197Z INFO  [ingame] Rocket League was closed: the hub in it ends too
+2026-12-31T13:52:07.208Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T15:28:52.873Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T15:28:52.888Z INFO  [ingame] the hub is drawn inside Rocket League
+2026-12-31T15:28:52.942Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T15:28:52.945Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T15:28:52.948Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T15:28:52.948Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T15:28:52.951Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T15:28:52.953Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T15:28:52.976Z INFO  [ranked] Ranked ready
+2026-12-31T15:28:52.977Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T15:28:52.979Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T15:28:52.981Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T15:28:52.992Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T15:28:52.992Z INFO  [bot-tuning] ready
+2026-12-31T15:28:52.993Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T15:28:52.994Z INFO  [browser] browser ready
+2026-12-31T15:28:52.994Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T15:28:53.018Z INFO  [car-presets] ready
+2026-12-31T15:28:53.019Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T15:28:53.021Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T15:28:53.024Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T15:28:53.025Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T15:28:53.028Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T15:28:53.030Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T15:28:53.032Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T15:28:53.034Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T15:28:53.041Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T15:28:53.043Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T15:28:53.046Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T15:28:53.050Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T15:28:53.052Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T15:28:53.072Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T15:28:53.074Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T15:28:53.076Z INFO  [coop] ready
+2026-12-31T15:28:53.076Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T15:28:53.096Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T15:28:53.102Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T15:28:53.105Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T15:28:53.111Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T15:28:53.113Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T15:28:53.115Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T15:28:53.117Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T15:28:53.121Z INFO  [editor] Editor ready
+2026-12-31T15:28:53.121Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T15:28:53.144Z INFO  [event-formats] ready
+2026-12-31T15:28:53.144Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T15:28:53.148Z INFO  [ewc] bracket functions: the game's
+2026-12-31T15:28:53.149Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T15:28:53.151Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T15:28:53.154Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T15:28:53.167Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T15:28:53.175Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T15:28:53.179Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T15:28:53.190Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T15:28:53.191Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T15:28:53.191Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T15:28:53.192Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T15:28:53.192Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T15:28:53.197Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T15:28:53.201Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T15:28:53.205Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T15:28:53.209Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T15:28:53.211Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T15:28:53.213Z INFO  [match-report] ready
+2026-12-31T15:28:53.213Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T15:28:53.217Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T15:28:53.219Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T15:28:53.221Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T15:28:53.223Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T15:28:53.225Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T15:28:53.227Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T15:28:53.229Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T15:28:53.230Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T15:28:53.235Z INFO  [player-staff] ready
+2026-12-31T15:28:53.235Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T15:28:53.240Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T15:28:53.244Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T15:28:53.249Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T15:28:53.252Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T15:28:53.254Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T15:28:53.258Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T15:28:53.259Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T15:28:53.260Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T15:28:53.303Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T15:28:53.305Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T15:28:53.311Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T15:28:53.315Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T15:28:53.321Z INFO  [social] Friends & messages ready
+2026-12-31T15:28:53.322Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T15:28:53.324Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T15:28:53.328Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T15:28:53.334Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T15:28:53.345Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T15:28:53.358Z INFO  [together] ready
+2026-12-31T15:28:53.359Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T15:28:53.367Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T15:28:53.373Z INFO  [training] ready
+2026-12-31T15:28:53.374Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T15:28:53.381Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T15:28:53.384Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T15:28:53.387Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T15:28:53.442Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T15:28:53.444Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T15:28:53.463Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T15:28:53.464Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T15:28:53.468Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T15:28:53.469Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T15:28:53.722Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T15:28:53.723Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T15:28:56.972Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T15:28:56.983Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T15:28:57.060Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T15:28:57.146Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T15:28:58.875Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T15:28:59.510Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T15:28:59.515Z INFO  [window] core UI started in the game window
+2026-12-31T15:29:01.059Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T15:29:22.579Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T15:29:47.824Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2026-12-31T15:29:47.827Z INFO  [car-presets] notices in the match: top-center
+2026-12-31T15:29:47.829Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2026-12-31T15:29:49.167Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T15:29:49.277Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T15:29:49.851Z INFO  [ingame] the hub shows in Rocket League (FF_Dusk_P, from: menu)
+2026-12-31T15:29:50.022Z INFO  [ingame] ingame: the plugin takes the pictures
+2026-12-31T15:29:54.333Z INFO  [keep-rl-open] the menu is there: Rocket League is in front already, nothing moved
+2026-12-31T15:31:15.822Z INFO  [historical] historical career: its seasons are on
+2026-12-31T15:31:16.686Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T15:31:17.149Z INFO  [car-presets] 192 item(s) the hub's list does not know were added from the game's list
+2026-12-31T15:31:30.293Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2026-12-31T15:32:00.077Z INFO  [game] advance stopped: matchday on 2025-11-15 fixture 1492 2025-11-15 29-56 kind - event 1000 played false
+2026-12-31T15:32:39.179Z INFO  [career-events] event "lag": hope (no answer)
+2026-12-31T15:32:40.327Z INFO  [ui/career-ui] next event (both): SAM 15 NOV 2025 -> LUN 17 NOV 2025, 2 day(s), 0 simulated, stopped: training
+2026-12-31T15:32:49.817Z INFO  [ui/career-ui] next event (both): LUN 17 NOV 2025 -> LUN 24 NOV 2025, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:32:51.356Z INFO  [creator-challenges] creator challenge: Ballatw (61600) asks for "demo", reach 1307
+2026-12-31T15:32:52.917Z INFO  [ui/career-ui] next event (both): LUN 24 NOV 2025 -> VEN 28 NOV 2025, 4 day(s), 0 simulated, stopped: stopped
+2026-12-31T15:32:58.906Z INFO  [ui/career-ui] next event (both): VEN 28 NOV 2025 -> LUN 1 DÉC 2025, 3 day(s), 0 simulated, stopped: training
+2026-12-31T15:33:06.985Z INFO  [career-events] event "away" on 2025-12-02
+2026-12-31T15:33:09.727Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T15:33:11.451Z INFO  [ui/career-ui] next event (both): LUN 1 DÉC 2025 -> LUN 8 DÉC 2025, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:33:14.528Z INFO  [ranked] ranked season 34: 7248 title(s) for pros
+2026-12-31T15:33:14.540Z INFO  [ranked] ranked season 34 over, soft reset for season 35 (1v1 1438 -> 1372, 2v2 2027 -> 1842, 3v3 1806 -> 1746)
+2026-12-31T15:33:15.914Z INFO  [creator-challenges] creator challenge: Retals (100000) asks for "pinball", reach 1307
+2026-12-31T15:33:17.288Z INFO  [career-events] event "link" on 2025-12-14
+2026-12-31T15:33:18.235Z INFO  [ui/career-ui] next event (both): LUN 8 DÉC 2025 -> LUN 15 DÉC 2025, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:33:23.749Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T15:33:26.801Z INFO  [ui/career-ui] next event (both): LUN 15 DÉC 2025 -> LUN 22 DÉC 2025, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:33:32.311Z INFO  [creator-challenges] creator challenge: Gimmick (100000) asks for "pinball", reach 1307
+2026-12-31T15:33:32.618Z INFO  [ui/career-ui] next event (both): LUN 22 DÉC 2025 -> LUN 29 DÉC 2025, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:33:44.800Z INFO  [ui/career-ui] next event (both): LUN 29 DÉC 2025 -> LUN 5 JANV 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:33:48.109Z INFO  [game] advance stopped: matchday on 2026-01-09 fixture 2734 2026-01-09 56-18 kind - event 1009 played false
+2026-12-31T15:33:48.462Z INFO  [ui/career-ui] next event (both): LUN 5 JANV 2026 -> VEN 9 JANV 2026, 4 day(s), 0 simulated, stopped: match
+2026-12-31T15:34:06.814Z INFO  [game] advance stopped: matchday on 2026-01-10 fixture 2825 2026-01-10 56-26 kind - event 1009 played false
+2026-12-31T15:34:21.185Z INFO  [ui/career-ui] next event (both): SAM 10 JANV 2026 -> LUN 12 JANV 2026, 2 day(s), 0 simulated, stopped: training
+2026-12-31T15:34:25.016Z INFO  [creator-challenges] creator challenge: Retals (100000) asks for "speed", reach 1872
+2026-12-31T15:34:30.537Z INFO  [ui/career-ui] next event (both): LUN 12 JANV 2026 -> LUN 19 JANV 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T15:34:32.481Z INFO  [career-events] event "away" on 2026-01-21
+2026-12-31T15:34:33.975Z INFO  [game] advance stopped: matchday on 2026-01-23 fixture 3773 2026-01-23 56-15 kind - event 1016 played false
+2026-12-31T15:34:34.420Z INFO  [ui/career-ui] next event (both): LUN 19 JANV 2026 -> VEN 23 JANV 2026, 4 day(s), 0 simulated, stopped: match
+2026-12-31T15:34:38.645Z INFO  [ranked] pictures: 1 file(s) for Rocket League that RL Career Hub has not (own pictures, drawn portraits, names with other letters)
+2026-12-31T15:34:38.665Z INFO  [car-presets] scoreboard: minimal (Scald eSports - Cobalt, game 1 of 3)
+2026-12-31T15:34:38.675Z INFO  [titles] titles in Rocket League: 1 held (match)
+2026-12-31T15:34:38.675Z INFO  [titles] title effects: none in Rocket League (your title "RLCS 2024 CONTENDER" has no effect; match)
+2026-12-31T15:34:41.506Z INFO  [career-settings] forfeits for fixture 3773, game 1: zFleXaSs-/Novaa/Sayyzz. from 4 goals down, you may give up (pause menu)
+2026-12-31T15:34:42.102Z INFO  [titles] titles in Rocket League: 8 held (the match's titles)
+2026-12-31T15:34:42.245Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:34:45.639Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:34:45.774Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (open-boston wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T15:34:53.653Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:34:54.679Z INFO  [ui/core] controller connected: DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T15:34:54.681Z INFO  [ui/core] controller connected: PS5 Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T15:34:54.720Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:36:32.987Z INFO  [car-presets] the first minute and a half of the match ran at 238 fps, the slowest 1% at 205, 0 pause(s) of 50 ms and more in 90 s with 6 cars; BoostHub's part 0.03 ms a picture (longest 6.1)
+2026-12-31T15:38:22.492Z INFO  [sim-rest] game 1 entered by hand: 4-3, 6 scoreboard lines
+2026-12-31T15:38:22.785Z INFO  [career-settings] forfeits for fixture 3773, game 2: zFleXaSs-/Novaa/Sayyzz. from 4 goals down, you may give up (pause menu)
+2026-12-31T15:38:22.793Z INFO  [car-presets] scoreboard: minimal (Scald eSports - Cobalt, game 2 of 3)
+2026-12-31T15:38:23.097Z INFO  [titles] titles in Rocket League: 8 held (the match's titles)
+2026-12-31T15:38:25.215Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T15:38:25.218Z INFO  [window] core UI started in the game window
+2026-12-31T15:38:25.442Z WARN  [ui/setup] setup status: setup.status is not available during a match
+2026-12-31T15:38:29.976Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:39:20.973Z INFO  [sim-rest] game 2 simulated: 0-1 with 276s left -> 1-2, 6 scoreboard lines
+2026-12-31T15:39:22.886Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T15:39:22.889Z INFO  [window] core UI started in the game window
+2026-12-31T15:39:23.030Z WARN  [ui/setup] setup status: setup.status is not available during a match
+2026-12-31T15:39:28.019Z INFO  [career-settings] forfeits for fixture 3773, game 3: zFleXaSs-/Novaa/Sayyzz. from 4 goals down, you may give up (pause menu)
+2026-12-31T15:39:28.029Z INFO  [car-presets] scoreboard: minimal (Scald eSports - Cobalt, game 3 of 3)
+2026-12-31T15:39:28.320Z INFO  [titles] titles in Rocket League: 8 held (the match's titles)
+2026-12-31T15:39:30.108Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T15:39:30.111Z INFO  [window] core UI started in the game window
+2026-12-31T15:39:30.334Z WARN  [ui/setup] setup status: setup.status is not available during a match
+2026-12-31T15:39:34.990Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:40:00.568Z INFO  [keep-rl-open] BoostHub was started again: Rocket League not in front yet (none)
+2026-12-31T15:40:12.377Z WARN  [car-presets] Rocket League has stood still for 13 s: the game in its own code, last command panels, drawing in its own code, our lock free, threads 19480 and 5136 (the picture of its threads: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\rlcareercore\freeze.dmp)
+2026-12-31T15:40:18.601Z WARN  [keep-rl-open] the match did not start: Rocket League closed. No result was recorded for the interrupted game. The series stands at 1-1. Play the match again to continue.
+2026-12-31T15:40:19.362Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T15:40:19.444Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T15:40:38.005Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T15:41:02.430Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T15:41:02.532Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T15:41:04.265Z INFO  [ingame] the hub shows in Rocket League (UF_Night_P, from: menu)
+2026-12-31T15:41:04.388Z INFO  [ingame] ingame: the plugin takes the pictures
+2026-12-31T15:42:11.227Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:42:11.228Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3917 (Scald eSports vs The Last Last Dance), top #5 2514 MMR = rating 97.2, bots 87.7 vs 90.3/89.1
+2026-12-31T15:42:11.231Z INFO  [ranked] ranked: you may forfeit fixture 3917 (pause menu, when behind)
+2026-12-31T15:42:11.231Z INFO  [ranked] ranked forfeit profile sent (fixture 3917): orange RapidRapid/haox29 from 5 goals down, 0.062 a goal, time 0.52, grit 0.58/0.53
+2026-12-31T15:42:11.242Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:42:11.296Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:42:11.301Z INFO  [titles] titles in Rocket League: 8 held (match)
+2026-12-31T15:42:14.238Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:42:14.770Z INFO  [titles] titles in Rocket League: 13 held (the match's titles)
+2026-12-31T15:42:15.004Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:42:15.245Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:42:15.250Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:42:15.403Z INFO  [keep-rl-open] next match is 2v2 after 3v3: the open game goes to its menu and the match starts in it (no restart)
+2026-12-31T15:42:21.835Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:42:21.931Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T15:42:25.787Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:42:26.533Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:42:42.617Z INFO  [car-presets] Rocket League: the first kickoff of match 3917 goes on (input)
+2026-12-31T15:44:18.936Z INFO  [car-presets] the first minute and a half of the match ran at 238 fps, the slowest 1% at 195, 0 pause(s) of 50 ms and more in 90 s with 4 cars; BoostHub's part 0.03 ms a picture (longest 1.5)
+2026-12-31T15:45:19.087Z INFO  [ranked] ranked forfeit profile cleared (fixture 3917, match over)
+2026-12-31T15:45:19.088Z INFO  [ranked] ranked result applied: 2v2 won 11-1, MMR 1842 -> 1869 (+27), placement 1/10 (fixture 3917)
+2026-12-31T15:45:19.090Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:45:19.125Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:45:19.126Z INFO  [sim-rest] game 1 entered by hand: 11-1, 4 scoreboard lines
+2026-12-31T15:45:19.234Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:45:22.270Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:45:23.972Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:45:24.798Z INFO  [ingame] the hub shows in Rocket League (Stadium_Foggy_P, from: menu)
+2026-12-31T15:45:37.472Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:45:37.473Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3919 (Scald eSports vs Seleção), top #5 2514 MMR = rating 97.2, bots 96.4 vs 92.8/88.7
+2026-12-31T15:45:37.476Z INFO  [ranked] ranked: you may forfeit fixture 3919 (pause menu, when behind)
+2026-12-31T15:45:37.476Z INFO  [ranked] ranked forfeit profile sent (fixture 3919): orange flickfi/FABLESS from 5 goals down, 0.061 a goal, time 0.51, grit 0.65/0.49
+2026-12-31T15:45:37.482Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:45:37.534Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:45:37.540Z INFO  [titles] titles in Rocket League: 13 held (match)
+2026-12-31T15:45:40.073Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:45:40.479Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T15:45:40.961Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:45:40.966Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:45:40.974Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:45:43.044Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:45:47.707Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:45:48.239Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:45:54.785Z INFO  [car-presets] Rocket League: the first kickoff of match 3919 goes on (input)
+2026-12-31T15:46:21.735Z INFO  [ranked] ranked forfeit profile cleared (fixture 3919, match over)
+2026-12-31T15:46:21.736Z INFO  [ranked] ranked result applied: 2v2 won 9-5, MMR 1869 -> 1893 (+24), placement 2/10 (fixture 3919)
+2026-12-31T15:46:21.737Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:46:21.771Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:46:21.772Z INFO  [sim-rest] game 1 entered by hand: 9-5, 4 scoreboard lines
+2026-12-31T15:46:21.880Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:46:24.980Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:46:25.170Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:46:26.988Z INFO  [ingame] the hub shows in Rocket League (Paname_Dusk_P, from: menu)
+2026-12-31T15:46:41.246Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:46:41.247Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3920 (Scald eSports vs WIP Esports), top #5 2514 MMR = rating 97.2, bots 92.9 vs 88.3/89.8
+2026-12-31T15:46:41.250Z INFO  [ranked] ranked: you may forfeit fixture 3920 (pause menu, when behind)
+2026-12-31T15:46:41.250Z INFO  [ranked] ranked forfeit profile sent (fixture 3920): orange ravoak/AeroFlick from 4 goals down, 0.074 a goal, time 0.62, grit 0.35/0.43
+2026-12-31T15:46:41.256Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:46:41.304Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:46:41.309Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T15:46:43.734Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:46:44.119Z INFO  [titles] titles in Rocket League: 10 held (the match's titles)
+2026-12-31T15:46:44.568Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:46:44.720Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:46:44.728Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:46:46.620Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:46:46.722Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T15:46:51.463Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:46:52.146Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:46:56.027Z INFO  [car-presets] Rocket League: the first kickoff of match 3920 goes on (input)
+2026-12-31T15:47:25.383Z INFO  [ranked] ranked forfeit profile cleared (fixture 3920, match over)
+2026-12-31T15:47:25.384Z INFO  [ranked] ranked result applied: 2v2 won 4-3, MMR 1893 -> 1914 (+21), placement 3/10 (fixture 3920)
+2026-12-31T15:47:25.385Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:47:25.424Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:47:25.424Z INFO  [sim-rest] game 1 entered by hand: 4-3, 4 scoreboard lines
+2026-12-31T15:47:25.531Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:47:28.582Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:47:29.921Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:47:30.895Z INFO  [ingame] the hub shows in Rocket League (UtopiaStadium_Dusk_P, from: menu)
+2026-12-31T15:47:45.437Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:47:45.438Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3921 (Scald eSports vs PWR), top #5 2514 MMR = rating 97.2, bots 92.1 vs 91.8/91.8
+2026-12-31T15:47:45.442Z INFO  [ranked] ranked: you may forfeit fixture 3921 (pause menu, when behind)
+2026-12-31T15:47:45.442Z INFO  [ranked] ranked forfeit profile sent (fixture 3921): orange Superlachie/gus from 6 goals down, 0.041 a goal, time 0.34, grit 0.81/0.89
+2026-12-31T15:47:45.448Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T15:47:45.504Z INFO  [car-presets] scoreboard: minimal (Blue - PWR)
+2026-12-31T15:47:45.509Z INFO  [titles] titles in Rocket League: 10 held (match)
+2026-12-31T15:47:47.954Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T15:47:48.338Z INFO  [titles] titles in Rocket League: 10 held (the match's titles)
+2026-12-31T15:47:48.828Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:47:48.832Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:47:48.841Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:47:50.861Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:47:54.481Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:47:55.371Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:47:58.968Z INFO  [car-presets] Rocket League: the first kickoff of match 3921 goes on (input)
+2026-12-31T15:48:28.379Z INFO  [ranked] ranked forfeit profile cleared (fixture 3921, match over)
+2026-12-31T15:48:28.380Z INFO  [ranked] ranked result applied: 2v2 won 6-5, MMR 1914 -> 1932 (+18), placement 4/10 (fixture 3921)
+2026-12-31T15:48:28.383Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:48:28.417Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:48:28.418Z INFO  [sim-rest] game 1 entered by hand: 6-5, 4 scoreboard lines
+2026-12-31T15:48:28.531Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:48:31.565Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:48:31.726Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:48:33.587Z INFO  [ingame] the hub shows in Rocket League (Beach_Night_P, from: menu)
+2026-12-31T15:48:50.121Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:48:50.122Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3923 (Scald eSports vs GentleBench), top #5 2514 MMR = rating 97.2, bots 93.8 vs 88.8/92.8
+2026-12-31T15:48:50.124Z INFO  [ranked] ranked: you may forfeit fixture 3923 (pause menu, when behind)
+2026-12-31T15:48:50.125Z INFO  [ranked] ranked forfeit profile sent (fixture 3923): orange nimbusvex/Zenithss from 5 goals down, 0.06 a goal, time 0.5, grit 0.51/0.65
+2026-12-31T15:48:50.131Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:48:50.187Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:48:50.191Z INFO  [titles] titles in Rocket League: 10 held (match)
+2026-12-31T15:48:52.611Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:48:53.006Z INFO  [titles] titles in Rocket League: 10 held (the match's titles)
+2026-12-31T15:48:53.520Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:48:53.525Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:48:53.537Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:48:55.544Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:48:59.851Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:49:00.611Z INFO  [keep-rl-open] match loaded: Rocket League comes to the front (WindowsTerminal was)
+2026-12-31T15:49:04.156Z INFO  [car-presets] Rocket League: the first kickoff of match 3923 goes on (input)
+2026-12-31T15:50:11.559Z INFO  [ranked] ranked post (fan, fan_streak, big)
+2026-12-31T15:50:11.564Z INFO  [titles] title effect unlocked: pulse
+2026-12-31T15:50:11.564Z INFO  [titles] title earned: HEARTBEAT
+2026-12-31T15:50:11.569Z INFO  [ranked] ranked forfeit profile cleared (fixture 3923, match over)
+2026-12-31T15:50:11.569Z INFO  [ranked] ranked result applied: 2v2 won 7-2, MMR 1932 -> 1949 (+17), placement 5/10 (fixture 3923)
+2026-12-31T15:50:11.571Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:50:11.621Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:50:11.622Z INFO  [sim-rest] game 1 entered by hand: 7-2, 4 scoreboard lines
+2026-12-31T15:50:11.730Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:50:14.782Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:50:16.790Z INFO  [ranked] next match in game: off (the menu is back)
+2026-12-31T15:50:16.790Z INFO  [ingame] the hub shows in Rocket League (EuroStadium_Dusk_P, from: menu)
+2026-12-31T15:50:36.573Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:50:36.574Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3925 (Scald eSports vs DSQ Esports), top #5 2514 MMR = rating 97.2, bots 90.8 vs 94.1/86.4
+2026-12-31T15:50:36.577Z INFO  [ranked] ranked: you may forfeit fixture 3925 (pause menu, when behind)
+2026-12-31T15:50:36.577Z INFO  [ranked] ranked forfeit profile sent (fixture 3925): orange MakoOrbit/fidex13 from 5 goals down, 0.066 a goal, time 0.57, grit 0.67/0.27
+2026-12-31T15:50:36.583Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:50:36.633Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:50:36.638Z INFO  [titles] titles in Rocket League: 10 held (match)
+2026-12-31T15:50:39.093Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:50:39.491Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T15:50:39.966Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:50:39.972Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:50:39.980Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:50:41.991Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:50:42.095Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T15:50:45.465Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:50:46.062Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:50:49.779Z INFO  [car-presets] Rocket League: the first kickoff of match 3925 goes on (input)
+2026-12-31T15:51:28.886Z INFO  [ranked] ranked forfeit profile cleared (fixture 3925, match over)
+2026-12-31T15:51:28.887Z INFO  [ranked] ranked result applied: 2v2 won 4-3, MMR 1949 -> 1965 (+16), placement 6/10 (fixture 3925)
+2026-12-31T15:51:28.889Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:51:28.923Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:51:28.924Z INFO  [sim-rest] game 1 entered by hand: 4-3, 4 scoreboard lines
+2026-12-31T15:51:29.028Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:51:32.066Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:51:32.067Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:51:34.891Z INFO  [ingame] the hub shows in Rocket League (NeoTokyo_Standard_P, from: menu)
+2026-12-31T15:51:48.233Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:51:48.234Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3926 (Scald eSports vs L'Antique Esport), top #5 2514 MMR = rating 97.2, bots 92 vs 91.6/91.9
+2026-12-31T15:51:48.238Z INFO  [ranked] ranked: you may forfeit fixture 3926 (pause menu, when behind)
+2026-12-31T15:51:48.238Z INFO  [ranked] ranked forfeit profile sent (fixture 3926): orange elny/lyroox from 4 goals down, 0.07 a goal, time 0.58, grit 0.44/0.45
+2026-12-31T15:51:48.247Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:51:48.302Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:51:48.307Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T15:51:50.818Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:51:51.217Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T15:51:51.706Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:51:51.711Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:51:51.718Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:51:53.717Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:51:57.761Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:51:58.362Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:52:02.311Z INFO  [car-presets] Rocket League: the first kickoff of match 3926 goes on (input)
+2026-12-31T15:52:48.737Z INFO  [ranked] ranked forfeit profile cleared (fixture 3926, match over)
+2026-12-31T15:52:48.737Z INFO  [ranked] ranked result applied: 2v2 won 4-2, MMR 1965 -> 1979 (+14), placement 7/10 (fixture 3926)
+2026-12-31T15:52:48.739Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:52:48.774Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:52:48.775Z INFO  [sim-rest] game 1 entered by hand: 4-2, 4 scoreboard lines
+2026-12-31T15:52:48.882Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:52:51.915Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:52:52.734Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:52:53.936Z INFO  [ingame] the hub shows in Rocket League (FF_Dusk_P, from: menu)
+2026-12-31T15:53:07.419Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:53:07.420Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3927 (Scald eSports vs Team Vitality), top #5 2514 MMR = rating 97.2, bots 90.6 vs 96.1/94.3
+2026-12-31T15:53:07.423Z INFO  [ranked] ranked: you may forfeit fixture 3927 (pause menu, when behind)
+2026-12-31T15:53:07.424Z INFO  [ranked] ranked forfeit profile sent (fixture 3927): orange AEROX/Lufi17 from 5 goals down, 0.059 a goal, time 0.49, grit 0.59/0.6
+2026-12-31T15:53:07.430Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:53:07.481Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:53:07.485Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T15:53:09.970Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T15:53:10.379Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T15:53:10.939Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:53:10.944Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:53:10.950Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:53:13.375Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:53:13.474Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T15:53:16.954Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:53:17.474Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:53:21.582Z INFO  [car-presets] Rocket League: the first kickoff of match 3927 goes on (input)
+2026-12-31T15:54:22.580Z INFO  [ranked] ranked forfeit profile cleared (fixture 3927, match over)
+2026-12-31T15:54:22.581Z INFO  [ranked] ranked result applied: 2v2 won 3-2 OT, MMR 1979 -> 1993 (+14), placement 8/10 (fixture 3927)
+2026-12-31T15:54:22.583Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:54:22.617Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:54:22.618Z INFO  [sim-rest] game 1 entered by hand: 3-2 (OT), 4 scoreboard lines
+2026-12-31T15:54:22.732Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:54:25.767Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:54:28.049Z INFO  [ranked] next match in game: off (the menu is back)
+2026-12-31T15:54:28.050Z INFO  [ingame] the hub shows in Rocket League (UF_Night_P, from: menu)
+2026-12-31T15:55:39.661Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:55:39.662Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3928 (Scald eSports vs S.E.A. Dragons), top #5 2514 MMR = rating 97.2, bots 94.6 vs 93.2/100.8
+2026-12-31T15:55:39.665Z INFO  [ranked] ranked: you may forfeit fixture 3928 (pause menu, when behind)
+2026-12-31T15:55:39.665Z INFO  [ranked] ranked forfeit profile sent (fixture 3928): orange Cipherdex/kari from 6 goals down, 0.052 a goal, time 0.45, grit 0.53/0.82
+2026-12-31T15:55:39.670Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:55:39.721Z INFO  [car-presets] scoreboard: minimal (Blue - Overtime)
+2026-12-31T15:55:39.726Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T15:55:42.209Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:55:42.629Z INFO  [titles] titles in Rocket League: 10 held (the match's titles)
+2026-12-31T15:55:43.117Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:55:43.121Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:55:43.128Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:55:45.172Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:55:48.665Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:55:49.445Z INFO  [keep-rl-open] match loaded: Rocket League not in front yet (fail, WindowsTerminal is)
+2026-12-31T15:55:50.835Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T15:55:53.055Z INFO  [car-presets] Rocket League: the first kickoff of match 3928 goes on (input)
+2026-12-31T15:56:37.818Z INFO  [ranked] ranked forfeit profile cleared (fixture 3928, match over)
+2026-12-31T15:56:37.819Z INFO  [ranked] ranked result applied: 2v2 won 1-0 OT, MMR 1993 -> 2006 (+13), placement 9/10 (fixture 3928)
+2026-12-31T15:56:37.821Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T15:56:37.855Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T15:56:37.856Z INFO  [sim-rest] game 1 entered by hand: 1-0 (OT), 4 scoreboard lines
+2026-12-31T15:56:37.965Z INFO  [ranked] ranked match hooks off
+2026-12-31T15:56:40.676Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T15:56:40.999Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T15:56:43.287Z INFO  [ingame] the hub shows in Rocket League (Stadium_Foggy_P, from: menu)
+2026-12-31T15:56:55.305Z INFO  [ranked] ranked match hooks on
+2026-12-31T15:56:55.306Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 3929 (Scald eSports vs Ninjas in Pyjamas), top #5 2514 MMR = rating 97.2, bots 87.3 vs 96.3/89.5
+2026-12-31T15:56:55.308Z INFO  [ranked] ranked: you may forfeit fixture 3929 (pause menu, when behind)
+2026-12-31T15:56:55.309Z INFO  [ranked] ranked forfeit profile sent (fixture 3929): orange oaly./Loly from 6 goals down, 0.048 a goal, time 0.42, grit 0.94/0.48
+2026-12-31T15:56:55.314Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:56:55.363Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T15:56:55.368Z INFO  [titles] titles in Rocket League: 10 held (match)
+2026-12-31T15:56:57.817Z INFO  [titles] lobby titles: 2 player(s) wear an auto-title
+2026-12-31T15:56:58.211Z INFO  [titles] titles in Rocket League: 10 held (the match's titles)
+2026-12-31T15:56:58.720Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T15:56:58.860Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T15:56:58.870Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T15:57:00.772Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T15:57:00.878Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T15:57:03.845Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T15:57:04.642Z INFO  [keep-rl-open] match loaded: Rocket League comes to the front (WindowsTerminal was)
+2026-12-31T15:57:06.575Z INFO  [keep-rl-open] match loaded: left as it is (left, Discord is in front)
+2026-12-31T15:57:09.347Z INFO  [car-presets] Rocket League: the first kickoff of match 3929 goes on (input)
+2026-12-31T15:58:45.628Z INFO  [car-presets] the first minute and a half of the match ran at 240 fps, the slowest 1% at 216, 0 pause(s) of 50 ms and more in 90 s with 4 cars; BoostHub's part 0.03 ms a picture (longest 1.7)
+2026-12-31T16:00:34.263Z INFO  [ranked] ranked forfeit profile cleared (fixture 3929, match over)
+2026-12-31T16:00:34.263Z INFO  [ranked] ranked result applied: 2v2 won 1-0 OT, MMR 2006 -> 2018 (+12), Supersonic Legend (fixture 3929)
+2026-12-31T16:00:34.266Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T16:00:34.300Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T16:00:34.301Z INFO  [sim-rest] game 1 entered by hand: 1-0 (OT), 4 scoreboard lines
+2026-12-31T16:00:34.412Z INFO  [ranked] ranked match hooks off
+2026-12-31T16:00:37.446Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T16:00:39.463Z INFO  [ranked] next match in game: off (the menu is back)
+2026-12-31T16:00:39.463Z INFO  [ingame] the hub shows in Rocket League (Paname_Dusk_P, from: menu)
+2026-12-31T16:02:27.064Z INFO  [training] training: Rocket League runs in fullscreen (1920x1080): borderless (1920x1080) for the drill
+2026-12-31T16:02:28.537Z WARN  [keep-rl-open] the drill (rings) did not start, stopped while "preparing": The drill maps were just installed, and the game only reads them when it starts. Close Rocket League, then start the drill again.
+2026-12-31T16:02:33.636Z WARN  [keep-rl-open] the drill (rings) did not start, stopped while "preparing": The drill maps were just installed, and the game only reads them when it starts. Close Rocket League, then start the drill again.
+2026-12-31T16:02:34.319Z INFO  [training] training: Rocket League is back in fullscreen (1920x1080)
+2026-12-31T16:04:24.298Z INFO  [game] advance stopped: matchday on 2026-01-24 fixture 3948 2026-01-24 26-56 kind - event 1016 played false
+2026-12-31T16:04:48.656Z INFO  [game] advance stopped: matchday on 2026-01-25 fixture 4001 2026-01-25 7-56 kind - event 1016 played false
+2026-12-31T16:04:48.690Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T16:08:06.492Z INFO  [game] advance stopped: matchday on 2026-01-26 fixture 4231 2026-01-26 12-56 kind - event 1016 played false
+2026-12-31T16:08:07.090Z INFO  [ui/career-ui] next event (both): DIM 25 JANV 2026 -> LUN 26 JANV 2026, 1 day(s), 0 simulated, stopped: match
+2026-12-31T16:08:56.300Z INFO  [game] advance stopped: matchday on 2026-01-27 fixture 4513 2026-01-27 45-56 kind - event 1016 played false
+2026-12-31T16:08:56.822Z INFO  [ui/career-ui] next event (both): LUN 26 JANV 2026 -> MAR 27 JANV 2026, 1 day(s), 0 simulated, stopped: match
+2026-12-31T16:09:28.058Z INFO  [game] advance stopped: matchday on 2026-01-28 fixture 4538 2026-01-28 3-56 kind - event 1016 played false
+2026-12-31T16:09:28.096Z INFO  [creator-challenges] creator challenge: RocketYota (53300) asks for "lava", reach 10246
+2026-12-31T16:09:28.554Z INFO  [ui/career-ui] next event (both): MAR 27 JANV 2026 -> MER 28 JANV 2026, 1 day(s), 0 simulated, stopped: match
+2026-12-31T16:10:25.497Z INFO  [titles] titles in Rocket League: 10 held (picked)
+2026-12-31T16:10:53.083Z INFO  [ranked] ranked match hooks on
+2026-12-31T16:10:53.084Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 4600 (Scald eSports vs Gen.G Mobil1 Racing), top #5 2544 MMR = rating 97.6, bots 92.8 vs 94.2/97.3
+2026-12-31T16:10:53.087Z INFO  [ranked] ranked: you may forfeit fixture 4600 (pause menu, when behind)
+2026-12-31T16:10:53.087Z INFO  [ranked] ranked forfeit profile sent (fixture 4600): orange MaJicBear/vexxen from 7 goals down, 0.034 a goal, time 0.28, grit 0.92/0.96
+2026-12-31T16:10:53.095Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T16:10:53.146Z INFO  [car-presets] scoreboard: minimal (Blue - Gen.G Mobil1 Racing)
+2026-12-31T16:10:53.153Z INFO  [titles] titles in Rocket League: 10 held (match)
+2026-12-31T16:10:55.644Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T16:10:56.117Z INFO  [titles] titles in Rocket League: 9 held (the match's titles)
+2026-12-31T16:10:56.117Z INFO  [titles] title effects: none in Rocket League (your title "RLCS 2025 CONTENDER" has no effect; the match's titles)
+2026-12-31T16:10:56.639Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T16:10:56.642Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T16:10:56.649Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T16:10:58.694Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T16:10:58.796Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T16:11:02.398Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T16:11:03.224Z INFO  [keep-rl-open] match loaded: Rocket League comes to the front (WindowsTerminal was)
+2026-12-31T16:11:05.229Z INFO  [keep-rl-open] match loaded: left as it is (left, ? is in front)
+2026-12-31T16:16:05.197Z INFO  [car-presets] Rocket League: the first kickoff of match 4600 goes on (timeout)
+2026-12-31T16:17:41.865Z INFO  [car-presets] the first minute and a half of the match ran at 239 fps, the slowest 1% at 205, 0 pause(s) of 50 ms and more in 90 s with 4 cars; BoostHub's part 0.02 ms a picture (longest 1.7)
+2026-12-31T16:27:44.671Z INFO  [ranked] ranked forfeit profile cleared (fixture 4600, match over)
+2026-12-31T16:27:44.672Z INFO  [ranked] ranked result applied: 2v2 lost 2-17, MMR 2018 -> 2007 (-11), Supersonic Legend (fixture 4600)
+2026-12-31T16:27:44.674Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T16:27:44.724Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T16:27:44.726Z INFO  [ranked] ranked match hooks off
+2026-12-31T16:27:45.164Z INFO  [match-report] match report: 2:17 (lost), 1735 samples
+2026-12-31T16:27:45.167Z INFO  [car-presets] the match ran at 239 fps, the slowest 1% at 216, 0 pause(s) of 50 ms and more in 603 s with 4 cars; BoostHub's part 0.02 ms a picture (longest 1.7)
+2026-12-31T16:27:47.781Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T16:27:54.311Z INFO  [ranked] next match in game: off (the menu is back)
+2026-12-31T16:27:54.311Z INFO  [ingame] the hub shows in Rocket League (UtopiaStadium_Dusk_P, from: offline-match)
+2026-12-31T17:35:26.100Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T17:35:26.188Z INFO  [ingame] the hub is drawn inside Rocket League
+2026-12-31T17:35:26.209Z WARN  [crash] the session before (BoostHub 0.3.0-beta.39, started 2026-12-31T15:28:52.889Z) ended without closing: a crash, the Task Manager or the PC went off
+2026-12-31T17:35:26.968Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T17:35:27.009Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T17:35:27.066Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T17:35:27.067Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T17:35:27.100Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T17:35:27.145Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T17:35:27.489Z INFO  [ranked] Ranked ready
+2026-12-31T17:35:27.490Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T17:35:27.521Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T17:35:27.551Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T17:35:27.899Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T17:35:27.900Z INFO  [bot-tuning] ready
+2026-12-31T17:35:27.900Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T17:35:27.913Z INFO  [browser] browser ready
+2026-12-31T17:35:27.914Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T17:35:28.449Z INFO  [car-presets] ready
+2026-12-31T17:35:28.450Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T17:35:28.484Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T17:35:28.533Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T17:35:28.552Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T17:35:28.590Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T17:35:28.619Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T17:35:28.650Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T17:35:28.687Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T17:35:28.756Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T17:35:28.810Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T17:35:28.865Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T17:35:28.922Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T17:35:28.951Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T17:35:29.284Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T17:35:29.304Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T17:35:29.321Z INFO  [coop] ready
+2026-12-31T17:35:29.322Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T17:35:29.708Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T17:35:29.829Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T17:35:29.874Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T17:35:30.038Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T17:35:30.075Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T17:35:30.159Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T17:35:30.348Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T17:35:30.422Z INFO  [editor] Editor ready
+2026-12-31T17:35:30.423Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T17:35:30.800Z INFO  [event-formats] ready
+2026-12-31T17:35:30.801Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T17:35:30.848Z INFO  [ewc] bracket functions: the game's
+2026-12-31T17:35:30.849Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T17:35:30.892Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T17:35:30.963Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T17:35:31.163Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T17:35:31.291Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T17:35:31.347Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T17:35:31.817Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T17:35:31.818Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T17:35:31.819Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T17:35:31.820Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T17:35:31.821Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T17:35:31.867Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T17:35:31.907Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T17:35:31.952Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T17:35:31.995Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T17:35:32.029Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T17:35:32.050Z INFO  [match-report] ready
+2026-12-31T17:35:32.051Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T17:35:32.099Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T17:35:32.116Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T17:35:32.157Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T17:35:32.201Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T17:35:32.234Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T17:35:32.277Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T17:35:32.314Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T17:35:32.357Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T17:35:32.438Z INFO  [player-staff] ready
+2026-12-31T17:35:32.439Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T17:35:32.496Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T17:35:32.584Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T17:35:32.689Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T17:35:32.742Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T17:35:32.792Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T17:35:32.851Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T17:35:32.852Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T17:35:32.876Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T17:35:33.573Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T17:35:33.614Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T17:35:33.747Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T17:35:33.846Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T17:35:33.935Z INFO  [social] Friends & messages ready
+2026-12-31T17:35:33.936Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T17:35:33.972Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T17:35:34.037Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T17:35:34.130Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T17:35:34.281Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T17:35:34.530Z INFO  [together] ready
+2026-12-31T17:35:34.531Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T17:35:34.625Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T17:35:34.729Z INFO  [training] ready
+2026-12-31T17:35:34.730Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T17:35:34.855Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T17:35:34.898Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T17:35:34.946Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T17:35:35.219Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T17:35:35.221Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T17:35:35.466Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T17:35:35.467Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T17:35:35.526Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T17:35:35.527Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T17:35:35.861Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T17:35:35.862Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T17:35:38.545Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T17:35:39.270Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T17:35:40.320Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T17:35:40.388Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T17:35:40.481Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T17:35:47.239Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T17:35:49.051Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T17:35:49.057Z INFO  [window] core UI started in the game window
+2026-12-31T17:36:05.124Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T17:36:32.421Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2026-12-31T17:36:32.424Z INFO  [car-presets] notices in the match: top-center
+2026-12-31T17:36:32.427Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2026-12-31T17:36:33.645Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T17:36:33.805Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T17:36:34.477Z INFO  [ingame] the hub shows in Rocket League (Beach_Night_P, from: menu)
+2026-12-31T17:36:34.746Z INFO  [ingame] ingame: the plugin takes the pictures
+2026-12-31T17:36:40.293Z INFO  [keep-rl-open] the menu is there: Rocket League is in front already, nothing moved
+2026-12-31T17:37:17.659Z INFO  [historical] historical career: its seasons are on
+2026-12-31T17:37:18.438Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2026-12-31T17:37:18.724Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T17:37:19.455Z INFO  [car-presets] 192 item(s) the hub's list does not know were added from the game's list
+2026-12-31T17:37:41.819Z INFO  [ui/career-ui] next event (both): MER 28 JANV 2026 -> LUN 2 FÉVR 2026, 5 day(s), 0 simulated, stopped: training
+2026-12-31T17:37:50.296Z INFO  [career-events] event "link" on 2026-02-06
+2026-12-31T17:37:53.044Z INFO  [ui/career-ui] next event (both): LUN 2 FÉVR 2026 -> LUN 9 FÉVR 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T17:38:40.016Z INFO  [ranked] ranked match hooks on
+2026-12-31T17:38:40.017Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 4980 (Scald eSports vs Ruthless Unity), top #5 2543 MMR = rating 97.6, bots 91.6 vs 84/97.3
+2026-12-31T17:38:40.022Z INFO  [ranked] ranked: you may forfeit fixture 4980 (pause menu, when behind)
+2026-12-31T17:38:40.024Z INFO  [ranked] ranked forfeit profile sent (fixture 4980): orange lyra/Skty94 from 5 goals down, 0.071 a goal, time 0.61, grit 0.16/0.65
+2026-12-31T17:38:40.039Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T17:38:40.129Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T17:38:40.139Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T17:38:40.143Z INFO  [titles] titles in Rocket League: 4 held (match)
+2026-12-31T17:38:40.143Z INFO  [titles] title effects: none in Rocket League (your title "RLCS 2025 CONTENDER" has no effect; match)
+2026-12-31T17:38:48.512Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T17:38:48.996Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T17:38:49.583Z INFO  [keep-rl-open] next match: Rocket League is in front already, nothing moved
+2026-12-31T17:38:49.588Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T17:38:49.611Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T17:38:55.568Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T17:38:55.718Z INFO  [keep-rl-open] next match: Rocket League stays open, the arena posters stay as they are (none wanted, none up): the new ones come with the next fresh start of the game
+2026-12-31T17:39:04.135Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T17:39:05.301Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T17:39:41.242Z INFO  [car-presets] Rocket League: the first kickoff of match 4980 goes on (input)
+2026-12-31T17:39:46.973Z INFO  [ui/core] controller connected: DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T17:39:46.974Z INFO  [ui/core] controller connected: PS5 Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T17:40:39.872Z WARN  [car-presets] Rocket League has stood still for 12 s: the game in its own code, last command panels, drawing in its own code, our lock free, threads 18924 and 21516 (the picture of its threads: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\rlcareercore\freeze.dmp)
+2026-12-31T17:40:42.766Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T17:40:42.855Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T17:40:42.862Z INFO  [ranked] ranked forfeit profile cleared (fixture 4980, the match did not happen)
+2026-12-31T17:40:42.863Z INFO  [ranked] ranked match hooks off
+2026-12-31T17:41:02.637Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T17:41:28.135Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T17:41:28.260Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T17:41:28.957Z INFO  [ingame] the hub shows in Rocket League (EuroStadium_Dusk_P, from: menu)
+2026-12-31T17:41:29.234Z INFO  [ingame] ingame: the plugin takes the pictures
+2026-12-31T17:41:35.558Z INFO  [ranked] ranked 2v2: Rocket League failed, the found match is simulated as a last resort (counts)
+2026-12-31T17:41:47.861Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T17:41:47.896Z INFO  [rivals] showmatch kv1 vs Nash: 1-3 (game model)
+2026-12-31T17:41:49.523Z INFO  [creator-challenges] creator challenge: Wavepunk (150000) asks for "demo", reach 11503
+2026-12-31T17:41:53.393Z INFO  [ui/career-ui] next event (both): LUN 9 FÉVR 2026 -> LUN 16 FÉVR 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T17:42:36.115Z INFO  [world-plus] 226 player(s) without a photo have a drawn portrait now
+2026-12-31T17:42:37.032Z INFO  [world-plus] 252 player(s) without a photo have a drawn portrait now
+2026-12-31T17:42:37.472Z INFO  [ui/career-ui] next event (both): LUN 16 FÉVR 2026 -> LUN 23 FÉVR 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T17:42:42.862Z INFO  [ranked] ranked: NOVO Esports signed Qufifi (#47 3v3, unknown player)
+2026-12-31T17:42:42.905Z INFO  [world-plus] 1 player(s) without a photo have a drawn portrait now
+2026-12-31T17:42:43.744Z INFO  [ranked] ranked: 1 missing mode(s) of pros seeded (every pro plays 1v1, 2v2 and 3v3)
+2026-12-31T17:42:45.141Z INFO  [ui/career-ui] next event (both): LUN 23 FÉVR 2026 -> LUN 2 MARS 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T17:42:47.898Z INFO  [world-plus] 1 player(s) without a photo have a drawn portrait now
+2026-12-31T17:42:49.641Z INFO  [world-plus] 1 player(s) without a photo have a drawn portrait now
+2026-12-31T17:42:52.725Z INFO  [ui/career-ui] next event (both): LUN 2 MARS 2026 -> LUN 9 MARS 2026, 7 day(s), 0 simulated, stopped: training
+2026-12-31T17:43:16.048Z INFO  [creator-challenges] creator challenge: Wavepunk (150000) asks for "rumble", reach 11799
+2026-12-31T17:43:16.585Z INFO  [ui/career-ui] next event (both): LUN 9 MARS 2026 -> MAR 10 MARS 2026, 1 day(s), 0 simulated, stopped: decision
+2026-12-31T17:44:27.556Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T17:44:28.188Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T17:44:28.260Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T17:44:28.263Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T17:44:28.267Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T17:44:28.268Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T17:44:28.270Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T17:44:28.274Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T17:44:28.301Z INFO  [ranked] Ranked ready
+2026-12-31T17:44:28.301Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T17:44:28.306Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T17:44:28.309Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T17:44:28.324Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T17:44:28.325Z INFO  [bot-tuning] ready
+2026-12-31T17:44:28.326Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T17:44:28.327Z INFO  [browser] browser ready
+2026-12-31T17:44:28.328Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T17:44:28.353Z INFO  [car-presets] ready
+2026-12-31T17:44:28.354Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T17:44:28.356Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T17:44:28.360Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T17:44:28.362Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T17:44:28.365Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T17:44:28.367Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T17:44:28.369Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T17:44:28.372Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T17:44:28.377Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T17:44:28.382Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T17:44:28.384Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T17:44:28.387Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T17:44:28.389Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T17:44:28.405Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T17:44:28.408Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T17:44:28.410Z INFO  [coop] ready
+2026-12-31T17:44:28.411Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T17:44:28.428Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T17:44:28.434Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T17:44:28.437Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T17:44:28.443Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T17:44:28.445Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T17:44:28.448Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T17:44:28.450Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T17:44:28.453Z INFO  [editor] Editor ready
+2026-12-31T17:44:28.454Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T17:44:28.474Z INFO  [event-formats] ready
+2026-12-31T17:44:28.474Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T17:44:28.478Z INFO  [ewc] bracket functions: the game's
+2026-12-31T17:44:28.479Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T17:44:28.481Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T17:44:28.485Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T17:44:28.497Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T17:44:28.505Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T17:44:28.508Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T17:44:28.520Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T17:44:28.521Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T17:44:28.522Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T17:44:28.523Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T17:44:28.524Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T17:44:28.529Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T17:44:28.533Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T17:44:28.539Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T17:44:28.544Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T17:44:28.547Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T17:44:28.549Z INFO  [match-report] ready
+2026-12-31T17:44:28.550Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T17:44:28.555Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T17:44:28.557Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T17:44:28.560Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T17:44:28.562Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T17:44:28.564Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T17:44:28.567Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T17:44:28.569Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T17:44:28.571Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T17:44:28.576Z INFO  [player-staff] ready
+2026-12-31T17:44:28.577Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T17:44:28.583Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T17:44:28.586Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T17:44:28.591Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T17:44:28.593Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T17:44:28.596Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T17:44:28.600Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T17:44:28.600Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T17:44:28.603Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T17:44:28.638Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T17:44:28.641Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T17:44:28.649Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T17:44:28.654Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T17:44:28.659Z INFO  [social] Friends & messages ready
+2026-12-31T17:44:28.660Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T17:44:28.662Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T17:44:28.665Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T17:44:28.671Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T17:44:28.680Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T17:44:28.691Z INFO  [together] ready
+2026-12-31T17:44:28.691Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T17:44:28.697Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T17:44:28.703Z INFO  [training] ready
+2026-12-31T17:44:28.704Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T17:44:28.710Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T17:44:28.713Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T17:44:28.716Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T17:44:28.766Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T17:44:28.768Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T17:44:28.791Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T17:44:28.792Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T17:44:28.797Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T17:44:28.798Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T17:44:29.065Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T17:44:29.066Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T17:44:31.042Z INFO  [historical] historical career: its seasons are on
+2026-12-31T17:44:34.998Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2026-12-31T17:44:35.002Z INFO  [car-presets] notices in the match: top-center
+2026-12-31T17:44:35.006Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2026-12-31T17:44:35.590Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T17:44:36.378Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T17:44:36.587Z INFO  [keep-rl-open] Rocket League with the hub: it is open already, started for RLBot: the hub uses it
+2026-12-31T17:44:38.619Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T17:44:39.420Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T17:44:40.014Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T17:44:40.020Z INFO  [window] core UI started in the game window
+2026-12-31T17:44:49.550Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T17:45:14.419Z INFO  [ranked] ranked season 35: 5301 title(s) for pros
+2026-12-31T17:45:14.431Z INFO  [ranked] ranked season 35 over, soft reset for season 36 (1v1 1372 -> 1320, 2v2 2018 -> 1839, 3v3 1746 -> 1692)
+2026-12-31T17:45:14.578Z INFO  [world-plus] 1 player(s) without a photo have a drawn portrait now
+2026-12-31T17:45:16.031Z INFO  [ui/career-ui] advance: MAR 10 MARS 2026 -> MER 11 MARS 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T17:45:38.977Z INFO  [ranked] ranked post (opp, opp_lost, close)
+2026-12-31T17:50:06.669Z INFO  [car-presets] 192 item(s) the hub's list does not know were added from the game's list
+2026-12-31T17:51:50.458Z INFO  [ranked] ranked: Thyyder asks the user to queue 2v2 (friend)
+2026-12-31T17:51:53.423Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2026-12-31T17:51:56.964Z INFO  [career-events] event "away" on 2026-03-16
+2026-12-31T17:52:01.695Z INFO  [ui/career-ui] advance: MER 11 MARS 2026 -> MER 18 MARS 2026, 7 day(s), 0 simulated, stopped: decision
+2026-12-31T17:52:40.457Z INFO  [game] advance stopped: matchday on 2026-03-20 fixture 5950 2026-03-20 8-56 kind - event 1027 played false
+2026-12-31T17:52:40.496Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T17:52:41.055Z INFO  [ui/career-ui] advance: MER 18 MARS 2026 -> VEN 20 MARS 2026, 2 day(s), 0 simulated, stopped: match
+2026-12-31T17:53:03.486Z INFO  [game] advance stopped: matchday on 2026-03-21 fixture 6306 2026-03-21 56-54 kind - event 1027 played false
+2026-12-31T17:53:15.461Z INFO  [game] advance stopped: matchday on 2026-03-22 fixture 6396 2026-03-22 50-56 kind - event 1027 played false
+2026-12-31T17:55:09.564Z INFO  [ranked] ranked: Wavepunk posted about the game (lost)
+2026-12-31T17:55:53.140Z INFO  [ranked] ranked: Thyyder joins the party (asked, 2 players)
+2026-12-31T17:56:21.538Z INFO  [career-events] event "lag" on 2026-03-25
+2026-12-31T17:56:23.007Z INFO  [creator-challenges] creator challenge: Jonsandman (1470000) asks for "lava", reach 37007
+2026-12-31T17:56:24.441Z INFO  [game] advance stopped: matchday on 2026-03-27 fixture 6750 2026-03-27 18-56 kind - event 1027 played false
+2026-12-31T17:56:24.983Z INFO  [ui/career-ui] advance: DIM 22 MARS 2026 -> VEN 27 MARS 2026, 5 day(s), 0 simulated, stopped: match
+2026-12-31T18:08:24.120Z INFO  [career-events] event "lag": hope (no answer)
+2026-12-31T18:08:31.611Z INFO  [game] advance stopped: matchday on 2026-04-03 fixture 7253 2026-04-03 56-15 kind - event 1034 played false
+2026-12-31T18:08:32.176Z INFO  [ui/career-ui] advance: VEN 27 MARS 2026 -> VEN 3 AVR 2026, 7 day(s), 0 simulated, stopped: match
+2026-12-31T18:08:46.257Z INFO  [career-events] event "lag" on 2026-04-04
+2026-12-31T18:08:46.338Z INFO  [game] advance stopped: matchday on 2026-04-05 fixture 7563 2026-04-05 262-56 kind - event 1034 played false
+2026-12-31T18:11:40.683Z INFO  [ranked] ranked: Thyyder asks the user to queue 2v2 (friend)
+2026-12-31T18:11:43.816Z INFO  [career-events] event "lag": hope (no answer)
+2026-12-31T18:11:46.843Z INFO  [game] advance stopped: matchday on 2026-04-10 fixture 7911 2026-04-10 20-56 kind - event 1034 played false
+2026-12-31T18:11:47.482Z INFO  [ui/career-ui] advance: DIM 5 AVR 2026 -> VEN 10 AVR 2026, 5 day(s), 0 simulated, stopped: match
+2026-12-31T18:15:12.591Z INFO  [ui/career-ui] next event (both): VEN 10 AVR 2026 -> DIM 12 AVR 2026, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:17:06.901Z INFO  [ranked] ranked: Thyyder asks the user to queue 2v2 (friend)
+2026-12-31T18:17:08.449Z INFO  [ui/career-ui] advance: DIM 12 AVR 2026 -> LUN 13 AVR 2026, 1 day(s), 0 simulated, stopped: decision
+2026-12-31T18:18:19.256Z INFO  [ranked] ranked post (fan, fan_streak, clear)
+2026-12-31T18:19:20.567Z INFO  [creator-challenges] creator challenge: Wayton Pilkin (592000) asks for "pinball", reach 77224
+2026-12-31T18:19:23.630Z INFO  [ui/career-ui] advance: LUN 13 AVR 2026 -> MER 15 AVR 2026, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:20:39.922Z INFO  [game] advance stopped: matchday on 2026-04-17 fixture 8413 2026-04-17 56-15 kind - event 1041 played false
+2026-12-31T18:20:40.567Z INFO  [ui/career-ui] advance: MER 15 AVR 2026 -> VEN 17 AVR 2026, 2 day(s), 0 simulated, stopped: match
+2026-12-31T18:20:53.951Z INFO  [career-events] event "lag" on 2026-04-18
+2026-12-31T18:20:54.035Z INFO  [game] advance stopped: matchday on 2026-04-19 fixture 8684 2026-04-19 4-56 kind - event 1041 played false
+2026-12-31T18:23:21.092Z INFO  [career-events] event "lag": hope (no answer)
+2026-12-31T18:23:22.612Z INFO  [ui/career-ui] advance: DIM 19 AVR 2026 -> MER 22 AVR 2026, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:23:40.032Z INFO  [ranked] ranked post (opp, opp_lost, close)
+2026-12-31T18:24:56.803Z INFO  [ui/career-ui] advance: MER 22 AVR 2026 -> JEU 23 AVR 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:25:31.815Z INFO  [ranked] ranked post (fan, fan_won, clear)
+2026-12-31T18:26:35.766Z INFO  [game] advance stopped: matchday on 2026-04-24 fixture 9014 2026-04-24 2-56 kind - event 1041 played false
+2026-12-31T18:26:36.436Z INFO  [ui/career-ui] advance: JEU 23 AVR 2026 -> VEN 24 AVR 2026, 1 day(s), 0 simulated, stopped: match
+2026-12-31T18:27:42.476Z INFO  [game] advance stopped: matchday on 2026-04-25 fixture 9200 2026-04-25 10-56 kind - event 1041 played false
+2026-12-31T18:27:43.117Z INFO  [ui/career-ui] next event (both): VEN 24 AVR 2026 -> SAM 25 AVR 2026, 1 day(s), 0 simulated, stopped: match
+2026-12-31T18:30:08.167Z INFO  [ui/career-ui] advance: SAM 25 AVR 2026 -> MAR 28 AVR 2026, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:40:06.263Z INFO  [ranked] ranked post (opp, opp_won, close)
+2026-12-31T18:40:28.964Z INFO  [ui/career-ui] advance: MAR 28 AVR 2026 -> JEU 30 AVR 2026, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:40:44.611Z INFO  [ranked] ranked post (opp, opp_lost, close)
+2026-12-31T18:41:18.118Z WARN  [car-presets] Rocket League has stood still for 12 s: the game in its own code, last command panels, drawing in its own code, our lock free, threads 11568 and 14508 (the picture of its threads: C:\Users\[user]\AppData\Roaming\bakkesmod\bakkesmod\data\rlcareercore\freeze.dmp)
+2026-12-31T18:42:03.232Z INFO  [creator-challenges] creator challenge: Kevpert (500000) asks for "rumble", reach 104637
+2026-12-31T18:42:04.750Z INFO  [ui/career-ui] advance: JEU 30 AVR 2026 -> VEN 1 MAI 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:47:10.552Z INFO  [ranked] ranked: Ytzi13 posted about the game (lost)
+2026-12-31T18:48:21.756Z INFO  [ui/career-ui] advance: VEN 1 MAI 2026 -> SAM 2 MAI 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:49:10.150Z INFO  [ranked] ranked post (media, media_pro, close)
+2026-12-31T18:49:48.574Z INFO  [career-events] event "link" on 2026-05-03
+2026-12-31T18:49:54.688Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T18:50:08.236Z INFO  [ui/career-ui] advance: SAM 2 MAI 2026 -> VEN 15 MAI 2026, 13 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:50:09.888Z INFO  [ui/career-ui] advance: VEN 15 MAI 2026 -> SAM 16 MAI 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:50:26.311Z INFO  [ranked] ranked post (fan, fan_won, big)
+2026-12-31T18:51:51.291Z INFO  [creator-challenges] creator challenge: Striped (882000) asks for "pinball", reach 105150
+2026-12-31T18:51:52.844Z INFO  [ui/career-ui] advance: SAM 16 MAI 2026 -> DIM 17 MAI 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T18:52:04.838Z INFO  [ranked] ranked post (fan, fan_lost, close)
+2026-12-31T19:15:13.056Z INFO  [ui/career-ui] advance: DIM 17 MAI 2026 -> LUN 18 MAI 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:15:44.859Z INFO  [ranked] ranked post (opp, opp_lost, close)
+2026-12-31T19:16:45.578Z INFO  [career-events] event "away" on 2026-05-20
+2026-12-31T19:16:47.120Z INFO  [ui/career-ui] advance: LUN 18 MAI 2026 -> MER 20 MAI 2026, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:17:02.469Z INFO  [ranked] ranked post (fan, fan_lost, close)
+2026-12-31T19:18:39.895Z INFO  [ui/career-ui] advance: MER 20 MAI 2026 -> SAM 23 MAI 2026, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:19:19.431Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T19:19:34.648Z INFO  [ui/career-ui] advance: SAM 23 MAI 2026 -> MAR 2 JUIN 2026, 10 day(s), 0 simulated, stopped: decision
+2026-12-31T19:20:27.538Z INFO  [creator-challenges] creator challenge: Johnnyboi_i (389000) asks for "speed", reach 105411
+2026-12-31T19:20:30.546Z INFO  [ui/career-ui] advance: MAR 2 JUIN 2026 -> VEN 5 JUIN 2026, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:20:34.003Z INFO  [boosting] boosting: job 51 taken: 2v2 tier 19 (1681 MMR) to 21, 370, 11 days, 5 vouches
+2026-12-31T19:21:52.142Z INFO  [boosting] boosting: job 51 over: done, 5-0, 370 earned, name 2.5
+2026-12-31T19:22:26.374Z INFO  [boosting] boosting: job 50 taken: 2v2 tier 20 (1768 MMR) to 21, 215, 7 days, 7 vouches
+2026-12-31T19:22:42.925Z INFO  [ui/career-ui] advance: VEN 5 JUIN 2026 -> DIM 7 JUIN 2026, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:23:47.660Z INFO  [boosting] boosting: job 50 over: done, 3-1, 215 earned, name 4.5
+2026-12-31T19:24:07.687Z INFO  [ranked] ranked post (fan, fan_won, big)
+2026-12-31T19:24:40.990Z INFO  [ranked] ranked: Thyyder joins the party (asked, 2 players)
+2026-12-31T19:25:51.833Z INFO  [ui/career-ui] advance: DIM 7 JUIN 2026 -> LUN 8 JUIN 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:26:23.546Z INFO  [ranked] ranked: Kuxir97 posted about the game (lost)
+2026-12-31T19:27:17.329Z INFO  [ui/career-ui] advance: LUN 8 JUIN 2026 -> MAR 9 JUIN 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:28:12.819Z INFO  [ranked] ranked season 36: 2955 title(s) for pros
+2026-12-31T19:28:12.827Z INFO  [titles] title earned: tracker colour lime
+2026-12-31T19:28:12.828Z INFO  [titles] title earned: tracker colour ice
+2026-12-31T19:28:12.829Z INFO  [ranked] ranked season 36 over, soft reset for season 37 (1v1 1357 -> 1308, 2v2 2135 -> 1911, 3v3 1658 -> 1615)
+2026-12-31T19:28:14.347Z INFO  [ui/career-ui] advance: MAR 9 JUIN 2026 -> MER 10 JUIN 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:28:46.406Z INFO  [career-events] event "link" on 2026-06-12
+2026-12-31T19:28:50.141Z INFO  [ui/career-ui] next event (both): MER 10 JUIN 2026 -> LUN 15 JUIN 2026, 5 day(s), 0 simulated, stopped: training
+2026-12-31T19:29:07.559Z INFO  [ranked] ranked: Thyyder joins the party (asked, 2 players)
+2026-12-31T19:29:18.259Z INFO  [ranked] ranked: Arsenal posted about the game (lost)
+2026-12-31T19:30:50.369Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T19:30:54.900Z INFO  [ui/career-ui] advance: LUN 15 JUIN 2026 -> JEU 18 JUIN 2026, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:31:24.492Z INFO  [creator-challenges] creator challenge: Alphakep (164000) asks for "speed", reach 105760
+2026-12-31T19:31:27.995Z INFO  [ui/career-ui] next event (both): JEU 18 JUIN 2026 -> LUN 22 JUIN 2026, 4 day(s), 0 simulated, stopped: training
+2026-12-31T19:31:30.930Z INFO  [ui/career-ui] next event (both): LUN 22 JUIN 2026 -> MAR 23 JUIN 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:31:42.739Z INFO  [ranked] ranked post (fan, fan_won, big)
+2026-12-31T19:33:14.071Z INFO  [ranked] ranked: Thyyder asks the user to queue 2v2 (friend)
+2026-12-31T19:33:18.780Z INFO  [career-events] event "away" on 2026-06-28
+2026-12-31T19:33:20.317Z INFO  [ranked] ranked: Thyyder asks the user to queue 2v2 (friend)
+2026-12-31T19:33:21.823Z INFO  [ui/career-ui] advance: MAR 23 JUIN 2026 -> LUN 29 JUIN 2026, 6 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:35:07.053Z INFO  [ui/career-ui] advance: LUN 29 JUIN 2026 -> MAR 30 JUIN 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:36:18.017Z INFO  [ui/career-ui] advance: MAR 30 JUIN 2026 -> MER 1 JUIL 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:37:33.346Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T19:37:34.862Z INFO  [ui/career-ui] advance: MER 1 JUIL 2026 -> JEU 2 JUIL 2026, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:37:59.366Z INFO  [ranked] ranked post (opp, opp_lost, close)
+2026-12-31T19:38:51.162Z INFO  [game] advance stopped: matchday on 2026-07-03 fixture 9801 2026-07-03 8-56 kind - event 1046 played false
+2026-12-31T19:38:51.808Z INFO  [ui/career-ui] advance: JEU 2 JUIL 2026 -> VEN 3 JUIL 2026, 1 day(s), 0 simulated, stopped: match
+2026-12-31T19:39:49.096Z INFO  [game] advance stopped: matchday on 2026-07-04 fixture 9897 2026-07-04 56-52 kind - event 1046 played false
+2026-12-31T19:39:49.118Z INFO  [ranked] ranked: noahsaki asks the user to queue 2v2 (friend)
+2026-12-31T19:40:04.434Z INFO  [game] advance stopped: matchday on 2026-07-05 fixture 9923 2026-07-05 50-56 kind - event 1046 played false
+2026-12-31T19:41:09.070Z INFO  [ui/career-ui] advance: DIM 5 JUIL 2026 -> MAR 7 JUIL 2026, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T19:41:38.690Z INFO  [ranked] ranked post (media, media_pro, close)
+2026-12-31T19:42:25.618Z INFO  [game] advance stopped: matchday on 2026-07-11 fixture 10231 2026-07-11 4-56 kind - event 1046 played false
+2026-12-31T19:42:26.288Z INFO  [ui/career-ui] advance: MAR 7 JUIL 2026 -> SAM 11 JUIL 2026, 4 day(s), 0 simulated, stopped: match
+2026-12-31T19:44:41.843Z INFO  [creator-challenges] creator challenge: Dappur (300000) asks for "rumble", reach 134471
+2026-12-31T19:44:43.563Z INFO  [ui/career-ui] next event (both): SAM 11 JUIL 2026 -> LUN 13 JUIL 2026, 2 day(s), 0 simulated, stopped: training
+2026-12-31T19:45:08.778Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T22:35:41.822Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T22:35:41.912Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T22:35:41.917Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T22:35:41.922Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T22:35:41.924Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T22:35:41.927Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T22:35:41.931Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T22:35:41.960Z INFO  [ranked] Ranked ready
+2026-12-31T22:35:41.961Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T22:35:41.964Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T22:35:41.967Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T22:35:41.980Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T22:35:41.981Z INFO  [bot-tuning] ready
+2026-12-31T22:35:41.982Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T22:35:41.983Z INFO  [browser] browser ready
+2026-12-31T22:35:41.984Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T22:35:42.009Z INFO  [car-presets] ready
+2026-12-31T22:35:42.010Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T22:35:42.012Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T22:35:42.016Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T22:35:42.018Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T22:35:42.021Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T22:35:42.023Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T22:35:42.025Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T22:35:42.027Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T22:35:42.034Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T22:35:42.037Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T22:35:42.040Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T22:35:42.043Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T22:35:42.045Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T22:35:42.063Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T22:35:42.066Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T22:35:42.069Z INFO  [coop] ready
+2026-12-31T22:35:42.069Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T22:35:42.088Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T22:35:42.095Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T22:35:42.098Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T22:35:42.104Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T22:35:42.107Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T22:35:42.110Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T22:35:42.113Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T22:35:42.117Z INFO  [editor] Editor ready
+2026-12-31T22:35:42.117Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T22:35:42.137Z INFO  [event-formats] ready
+2026-12-31T22:35:42.138Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T22:35:42.141Z INFO  [ewc] bracket functions: the game's
+2026-12-31T22:35:42.142Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T22:35:42.145Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T22:35:42.150Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T22:35:42.160Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T22:35:42.168Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T22:35:42.171Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T22:35:42.181Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T22:35:42.183Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T22:35:42.183Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T22:35:42.184Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T22:35:42.185Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T22:35:42.189Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T22:35:42.193Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T22:35:42.198Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T22:35:42.202Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T22:35:42.205Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T22:35:42.207Z INFO  [match-report] ready
+2026-12-31T22:35:42.208Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T22:35:42.211Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T22:35:42.213Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T22:35:42.216Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T22:35:42.218Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T22:35:42.220Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T22:35:42.222Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T22:35:42.224Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T22:35:42.227Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T22:35:42.231Z INFO  [player-staff] ready
+2026-12-31T22:35:42.231Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T22:35:42.238Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T22:35:42.243Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T22:35:42.249Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T22:35:42.252Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T22:35:42.254Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T22:35:42.259Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T22:35:42.259Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T22:35:42.262Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T22:35:42.300Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T22:35:42.302Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T22:35:42.308Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T22:35:42.313Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T22:35:42.319Z INFO  [social] Friends & messages ready
+2026-12-31T22:35:42.320Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T22:35:42.323Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T22:35:42.327Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T22:35:42.334Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T22:35:42.346Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T22:35:42.357Z INFO  [together] ready
+2026-12-31T22:35:42.358Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T22:35:42.365Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T22:35:42.372Z INFO  [training] ready
+2026-12-31T22:35:42.373Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T22:35:42.379Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T22:35:42.382Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T22:35:42.385Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T22:35:42.433Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T22:35:42.436Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T22:35:42.455Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T22:35:42.455Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T22:35:42.460Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T22:35:42.461Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T22:35:42.729Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T22:35:42.729Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T22:35:46.013Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T22:35:48.785Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T22:35:49.013Z INFO  [keep-rl-open] Rocket League with the hub: it is open already without RLBot's link (started by hand or for basic bots): left as it is
+2026-12-31T22:35:49.254Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T22:35:49.259Z INFO  [window] core UI started in the game window
+2026-12-31T22:35:50.055Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T22:36:03.514Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T22:36:11.605Z INFO  [historical] historical career: its seasons are on
+2026-12-31T22:36:12.084Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2026-12-31T22:36:12.401Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T22:36:13.180Z INFO  [ui/core] input right after a screen change left out (Enter)
+2026-12-31T22:36:35.414Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T22:36:36.026Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T22:36:36.126Z INFO  [window] the menu runs in its own window
+2026-12-31T22:36:36.190Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T22:36:36.193Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T22:36:36.197Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T22:36:36.198Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T22:36:36.201Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T22:36:36.205Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T22:36:36.232Z INFO  [ranked] Ranked ready
+2026-12-31T22:36:36.232Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T22:36:36.235Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T22:36:36.238Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T22:36:36.250Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T22:36:36.251Z INFO  [bot-tuning] ready
+2026-12-31T22:36:36.251Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T22:36:36.252Z INFO  [browser] browser ready
+2026-12-31T22:36:36.253Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T22:36:36.277Z INFO  [car-presets] ready
+2026-12-31T22:36:36.278Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T22:36:36.280Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T22:36:36.284Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T22:36:36.285Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T22:36:36.288Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T22:36:36.290Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T22:36:36.292Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T22:36:36.297Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T22:36:36.303Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T22:36:36.306Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T22:36:36.309Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T22:36:36.313Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T22:36:36.315Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T22:36:36.332Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T22:36:36.334Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T22:36:36.336Z INFO  [coop] ready
+2026-12-31T22:36:36.337Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T22:36:36.353Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T22:36:36.359Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T22:36:36.362Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T22:36:36.367Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T22:36:36.368Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T22:36:36.370Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T22:36:36.372Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T22:36:36.375Z INFO  [editor] Editor ready
+2026-12-31T22:36:36.376Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T22:36:36.395Z INFO  [event-formats] ready
+2026-12-31T22:36:36.395Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T22:36:36.398Z INFO  [ewc] bracket functions: the game's
+2026-12-31T22:36:36.399Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T22:36:36.401Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T22:36:36.404Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T22:36:36.412Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T22:36:36.417Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T22:36:36.420Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T22:36:36.431Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T22:36:36.432Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T22:36:36.432Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T22:36:36.433Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T22:36:36.433Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T22:36:36.437Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T22:36:36.441Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T22:36:36.445Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T22:36:36.448Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T22:36:36.450Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T22:36:36.452Z INFO  [match-report] ready
+2026-12-31T22:36:36.452Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T22:36:36.456Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T22:36:36.457Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T22:36:36.459Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T22:36:36.461Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T22:36:36.463Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T22:36:36.466Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T22:36:36.467Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T22:36:36.469Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T22:36:36.473Z INFO  [player-staff] ready
+2026-12-31T22:36:36.473Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T22:36:36.477Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T22:36:36.481Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T22:36:36.486Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T22:36:36.489Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T22:36:36.492Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T22:36:36.495Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T22:36:36.496Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T22:36:36.498Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T22:36:36.535Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T22:36:36.537Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T22:36:36.542Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T22:36:36.546Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T22:36:36.551Z INFO  [social] Friends & messages ready
+2026-12-31T22:36:36.551Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T22:36:36.553Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T22:36:36.557Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T22:36:36.562Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T22:36:36.572Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T22:36:36.582Z INFO  [together] ready
+2026-12-31T22:36:36.583Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T22:36:36.589Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T22:36:36.595Z INFO  [training] ready
+2026-12-31T22:36:36.595Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T22:36:36.601Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T22:36:36.604Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T22:36:36.607Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T22:36:36.655Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T22:36:36.657Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T22:36:36.671Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T22:36:36.672Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T22:36:36.676Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T22:36:36.678Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T22:36:36.931Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T22:36:36.932Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T22:36:38.597Z INFO  [historical] historical career: its seasons are on
+2026-12-31T22:36:43.135Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T22:36:43.706Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T22:36:43.812Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T22:36:43.925Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T22:36:44.301Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T22:36:45.726Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2026-12-31T22:36:46.079Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T22:36:46.826Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T22:36:47.748Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T22:36:47.754Z INFO  [window] core UI started in the game window
+2026-12-31T22:36:48.020Z INFO  [car-presets] 192 item(s) the hub's list does not know were added from the game's list
+2026-12-31T22:37:03.128Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T22:37:29.738Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2026-12-31T22:37:29.740Z INFO  [car-presets] notices in the match: top-center
+2026-12-31T22:37:29.744Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2026-12-31T22:37:30.613Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T22:37:30.713Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T22:37:39.073Z INFO  [keep-rl-open] Rocket League is open behind the hub: the hub is in front already, nothing moved
+2026-12-31T22:38:37.744Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T22:38:38.434Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2026-12-31T22:38:38.510Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2026-12-31T22:38:38.514Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2026-12-31T22:38:38.519Z INFO  [core] plugin "analysis" 0.1.0 started
+2026-12-31T22:38:38.520Z INFO  [core] plugin "archives" 1.1.4 started
+2026-12-31T22:38:38.523Z INFO  [core] plugin "attributes" 0.1.1 started
+2026-12-31T22:38:38.527Z INFO  [core] plugin "awards" 0.1.3 started
+2026-12-31T22:38:38.555Z INFO  [ranked] Ranked ready
+2026-12-31T22:38:38.556Z INFO  [core] plugin "ranked" 0.5.51 started
+2026-12-31T22:38:38.560Z INFO  [core] plugin "career-events" 1.0.1 started
+2026-12-31T22:38:38.563Z INFO  [core] plugin "boosting" 1.0.0 started
+2026-12-31T22:38:38.577Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2026-12-31T22:38:38.578Z INFO  [bot-tuning] ready
+2026-12-31T22:38:38.578Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2026-12-31T22:38:38.580Z INFO  [browser] browser ready
+2026-12-31T22:38:38.580Z INFO  [core] plugin "browser" 0.1.2 started
+2026-12-31T22:38:38.605Z INFO  [car-presets] ready
+2026-12-31T22:38:38.605Z INFO  [core] plugin "car-presets" 0.5.13 started
+2026-12-31T22:38:38.608Z INFO  [core] plugin "career-history" 0.1.4 started
+2026-12-31T22:38:38.612Z INFO  [core] plugin "career-settings" 0.2.9 started
+2026-12-31T22:38:38.614Z INFO  [core] plugin "career-setup" 0.2.0 started
+2026-12-31T22:38:38.617Z INFO  [core] plugin "career-sync" 1.0.1 started
+2026-12-31T22:38:38.619Z INFO  [core] plugin "career-ui" 0.1.29 started
+2026-12-31T22:38:38.621Z INFO  [core] plugin "changelog" 0.1.1 started
+2026-12-31T22:38:38.625Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2026-12-31T22:38:38.631Z INFO  [core] plugin "clips" 0.2.0 started
+2026-12-31T22:38:38.634Z INFO  [core] plugin "club-business" 0.1.2 started
+2026-12-31T22:38:38.636Z INFO  [core] plugin "club-offers" 0.1.2 started
+2026-12-31T22:38:38.640Z INFO  [core] plugin "commentator" 0.2.4 started
+2026-12-31T22:38:38.641Z INFO  [core] plugin "community" 0.1.0 started
+2026-12-31T22:38:38.658Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2026-12-31T22:38:38.660Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2026-12-31T22:38:38.663Z INFO  [coop] ready
+2026-12-31T22:38:38.663Z INFO  [core] plugin "coop" 0.6.15 started
+2026-12-31T22:38:38.681Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2026-12-31T22:38:38.687Z INFO  [core] plugin "creator-career" 0.2.0 started
+2026-12-31T22:38:38.689Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2026-12-31T22:38:38.694Z INFO  [core] plugin "crew" 0.3.11 started
+2026-12-31T22:38:38.696Z INFO  [core] plugin "crowd" 0.1.0 started
+2026-12-31T22:38:38.698Z INFO  [core] plugin "drops" 0.2.1 started
+2026-12-31T22:38:38.700Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2026-12-31T22:38:38.704Z INFO  [editor] Editor ready
+2026-12-31T22:38:38.704Z INFO  [core] plugin "editor" 0.3.3 started
+2026-12-31T22:38:38.724Z INFO  [event-formats] ready
+2026-12-31T22:38:38.725Z INFO  [core] plugin "event-formats" 0.2.0 started
+2026-12-31T22:38:38.728Z INFO  [ewc] bracket functions: the game's
+2026-12-31T22:38:38.729Z INFO  [core] plugin "ewc" 0.1.6 started
+2026-12-31T22:38:38.731Z INFO  [core] plugin "free-decals" 0.3.0 started
+2026-12-31T22:38:38.734Z INFO  [core] plugin "goal-music" 0.1.0 started
+2026-12-31T22:38:38.743Z INFO  [core] plugin "historical" 2.1.2 started
+2026-12-31T22:38:38.750Z INFO  [core] plugin "ingame" 0.4.9 started
+2026-12-31T22:38:38.753Z INFO  [core] plugin "inventory" 0.1.1 started
+2026-12-31T22:38:38.765Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2026-12-31T22:38:38.766Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2026-12-31T22:38:38.767Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2026-12-31T22:38:38.768Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2026-12-31T22:38:38.768Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2026-12-31T22:38:38.773Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2026-12-31T22:38:38.778Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2026-12-31T22:38:38.782Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2026-12-31T22:38:38.788Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2026-12-31T22:38:38.791Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2026-12-31T22:38:38.794Z INFO  [match-report] ready
+2026-12-31T22:38:38.795Z INFO  [core] plugin "match-report" 0.1.3 started
+2026-12-31T22:38:38.799Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2026-12-31T22:38:38.801Z INFO  [core] plugin "menu-music" 0.2.3 started
+2026-12-31T22:38:38.804Z INFO  [core] plugin "mutators" 0.1.1 started
+2026-12-31T22:38:38.806Z INFO  [core] plugin "nations" 0.2.1 started
+2026-12-31T22:38:38.808Z INFO  [core] plugin "own-server" 1.0.0 started
+2026-12-31T22:38:38.810Z INFO  [core] plugin "performance" 1.0.0 started
+2026-12-31T22:38:38.812Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2026-12-31T22:38:38.814Z INFO  [core] plugin "player-photos" 0.1.1 started
+2026-12-31T22:38:38.818Z INFO  [player-staff] ready
+2026-12-31T22:38:38.818Z INFO  [core] plugin "player-staff" 0.3.4 started
+2026-12-31T22:38:38.823Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2026-12-31T22:38:38.827Z INFO  [core] plugin "profiles" 0.2.2 started
+2026-12-31T22:38:38.833Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2026-12-31T22:38:38.836Z INFO  [core] plugin "records" 1.0.2 started
+2026-12-31T22:38:38.840Z INFO  [core] plugin "region-stats" 1.0.4 started
+2026-12-31T22:38:38.843Z INFO  [rivals] Rivalen & Herausforderungen ready
+2026-12-31T22:38:38.844Z INFO  [core] plugin "rivals" 0.2.4 started
+2026-12-31T22:38:38.846Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2026-12-31T22:38:38.881Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2026-12-31T22:38:38.883Z INFO  [core] plugin "save-backups" 0.1.1 started
+2026-12-31T22:38:38.889Z INFO  [core] plugin "setup" 0.2.6 started
+2026-12-31T22:38:38.893Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2026-12-31T22:38:38.899Z INFO  [social] Friends & messages ready
+2026-12-31T22:38:38.900Z INFO  [core] plugin "social" 0.1.12 started
+2026-12-31T22:38:38.902Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2026-12-31T22:38:38.906Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2026-12-31T22:38:38.912Z INFO  [core] plugin "staff" 0.3.1 started
+2026-12-31T22:38:38.921Z INFO  [core] plugin "titles" 0.3.15 started
+2026-12-31T22:38:38.931Z INFO  [together] ready
+2026-12-31T22:38:38.932Z INFO  [core] plugin "together" 0.1.8 started
+2026-12-31T22:38:38.941Z INFO  [core] plugin "tournaments" 0.5.5 started
+2026-12-31T22:38:38.946Z INFO  [training] ready
+2026-12-31T22:38:38.947Z INFO  [core] plugin "training" 0.2.11 started
+2026-12-31T22:38:38.952Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2026-12-31T22:38:38.955Z INFO  [core] plugin "walkout" 0.1.0 started
+2026-12-31T22:38:38.958Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2026-12-31T22:38:39.011Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2026-12-31T22:38:39.013Z INFO  [core] plugin "world-plus" 0.6.5 started
+2026-12-31T22:38:39.028Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2026-12-31T22:38:39.029Z INFO  [core] plugin "y-social" 0.1.13 started
+2026-12-31T22:38:39.033Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2026-12-31T22:38:39.034Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2026-12-31T22:38:39.272Z INFO  [lang] German texts in Swiss spelling: 305
+2026-12-31T22:38:39.273Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2026-12-31T22:38:40.987Z INFO  [historical] historical career: its seasons are on
+2026-12-31T22:38:44.888Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2026-12-31T22:38:45.961Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2026-12-31T22:38:46.034Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2026-12-31T22:38:46.125Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2026-12-31T22:38:46.637Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2026-12-31T22:38:47.135Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2026-12-31T22:38:47.522Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2026-12-31T22:38:48.508Z INFO  [window] game window: 1262 game functions available to plugins
+2026-12-31T22:38:48.999Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2026-12-31T22:38:49.004Z INFO  [window] core UI started in the game window
+2026-12-31T22:39:05.798Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2026-12-31T22:39:14.044Z INFO  [historical] historical career: closed, its seasons are off
+2026-12-31T22:39:21.669Z INFO  [ranked] ranked world seeded: 1586 pros, 1000 unknown players
+2026-12-31T22:39:21.691Z INFO  [career-ui] rounded the trust number in 1 training mail(s)
+2026-12-31T22:39:21.703Z INFO  [crew] crew: 35 member(s) joined the career as free agents
+2026-12-31T22:39:21.713Z INFO  [lifestyle] started on 2030-04-01 (economy x1)
+2026-12-31T22:39:21.727Z INFO  [nations] nations: 33 player(s) joined the career as free agents
+2026-12-31T22:39:21.797Z INFO  [titles] 72 title(s) for 1v1/2v2 wins given
+2026-12-31T22:39:21.817Z INFO  [tournaments] season circuit 2030 (realistic): 12 events, 3 free weeks
+2026-12-31T22:39:21.818Z INFO  [transfer-market] a running career: the market stays as before, its player has a mail about the lively one
+2026-12-31T22:39:21.819Z INFO  [wellbeing] started on 2030-04-01 with 6 player(s)
+2026-12-31T22:39:21.833Z INFO  [world-plus] 1391 player(s) without a photo have a drawn portrait now
+2026-12-31T22:39:22.344Z INFO  [ranked] ranked world seeded: 1586 pros, 1000 unknown players
+2026-12-31T22:39:22.360Z INFO  [career-ui] rounded the trust number in 1 training mail(s)
+2026-12-31T22:39:22.369Z INFO  [crew] crew: 35 member(s) joined the career as free agents
+2026-12-31T22:39:22.377Z INFO  [lifestyle] started on 2030-04-01 (economy x1)
+2026-12-31T22:39:22.381Z INFO  [nations] nations: 33 player(s) joined the career as free agents
+2026-12-31T22:39:22.428Z INFO  [titles] 72 title(s) for 1v1/2v2 wins given
+2026-12-31T22:39:22.440Z INFO  [tournaments] season circuit 2030 (realistic): 12 events, 3 free weeks
+2026-12-31T22:39:22.441Z INFO  [transfer-market] a running career: the market stays as before, its player has a mail about the lively one
+2026-12-31T22:39:22.441Z INFO  [wellbeing] started on 2030-04-01 with 6 player(s)
+2026-12-31T22:39:22.450Z INFO  [world-plus] 1391 player(s) without a photo have a drawn portrait now
+2026-12-31T22:39:23.163Z INFO  [ui/core] input right after a screen change left out (Enter)
+2026-12-31T22:39:31.984Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2026-12-31T22:39:31.987Z INFO  [car-presets] notices in the match: top-center
+2026-12-31T22:39:31.990Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2026-12-31T22:39:32.526Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2026-12-31T22:39:32.630Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2026-12-31T22:39:40.904Z INFO  [keep-rl-open] Rocket League is open behind the hub: the hub is in front already, nothing moved
+2026-12-31T22:41:31.943Z INFO  [ui/career-ui] advance: LUN 1 AVR 2030 -> MER 3 AVR 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T22:41:33.663Z INFO  [ui/career-ui] advance: MER 3 AVR 2030 -> JEU 4 AVR 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T22:41:35.423Z INFO  [car-presets] 192 item(s) the hub's list does not know were added from the game's list
+2026-12-31T22:41:55.634Z INFO  [titles] titles in Rocket League: 1 held (picked)
+2026-12-31T22:41:55.635Z INFO  [titles] title effects: none in Rocket League (your title "RLCS 2029 2V2 WORLD CHAMPION" has no effect; picked)
+2026-12-31T22:42:40.947Z INFO  [titles] titles in Rocket League: 1 held (picked)
+2026-12-31T22:42:40.947Z INFO  [titles] title effects: none in Rocket League (your title "RLCS 2V2 2029 WORLD CHAMPION" has no effect; picked)
+2026-12-31T22:42:59.654Z INFO  [ranked] ranked post (mate, mate_won, big)
+2026-12-31T22:44:35.641Z INFO  [ranked] ranked: the 1v1 strength of 4 pro(s) follows the career's 1v1 record
+2026-12-31T22:44:38.821Z INFO  [career-events] event "away" on 2030-04-09
+2026-12-31T22:44:40.438Z INFO  [titles] 5 player(s) of Karmine Corp earned "Challenger Cup 2030 #1 Champion"
+2026-12-31T22:44:40.440Z INFO  [tournaments] Challenger Cup 2030 #1: won by 10
+2026-12-31T22:44:45.221Z INFO  [game] advance stopped: matchday on 2030-04-13 fixture 8959 2030-04-13 1-11 kind - event 1035 played false
+2026-12-31T22:44:45.256Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T22:44:45.260Z INFO  [creator-challenges] creator challenge: Dappur (300000) asks for "tiny", reach 1197774
+2026-12-31T22:44:45.919Z INFO  [ui/career-ui] advance: JEU 4 AVR 2030 -> SAM 13 AVR 2030, 9 day(s), 0 simulated, stopped: match
+2026-12-31T22:47:04.573Z INFO  [game] advance stopped: matchday on 2030-04-14 fixture 9115 2030-04-14 1-4 kind - event 1035 played false
+2026-12-31T22:47:14.175Z INFO  [game] advance stopped: matchday on 2030-04-15 fixture 9145 2030-04-15 1-3 kind - event 1035 played false
+2026-12-31T22:49:32.586Z INFO  [ranked] ranked: Atow. joins the party (asked, 2 players)
+2026-12-31T22:51:10.852Z INFO  [ranked] ranked post (fan, fan_won, close)
+2026-12-31T22:52:16.887Z INFO  [ranked] ranked match hooks on
+2026-12-31T22:52:16.888Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 9209 (Team Vitality vs Gentle Mates), top #5 2620 MMR = rating 97, bots 94.2 vs 96.2/92.1
+2026-12-31T22:52:16.891Z INFO  [ranked] ranked: you may forfeit fixture 9209 (pause menu, when behind)
+2026-12-31T22:52:16.892Z INFO  [ranked] ranked forfeit profile sent (fixture 9209): orange Oxlumi/zen from 5 goals down, 0.055 a goal, time 0.46, grit 0.58/0.71
+2026-12-31T22:52:16.905Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T22:52:17.018Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T22:52:17.029Z INFO  [titles] lobby titles: 3 player(s) wear an auto-title
+2026-12-31T22:52:17.031Z INFO  [titles] titles in Rocket League: 4 held (match)
+2026-12-31T22:52:17.110Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T22:52:17.604Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T22:52:17.935Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T22:52:17.959Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T22:52:18.787Z INFO  [keep-rl-open] next match: Rocket League comes to the front (RL Career Hub was)
+2026-12-31T22:52:22.413Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T22:52:44.615Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T22:52:45.252Z INFO  [keep-rl-open] match loaded: Rocket League is in front already, nothing moved
+2026-12-31T22:52:51.200Z INFO  [car-presets] Rocket League: the first kickoff of match 9209 goes on (input)
+2026-12-31T22:53:18.754Z INFO  [ranked] ranked forfeit profile cleared (fixture 9209, the match did not happen)
+2026-12-31T22:53:18.755Z INFO  [ranked] ranked match hooks off
+2026-12-31T22:53:26.541Z INFO  [ranked] ranked 2v2: Rocket League failed, the found match is simulated as a last resort (counts)
+2026-12-31T22:54:02.995Z INFO  [ranked] ranked match hooks on
+2026-12-31T22:54:02.996Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 9210 (Team Vitality vs Gentle Mates), top #5 2620 MMR = rating 97, bots 98.8 vs 94.7/100.7
+2026-12-31T22:54:02.999Z INFO  [ranked] ranked: you may forfeit fixture 9210 (pause menu, when behind)
+2026-12-31T22:54:02.999Z INFO  [ranked] ranked forfeit profile sent (fixture 9210): orange Vatira/EchoCipher from 5 goals down, 0.055 a goal, time 0.46, grit 0.67/0.62
+2026-12-31T22:54:03.005Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T22:54:03.080Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T22:54:03.089Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T22:54:03.161Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T22:54:03.582Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T22:54:03.764Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T22:54:03.785Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T22:54:04.232Z INFO  [keep-rl-open] next match: Rocket League not in front yet (none)
+2026-12-31T22:54:05.515Z INFO  [ranked] ranked forfeit profile cleared (fixture 9210, the match did not happen)
+2026-12-31T22:54:05.516Z INFO  [ranked] ranked match hooks off
+2026-12-31T22:54:11.189Z INFO  [ranked] ranked 2v2: Rocket League failed, the found match is simulated as a last resort (counts)
+2026-12-31T22:54:34.241Z INFO  [ranked] ranked match hooks on
+2026-12-31T22:54:34.242Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 9211 (Team Vitality vs All Gamers Global), top #5 2620 MMR = rating 97, bots 93.9 vs 91.2/92.3
+2026-12-31T22:54:34.245Z INFO  [ranked] ranked: you may forfeit fixture 9211 (pause menu, when behind)
+2026-12-31T22:54:34.245Z INFO  [ranked] ranked forfeit profile sent (fixture 9211): orange Oxlumi/Archie from 5 goals down, 0.062 a goal, time 0.53, grit 0.36/0.72
+2026-12-31T22:54:34.250Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T22:54:34.315Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T22:54:34.323Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T22:54:34.391Z INFO  [titles] lobby titles: 1 player(s) wear an auto-title
+2026-12-31T22:54:34.822Z INFO  [titles] titles in Rocket League: 14 held (the match's titles)
+2026-12-31T22:54:35.068Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T22:54:35.088Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T22:54:35.508Z INFO  [keep-rl-open] next match: Rocket League not in front yet (none)
+2026-12-31T22:54:36.690Z INFO  [ranked] ranked forfeit profile cleared (fixture 9211, the match did not happen)
+2026-12-31T22:54:36.691Z INFO  [ranked] ranked match hooks off
+2026-12-31T22:54:40.217Z INFO  [ranked] ranked 2v2: Rocket League failed, the found match is simulated as a last resort (counts)
+2026-12-31T22:55:44.217Z INFO  [ui/career-ui] advance: LUN 15 AVR 2030 -> MAR 16 AVR 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T22:57:55.967Z INFO  [ranked] ranked post (opp, opp_won, clear)
+2026-12-31T22:59:16.107Z INFO  [ranked] ranked: the 1v1 strength of 11 pro(s) follows the career's 1v1 record
+2026-12-31T22:59:17.647Z INFO  [ui/career-ui] advance: MAR 16 AVR 2030 -> DIM 21 AVR 2030, 5 day(s), 0 simulated, stopped: stopped
+2026-12-31T22:59:51.209Z INFO  [rivals] showmatch bibbaba vs nash: 0-3 (game model)
+2026-12-31T23:00:02.885Z INFO  [rivals] showmatch Rw9 vs nash: 1-3 (game model)
+2026-12-31T23:00:23.144Z INFO  [ui/core] controller connected: PS5 Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T23:00:23.145Z INFO  [ui/core] controller connected: DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)
+2026-12-31T23:01:37.784Z INFO  [tournaments] Next Gen Cup 2030: won by 6
+2026-12-31T23:01:41.031Z INFO  [ui/career-ui] advance: DIM 21 AVR 2030 -> MAR 23 AVR 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:01:51.165Z INFO  [game] advance stopped: matchday on 2030-04-27 fixture 9203 2030-04-27 1-11 kind - event 1036 played false
+2026-12-31T23:01:51.195Z INFO  [career-events] event "link" on 2030-04-27
+2026-12-31T23:01:51.829Z INFO  [ui/career-ui] advance: MAR 23 AVR 2030 -> SAM 27 AVR 2030, 4 day(s), 0 simulated, stopped: match
+2026-12-31T23:02:18.556Z INFO  [game] advance stopped: matchday on 2030-04-28 fixture 9378 2030-04-28 1-4 kind - event 1036 played false
+2026-12-31T23:02:18.558Z INFO  [ranked] ranked: the 1v1 strength of 10 pro(s) follows the career's 1v1 record
+2026-12-31T23:02:29.247Z INFO  [game] advance stopped: matchday on 2030-04-29 fixture 9410 2030-04-29 1-3 kind - event 1036 played false
+2026-12-31T23:02:29.270Z INFO  [ranked] ranked: nass asks the user to queue 2v2 (friend)
+2026-12-31T23:06:56.216Z INFO  [ranked] ranked: nass joins the party (invite, 2 players)
+2026-12-31T23:07:32.220Z INFO  [ranked] ranked post (mate, mate_won, big)
+2026-12-31T23:09:13.127Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T23:09:16.244Z INFO  [ui/career-ui] advance: LUN 29 AVR 2030 -> JEU 2 MAI 2030, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:09:32.201Z INFO  [ranked] ranked: Atow. joins the party (asked, 2 players)
+2026-12-31T23:10:22.093Z INFO  [ranked] ranked post (mate, mate_lost, clear)
+2026-12-31T23:12:07.891Z INFO  [ranked] ranked match hooks on
+2026-12-31T23:12:07.892Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 9501 (Team Vitality vs Team Falcons), top #5 2608 MMR = rating 97.4, bots 98.3 vs 98.1/99.6
+2026-12-31T23:12:07.895Z INFO  [ranked] ranked: you may forfeit fixture 9501 (pause menu, when behind)
+2026-12-31T23:12:07.895Z INFO  [ranked] ranked forfeit profile sent (fixture 9501): orange Kiileerrz/Rw9 from 6 goals down, 0.043 a goal, time 0.36, grit 0.88/0.76
+2026-12-31T23:12:07.977Z INFO  [car-presets] scoreboard: minimal (Blue - Team Falcons)
+2026-12-31T23:12:07.988Z INFO  [titles] titles in Rocket League: 14 held (match)
+2026-12-31T23:12:08.455Z INFO  [titles] titles in Rocket League: 11 held (the match's titles)
+2026-12-31T23:12:08.650Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T23:12:08.675Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T23:12:09.070Z INFO  [keep-rl-open] next match: Rocket League not in front yet (none)
+2026-12-31T23:12:11.216Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T23:12:37.989Z WARN  [keep-rl-open] the match has not loaded after 30 s: 3 of 3 bots ready, waiting for Rocket League
+2026-12-31T23:13:05.959Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T23:13:08.110Z INFO  [keep-rl-open] match loaded: Rocket League not in front yet (fail, WindowsTerminal is)
+2026-12-31T23:13:09.137Z INFO  [keep-rl-open] match loaded: Rocket League comes to the front (BakkesMod was)
+2026-12-31T23:13:10.762Z INFO  [car-presets] Rocket League: the first kickoff of match 9501 goes on (input)
+2026-12-31T23:14:06.130Z INFO  [ranked] ranked forfeit profile cleared (fixture 9501, match over)
+2026-12-31T23:14:06.131Z INFO  [ranked] ranked result applied: 2v2 won 5-4, MMR 2781 -> 2789 (+8), Supersonic Legend (fixture 9501)
+2026-12-31T23:14:06.141Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T23:14:06.275Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T23:14:06.276Z INFO  [keep-rl-open] result read: the hub waits behind Rocket League for the series card
+2026-12-31T23:14:06.277Z INFO  [sim-rest] game 1 entered by hand: 5-4, 4 scoreboard lines
+2026-12-31T23:14:06.522Z INFO  [ranked] ranked match hooks off
+2026-12-31T23:14:09.649Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T23:14:15.662Z INFO  [keep-rl-open] series over: the next ranked match shows in the game, the hub stays behind it
+2026-12-31T23:15:46.339Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T23:16:16.408Z INFO  [ranked] ranked match hooks on
+2026-12-31T23:16:16.409Z INFO  [ranked] ranked 2v2 in Rocket League: fixture 9502 (Team Vitality vs Ninjas in Pyjamas), top #5 2608 MMR = rating 97.4, bots 101.6 vs 100.7/96.3
+2026-12-31T23:16:16.412Z INFO  [ranked] ranked: you may forfeit fixture 9502 (pause menu, when behind)
+2026-12-31T23:16:16.413Z INFO  [ranked] ranked forfeit profile sent (fixture 9502): orange M6R/Foxin from 7 goals down, 0.038 a goal, time 0.32, grit 0.94/0.83
+2026-12-31T23:16:16.494Z INFO  [car-presets] scoreboard: minimal (Blue - Orange)
+2026-12-31T23:16:16.503Z INFO  [titles] titles in Rocket League: 11 held (match)
+2026-12-31T23:16:16.977Z INFO  [titles] titles in Rocket League: 12 held (the match's titles)
+2026-12-31T23:16:17.177Z INFO  [ranked] ranked: 3 player banner(s) at 2x (Rocket League 1080 high, the score line's file 130)
+2026-12-31T23:16:17.201Z INFO  [ranked] ranked: 3 profile picture(s) and the player banners for this match
+2026-12-31T23:16:17.540Z INFO  [keep-rl-open] next match: Rocket League not in front yet (none)
+2026-12-31T23:16:20.543Z INFO  [bot-tuning] original bots: this match's bots play as RL Career Hub makes them
+2026-12-31T23:16:46.516Z WARN  [keep-rl-open] the match has not loaded after 30 s: 3 of 3 bots ready, waiting for Rocket League
+2026-12-31T23:17:11.767Z INFO  [bot-tuning] original bots: their quick chat comes from beside the match (normal)
+2026-12-31T23:17:12.801Z INFO  [keep-rl-open] match loaded: Rocket League not in front yet (fail, WindowsTerminal is)
+2026-12-31T23:17:14.156Z INFO  [keep-rl-open] match loaded: Rocket League comes to the front (BakkesMod was)
+2026-12-31T23:17:17.399Z INFO  [car-presets] Rocket League: the first kickoff of match 9502 goes on (input)
+2026-12-31T23:17:32.215Z INFO  [ranked] ranked forfeit profile cleared (fixture 9502, match over)
+2026-12-31T23:17:32.216Z INFO  [ranked] ranked result applied: 2v2 won 7-0, MMR 2789 -> 2795 (+6), Supersonic Legend (fixture 9502)
+2026-12-31T23:17:32.226Z INFO  [ranked] next match in game: offered (2v2)
+2026-12-31T23:17:32.338Z INFO  [keep-rl-open] series over: the event posters stay up, so the next match needs no Rocket League restart
+2026-12-31T23:17:32.340Z INFO  [keep-rl-open] result read: the hub waits behind Rocket League for the series card
+2026-12-31T23:17:32.340Z INFO  [sim-rest] game 1 entered by hand: 7-0, 4 scoreboard lines
+2026-12-31T23:17:32.563Z INFO  [ranked] ranked match hooks off
+2026-12-31T23:17:35.674Z INFO  [keep-rl-open] series over: Rocket League stays open, RLBot keeps running for the next match
+2026-12-31T23:17:41.677Z INFO  [keep-rl-open] series over: the next ranked match shows in the game, the hub stays behind it
+2026-12-31T23:18:25.935Z INFO  [creator-challenges] creator challenge: Rocket Science (600000) asks for "demo", reach 1261293
+2026-12-31T23:18:29.064Z INFO  [ui/career-ui] advance: JEU 2 MAI 2030 -> SAM 4 MAI 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:18:41.149Z INFO  [rivals] showmatch Nwpo vs nash: 1-3 (game model)
+2026-12-31T23:19:27.926Z INFO  [ranked] ranked: the 1v1 strength of 5 pro(s) follows the career's 1v1 record
+2026-12-31T23:19:31.139Z INFO  [ui/career-ui] advance: SAM 4 MAI 2030 -> LUN 6 MAI 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:19:39.763Z INFO  [ui/career-ui] advance: LUN 6 MAI 2030 -> MER 8 MAI 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:19:41.586Z INFO  [ranked] next match in game: off (queued in the hub)
+2026-12-31T23:20:36.504Z INFO  [ranked] ranked: Amustycow posted about the game (won)
+2026-12-31T23:21:12.617Z INFO  [ranked] ranked: nass asks the user to queue 2v2 (friend)
+2026-12-31T23:21:15.774Z INFO  [ui/career-ui] advance: MER 8 MAI 2030 -> VEN 10 MAI 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:21:27.942Z INFO  [ranked] ranked: nass joins the party (invite, 2 players)
+2026-12-31T23:21:48.684Z INFO  [ranked] ranked post (fan, fan_won, close)
+2026-12-31T23:24:06.045Z INFO  [ranked] ranked: nass asks the user to queue 2v2 (again)
+2026-12-31T23:24:07.716Z INFO  [ranked] ranked: the 1v1 strength of 5 pro(s) follows the career's 1v1 record
+2026-12-31T23:24:10.846Z INFO  [ui/career-ui] advance: VEN 10 MAI 2030 -> LUN 13 MAI 2030, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:24:12.400Z INFO  [ranked] ranked: nass joins the party (invite, 2 players)
+2026-12-31T23:26:02.602Z INFO  [ranked] ranked post (mate, mate_won, close)
+2026-12-31T23:26:33.897Z INFO  [game] advance stopped: matchday on 2030-05-15 fixture 9580 2030-05-15 1-11 kind - event - played false
+2026-12-31T23:26:34.575Z INFO  [ui/career-ui] advance: LUN 13 MAI 2030 -> MER 15 MAI 2030, 2 day(s), 0 simulated, stopped: match
+2026-12-31T23:27:16.777Z INFO  [titles] title earned: Midweek Series 2030 #1 Champion
+2026-12-31T23:27:16.778Z INFO  [titles] 6 player(s) of Team Vitality earned "Midweek Series 2030 #1 Champion"
+2026-12-31T23:27:16.779Z INFO  [tournaments] Midweek Series 2030 #1: won by 1
+2026-12-31T23:27:30.571Z INFO  [ui/career-ui] advance: MER 15 MAI 2030 -> JEU 16 MAI 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:27:47.096Z INFO  [ranked] ranked: nass joins the party (asked, 2 players)
+2026-12-31T23:28:11.900Z INFO  [ranked] ranked post (opp, opp_lost, big)
+2026-12-31T23:29:59.510Z INFO  [ranked] ranked: the 1v1 strength of 6 pro(s) follows the career's 1v1 record
+2026-12-31T23:30:02.665Z INFO  [ui/career-ui] advance: JEU 16 MAI 2030 -> LUN 20 MAI 2030, 4 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:30:09.225Z INFO  [ranked] ranked: Oski asks the user to queue 2v2 (friend)
+2026-12-31T23:30:09.235Z INFO  [creator-challenges] creator challenge: Virge (300000) asks for "tiny", reach 1293915
+2026-12-31T23:30:10.774Z INFO  [game] advance stopped: matchday on 2030-05-23 fixture 9468 2030-05-23 1-4 kind - event 1037 played false
+2026-12-31T23:30:11.437Z INFO  [ui/career-ui] advance: LUN 20 MAI 2030 -> JEU 23 MAI 2030, 3 day(s), 0 simulated, stopped: match
+2026-12-31T23:31:17.072Z INFO  [game] advance stopped: matchday on 2030-05-24 fixture 9472 2030-05-24 1-3 kind - event 1037 played false
+2026-12-31T23:31:38.945Z INFO  [game] advance stopped: matchday on 2030-05-25 fixture 9739 2030-05-25 1-17 kind - event 1037 played false
+2026-12-31T23:31:38.973Z INFO  [ranked] ranked: Oski asks the user to queue 2v2 (friend)
+2026-12-31T23:31:59.770Z INFO  [game] advance stopped: matchday on 2030-05-26 fixture 9805 2030-05-26 1-64 kind - event 1037 played false
+2026-12-31T23:31:59.772Z INFO  [ranked] ranked: the 1v1 strength of 10 pro(s) follows the career's 1v1 record
+2026-12-31T23:31:59.804Z INFO  [career-events] event "away" on 2030-05-26
+2026-12-31T23:32:15.418Z INFO  [game] advance stopped: matchday on 2030-05-27 fixture 9819 2030-05-27 0-1 kind - event 1037 played false
+2026-12-31T23:32:52.980Z INFO  [ranked] ranked: Oski joins the party (invite, 2 players)
+2026-12-31T23:33:41.463Z INFO  [ui/career-ui] advance: LUN 27 MAI 2030 -> MER 29 MAI 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:33:41.907Z INFO  [game] advance stopped: matchday on 2030-05-30 fixture 9876 2030-05-30 1-35 kind - event - played false
+2026-12-31T23:33:41.946Z INFO  [career-events] event "away": help (no answer)
+2026-12-31T23:33:42.590Z INFO  [ui/career-ui] advance: MER 29 MAI 2030 -> JEU 30 MAI 2030, 1 day(s), 0 simulated, stopped: match
+2026-12-31T23:34:27.704Z INFO  [ranked] ranked: Oski asks the user to queue 2v2 (friend)
+2026-12-31T23:34:29.269Z INFO  [ui/career-ui] advance: JEU 30 MAI 2030 -> VEN 31 MAI 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:34:34.638Z INFO  [game] advance stopped: matchday on 2030-06-01 fixture 9919 2030-06-01 1-0 kind - event - played false
+2026-12-31T23:34:35.324Z INFO  [ui/career-ui] advance: VEN 31 MAI 2030 -> SAM 1 JUIN 2030, 1 day(s), 0 simulated, stopped: match
+2026-12-31T23:34:59.893Z INFO  [titles] 4 player(s) of Gentle Mates earned "Summer Invitational 2030 Champion"
+2026-12-31T23:34:59.894Z INFO  [titles] 4 player(s) of Shopify Rebellion earned "Summer Invitational 2030 Finalist"
+2026-12-31T23:34:59.895Z INFO  [tournaments] Summer Invitational 2030: won by 0
+2026-12-31T23:35:45.126Z INFO  [ui/career-ui] advance: SAM 1 JUIN 2030 -> DIM 2 JUIN 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:35:51.743Z INFO  [rivals] showmatch pan vs nash: 0-3 (game model)
+2026-12-31T23:38:23.469Z INFO  [ui/career-ui] advance: DIM 2 JUIN 2030 -> MER 5 JUIN 2030, 3 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:38:39.342Z INFO  [boosting] boosting: job 20 taken: 2v2 tier 20 (1750 MMR) to 21, 240, 8 days, 2 vouches
+2026-12-31T23:39:22.644Z INFO  [boosting] boosting: job 20 over: done, 3-0, 240 earned, name 2
+2026-12-31T23:39:38.175Z INFO  [ui/career-ui] advance: MER 5 JUIN 2030 -> JEU 6 JUIN 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:39:46.450Z INFO  [boosting] boosting: job 22 taken: 2v2 tier 17 (1341 MMR) to 18, 70, 9 days, 7 vouches
+2026-12-31T23:40:35.992Z INFO  [boosting] boosting: job 22 over: done, 3-0, 70 earned, name 3
+2026-12-31T23:40:55.132Z INFO  [creator-challenges] creator challenge: Lethamyr (1500000) asks for "demo", reach 1364250
+2026-12-31T23:40:56.751Z INFO  [career-events] event "link" on 2030-06-09
+2026-12-31T23:40:59.916Z INFO  [ui/career-ui] advance: JEU 6 JUIN 2030 -> LUN 10 JUIN 2030, 4 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:41:01.755Z INFO  [ui/career-ui] advance: LUN 10 JUIN 2030 -> MAR 11 JUIN 2030, 1 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:41:18.200Z INFO  [ranked] ranked: nass joins the party (asked, 2 players)
+2026-12-31T23:43:02.860Z INFO  [ranked] ranked post (opp, opp_won, clear)
+2026-12-31T23:44:18.039Z INFO  [career-events] event "link": delete (no answer)
+2026-12-31T23:44:21.239Z INFO  [game] advance stopped: matchday on 2030-06-15 fixture 9972 2030-06-15 95115-95128 kind - event - played false
+2026-12-31T23:44:21.941Z INFO  [ui/career-ui] advance: MAR 11 JUIN 2030 -> SAM 15 JUIN 2030, 4 day(s), 0 simulated, stopped: match
+2026-12-31T23:44:52.626Z INFO  [game] advance stopped: matchday on 2030-06-16 fixture 10049 2030-06-16 95115-95118 kind - event - played false
+2026-12-31T23:44:52.630Z INFO  [ranked] ranked: the 1v1 strength of 17 pro(s) follows the career's 1v1 record
+2026-12-31T23:45:36.067Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:45:36.074Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:45:36.082Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:45:36.090Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:45:36.098Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:45:36.107Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:45:36.116Z INFO  [game] advance stopped: matchday on 2030-06-17 fixture 10072 2030-06-17 95115-95114 kind - event - played false
+2026-12-31T23:45:36.118Z INFO  [ranked] ranked: the 1v1 strength of 13 pro(s) follows the career's 1v1 record
+2026-12-31T23:46:14.075Z INFO  [titles] 1 title(s) for 1v1/2v2 wins given
+2026-12-31T23:46:31.616Z INFO  [ranked] ranked: the 1v1 strength of 3 pro(s) follows the career's 1v1 record
+2026-12-31T23:46:36.489Z INFO  [game] advance stopped: matchday on 2030-06-21 fixture 10100 2030-06-21 1-102 kind - event - played false
+2026-12-31T23:46:36.513Z INFO  [ranked] ranked: Oski asks the user to queue 2v2 (friend)
+2026-12-31T23:46:37.187Z INFO  [ui/career-ui] advance: LUN 17 JUIN 2030 -> VEN 21 JUIN 2030, 4 day(s), 0 simulated, stopped: match
+2026-12-31T23:47:13.871Z INFO  [game] advance stopped: matchday on 2030-06-22 fixture 10140 2030-06-22 1-2 kind - event - played false
+2026-12-31T23:47:14.557Z INFO  [ui/career-ui] advance: VEN 21 JUIN 2030 -> SAM 22 JUIN 2030, 1 day(s), 0 simulated, stopped: match
+2026-12-31T23:48:34.307Z INFO  [game] advance stopped: matchday on 2030-06-23 fixture 10182 2030-06-23 1-64 kind - event - played false
+2026-12-31T23:48:34.310Z INFO  [ranked] ranked: the 1v1 strength of 2 pro(s) follows the career's 1v1 record
+2026-12-31T23:48:35.077Z INFO  [ui/career-ui] advance: SAM 22 JUIN 2030 -> DIM 23 JUIN 2030, 1 day(s), 0 simulated, stopped: match
+2026-12-31T23:48:47.938Z INFO  [titles] title earned: Solo Masters 2030 Champion
+2026-12-31T23:48:47.939Z INFO  [titles] 6 player(s) of Team Vitality earned "Solo Masters 2030 Champion"
+2026-12-31T23:48:47.941Z INFO  [tournaments] Solo Masters 2030: won by 1
+2026-12-31T23:50:03.454Z INFO  [ranked] ranked post (mate, mate_won, clear)
+2026-12-31T23:50:58.113Z INFO  [ranked] ranked: nass asks the user to queue 2v2 (friend)
+2026-12-31T23:50:59.720Z INFO  [ui/career-ui] advance: DIM 23 JUIN 2030 -> MAR 25 JUIN 2030, 2 day(s), 0 simulated, stopped: stopped
+2026-12-31T23:51:06.180Z INFO  [ranked] ranked: nass joins the party (invite, 2 players)
+2026-12-31T23:51:29.371Z INFO  [ranked] ranked post (mate, mate_won, big)
+2027-01-01T11:50:33.165Z INFO  [boot] ---- BoostHub 0.3.0-beta.39 on RL Career Hub 0.2.0-beta.38 ----
+2027-01-01T11:50:33.972Z INFO  [core] plugin "addon-guide" 0.1.0 started
+2027-01-01T11:50:34.011Z INFO  [core] plugin "agent-offers" 0.1.0 started
+2027-01-01T11:50:34.067Z INFO  [core] plugin "analysis" 0.1.0 started
+2027-01-01T11:50:34.068Z INFO  [core] plugin "archives" 1.1.4 started
+2027-01-01T11:50:34.100Z INFO  [core] plugin "attributes" 0.1.1 started
+2027-01-01T11:50:34.147Z INFO  [core] plugin "awards" 0.1.3 started
+2027-01-01T11:50:34.485Z INFO  [ranked] Ranked ready
+2027-01-01T11:50:34.485Z INFO  [core] plugin "ranked" 0.5.51 started
+2027-01-01T11:50:34.516Z INFO  [core] plugin "career-events" 1.0.1 started
+2027-01-01T11:50:34.546Z INFO  [core] plugin "boosting" 1.0.0 started
+2027-01-01T11:50:34.707Z INFO  [bot-tuning] player-bots wrapped (playerStrength, switchStrengths, strengthOn, formOn, worseOn)
+2027-01-01T11:50:34.708Z INFO  [bot-tuning] ready
+2027-01-01T11:50:34.708Z INFO  [core] plugin "bot-tuning" 0.5.16 started
+2027-01-01T11:50:34.718Z INFO  [browser] browser ready
+2027-01-01T11:50:34.718Z INFO  [core] plugin "browser" 0.1.2 started
+2027-01-01T11:50:35.186Z INFO  [car-presets] ready
+2027-01-01T11:50:35.186Z INFO  [core] plugin "car-presets" 0.5.13 started
+2027-01-01T11:50:35.217Z INFO  [core] plugin "career-history" 0.1.4 started
+2027-01-01T11:50:35.262Z INFO  [core] plugin "career-settings" 0.2.9 started
+2027-01-01T11:50:35.278Z INFO  [core] plugin "career-setup" 0.2.0 started
+2027-01-01T11:50:35.310Z INFO  [core] plugin "career-sync" 1.0.1 started
+2027-01-01T11:50:35.334Z INFO  [core] plugin "career-ui" 0.1.29 started
+2027-01-01T11:50:35.362Z INFO  [core] plugin "changelog" 0.1.1 started
+2027-01-01T11:50:35.395Z INFO  [core] plugin "clan-tag" 1.0.2 started
+2027-01-01T11:50:35.464Z INFO  [core] plugin "clips" 0.2.0 started
+2027-01-01T11:50:35.513Z INFO  [core] plugin "club-business" 0.1.2 started
+2027-01-01T11:50:35.558Z INFO  [core] plugin "club-offers" 0.1.2 started
+2027-01-01T11:50:35.609Z INFO  [core] plugin "commentator" 0.2.4 started
+2027-01-01T11:50:35.633Z INFO  [core] plugin "community" 0.1.0 started
+2027-01-01T11:50:35.928Z INFO  [coop] co-op: friends' players guarded from the AI in startNextSeason, maybeAiTransfer, resolveTransferRequests, processMoraleEscalation
+2027-01-01T11:50:35.947Z INFO  [coop] co-op career: ready (line-up yes, start yes, series yes, result yes)
+2027-01-01T11:50:35.963Z INFO  [coop] ready
+2027-01-01T11:50:35.964Z INFO  [core] plugin "coop" 0.6.15 started
+2027-01-01T11:50:36.185Z INFO  [core] plugin "creator-hub" 0.8.0 started
+2027-01-01T11:50:36.265Z INFO  [core] plugin "creator-career" 0.2.0 started
+2027-01-01T11:50:36.296Z INFO  [core] plugin "creator-challenges" 1.0.0 started
+2027-01-01T11:50:36.402Z INFO  [core] plugin "crew" 0.3.11 started
+2027-01-01T11:50:36.426Z INFO  [core] plugin "crowd" 0.1.0 started
+2027-01-01T11:50:36.459Z INFO  [core] plugin "drops" 0.2.1 started
+2027-01-01T11:50:36.490Z INFO  [core] plugin "duo-picks" 0.1.0 started
+2027-01-01T11:50:36.537Z INFO  [editor] Editor ready
+2027-01-01T11:50:36.537Z INFO  [core] plugin "editor" 0.3.3 started
+2027-01-01T11:50:36.837Z INFO  [event-formats] ready
+2027-01-01T11:50:36.838Z INFO  [core] plugin "event-formats" 0.2.0 started
+2027-01-01T11:50:36.871Z INFO  [ewc] bracket functions: the game's
+2027-01-01T11:50:36.872Z INFO  [core] plugin "ewc" 0.1.6 started
+2027-01-01T11:50:36.902Z INFO  [core] plugin "free-decals" 0.3.0 started
+2027-01-01T11:50:36.956Z INFO  [core] plugin "goal-music" 0.1.0 started
+2027-01-01T11:50:37.110Z INFO  [core] plugin "historical" 2.1.2 started
+2027-01-01T11:50:37.210Z INFO  [core] plugin "ingame" 0.4.9 started
+2027-01-01T11:50:37.252Z INFO  [core] plugin "inventory" 0.1.1 started
+2027-01-01T11:50:37.682Z INFO  [core] plugin "keep-rl-open" 0.6.0 started
+2027-01-01T11:50:37.683Z INFO  [core] plugin "lang-fr" 0.1.11 started
+2027-01-01T11:50:37.684Z INFO  [core] plugin "lang-pl" 0.1.16 started
+2027-01-01T11:50:37.684Z INFO  [core] plugin "lang-pt" 0.1.16 started
+2027-01-01T11:50:37.685Z INFO  [core] plugin "lang-ru" 0.1.16 started
+2027-01-01T11:50:37.720Z INFO  [core] plugin "legacy-pro-arc" 1.0.0 started
+2027-01-01T11:50:37.756Z INFO  [core] plugin "lifestyle" 0.1.4 started
+2027-01-01T11:50:37.791Z INFO  [core] plugin "lifestyle-plus" 1.0.1 started
+2027-01-01T11:50:37.827Z INFO  [core] plugin "live-meta-politics" 1.0.0 started
+2027-01-01T11:50:37.857Z INFO  [core] plugin "major-hosts" 0.1.0 started
+2027-01-01T11:50:37.870Z INFO  [match-report] ready
+2027-01-01T11:50:37.871Z INFO  [core] plugin "match-report" 0.1.3 started
+2027-01-01T11:50:37.908Z INFO  [core] plugin "media-agents-drama" 1.0.0 started
+2027-01-01T11:50:37.920Z INFO  [core] plugin "menu-music" 0.2.3 started
+2027-01-01T11:50:37.948Z INFO  [core] plugin "mutators" 0.1.1 started
+2027-01-01T11:50:37.973Z INFO  [core] plugin "nations" 0.2.1 started
+2027-01-01T11:50:37.989Z INFO  [core] plugin "own-server" 1.0.0 started
+2027-01-01T11:50:38.019Z INFO  [core] plugin "performance" 1.0.0 started
+2027-01-01T11:50:38.045Z INFO  [core] plugin "play-as-pro" 0.1.0 started
+2027-01-01T11:50:38.070Z INFO  [core] plugin "player-photos" 0.1.1 started
+2027-01-01T11:50:38.116Z INFO  [player-staff] ready
+2027-01-01T11:50:38.116Z INFO  [core] plugin "player-staff" 0.3.4 started
+2027-01-01T11:50:38.154Z INFO  [core] plugin "pro-circuit-ops" 1.0.2 started
+2027-01-01T11:50:38.202Z INFO  [core] plugin "profiles" 0.2.2 started
+2027-01-01T11:50:38.241Z INFO  [core] plugin "ranked-tournaments" 1.0.2 started
+2027-01-01T11:50:38.272Z INFO  [core] plugin "records" 1.0.2 started
+2027-01-01T11:50:38.306Z INFO  [core] plugin "region-stats" 1.0.4 started
+2027-01-01T11:50:38.345Z INFO  [rivals] Rivalen & Herausforderungen ready
+2027-01-01T11:50:38.345Z INFO  [core] plugin "rivals" 0.2.4 started
+2027-01-01T11:50:38.361Z INFO  [core] plugin "rl-boom" 1.0.0 started
+2027-01-01T11:50:38.829Z INFO  [core] plugin "road-to-pro" 2.1.13 started
+2027-01-01T11:50:38.859Z INFO  [core] plugin "save-backups" 0.1.1 started
+2027-01-01T11:50:38.947Z INFO  [core] plugin "setup" 0.2.6 started
+2027-01-01T11:50:39.020Z INFO  [core] plugin "sim-rest" 0.1.4 started
+2027-01-01T11:50:39.085Z INFO  [social] Friends & messages ready
+2027-01-01T11:50:39.086Z INFO  [core] plugin "social" 0.1.12 started
+2027-01-01T11:50:39.114Z INFO  [core] plugin "squad-cards" 0.4.0 started
+2027-01-01T11:50:39.160Z INFO  [core] plugin "squad-voice" 0.1.1 started
+2027-01-01T11:50:39.225Z INFO  [core] plugin "staff" 0.3.1 started
+2027-01-01T11:50:39.326Z INFO  [core] plugin "titles" 0.3.15 started
+2027-01-01T11:50:39.512Z INFO  [together] ready
+2027-01-01T11:50:39.512Z INFO  [core] plugin "together" 0.1.8 started
+2027-01-01T11:50:39.589Z INFO  [core] plugin "tournaments" 0.5.5 started
+2027-01-01T11:50:39.669Z INFO  [training] ready
+2027-01-01T11:50:39.670Z INFO  [core] plugin "training" 0.2.11 started
+2027-01-01T11:50:39.761Z INFO  [core] plugin "transfer-market" 0.1.1 started
+2027-01-01T11:50:39.791Z INFO  [core] plugin "walkout" 0.1.0 started
+2027-01-01T11:50:39.829Z INFO  [core] plugin "wellbeing" 0.1.5 started
+2027-01-01T11:50:40.029Z INFO  [world-plus] 4 pack(s): rl-liquipedia 2026.12.23, rl-more-players 0.1.0, rl-legendary-teams 1.0.0, rl-corrections 0.2.0
+2027-01-01T11:50:40.031Z INFO  [core] plugin "world-plus" 0.6.5 started
+2027-01-01T11:50:40.225Z INFO  [y-social] Y neu ready: 1840 English and 1827 German parts
+2027-01-01T11:50:40.225Z INFO  [core] plugin "y-social" 0.1.13 started
+2027-01-01T11:50:40.279Z INFO  [core] plugin "youth-academy" 0.4.0 started
+2027-01-01T11:50:40.280Z INFO  [core] core 0.3.0-beta.39 started: 85 plugin(s) active, 0 with problems
+2027-01-01T11:50:40.576Z INFO  [lang] German texts in Swiss spelling: 305
+2027-01-01T11:50:40.577Z INFO  [lang] language packs: fr (lang-fr), pl (lang-pl), pt (lang-pt), ru (lang-ru)
+2027-01-01T11:50:43.247Z INFO  [car-presets] the game's item list: 9604 products (from our BakkesMod plugin)
+2027-01-01T11:50:44.195Z INFO  [texts] stored texts: 28112 patterns sorted, a text only meets the ones that can fit
+2027-01-01T11:50:45.242Z INFO  [updates] updates: BoostHub 0.3.0-beta.39 is the newest
+2027-01-01T11:50:45.309Z INFO  [keep-rl-open] Rocket League with the hub: opening it now (signed in, RLBot's link, BakkesMod)
+2027-01-01T11:50:45.392Z INFO  [keep-rl-open] Rocket League with the hub: Lancement de Rocket League via Epic...
+2027-01-01T11:50:51.220Z INFO  [window] game window: 1262 game functions available to plugins
+2027-01-01T11:50:52.394Z INFO  [ui/core] core UI ready (85 plugin UI part(s))
+2027-01-01T11:50:52.399Z INFO  [window] core UI started in the game window
+2027-01-01T11:51:13.903Z INFO  [keep-rl-open] Rocket League with the hub: Rocket League est ouvert. En attente de BakkesMod et du plugin de carrière...
+2027-01-01T11:51:41.153Z INFO  [car-presets] controls in career matches: own {"tacticUp":"Five","tacticDown":"Six","kickoffLeft":"Seven","kickoffRight":"Eight"}
+2027-01-01T11:51:41.155Z INFO  [car-presets] notices in the match: top-center
+2027-01-01T11:51:41.158Z INFO  [car-presets] keys in Rocket League: search XboxTypeS_X/F, searchFree XboxTypeS_Back/Tab, forfeit XboxTypeS_X/F
+2027-01-01T11:51:42.385Z INFO  [keep-rl-open] Rocket League with the hub: profile your own
+2027-01-01T11:51:42.470Z INFO  [keep-rl-open] Rocket League with the hub: open and ready for every match
+2027-01-01T11:51:48.443Z INFO  [career-settings] simulated games: goals like the RLCS (the game's rates x0.79)
+2027-01-01T11:51:48.882Z INFO  [region-stats] the game's regionOfNation was not found: free agents without a club stay without region
+2027-01-01T11:51:49.751Z INFO  [ui/core] input right after a screen change left out (Enter)
+2027-01-01T11:51:50.799Z INFO  [keep-rl-open] Rocket League is open behind the hub: the hub is in front already, nothing moved
